@@ -17,7 +17,7 @@ These were decided during design. Do not re-open them without asking.
 - **Three item kinds:**
   - `single` — one person takes it (e.g. מנגל).
   - `qty` — a total quantity, people claim parts (e.g. 8 chairs: Michal 3, Shira 2).
-  - `each` — every member brings their own (e.g. sleeping bag); each member ticks "יש לי".
+  - `each` — every member brings their own (e.g. sleeping bag); each member ticks it on their own list, which counts as "יש לי" and packed.
 - **Anyone in the trip can add and delete items.** Organizers additionally manage members, settings, and can delete the trip.
 - **Joining needs no account.** A friend opens the invite link in a browser, types a name, and is in (anonymous auth). Installing the app is offered, never required.
 - **Optional organizer approval:** per-trip switch. When on, link-joiners land in a pending state until an organizer approves.
@@ -107,7 +107,7 @@ Implement these as pure TypeScript functions in `@yallist/domain` (`packages/dom
 **Claiming**
 
 - Over-claiming is rejected server-side: claim changes go through one API transaction that locks the item row and its claims and checks the cap.
-- Claim actions: single → "אני אביא" / "אני אקנה" (claims the full quantity) and "ביטול"; qty → +/− stepper for my share; each → "יש לי" toggle.
+- Claim actions: single → "אני אביא" / "אני אקנה" (claims the full quantity) and "ביטול", as quiet text at the end of the row; qty → "אני אביא" for one, then a +/− stepper for my share; each → its ring, on my list: one tap says "יש לי" and packed together, a second unpacks. The dashed ring claims the same as the text, everywhere.
 
 **Money**
 

@@ -184,7 +184,7 @@ Every control has a `primary` focus ring on web, and chips in a group are announ
 
 ### Containers and overlays
 
-- **`Card` and `ListGroup`**: the card above, and a card of rows under a small `label` title in `ink-muted`. Rows are spaced, never divided.
+- **`Card` and `ListGroup`**: the card above, and a card of rows under a small `label` title in `ink-muted`. Rows are spaced, never divided, except on the bring and buy lists: there each category card has a `card-title` heading with its accent dot, a `done/total` count, a quiet ✎ and a fold, and a `hairline` between its rows, like a printed checklist. A row's action is quiet text (`button-sm` in `primary-strong`, `ink-muted` for ביטול), not a filled pill.
 - **`Sheet`**: modal routes render one. A white card with a `line` grabber, inset 8 from the screen edges, over `scrim`, with an optional footer pinned at the bottom. On tablet and desktop it becomes a centered dialog sized to its content. Escape closes it on web.
 - **`Toast`**: a short message at the top, on `ink` with white text and `shadow-float`. `success` adds a `brand` check, `error` an alert icon and interrupts screen readers. An action (undo) is in `primary-tint` and keeps it up longer.
 - **`Callout`**: one tip per screen on `primary-tint`, all in `primary-strong`: an info icon, a title, one line and an optional button.

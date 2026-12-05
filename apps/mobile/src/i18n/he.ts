@@ -162,6 +162,13 @@ export const he = {
     back: 'חזרה לכל הטיולים',
     tabs: { bring: 'ציוד', buy: 'קניות', money: 'כסף', people: 'ניהול' },
     filters: { all: 'הכול', missing: 'חסר', mine: 'אצלי' },
+    /** My list's filter: hides what I already packed. */
+    unpacked: 'לא ארוז',
+    /** A category card's count: covered (or, on my list, packed) of its items. */
+    cardCount: (done: number, total: number) => `${done}/${total}`,
+    cardCountLabel: (done: number, total: number) => `${done} מתוך ${total}`,
+    foldCategory: (name: string) => `קיפול ${name}`,
+    unfoldCategory: (name: string) => `פתיחת ${name}`,
     /** The equipment tab's two views: what the group shares, then my own list. */
     parts: { shared: 'משותף', mine: 'הרשימה שלי' },
     /** My list's progress: `ארזת 3 מתוך 9`. */
@@ -174,6 +181,8 @@ export const he = {
     releaseLabel: 'שחרור הפריט',
     have: 'יש לי',
     pack: 'סימון כארוז',
+    /** My list's ring on a per-person item I haven't marked: I have it, and it's packed. */
+    haveAndPack: (name: string) => `יש לי ${name}, ארוז`,
     unpack: 'סימון כלא ארוז',
     /** The dashed ring of an unclaimed row: "אני אביא: כיסאות". */
     ringClaim: (action: string, name: string) => `${action}: ${name}`,
@@ -189,6 +198,7 @@ export const he = {
         title: 'הרשימה שלך ריקה',
         text: 'כאן יופיע מה שכל אחד מביא לעצמו, ומה שלקחת מהציוד המשותף.',
       },
+      allPacked: { title: 'הכול ארוז', text: 'מה שסימנת כארוז מוסתר. ״הכול״ מראה אותו שוב.' },
       toMissing: 'מה עוד חסר',
     },
     uncategorized: 'ללא קטגוריה',
@@ -1006,11 +1016,6 @@ export function missingCount(n: number): string {
 /** The bring list's progress card: `ארוז 1` / `9 ארוזים` */
 export function packedCount(n: number): string {
   return n === 1 ? 'ארוז 1' : `${n} ארוזים`;
-}
-
-/** Category header summary, mockup word order: `חסר 1` / `3 חסרים` */
-export function groupMissing(n: number): string {
-  return n === 1 ? 'חסר 1' : `${n} חסרים`;
 }
 
 /** `פריט אחד` / `3 פריטים` */

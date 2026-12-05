@@ -9,7 +9,7 @@ import {
   type ItemStatus,
 } from '@yallist/domain';
 
-import { groupMissing, he, missingCount } from '@/i18n/he';
+import { he, missingCount } from '@/i18n/he';
 import { isolate, rtl } from '@/lib/bidi';
 import { colors } from '@/theme';
 
@@ -152,8 +152,4 @@ export function perPersonText(
   return smallest === largest
     ? formatShekel(largest)
     : he.money.oneOf(formatShekel(smallest), formatShekel(largest));
-}
-
-export function groupSummary(missing: number): string {
-  return missing === 0 ? he.trip.allCovered : groupMissing(missing);
 }

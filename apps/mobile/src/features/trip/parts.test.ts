@@ -1,7 +1,15 @@
 import type { Claim, Item } from '@yallist/domain';
 import { describe, expect, it } from 'vitest';
 
-import { bringPart, moneyPart, myItems, myPackedCount, partOf, sharedItems } from './parts';
+import {
+  bringPart,
+  moneyPart,
+  myItems,
+  myPackedCount,
+  partOf,
+  sharedItems,
+  unpackedItems,
+} from './parts';
 
 const item = (id: string, kind: Item['kind'] = 'single'): Item => ({
   id,
@@ -50,6 +58,17 @@ describe('parts', () => {
       claim('towel', 'dana', true),
     ];
     expect(myPackedCount(items, claims, 'me')).toBe(1);
+  });
+
+  it('hides only what I packed under "לא ארוז", not what others packed', () => {
+    const mine = [tent, bag, towel];
+    const claims = [
+      claim('tent', 'me', true),
+      claim('sleeping bag', 'me'),
+      claim('towel', 'dana', true),
+    ];
+    // The towel is packed in Dana's bag, not mine; the sleeping bag is mine but not packed yet.
+    expect(unpackedItems(mine, claims, 'me')).toEqual([bag, towel]);
   });
 
   it('shows an added item where it lives', () => {
