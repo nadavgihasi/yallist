@@ -27,9 +27,20 @@ export const myItems = <T extends Item>(
   me: string,
 ): T[] => filterItems(items, 'mine', claims, [], [], me) as T[];
 
-/** How many of my items I packed: my claim on it is in the bag. */
+/** Whether I packed `item`: my claim on it is in the bag. */
+export const packedByMe = (item: Pick<Item, 'id'>, claims: readonly Claim[], me: string) =>
+  claimsFor(item.id, claims).some((c) => c.userId === me && c.packed);
+
+/** How many of my items I packed. */
 export const myPackedCount = (items: readonly Item[], claims: readonly Claim[], me: string) =>
-  items.filter((i) => claimsFor(i.id, claims).some((c) => c.userId === me && c.packed)).length;
+  items.filter((i) => packedByMe(i, claims, me)).length;
+
+/** My list's "לא ארוז" filter: what I still have to pack, whether or not I've taken it yet. */
+export const unpackedItems = <T extends Item>(
+  items: readonly T[],
+  claims: readonly Claim[],
+  me: string,
+) => items.filter((i) => !packedByMe(i, claims, me));
 
 /** The equipment view that shows `item`: an "each" item is only on my list. */
 export const partOf = (item: Pick<Item, 'kind'>): BringPart =>

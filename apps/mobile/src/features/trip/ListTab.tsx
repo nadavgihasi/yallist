@@ -7,6 +7,7 @@ import {
   type ListKind,
 } from '@yallist/domain';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FilterChip, SuggestionChip } from '@/components/Chips';
@@ -17,6 +18,7 @@ import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { Progress } from '@/components/Progress';
 import { he, packedCount } from '@/i18n/he';
+import { isolate } from '@/lib/bidi';
 import { testId } from '@/lib/testId';
 import { useBag } from '@/state/bag';
 import { useTripAction } from '@/state/trips';
@@ -30,8 +32,15 @@ import type { TripView } from './derive';
 import { ItemRow } from './ItemRow';
 import { itemKey } from './reveal';
 import { RevealTarget } from './RevealTarget';
-import { groupSummary } from './labels';
-import { BRING_PARTS, myItems, myPackedCount, sharedItems, type BringPart } from './parts';
+import {
+  BRING_PARTS,
+  myItems,
+  myPackedCount,
+  packedByMe,
+  sharedItems,
+  unpackedItems,
+  type BringPart,
+} from './parts';
 import { ShopBanner } from './ShopBanner';
 
 const FILTERS: ListFilter[] = ['all', 'missing', 'mine'];
@@ -73,8 +82,20 @@ export function ListTab({
   const mineView = bring && part === 'mine';
   const shared = sharedItems(listItems);
   const mine = myItems(listItems, data.claims, me);
+  // My list's "לא ארוז" and the folded cards are this screen's alone: they reset on leaving it.
+  const [unpackedOnly, setUnpackedOnly] = useState(false);
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const fold = (key: string) =>
+    setFolded((was) => {
+      const next = new Set(was);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  // What this view lists, before any filter: the cards count it.
+  const base = !bring ? listItems : mineView ? mine : shared;
+  const hidePacked = mineView && unpackedOnly;
   // What this view lists, before its filter.
-  const scope = !bring ? listItems : mineView ? mine : shared;
+  const scope = hidePacked ? unpackedItems(base, data.claims, me) : base;
   // My list is short and all mine: no filters. A filter the view lacks shows everything.
   const filters = mineView ? [] : bring ? SHARED_FILTERS : FILTERS;
   const filter = filters.includes(listFilter) ? listFilter : 'all';
@@ -93,13 +114,16 @@ export function ListTab({
     .map((category) => {
       const inGroup = (i: Item) =>
         category ? i.categoryId === category.id : !i.categoryId || !known.has(i.categoryId);
-      const all = scope.filter(inGroup);
+      const all = base.filter(inGroup);
       return {
         category,
         empty: !listItems.some(inGroup),
         total: all.length,
-        missing: all.filter((i) => !view.done(i)).length,
-        items: all.filter((i) => visible.has(i.id)),
+        // The card's count: packed on my list, covered elsewhere.
+        done: mineView
+          ? all.filter((i) => packedByMe(i, data.claims, me)).length
+          : all.filter((i) => view.done(i)).length,
+        items: scope.filter(inGroup).filter((i) => visible.has(i.id)),
       };
     })
     .filter((g) => g.items.length > 0 || (g.category && g.empty && filter === 'all' && !mineView));
@@ -138,6 +162,20 @@ export function ListTab({
             {he.trip.minePacked(packed, mine.length)}
           </Text>
           <Progress done={packed} total={mine.length} />
+          <View style={styles.mineFilters} accessibilityRole="radiogroup">
+            <FilterChip
+              label={he.trip.filters.all}
+              count={mine.length}
+              selected={!unpackedOnly}
+              onPress={() => setUnpackedOnly(false)}
+            />
+            <FilterChip
+              label={he.trip.unpacked}
+              count={mine.length - packed}
+              selected={unpackedOnly}
+              onPress={() => setUnpackedOnly(true)}
+            />
+          </View>
         </View>
       )}
       {progress && progress.total > 0 && (
@@ -173,7 +211,13 @@ export function ListTab({
         </ScrollView>
       )}
       {groups.length === 0 &&
-        (mineView ? (
+        (hidePacked && mine.length > 0 ? (
+          <EmptyState
+            spot={data.trip.cover}
+            {...he.trip.empty.allPacked}
+            actions={[{ label: he.trip.filters.all, onPress: () => setUnpackedOnly(false) }]}
+          />
+        ) : mineView ? (
           <EmptyState
             spot={data.trip.cover}
             {...he.trip.empty.mineList}
@@ -224,70 +268,95 @@ export function ListTab({
         ) : (
           <EmptyState {...he.trip.empty.missing} />
         ))}
-      {groups.map(({ category, total, missing, items }, index) => (
-        <Card key={category?.id ?? 'none'} gap={space[3]}>
-          {/* The card's small muted title (trip.html "ציוד"), with ✎ for the category sheet. */}
-          <View style={styles.header}>
-            <View
-              style={[styles.dot, { backgroundColor: categoryAccent(category?.color, index) }]}
-            />
-            <Text style={styles.title} accessibilityRole="header">
-              {category?.name ?? he.trip.uncategorized}
-            </Text>
-            {total > 0 && <Text style={styles.aside}>{groupSummary(missing)}</Text>}
-            {category && (
+      {groups.map(({ category, total, done, items }, index) => {
+        const key = category?.id ?? 'none';
+        const name = category?.name ?? he.trip.uncategorized;
+        const accent = categoryAccent(category?.color, index);
+        const open = !folded.has(key);
+        return (
+          <Card key={key} gap={0} style={styles.card}>
+            {/* The category's dot and name, how many are done, ✎ for its sheet, and a fold. */}
+            <View style={styles.header}>
+              <View style={[styles.dot, { backgroundColor: accent }]} />
+              <Text style={styles.title} accessibilityRole="header">
+                {name}
+              </Text>
+              {total > 0 && (
+                <Text style={styles.count} accessibilityLabel={he.trip.cardCountLabel(done, total)}>
+                  {isolate(he.trip.cardCount(done, total))}
+                </Text>
+              )}
+              {category && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={he.trip.editCategory(category.name)}
+                  onPress={() => editCategory(category.id)}
+                  style={styles.headerButton}
+                >
+                  <Icon name="pencil" size={18} color={colors.inkMuted} />
+                </Pressable>
+              )}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={he.trip.editCategory(category.name)}
-                onPress={() => editCategory(category.id)}
-                hitSlop={4} // 36px circle, 44px target
-                style={styles.edit}
+                accessibilityLabel={
+                  open ? he.trip.foldCategory(name) : he.trip.unfoldCategory(name)
+                }
+                accessibilityState={{ expanded: open }}
+                onPress={() => fold(key)}
+                style={styles.headerButton}
               >
-                <Icon name="pencil" size={18} color={colors.primaryStrong} />
+                <View style={!open && styles.chevronFolded}>
+                  <Icon name="chevronDown" size={20} color={colors.inkMuted} />
+                </View>
+              </Pressable>
+            </View>
+            {open &&
+              items.map((item, i) => (
+                // A hairline between rows, as on a printed checklist; none above the first.
+                <View key={item.id} style={[styles.rowWrap, i > 0 && styles.divided]}>
+                  <RevealTarget id={itemKey(item.list, item.name)}>
+                    <ItemRow
+                      item={item}
+                      claims={data.claims}
+                      view={view}
+                      me={me}
+                      bag={list === 'bring' ? bag : undefined}
+                      personal={mineView}
+                      onOpen={() =>
+                        router.push({
+                          pathname: '/trips/[tripId]/items/[itemId]',
+                          params: { tripId, itemId: item.id },
+                        })
+                      }
+                      onOpenExpense={(expenseId) =>
+                        router.push({
+                          pathname: '/trips/[tripId]/expenses/[expenseId]',
+                          params: { tripId, expenseId },
+                        })
+                      }
+                      onClaim={(quantity) => act({ type: 'setClaim', itemId: item.id, quantity })}
+                      onPack={(packed) => act({ type: 'setPacked', itemId: item.id, packed })}
+                      accent={accent}
+                    />
+                  </RevealTarget>
+                </View>
+              ))}
+            {open && category && adds && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={he.trip.addToCategoryLabel(category.name)}
+                onPress={() => addItem(category.id)}
+                style={[styles.addRow, items.length > 0 && styles.divided]}
+              >
+                <View style={styles.addRing}>
+                  <Icon name="plus" size={18} color={colors.inkMuted} />
+                </View>
+                <Text style={styles.addText}>{he.trip.addToCategory}</Text>
               </Pressable>
             )}
-          </View>
-          {items.map((item) => (
-            <RevealTarget key={item.id} id={itemKey(item.list, item.name)}>
-              <ItemRow
-                item={item}
-                claims={data.claims}
-                view={view}
-                me={me}
-                bag={list === 'bring' ? bag : undefined}
-                onOpen={() =>
-                  router.push({
-                    pathname: '/trips/[tripId]/items/[itemId]',
-                    params: { tripId, itemId: item.id },
-                  })
-                }
-                onOpenExpense={(expenseId) =>
-                  router.push({
-                    pathname: '/trips/[tripId]/expenses/[expenseId]',
-                    params: { tripId, expenseId },
-                  })
-                }
-                onClaim={(quantity) => act({ type: 'setClaim', itemId: item.id, quantity })}
-                onPack={(packed) => act({ type: 'setPacked', itemId: item.id, packed })}
-                accent={categoryAccent(category?.color, index)}
-              />
-            </RevealTarget>
-          ))}
-          {category && adds && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={he.trip.addToCategoryLabel(category.name)}
-              onPress={() => addItem(category.id)}
-              style={styles.addRow}
-            >
-              <View style={styles.addRing}>
-                <Icon name="plus" size={16} color={colors.primaryStrong} strokeWidth={2.5} />
-              </View>
-              <Text style={styles.addText}>{he.trip.addToCategory}</Text>
-            </Pressable>
-          )}
-        </Card>
-      ))}
+          </Card>
+        );
+      })}
       {adds && (
         <PillButton
           label={he.trip.addCategory}
@@ -307,33 +376,46 @@ const styles = StyleSheet.create({
   wrap: { gap: space[4] },
   wrapTight: { gap: space[3] },
   filters: { gap: space[2] },
+  // Under my list's progress line, the size of the chips the other views show.
+  mineFilters: { flexDirection: 'row', gap: space[2], marginTop: space[1] },
+  // The last row's own padding finishes the card.
+  card: { paddingBottom: space[2] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2] },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 36 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    minHeight: space.touch,
+    marginBottom: space[1],
+  },
   // The category's accent, which its items' icons share.
   dot: { width: 10, height: 10, borderRadius: 5 },
-  title: { ...type.itemTitle, color: colors.ink, flex: 1 },
+  // A heading, not a label: the card reads as a section of the list.
+  title: { ...type.cardTitle, color: colors.ink, flex: 1 },
+  count: { ...type.caption, color: colors.inkMuted, fontVariant: ['tabular-nums'] },
+  // Quiet, with no tint: the rows' actions are what's tapped most.
+  headerButton: {
+    width: space.touch,
+    height: space.touch,
+    marginVertical: -space[1],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chevronFolded: { transform: [{ rotate: '90deg' }] },
+  rowWrap: { paddingVertical: space[3] },
+  divided: { borderTopWidth: 1, borderTopColor: colors.hairline },
   aside: { ...type.caption, color: colors.inkMuted },
   progress: { ...type.itemTitle, color: colors.ink, flex: 1 },
   progressWrap: { gap: space[2], paddingHorizontal: space[1] },
   progressLine: { flexDirection: 'row', alignItems: 'baseline', gap: space[3] },
-  edit: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.primaryTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   // Lines up with the item rings above it.
-  addRow: { minHeight: space.touch, flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  addRing: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.primaryTint,
+  addRow: {
+    minHeight: space.touch + space[2],
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: space[3],
   },
-  addText: { ...type.buttonSm, color: colors.primaryStrong },
+  addRing: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  addText: { ...type.body, color: colors.inkMuted },
   addCategory: { alignSelf: 'flex-start' },
 });

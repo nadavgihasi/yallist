@@ -11,7 +11,6 @@ import {
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AvatarStack } from '@/components/Avatar';
-import { Icon } from '@/components/Icon';
 import { ItemIcon } from '@/components/ItemIcon';
 import { PillButton } from '@/components/PillButton';
 import { StatusRing, type RingState } from '@/components/StatusRing';
@@ -45,6 +44,7 @@ export function ItemRow({
   onClaim,
   onPack,
   accent,
+  personal = false,
 }: {
   item: Item;
   claims: readonly Claim[];
@@ -59,41 +59,41 @@ export function ItemRow({
   onPack: (packed: boolean) => void;
   /** Its category card's accent, for the item's icon. */
   accent?: string;
+  /**
+   * On my own list: a per-person item's ring says "I have it, packed" in one tap, its line drops
+   * the group's count, and a packed item is struck through, as on a checklist.
+   */
+  personal?: boolean;
 }) {
   const status = view.status(item);
-  const line = bagLine(
-    item,
-    statusLine(item, status, claims, view, me),
-    status.kind,
-    bag,
-    me,
-    claims,
-  );
-  const qty = quantityText(item, claims);
-  const packed = packedText(item, claims, view.activeIds);
   const mine = view.myQuantity(item.id);
   const myClaim = claims.find((c) => c.itemId === item.id && c.userId === me);
+  // On my list, everyone bringing their own is the group's business: the row is about mine.
+  const ownLine = personal && item.kind === 'each';
+  const line = ownLine
+    ? personalLine(item, bag, myClaim)
+    : bagLine(item, statusLine(item, status, claims, view, me), status.kind, bag, me, claims);
+  const qty = ownLine ? '' : quantityText(item, claims);
+  const packed = ownLine
+    ? myClaim?.packed
+      ? he.status.packed
+      : undefined
+    : packedText(item, claims, view.activeIds);
+  const done = personal && !!myClaim?.packed;
   // Nobody has it (or not all of it) and I have none of it: the dashed ring claims it.
   const ringQuantity = ringClaim(item, status, claims, me);
   const note = noteLine(item.note);
+  // My list: a per-person item I haven't marked yet is had and packed by one tap on its ring.
+  const haveAndPack = ownLine && !myClaim && ringQuantity !== undefined;
 
   // Once bought (it has an expense), claims are settled: show who has it instead of controls.
   const bought = status.kind === 'bought';
   // Bought is a brand check too (HANDOFF.md color rule).
   const ring = bought ? 'done' : RING[packingStatus(item, claims, view.activeIds).status];
   let action = null;
-  // In my bag, a per-person item is mine by itself: what's left is packing it (the ring).
-  const fromBag = item.kind === 'each' && !!myClaim && inMyBag(item, bag);
   if (item.kind === 'each' && !bought) {
-    action = fromBag ? null : (
-      <PillButton
-        label={he.trip.have}
-        variant={mine ? 'solid' : 'soft'}
-        icon={mine ? <Icon name="check" size={16} color={colors.onPrimary} /> : undefined}
-        accessibilityState={{ checked: mine > 0 }}
-        onPress={() => onClaim(mine ? 0 : 1)}
-      />
-    );
+    // Nothing at the end: the ring says "יש לי" (and on my list, packed too).
+    action = null;
   } else if (status.kind === 'bought' && onOpenExpense) {
     // The price, tappable: the purchase it's part of (who paid, each person's part, the receipt).
     const { expense } = status;
@@ -107,34 +107,35 @@ export function ItemRow({
         onPress={() => onOpenExpense(expense.id)}
       />
     );
-  } else if (item.kind === 'qty' && !bought) {
+  } else if (item.kind === 'qty' && !bought && mine > 0) {
     action = (
       <ClaimStepper mine={mine} canAdd={claimCap(item, claims, me) > mine} onChange={onClaim} />
     );
-  } else if (status.kind === 'missing') {
+  } else if (
+    (item.kind === 'qty' && !bought && claimCap(item, claims, me) > 0) ||
+    status.kind === 'missing'
+  ) {
+    // One more of a qty item, or the whole of a single one. The stepper shows once I have some.
     action = (
-      <PillButton
+      <TextAction
         label={item.list === 'buy' ? he.trip.claimBuy : he.trip.claimBring}
-        variant="soft"
         {...testId('item-claim')}
-        onPress={() => onClaim(item.quantityNeeded)}
+        onPress={() => onClaim(item.kind === 'qty' ? 1 : item.quantityNeeded)}
       />
     );
   } else if (status.kind === 'mine') {
     action = (
-      <PillButton
+      <TextAction
         label={he.trip.release}
-        variant="quiet"
-        size="sm"
+        muted
         accessibilityLabel={he.trip.releaseLabel}
         {...testId('item-release')}
-        icon={<Icon name="close" size={16} color={colors.inkMuted} />}
         onPress={() => onClaim(0)}
       />
     );
   } else {
     const holders = claims.filter((c) => c.itemId === item.id).map((c) => view.avatarOf(c.userId));
-    if (holders.length > 0) action = <AvatarStack people={holders} size={32} />;
+    if (holders.length > 0) action = <AvatarStack people={holders} size={28} />;
   }
 
   return (
@@ -151,6 +152,21 @@ export function ItemRow({
         >
           <StatusRing state={myClaim.packed ? 'done' : ring} label={he.status.packed} />
         </Pressable>
+      ) : haveAndPack ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={he.trip.haveAndPack(item.name)}
+          {...pressed(false)}
+          {...testId('item-pack')}
+          onPress={() => {
+            // In order (useTripAction keeps one queue): the claim, then packing it.
+            onClaim(1);
+            onPack(true);
+          }}
+          style={styles.toggle}
+        >
+          <StatusRing state={ring} />
+        </Pressable>
       ) : ringQuantity !== undefined ? (
         <Pressable
           accessibilityRole="button"
@@ -166,7 +182,7 @@ export function ItemRow({
       )}
       <ItemIcon name={item.name} list={item.list} color={accent} />
       <Pressable style={styles.main} onPress={onOpen} accessibilityRole="button">
-        <Text style={styles.name}>
+        <Text style={[styles.name, done && styles.done]}>
           {item.name}
           {/* Isolated, so an English word or number ending the name doesn't pull it across, and
               in one piece: `500 גרם` doesn't wrap between the number and its unit. */}
@@ -204,6 +220,47 @@ const claimLabel = (item: Item) =>
         ? he.trip.claimBuy
         : he.trip.claimBring;
 
+/**
+ * A per-person item's line on my own list: `בתיק שלך` when my bag marks it, else `לכל אחד`
+ * (what kind of item it is), never the group's `1 מתוך 4`.
+ */
+function personalLine(
+  item: Item,
+  bag: readonly BagItem[],
+  myClaim: Claim | undefined,
+): ReturnType<typeof statusLine> {
+  if (myClaim && inMyBag(item, bag)) return { label: he.bag.inBag, tone: 'mine' };
+  return { label: he.status.forEach, tone: 'ok' };
+}
+
+/** A row's one action as quiet text, so the ring and the name lead the row. */
+function TextAction({
+  label,
+  muted = false,
+  onPress,
+  accessibilityLabel,
+  ...rest
+}: {
+  label: string;
+  muted?: boolean;
+  onPress: () => void;
+  accessibilityLabel?: string;
+  testID?: string;
+  id?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      onPress={onPress}
+      style={({ pressed: down }) => [styles.textAction, down && styles.textActionDown]}
+      {...rest}
+    >
+      <Text style={[styles.textActionLabel, muted && styles.textActionMuted]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const inMyBag = (item: Item, bag: readonly BagItem[]) =>
   item.list === 'bring' && bagItemFor(bag, item.name) !== undefined;
 
@@ -240,9 +297,22 @@ const styles = StyleSheet.create({
   main: { flex: 1, minWidth: 0, gap: space[1], justifyContent: 'center', minHeight: space.touch },
   // Right to left even when the name starts with an English word, as it was typed.
   name: { ...type.itemTitle, color: colors.ink, writingDirection: 'rtl' },
+  // Packed, on my list: struck through and quieter, so what's left stands out.
+  done: { color: colors.inkMuted, textDecorationLine: 'line-through' },
   qty: { ...type.caption, color: colors.inkMuted },
   status: { ...type.caption },
   mine: { fontFamily: type.itemTitle.fontFamily },
   detail: { fontFamily: type.caption.fontFamily, color: colors.inkMuted },
   note: { ...type.caption, color: colors.inkMuted },
+  // At least a touch target, with no fill: text in the action color.
+  textAction: {
+    minHeight: space.touch,
+    minWidth: space.touch,
+    paddingHorizontal: space[2],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textActionDown: { opacity: 0.6 },
+  textActionLabel: { ...type.buttonSm, color: colors.primaryStrong },
+  textActionMuted: { color: colors.inkMuted },
 });

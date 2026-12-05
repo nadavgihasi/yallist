@@ -73,6 +73,8 @@ export const type = {
   sectionTitle: { fontFamily: fonts.extraBold, fontSize: 24, lineHeight: 30 },
   body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24 },
   itemTitle: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22 },
+  /** A category card's heading on the lists ("לינה"): between a section title and a label. */
+  cardTitle: { fontFamily: fonts.extraBold, fontSize: 20, lineHeight: 26 },
   caption: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
   /** The small bold heading of a group of rows ("בישול ועל האש"). */
   label: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, letterSpacing: 0.2 },
