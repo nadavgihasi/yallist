@@ -312,8 +312,9 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
           <Text style={styles.meta}>{he.addExpense.amountsHint}</Text>
           <AmountList view={view} ids={amountIds} amounts={amounts} onChange={setAmounts} />
           {/* What's still to assign, or that it adds up: live, as the amounts are typed. Red once
-              save was tried, or as soon as it's over the total. */}
-          {(!!agorot || tried) && (
+              save was tried, or as soon as it's over the total. Not under a total that can't be
+              used: its own field says why. */}
+          {(!!agorot || (tried && !amountError)) && (
             <Text
               style={[
                 styles.left,

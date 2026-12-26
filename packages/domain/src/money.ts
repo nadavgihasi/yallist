@@ -2,7 +2,7 @@ import type { Expense, Payment } from './types';
 
 /**
  * The most one expense or payment can be, ₪1M: far beyond any trip and well inside a Postgres
- * integer. The API refuses more, and the app says so before it sends.
+ * integer. The API refuses more, so a form has to stop it before it closes.
  */
 export const MONEY_MAX_AGOROT = 100_000_000;
 
