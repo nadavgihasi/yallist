@@ -353,6 +353,30 @@ describe('formatShekel / parseShekel', () => {
     expect(parseShekel('+')).toBeUndefined();
     expect(parseShekel('1.234')).toBeUndefined();
   });
+
+  it('reads a comma between thousands', () => {
+    expect(parseShekel('1,000')).toBe(100000);
+    expect(parseShekel('₪2,040')).toBe(204000);
+    expect(parseShekel('1,000.50')).toBe(100050);
+    expect(parseShekel('1,234,567')).toBe(123456700);
+    expect(parseShekel('1,000+45.5')).toBe(104550);
+  });
+
+  it('still reads a decimal comma', () => {
+    expect(parseShekel('12,5')).toBe(1250);
+    expect(parseShekel('12,35')).toBe(1235);
+    expect(parseShekel('1000,50')).toBe(100050);
+  });
+
+  it('refuses a comma that is neither', () => {
+    for (const input of ['1,00,0', '10,00.5', '1,0000', '0,500', '1,000,50', '1.000,50'])
+      expect(parseShekel(input), input).toBeUndefined();
+  });
+
+  it('parses back what it formats', () => {
+    for (const n of [1, 5, 99, 100, 1050, 99999, 100000, 204000, 4115226, 100000000, 123456789])
+      expect(parseShekel(formatShekel(n)), formatShekel(n)).toBe(n);
+  });
 });
 
 describe('splitByWeight', () => {

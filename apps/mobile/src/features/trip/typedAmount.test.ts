@@ -12,6 +12,7 @@ describe('typedAmount', () => {
     expect(typedAmount('12.5')).toEqual({ agorot: 1250 });
     expect(typedAmount('1000000')).toEqual({ agorot: MONEY_MAX_AGOROT });
     expect(typedAmount('600000+400000')).toEqual({ agorot: MONEY_MAX_AGOROT });
+    expect(typedAmount('1,000,000')).toEqual({ agorot: MONEY_MAX_AGOROT });
   });
 
   it('says why it cannot be saved', () => {
@@ -19,6 +20,7 @@ describe('typedAmount', () => {
     expect(typedAmount('  ')).toEqual({});
     expect(typedAmount('abc')).toEqual({ error: he.invalidAmount });
     expect(typedAmount('1000000.01')).toEqual(tooBig);
+    expect(typedAmount('1,000,000.01')).toEqual(tooBig);
     expect(typedAmount('600000+400000.01')).toEqual(tooBig);
   });
 
