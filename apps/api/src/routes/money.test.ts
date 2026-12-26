@@ -1,4 +1,4 @@
-import { splitEqually } from '@yallist/domain';
+import { MONEY_MAX_AGOROT, RUN_MAX_AGOROT, splitEqually } from '@yallist/domain';
 import { testClient } from 'hono/testing';
 import type { Sql } from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -133,6 +133,32 @@ describe.skipIf(!DATABASE_URL)('expenses and payments', () => {
     expect((await addExpense(stranger, tripId, { amountAgorot: 100, shares: [b.id] })).status).toBe(
       404,
     );
+  });
+
+  it('takes an expense or a payment up to the limit, and no more', async () => {
+    const { a, b, tripId } = await trip();
+    const add = (amountAgorot: number) => addExpense(a, tripId, { amountAgorot, shares: [a.id] });
+    expect((await add(MONEY_MAX_AGOROT)).status).toBe(201);
+    expect((await add(MONEY_MAX_AGOROT + 1)).status).toBe(400);
+    expect((await pay(a, tripId, b.id, MONEY_MAX_AGOROT)).status).toBe(201);
+    expect((await pay(a, tripId, b.id, MONEY_MAX_AGOROT + 1)).status).toBe(400);
+  });
+
+  it("takes one person's amount over a shopping run's limit", async () => {
+    const { a, b, tripId } = await trip();
+    const parts = [{ label: 'a', amountAgorot: RUN_MAX_AGOROT + 1, shares: [a.id] }];
+    const res = await addExpense(a, tripId, {
+      amountAgorot: RUN_MAX_AGOROT + 101,
+      shares: [b.id],
+      parts,
+    });
+    expect(res.status).toBe(201);
+    const { id } = await res.json();
+    const edit = await client.trips[':tripId'].expenses[':expenseId'].$patch(
+      { param: { tripId, expenseId: id }, json: { parts } },
+      as(a),
+    );
+    expect(edit.status).toBe(200);
   });
 
   it('marks a linked buy item as bought, once', async () => {

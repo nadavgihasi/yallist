@@ -1,3 +1,4 @@
+import { RUN_MAX_AGOROT } from '@yallist/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -26,16 +27,13 @@ const tripParam = z.object({ tripId: z.uuid() });
 const runParam = z.object({ tripId: z.uuid(), runId: z.uuid() });
 const itemParam = z.object({ tripId: z.uuid(), itemId: z.uuid() });
 
-/** ₪100,000: one supermarket bill, with room to spare. */
-const MAX_RUN_AGOROT = 10_000_000;
-
 /** At most this many parts split apart from the rest of a run (alcohol, meat, …). */
 export const MAX_PARTS = 10;
 
 /** A part of the run's total split between other people than the rest (expense_parts). */
 export const part = z.object({
   label: z.string().trim().min(1).max(40),
-  amountAgorot: z.int().min(1).max(MAX_RUN_AGOROT),
+  amountAgorot: z.int().min(1).max(RUN_MAX_AGOROT),
   shares: z.array(z.uuid()).min(1).max(100),
 });
 
@@ -164,7 +162,7 @@ export const runRoutes = (auth: Auth, db: Db) =>
       validate(
         'json',
         z.object({
-          amountAgorot: z.int().min(1).max(MAX_RUN_AGOROT),
+          amountAgorot: z.int().min(1).max(RUN_MAX_AGOROT),
           shares: z.array(z.uuid()).min(1).max(100),
           parts: z.array(part).max(MAX_PARTS).optional(),
         }),

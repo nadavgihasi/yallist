@@ -17,6 +17,14 @@ tags: [money]
     id: trip-add
 - tapOn:
     id: expense-amount
+# Over the limit: the sheet stays open and says why.
+- inputText: '1000001'
+- tapOn:
+    id: expense-save
+- assertVisible: .*גבוה מדי.*
+- tapOn:
+    id: expense-amount
+- eraseText
 - inputText: '120'
 - tapOn:
     id: expense-what

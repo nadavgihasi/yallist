@@ -1,4 +1,4 @@
-import { formatShekel, linkedExpense, owedShares, parseShekel, shekelInput } from '@yallist/domain';
+import { formatShekel, linkedExpense, owedShares, shekelInput } from '@yallist/domain';
 import { useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -27,6 +27,7 @@ import { ReceiptField } from './ReceiptField';
 import { requestReveal } from './reveal';
 import { PersonPicker } from './PersonPicker';
 import { SharePicker, useShares } from './SharePicker';
+import { typedAmount } from './typedAmount';
 import { perWeightText, WeightList } from './WeightList';
 
 type Expense = TripData['expenses'][number];
@@ -69,7 +70,7 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
   const whatRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const close = useCloseSheet(data.trip.id);
-  const agorot = parseShekel(amount);
+  const { agorot, error: amountError } = typedAmount(amount);
   const byAmount = mode === 'parts';
   // Who's offered an amount: anyone who had one keeps their row after leaving the trip.
   const amountIds = [
@@ -170,13 +171,7 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
         testID="expense-amount"
         onSubmitEditing={save}
         ref={amountRef}
-        error={
-          amount.trim() && agorot === undefined
-            ? he.invalidAmount
-            : tried && !agorot
-              ? he.addExpense.needAmount
-              : undefined
-        }
+        error={amountError ?? (tried && !agorot ? he.addExpense.needAmount : undefined)}
       />
       {/* A calculator at the till: add another amount, see the total. The amount keyboard has
           no "+", so it's a button. */}

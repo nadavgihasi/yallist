@@ -1,4 +1,4 @@
-import { formatShekel, parseShekel, shekelInput } from '@yallist/domain';
+import { formatShekel, shekelInput } from '@yallist/domain';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
@@ -10,6 +10,7 @@ import { showToast } from '@/components/Toast';
 import { useCloseSheet } from '@/features/trip/closeSheet';
 import { deriveTrip } from '@/features/trip/derive';
 import { PersonPicker } from '@/features/trip/PersonPicker';
+import { typedAmount } from '@/features/trip/typedAmount';
 import { he } from '@/i18n/he';
 import { testId } from '@/lib/testId';
 import { useMe } from '@/state/store';
@@ -48,7 +49,7 @@ function Form({ data }: { data: TripData }) {
   const [to, setTo] = useState(first?.to);
   const [amount, setAmount] = useState(first ? shekelInput(first.amountAgorot) : '');
   const [tried, setTried] = useState(false);
-  const agorot = parseShekel(amount);
+  const { agorot, error: amountError } = typedAmount(amount);
   const open = openBetween(from, to);
 
   // A new pair starts from what's open between them.
@@ -118,13 +119,7 @@ function Form({ data }: { data: TripData }) {
         size="lg"
         testID="payment-amount"
         onSubmitEditing={save}
-        error={
-          amount.trim() && agorot === undefined
-            ? he.invalidAmount
-            : tried && !agorot
-              ? he.payment.needAmount
-              : undefined
-        }
+        error={amountError ?? (tried && !agorot ? he.payment.needAmount : undefined)}
       />
       {to && (
         <Text style={styles.caption}>

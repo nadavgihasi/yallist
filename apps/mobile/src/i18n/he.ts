@@ -9,6 +9,7 @@ export const he = {
   close: 'סגירה',
   unknownPerson: 'לא ידוע',
   invalidAmount: 'סכום לא תקין',
+  amountTooBig: (max: string) => `הסכום גבוה מדי: עד ${max}`,
   me: 'אני',
   errors: {
     claimTaken: 'מישהו כבר לקח את זה, הרשימה עודכנה',

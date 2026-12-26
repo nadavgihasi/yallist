@@ -1,4 +1,4 @@
-import { formatShekel, parseShekel, runSummary } from '@yallist/domain';
+import { formatShekel, RUN_MAX_AGOROT, runSummary } from '@yallist/domain';
 import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -15,6 +15,7 @@ import { ReceiptField } from '@/features/trip/ReceiptField';
 import { RunParts } from '@/features/trip/RunParts';
 import { runSplit, type PartDraft } from '@/features/trip/runSplit';
 import { SharePicker, useShares } from '@/features/trip/SharePicker';
+import { typedAmount } from '@/features/trip/typedAmount';
 import { he } from '@/i18n/he';
 import { testId } from '@/lib/testId';
 import { pickReceipt } from '@/state/receipts';
@@ -22,9 +23,6 @@ import { useMe } from '@/state/store';
 import { useTrip, useTripAction } from '@/state/trips';
 import type { TripData } from '@/state/types';
 import { colors, space, type } from '@/theme';
-
-/** The API's cap on one run's total: ₪100,000. */
-const MAX_AGOROT = 10_000_000;
 
 /** At the till (PACKING_SHOPPING_SPEC §6.7): one amount for the whole run. */
 export default function FinishRun() {
@@ -51,9 +49,9 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
   const [receipt, setReceipt] = useState<string>();
 
   const { inCart, notInCart } = runSummary(view.runClaims(runId), view.items);
-  const agorot = parseShekel(amount);
+  const { agorot, error: amountError } = typedAmount(amount, RUN_MAX_AGOROT);
   const split = runSplit(agorot, shares, parts);
-  const valid = !!agorot && agorot <= MAX_AGOROT && !split.error;
+  const valid = !!agorot && !split.error;
   const perPerson = parts.length === 0 ? perPersonText(agorot, shares.length) : undefined;
 
   const save = () => {
@@ -111,7 +109,7 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
         size="lg"
         testID="shop-finish-amount"
         onSubmitEditing={save}
-        error={amount.trim() && !(agorot && agorot <= MAX_AGOROT) ? he.invalidAmount : undefined}
+        error={amountError}
       />
       {receipt ? (
         <ReceiptField uri={receipt} onChange={setReceipt} />

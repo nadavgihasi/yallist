@@ -1,6 +1,15 @@
 import type { Expense, Payment } from './types';
 
 /**
+ * The most one expense or payment can be, ₪1M: far beyond any trip and well inside a Postgres
+ * integer. The API refuses more, and the app says so before it sends.
+ */
+export const MONEY_MAX_AGOROT = 100_000_000;
+
+/** The most one shopping run can be, ₪100,000: one supermarket bill, with room to spare. */
+export const RUN_MAX_AGOROT = 10_000_000;
+
+/**
  * Split `amount` agorot equally among `participants`: integer division, then the
  * remainder one agora at a time in a stable order (sorted user id).
  */

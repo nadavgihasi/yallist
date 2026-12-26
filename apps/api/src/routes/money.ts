@@ -1,4 +1,4 @@
-import { MAX_WEIGHT } from '@yallist/domain';
+import { MAX_WEIGHT, MONEY_MAX_AGOROT } from '@yallist/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -24,8 +24,11 @@ import { toExpense, toPayment } from '../trip-data';
 
 import { assertPartsFit, part } from './runs';
 
-/** Agorot, positive; ₪1M is far beyond any trip and well inside a Postgres integer. */
-const agorot = z.int().min(1).max(100_000_000);
+/** Agorot, positive. */
+const agorot = z.int().min(1).max(MONEY_MAX_AGOROT);
+
+/** A run's part stops at the run's limit; an expense's, such as one person's amount, doesn't. */
+const expensePart = part.extend({ amountAgorot: agorot });
 
 /**
  * More than a run's checkout takes: an expense split by each person's amount has a part for each
@@ -61,7 +64,7 @@ const addExpense = z.object({
   /** A buy-list item this purchase covers; it then counts as bought. */
   itemId: z.uuid().optional(),
   /** Amounts split between some of the trip only, as at a shopping run's checkout. */
-  parts: z.array(part).max(MAX_EXPENSE_PARTS).optional(),
+  parts: z.array(expensePart).max(MAX_EXPENSE_PARTS).optional(),
   /** How many shares of the rest some of `shares` take; anyone else takes 1. */
   weights: weights.optional(),
   /** The day it was spent, when not today. */
@@ -78,7 +81,7 @@ const editExpense = z.object({
   amountAgorot: agorot.optional(),
   paidBy: z.uuid().optional(),
   shares: z.array(z.uuid()).min(1).max(100).optional(),
-  parts: z.array(part).max(MAX_EXPENSE_PARTS).optional(),
+  parts: z.array(expensePart).max(MAX_EXPENSE_PARTS).optional(),
   weights: weights.optional(),
   spentOn: spentOn.optional(),
 });
