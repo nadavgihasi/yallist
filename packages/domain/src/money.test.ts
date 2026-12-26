@@ -373,6 +373,26 @@ describe('formatShekel / parseShekel', () => {
       expect(parseShekel(input), input).toBeUndefined();
   });
 
+  it('ignores the direction marks that come with a copied amount', () => {
+    const marks = '\u200e\u200f\u061c\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069';
+    for (const mark of marks) {
+      const input = `${mark}₪${mark}1,${mark}000${mark}`;
+      expect(parseShekel(input), `U+${mark.charCodeAt(0).toString(16)}`).toBe(100000);
+    }
+  });
+
+  it('takes the ₪ before or after a number, spaced or not', () => {
+    for (const input of ['₪ 1,000', '1,000 ₪', '1,000₪', '₪\u00a01,000', '1,000\u00a0₪'])
+      expect(parseShekel(input), input).toBe(100000);
+    expect(parseShekel('1,000 ₪ + 45.5 ₪')).toBe(104550);
+    expect(parseShekel('₪5₪')).toBe(500);
+  });
+
+  it('still refuses what is not a positive amount', () => {
+    for (const input of ['1 000', '₪', '-5', '₪-5', '-₪5', '5-', '₪₪5'])
+      expect(parseShekel(input), input).toBeUndefined();
+  });
+
   it('parses back what it formats', () => {
     for (const n of [1, 5, 99, 100, 1050, 99999, 100000, 204000, 4115226, 100000000, 123456789])
       expect(parseShekel(formatShekel(n)), formatShekel(n)).toBe(n);

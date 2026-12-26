@@ -156,16 +156,19 @@ const GROUPED = /^[1-9]\d{0,2}(,\d{3})+(\.\d{1,2})?$/;
 /**
  * Parse user input like "450", "12.5" or a sum typed at the till, "120+45.5", into agorot;
  * undefined if not a positive amount. A trailing "+" (the next number not typed yet) is ignored.
- * A comma groups thousands ("1,000") or is a decimal point ("12,5").
+ * A comma groups thousands ("1,000") or is a decimal point ("12,5"). The ₪ may come before or
+ * after a number.
  */
 export function parseShekel(input: string): number | undefined {
+  // Direction marks come along when an amount is copied from right-to-left text.
   const terms = input
+    .replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, '')
     .trim()
     .replace(/\+\s*$/, '')
     .split('+');
   let total = 0;
   for (const term of terms) {
-    const text = term.trim().replace(/^₪/, '');
+    const text = term.trim().replace(/^₪\s*|\s*₪$/g, '');
     const number = GROUPED.test(text) ? text.replaceAll(',', '') : text.replace(',', '.');
     if (!/^\d+(\.\d{1,2})?$/.test(number)) return undefined;
     total += Math.round(Number(number) * 100);

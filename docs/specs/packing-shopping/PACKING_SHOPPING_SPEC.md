@@ -276,7 +276,7 @@ Use the existing theme tokens. Color rules from the design system:
 ### 6.7 Finish sheet — `design/ShopRunDone.dc.html`
 
 - **Title:** `כמה יצא בקופה?`. Field label: `סכום אחד לכל הקנייה`.
-- **Amount input:** large, decimal, LTR, with a ₪ prefix. Accept both `,` and `.` as the decimal separator.
+- **Amount input:** large, decimal, LTR, with a ₪ prefix. Accept both `,` and `.` as the decimal separator; a comma may also group thousands.
 - **Receipt:** a tonal `צילום קבלה · לא חובה` button that uses the existing receipt upload.
 - **Summary rows:**
   - Orange check: `{c} פריטים יסומנו כנקנו`, followed by the item names.
