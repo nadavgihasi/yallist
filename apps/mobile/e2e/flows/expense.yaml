@@ -51,3 +51,13 @@ tags: [money]
 - tapOn:
     id: expense-save
 - assertVisible: .*150.*
+# Back on the money tab: the history says I added it and then changed it.
+- tapOn:
+    id: sheet-close
+- scrollUntilVisible:
+    element:
+      id: money-history-link
+- tapOn:
+    id: money-history-link
+- assertVisible: .*ערכתי.*
+- assertVisible: .*הוספתי.*

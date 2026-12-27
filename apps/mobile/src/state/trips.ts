@@ -8,6 +8,7 @@ import { he } from '@/i18n/he';
 import { api, sessionToken, statusOf } from '@/lib/api';
 import { isOwnEvent, REALTIME_HOST, watch } from '@/lib/realtime';
 
+import { activityKey } from './moneyHistory';
 import { uploadReceipt } from './receipts';
 import { applyAction, type Action, type NewItemInput } from './reducer';
 import { useMe } from './store';
@@ -51,6 +52,7 @@ export function useTripUpdates(tripId: string, enabled: boolean) {
       // now would briefly show the server without the queued changes.
       if (queryClient.isMutating({ mutationKey: key })) return;
       void queryClient.invalidateQueries({ queryKey: key });
+      void queryClient.invalidateQueries({ queryKey: activityKey(tripId) });
       void queryClient.invalidateQueries({ queryKey: tripsKey, refetchType: 'none' });
     };
     return watch({
@@ -370,13 +372,15 @@ export function useTripAction(tripId: string) {
     // Returning the refetch keeps the change pending until the screen shows the server's state.
     // The home list refetches only if home is in sight (gone back before this settled); under
     // the trip it is just marked stale (`useTrips`).
-    onSettled: () =>
-      queryClient.isMutating({ mutationKey: key }) > 1
-        ? undefined
-        : Promise.all([
-            queryClient.invalidateQueries({ queryKey: key }),
-            queryClient.invalidateQueries({ queryKey: tripsKey }),
-          ]),
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: key }) > 1) return;
+      // Not awaited: no change on screen waits for the money history.
+      void queryClient.invalidateQueries({ queryKey: activityKey(tripId) });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: key }),
+        queryClient.invalidateQueries({ queryKey: tripsKey }),
+      ]);
+    },
   });
   return mutate;
 }

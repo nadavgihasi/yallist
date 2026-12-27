@@ -139,6 +139,7 @@ export function MoneyTab({
       <View style={styles.wrap}>
         {tabs}
         <Expenses data={data} view={view} me={me} onSettle={() => onPart('settle')} />
+        <HistoryLink tripId={data.trip.id} />
       </View>
     );
   }
@@ -346,7 +347,22 @@ export function MoneyTab({
       )}
 
       {data.expenses.length > 0 && <BalanceList data={data} view={view} me={me} />}
+      <HistoryLink tripId={data.trip.id} />
     </View>
+  );
+}
+
+/** The quiet end of both views, also when they are empty: who changed the money, and how. */
+function HistoryLink({ tripId }: { tripId: string }) {
+  return (
+    <PillButton
+      label={he.history.title}
+      variant="quiet"
+      icon={<Icon name="clock" size={18} color={colors.inkMuted} />}
+      style={styles.historyLink}
+      onPress={() => router.push({ pathname: '/trips/[tripId]/money-history', params: { tripId } })}
+      {...testId('money-history-link')}
+    />
   );
 }
 
@@ -600,6 +616,7 @@ function fitText(text: string, chars: number, fontSize: number) {
 }
 
 const styles = StyleSheet.create({
+  historyLink: { alignSelf: 'center' },
   wrap: { gap: space[4] },
   receipt: {
     width: space.touch,

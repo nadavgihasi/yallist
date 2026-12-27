@@ -60,12 +60,18 @@ export function formatShort(iso: string): string {
   return `${WEEKDAYS[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}`;
 }
 
+/** A moment's time of day, local: `21:40`. */
+export function formatTime(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 /** A moment (ISO timestamp) in local time: `חמישי, 12 בנובמבר · 21:40`. */
 export function formatMoment(iso: string): string {
   const d = new Date(iso);
   const day = toISODate(d);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${formatRange(day, day)} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${formatRange(day, day)} · ${formatTime(iso)}`;
 }
 
 /** The day an expense was spent: the one entered, else the local day it was added. */

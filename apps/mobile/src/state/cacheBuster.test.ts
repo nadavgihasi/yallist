@@ -94,5 +94,7 @@ describe('cacheBuster', () => {
     expect(isPersisted(['trip', 't1'])).toBe(true);
     expect(isPersisted(['bag', 'u1'])).toBe(true);
     expect(isPersisted(['somethingNew'])).toBe(false);
+    // The money history is read from the API each time.
+    expect(isPersisted(['activity', 't1', 'money'])).toBe(false);
   });
 });

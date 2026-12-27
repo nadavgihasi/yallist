@@ -194,6 +194,23 @@ test('deleting a trip sends the other member home', async ({ page: dana, noa }) 
   await expect(noa.locator('#trip-title')).toBeHidden();
 });
 
+test('the open money history shows the other member’s change', async ({ page: dana, noa }) => {
+  test.skip(!REALTIME_HOST, 'E2E_REALTIME_HOST (the preview stage output `realtime`) not set');
+  await join(dana, noa);
+  await dana.locator('#trip-tab-money').click();
+  await dana.locator('#money-history-link').click();
+  await expect(dana.getByText('עוד אין היסטוריה')).toBeVisible();
+
+  await noa.locator('#trip-tab-money').click();
+  await noa.locator('#trip-add').click();
+  await noa.locator('#expense-amount').fill('100');
+  await noa.locator('#expense-what').fill('Gas');
+  await noa.locator('#expense-save').click();
+
+  // Over AppSync Events: no reload, and the sheet stays open.
+  await expect(dana.locator('#money-history-row')).toContainText('Gas', { timeout: 10_000 });
+});
+
 test('anyone records a payment, it counts at once, and the payer can delete it', async ({
   page: dana,
   noa,

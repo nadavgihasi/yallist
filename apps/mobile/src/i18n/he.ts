@@ -370,6 +370,31 @@ export const he = {
     weighted: (name: string, weight: number) => `${name}\u00a0${ltr(`×${weight}`)}`,
     everyone: 'כולם',
   },
+  /** The money history: who added, changed or deleted an expense or payment. */
+  history: {
+    title: 'היסטוריית כסף',
+    /** Under a row, by kind: my own, then someone else's. */
+    by: {
+      expense_added: { mine: 'הוספתי', other: (name: string) => `נוספה ע״י ${name}` },
+      expense_edited: { mine: 'ערכתי', other: (name: string) => `נערכה ע״י ${name}` },
+      expense_deleted: { mine: 'מחקתי', other: (name: string) => `נמחקה ע״י ${name}` },
+      payment_added: { mine: 'רשמתי', other: (name: string) => `נרשם ע״י ${name}` },
+      payment_deleted: { mine: 'מחקתי', other: (name: string) => `נמחק ע״י ${name}` },
+      unknown: { mine: 'שינוי שלי', other: (name: string) => `ע״י ${name}` },
+    },
+    unknownTitle: 'שינוי בכסף',
+    unnamed: 'הוצאה',
+    previous: (amount: string) => `קודם ${amount}`,
+    changes: (list: string) => `שינוי: ${list}`,
+    parts: { payer: 'מי ששילם', split: 'החלוקה', details: 'השם או התאריך' },
+    sameBalances: 'היתרות לא השתנו',
+    empty: { title: 'עוד אין היסטוריה', text: 'כאן יופיעו הוצאות ותשלומים שנוספו, שונו או נמחקו.' },
+    failed: { title: 'לא הצלחנו לטעון את ההיסטוריה', text: 'אפשר לנסות שוב.' },
+    offline: { title: 'אין קליטה, כמו בנחל', text: 'צריך חיבור לאינטרנט כדי לראות את ההיסטוריה.' },
+    more: 'עוד שינויים',
+    moreLoading: 'טוען…',
+    moreFailed: 'לא הצלחנו לטעון עוד',
+  },
   /** Settling one debt (MoneyTab's pay rows): pay it in Bit or PayBox, then mark it. */
   settle: {
     to: (name: string) => `ל${name}`,
