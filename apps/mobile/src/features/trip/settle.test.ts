@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { he } from '@/i18n/he';
+import type { TripMember } from '@/state/types';
 
-import { localPhone, partialAmount, phoneToShare } from './settle';
+import type { TripView } from './derive';
+import { localPhone, partialAmount, settleShareText } from './settle';
 
 describe('localPhone', () => {
   it('turns the stored number into the one Bit and PayBox take', () => {
@@ -25,19 +27,38 @@ describe('partialAmount', () => {
   });
 });
 
-describe('phoneToShare', () => {
-  const owed = [{ to: 'me' }];
+describe('settleShareText', () => {
+  const member = (userId: string, displayName: string, paymentPhone: string | null) =>
+    [userId, { userId, displayName, paymentPhone } as TripMember] as const;
+  const viewOf = (minePhone: string | null, transfers: TripView['transfers']) => {
+    const memberById = new Map([
+      member('me', 'נועה', minePhone),
+      member('ron', 'רון', '+972502222222'),
+      member('dana', 'דנה', '+972503333333'),
+    ]);
+    const displayNameOf = (id: string) => memberById.get(id)?.displayName ?? he.unknownPerson;
+    return { transfers, memberById, displayNameOf };
+  };
+  const toMe = { from: 'ron', to: 'me', amountAgorot: 9000 };
+  const fromMe = { from: 'me', to: 'dana', amountAgorot: 1500 };
 
-  it('gives my own name and local number while someone owes me', () => {
-    expect(phoneToShare(owed, 'me', 'נועה', '+972501234567')).toEqual({
-      name: 'נועה',
-      phone: '0501234567',
-    });
+  it('gives my number, and nobody else’s, while someone owes me', () => {
+    const text = settleShareText('כנרת', viewOf('+972501111111', [toMe, fromMe]), 'me');
+    expect(text).toContain('העברה לנועה בביט או בפייבוקס: 0501111111');
+    expect(text.match(/05\d{8}/g)).toEqual(['0501111111']);
   });
 
-  it('gives nothing when nobody owes me, or I have no number', () => {
-    expect(phoneToShare([{ to: 'other' }], 'me', 'נועה', '+972501234567')).toBeUndefined();
-    expect(phoneToShare(owed, 'me', 'נועה', null)).toBeUndefined();
-    expect(phoneToShare(owed, 'me', 'נועה', undefined)).toBeUndefined();
+  it('gives no number when nobody owes me, or I have none', () => {
+    expect(settleShareText('כנרת', viewOf('+972501111111', [fromMe]), 'me')).not.toMatch(/05\d/);
+    expect(settleShareText('כנרת', viewOf(null, [toMe]), 'me')).not.toMatch(/05\d/);
+  });
+
+  it('names everyone as the group knows them, me too', () => {
+    const gone = { from: 'gone', to: 'dana', amountAgorot: 500 };
+    const text = settleShareText('כנרת', viewOf(null, [toMe, fromMe, gone]), 'me');
+    expect(text).toContain('₪90 מרון לנועה');
+    expect(text).toContain('₪15 מנועה לדנה');
+    expect(text).toContain(`₪5 מ${he.unknownPerson} לדנה`);
+    expect(text).not.toContain(he.me);
   });
 });

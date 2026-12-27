@@ -42,7 +42,7 @@ export function settleMessage(
   transfers: { from: string; to: string; amountAgorot: number }[],
   myPhone?: { name: string; phone: string },
 ): string {
-  // The right-to-left mark keeps a line from flipping because of an English name.
+  // The right-to-left mark keeps the amount first also where a chat shows text left to right.
   const lines = transfers.map(
     (t) => `\u200f${he.share.transfer(formatShekel(t.amountAgorot), t.from, t.to)}`,
   );

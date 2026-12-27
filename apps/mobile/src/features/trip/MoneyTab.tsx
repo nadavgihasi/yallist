@@ -14,7 +14,6 @@ import { PillButton } from '@/components/PillButton';
 import { showToast } from '@/components/Toast';
 import { he, joinNames } from '@/i18n/he';
 import { formatMoment, today } from '@/lib/dates';
-import { settleMessage } from '@/lib/share';
 import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
 import { useReceiptUpload } from '@/state/receipts';
@@ -31,7 +30,7 @@ import { PayRow } from './PayRow';
 import { expenseKey } from './reveal';
 import { RevealTarget } from './RevealTarget';
 import { sharedText } from './runSplit';
-import { phoneToShare } from './settle';
+import { settleShareText } from './settle';
 
 /**
  * The money tab, in two views (`part`): the expenses, and settling up (my number, who pays
@@ -119,25 +118,6 @@ export function MoneyTab({
   const square = myOpen.length === 0 && toMe.length === 0;
   // Owed money with nowhere to receive it: ask for a number once there's something to receive.
   const needsPhone = toMe.length > 0 && !view.memberById.get(me)?.paymentPhone;
-
-  // Real names: the group reads it, so no "אני".
-  const shareSettle = () =>
-    shareToWhatsApp(
-      settleMessage(
-        data.trip.name,
-        view.transfers.map((t) => ({
-          from: view.displayNameOf(t.from),
-          to: view.displayNameOf(t.to),
-          amountAgorot: t.amountAgorot,
-        })),
-        phoneToShare(
-          view.transfers,
-          me,
-          view.displayNameOf(me),
-          view.memberById.get(me)?.paymentPhone,
-        ),
-      ),
-    );
 
   const tabs = (
     <SubTabs
@@ -258,7 +238,7 @@ export function MoneyTab({
           wide
           icon={<Icon name="share" size={20} color={colors.ink} />}
           disabled={saving}
-          onPress={shareSettle}
+          onPress={() => shareToWhatsApp(settleShareText(data.trip.name, view, me))}
           {...testId('settle-share')}
         />
       )}

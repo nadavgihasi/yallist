@@ -6,8 +6,8 @@ import { he } from '@/i18n/he';
 import { api, statusOf } from '@/lib/api';
 
 import { pickAvatar, uploadAvatar } from './avatar';
+import { reloadTrips, seenInTrips } from './myTrips';
 import { useMe, useSession } from './store';
-import { tripsKey } from './trips';
 
 /** GET /me: the profile, and whether the user is a guest or signed in with Google. */
 export type Profile = InferResponseType<typeof api.me.$get, 200>;
@@ -43,7 +43,10 @@ export function useUpdateProfile() {
       if (context?.previous) queryClient.setQueryData(key, context.previous);
       showToast(he.errors.failed, 'error');
     },
-    onSuccess: (profile) => queryClient.setQueryData(key, profile),
+    onSuccess: (profile, changes) => {
+      queryClient.setQueryData(key, profile);
+      if (seenInTrips(changes)) reloadTrips(queryClient);
+    },
   });
 }
 
@@ -57,8 +60,7 @@ export function useAvatar() {
   const onSuccess = (profile: Profile | undefined) => {
     if (!profile) return;
     queryClient.setQueryData(key, profile);
-    void queryClient.invalidateQueries({ queryKey: tripsKey });
-    void queryClient.invalidateQueries({ queryKey: ['trip'] });
+    reloadTrips(queryClient);
   };
   const change = useMutation({
     mutationFn: async () => {

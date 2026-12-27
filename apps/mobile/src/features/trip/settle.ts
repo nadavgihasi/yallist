@@ -1,22 +1,33 @@
 import { parseShekel } from '@yallist/domain';
 
 import { he } from '@/i18n/he';
+import { settleMessage } from '@/lib/share';
+
+import type { TripView } from './derive';
 
 /** "+972501234567" → "0501234567": what Bit and PayBox take when it's pasted. */
 export const localPhone = (e164: string) => `0${e164.replace(/^\+972/, '')}`;
 
 /**
- * My name and number for the shared settle-up message: only while someone owes me. The group
- * reads it, so nobody else's phone is ever a candidate.
+ * The settle-up message I send the group: every open transfer, in real names (the group reads it,
+ * so no "אני"). The only phone in it is mine, and only while someone owes me.
  */
-export function phoneToShare(
-  transfers: { to: string }[],
+export function settleShareText(
+  tripName: string,
+  view: Pick<TripView, 'transfers' | 'memberById' | 'displayNameOf'>,
   me: string,
-  name: string,
-  paymentPhone: string | null | undefined,
-): { name: string; phone: string } | undefined {
-  if (!paymentPhone || !transfers.some((t) => t.to === me)) return undefined;
-  return { name, phone: localPhone(paymentPhone) };
+): string {
+  const owed = view.transfers.some((t) => t.to === me);
+  const phone = owed ? view.memberById.get(me)?.paymentPhone : undefined;
+  return settleMessage(
+    tripName,
+    view.transfers.map((t) => ({
+      from: view.displayNameOf(t.from),
+      to: view.displayNameOf(t.to),
+      amountAgorot: t.amountAgorot,
+    })),
+    phone ? { name: view.displayNameOf(me), phone: localPhone(phone) } : undefined,
+  );
 }
 
 /**
