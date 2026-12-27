@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AvatarStack } from '@/components/Avatar';
@@ -19,6 +19,7 @@ import { rtl } from '@/lib/bidi';
 import { formatRange } from '@/lib/dates';
 import { inviteToken, takenName, whoIsIn } from '@/lib/invite';
 import { testId } from '@/lib/testId';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { useSession } from '@/state/store';
 import { joinTrip, tripsKey, useInvite } from '@/state/trips';
 import { avatarSize, colors, layout, space, surface, type } from '@/theme';
@@ -33,6 +34,8 @@ export default function Join() {
   const [busy, setBusy] = useState(false);
   // Whether we've asked "is that you?" about the typed name.
   const [asked, setAsked] = useState(false);
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  const reduced = useReducedMotion();
   const [state, setState] = useState<'pending' | 'removed'>();
   // A signed-in visitor's place in the trip, from the preview.
   const membership = invite.data?.membership;
@@ -158,7 +161,11 @@ export default function Join() {
     );
 
   return (
-    <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      ref={page}
+      contentContainerStyle={styles.screen}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={styles.kicker}>{he.join.invited}</Text>
       <View style={[styles.card, styles.invite]}>
         <Cover
@@ -233,7 +240,15 @@ export default function Join() {
             />
           </View>
           {asked && taken && (
-            <View accessibilityLiveRegion="polite" {...testId('join-same-name')}>
+            // The question pushes the button off a small screen: bring both into view, but only
+            // once a double tap is over, or its second tap would land on the button and join.
+            <View
+              accessibilityLiveRegion="polite"
+              onLayout={() =>
+                setTimeout(() => page.current?.scrollToEnd({ animated: !reduced }), 600)
+              }
+              {...testId('join-same-name')}
+            >
               <Callout title={he.join.sameNameTitle(taken)} text={he.join.sameNameText} />
             </View>
           )}
