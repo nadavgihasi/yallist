@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 
 import type { Db } from '../db/client';
 import {
@@ -13,7 +13,6 @@ import {
 } from '../db/schema';
 import { transact, type Executor } from '../db/tx';
 import { legacyRemovedReason } from './activity';
-import { setMember } from './members';
 
 export async function findProfile(tx: Executor, userId: string) {
   const [profile] = await tx.select().from(profiles).where(eq(profiles.id, userId));
@@ -101,26 +100,37 @@ export async function deleteUser(tx: Executor, userId: string) {
   const photo = (await findProfile(tx, userId))?.avatarKey ?? undefined;
   await tx.delete(feedback).where(eq(feedback.userId, userId));
   await tx.delete(bagItems).where(eq(bagItems.userId, userId));
-  // A request to join goes, with its log entry. Someone who left and asked to come back goes back
-  // to having left: expenses still name them, and a payment with them needs the membership.
+  // A request to join goes, with its log entry. Someone who was in the trip before, so did more
+  // there than ask, goes back to having left: expenses still name them, and a payment with them
+  // needs the membership.
   const isPending = and(eq(tripMembers.userId, userId), eq(tripMembers.status, 'pending'));
   const pending = await tx.select().from(tripMembers).where(isPending).for('update');
   if (pending.length > 0) {
     const tripIds = pending.map((p) => p.tripId);
-    const left = await tx
+    const before = await tx
       .select({ tripId: activity.tripId })
       .from(activity)
       .where(
         and(
           eq(activity.actor, userId),
-          eq(activity.type, 'member_left'),
+          ne(activity.type, 'member_requested'),
           inArray(activity.tripId, tripIds),
         ),
       );
-    const leftTripIds = new Set(left.map((l) => l.tripId));
-    for (const member of pending.filter((p) => leftTripIds.has(p.tripId))) {
-      await setMember(tx, member, { status: 'removed', removedReason: 'left' });
-    }
+    // With the name, so the update below skips these rows: Postgres rechecks the foreign key of a
+    // row written twice, which deadlocks with an organizer who approves or declines right now.
+    await tx
+      .update(tripMembers)
+      .set({ status: 'removed', removedReason: 'left', displayName: DELETED_NAME })
+      .where(
+        and(
+          isPending,
+          inArray(
+            tripMembers.tripId,
+            before.map((b) => b.tripId),
+          ),
+        ),
+      );
     await tx.delete(tripMembers).where(isPending);
     await tx
       .delete(activity)
@@ -149,7 +159,7 @@ export async function deleteUser(tx: Executor, userId: string) {
   await tx
     .update(tripMembers)
     .set({ displayName: DELETED_NAME })
-    .where(eq(tripMembers.userId, userId));
+    .where(and(eq(tripMembers.userId, userId), ne(tripMembers.displayName, DELETED_NAME)));
   await updateProfile(tx, userId, {
     displayName: DELETED_NAME,
     avatarKey: null,
