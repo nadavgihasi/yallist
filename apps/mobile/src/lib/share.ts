@@ -1,3 +1,5 @@
+import { formatShekel } from '@yallist/domain';
+
 import { andMore, he } from '@/i18n/he';
 
 import { ltr } from './bidi';
@@ -29,6 +31,23 @@ export function missingMessage(
   const names = missing.slice(0, MAX_NAMES).join(', ');
   const more = missing.length > MAX_NAMES ? ` ${andMore(missing.length - MAX_NAMES)}` : '';
   return he.share.missing(trip.name, days(trip.startsOn, trip.endsOn), `${names}${more}`, url);
+}
+
+/**
+ * The WhatsApp message for settling up: every open transfer, then my payment phone if it's given.
+ * Names go in bare, so what people copy is clean.
+ */
+export function settleMessage(
+  tripName: string,
+  transfers: { from: string; to: string; amountAgorot: number }[],
+  myPhone?: { name: string; phone: string },
+): string {
+  // The right-to-left mark keeps a line from flipping because of an English name.
+  const lines = transfers.map(
+    (t) => `\u200f${he.share.transfer(formatShekel(t.amountAgorot), t.from, t.to)}`,
+  );
+  const phone = myPhone ? ['', he.share.phone(myPhone.name, myPhone.phone)] : [];
+  return [he.share.settle(tripName), '', ...lines, ...phone].join('\n');
 }
 
 /**

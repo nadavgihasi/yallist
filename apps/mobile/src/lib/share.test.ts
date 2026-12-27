@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { inviteMessage, missingMessage, openWhatsApp } from './share';
+import { he } from '@/i18n/he';
+
+import { inviteMessage, missingMessage, openWhatsApp, settleMessage } from './share';
 
 const LRI = '⁦';
 const PDI = '⁩';
+const RLM = '\u200f';
 const trip = { name: 'קמפינג בכנרת', startsOn: '2026-11-08', endsOn: '2026-11-09' };
 const link = 'https://yallist.app/j/abc';
 
@@ -65,5 +68,46 @@ describe('inviteMessage', () => {
       `בואו לקמפינג בכנרת (${LRI}8–9${PDI} בנובמבר)! מצטרפים מהקישור, בלי הורדה, ורואים מי מביא מה: ${LRI}${link}${PDI}`,
     );
     expect(text.split(link)).toHaveLength(2);
+  });
+});
+
+describe('settleMessage', () => {
+  const one = { from: 'רון', to: 'נועה', amountAgorot: 9000 };
+  const two = { from: 'Dana', to: 'רון', amountAgorot: 1235 };
+
+  it('titles the message with the trip, then the transfer', () => {
+    expect(settleMessage(trip.name, [one])).toBe(
+      `ההתחשבנות של קמפינג בכנרת:\n\n${RLM}₪90 מרון לנועה`,
+    );
+  });
+
+  it('lists several transfers in order, English names bare', () => {
+    expect(settleMessage(trip.name, [two, one]).split('\n').slice(2)).toEqual([
+      `${RLM}₪12.35 מDana לרון`,
+      `${RLM}₪90 מרון לנועה`,
+    ]);
+  });
+
+  it('passes a former or unknown member through', () => {
+    const gone = { ...one, from: he.unknownPerson };
+    expect(settleMessage(trip.name, [gone])).toContain(`₪90 מ${he.unknownPerson} לנועה`);
+  });
+
+  it('ends with my phone only when given', () => {
+    const without = settleMessage(trip.name, [one]);
+    expect(settleMessage(trip.name, [one], { name: 'נועה', phone: '0501234567' })).toBe(
+      `${without}\n\nהעברה לנועה בביט או בפייבוקס: 0501234567`,
+    );
+    expect(without).not.toContain('פייבוקס');
+  });
+
+  it('marks each transfer line right to left, and nothing else', () => {
+    const lines = settleMessage(trip.name, [one, two], {
+      name: 'Noa',
+      phone: '0501234567',
+    }).split('\n');
+    expect(lines.slice(2, 4).every((l) => l.startsWith(RLM))).toBe(true);
+    const marks = /[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g;
+    expect(lines.join('\n').match(marks)).toEqual([RLM, RLM]);
   });
 });

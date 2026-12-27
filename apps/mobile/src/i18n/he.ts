@@ -241,6 +241,11 @@ export const he = {
     missing: (trip: string, dates: string, names: string, link: string) =>
       `חסרים ל${trip} (${dates}): ${names}. מי מביא? ${link}`,
     allCovered: (trip: string, link: string) => `הכול מכוסה ל${trip} 🎉 ${link}`,
+    /** The settle-up message: its title, a line per open transfer, and where to pay me. */
+    settle: (trip: string) => `ההתחשבנות של ${trip}:`,
+    /** The amount first: after an English name, one at the end of the line jumps to the middle. */
+    transfer: (amount: string, from: string, to: string) => `${amount} מ${from} ל${to}`,
+    phone: (me: string, phone: string) => `העברה ל${me} בביט או בפייבוקס: ${phone}`,
   },
   /** The invite sheet: every "invite friends" button opens it. */
   invite: {
@@ -319,6 +324,9 @@ export const he = {
     /** One section for what's open and what was paid (M8). */
     settling: 'מסדרים חשבון',
     noneOpen: 'אין העברות פתוחות',
+    /** Under the top card: every open transfer, to the group. */
+    shareSettle: 'שליחת ההתחשבנות בוואטסאפ',
+    shareSettleLabel: 'שליחת ההתחשבנות בוואטסאפ: כל ההעברות הפתוחות',
     /** Under the transfers: why someone may pay a person who never paid for them. */
     fewestTransfers: 'חישבנו כמה שפחות העברות, אז אפשר שתעבירו למי שלא שילם עליכם ישירות.',
     /** The hero when I'm square. */

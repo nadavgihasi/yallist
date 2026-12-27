@@ -1,5 +1,4 @@
-import * as Linking from 'expo-linking';
-import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Countdown } from '@/components/Countdown';
 import { Icon } from '@/components/Icon';
@@ -7,25 +6,14 @@ import { Card } from '@/components/ListGroup';
 import { ProgressRing } from '@/components/ProgressRing';
 import { firstNames, he, missingCount, openTransfers } from '@/i18n/he';
 import { countdown } from '@/lib/dates';
-import { missingMessage, openWhatsApp } from '@/lib/share';
+import { missingMessage } from '@/lib/share';
+import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
 import { tripInviteUrl } from '@/lib/tripInviteUrl';
 import type { TripData } from '@/state/types';
 import { colors, radius, size, space, type } from '@/theme';
 
 import type { TripView } from './derive';
-
-/**
- * WhatsApp first: that's where the group is (#51); in a new tab on web. The share sheet if it
- * can't open.
- */
-async function shareToWhatsApp(text: string) {
-  try {
-    await openWhatsApp(text, Platform.OS, Linking.openURL);
-  } catch {
-    await Share.share({ message: text }).catch(() => {});
-  }
-}
 
 /**
  * The top of a trip: how long until it, how ready it is, what's mine, and one way to act: open
