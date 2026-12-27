@@ -19,6 +19,7 @@ import { deletePayment, insertPayment, lockPayment } from '../dal/payments';
 import type { Db } from '../db/client';
 import type { expenses, tripMembers } from '../db/schema';
 import { transact } from '../db/tx';
+import { expenseChanges } from '../expense-changes';
 import { deleteReceipt, type ReceiptStore } from '../receipts';
 import { toExpense, toPayment } from '../trip-data';
 
@@ -148,6 +149,7 @@ export const moneyRoutes = (auth: Auth, db: Db, receipts: ReceiptStore) =>
           );
           await logActivity(tx, tripId, me, 'expense_added', {
             expenseId: created.id,
+            description: created.description,
             amountAgorot: created.amountAgorot,
           });
           return created;
@@ -202,16 +204,36 @@ export const moneyRoutes = (auth: Auth, db: Db, receipts: ReceiptStore) =>
           // Weights live on the share rows: a change to either rewrites them.
           const rewrite = shares !== undefined || weightsIn !== undefined;
 
-          const updated = await updateExpense(tx, expenseId, values, {
-            shares: rewrite ? nextShares : undefined,
-            weights: nextWeights,
-            parts,
-          });
-          await logActivity(tx, tripId, me, 'expense_edited', {
-            expenseId,
-            fromAgorot: expense.amountAgorot,
-            amountAgorot,
-          });
+          const changes = expenseChanges(
+            { ...expense, ...before },
+            {
+              description: values.description ?? expense.description,
+              amountAgorot,
+              paidBy: values.paidBy ?? expense.paidBy,
+              spentOn: values.spentOn ?? expense.spentOn,
+              shares: nextShares,
+              weights: nextWeights,
+              parts: parts ?? before.parts,
+            },
+          );
+          // The app sends every field on save: one that changed nothing isn't an edit.
+          let updated = expense;
+          if (Object.values(changes).some(Boolean)) {
+            updated = await updateExpense(tx, expenseId, values, {
+              shares: rewrite ? nextShares : undefined,
+              weights: nextWeights,
+              parts,
+            });
+            await logActivity(tx, tripId, me, 'expense_edited', {
+              expenseId,
+              description: updated.description,
+              fromAgorot: expense.amountAgorot,
+              amountAgorot,
+              payerChanged: changes.payer,
+              splitChanged: changes.split,
+              detailsChanged: changes.details,
+            });
+          }
           return toExpense(
             updated,
             nextShares,
@@ -236,6 +258,7 @@ export const moneyRoutes = (auth: Auth, db: Db, receipts: ReceiptStore) =>
         await deleteExpense(tx, expenseId);
         await logActivity(tx, tripId, me, 'expense_deleted', {
           expenseId,
+          description: expense.description,
           amountAgorot: expense.amountAgorot,
         });
         return expense;
@@ -277,12 +300,14 @@ export const moneyRoutes = (auth: Auth, db: Db, receipts: ReceiptStore) =>
             confirmedAt: new Date(),
             createdBy: me,
           });
-          await logActivity(tx, tripId, me, 'payment_marked', {
-            paymentId: created.id,
-            fromUser,
-            toUser,
-            amountAgorot,
-          });
+          await logActivity(
+            tx,
+            tripId,
+            me,
+            'payment_marked',
+            { paymentId: created.id, amountAgorot },
+            { fromUser, toUser },
+          );
           return created;
         });
         return c.json(toPayment(payment), 201);
@@ -312,12 +337,14 @@ export const moneyRoutes = (auth: Auth, db: Db, receipts: ReceiptStore) =>
           throw fail(403, 'Only who recorded it, its payer or receiver, or an organizer');
         }
         await deletePayment(tx, paymentId);
-        await logActivity(tx, tripId, me, 'payment_deleted', {
-          paymentId,
-          fromUser: payment.fromUser,
-          toUser: payment.toUser,
-          amountAgorot: payment.amountAgorot,
-        });
+        await logActivity(
+          tx,
+          tripId,
+          me,
+          'payment_deleted',
+          { paymentId, amountAgorot: payment.amountAgorot },
+          { fromUser: payment.fromUser, toUser: payment.toUser },
+        );
       });
       return c.body(null, 204);
     });

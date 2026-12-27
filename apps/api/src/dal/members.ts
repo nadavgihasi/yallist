@@ -107,6 +107,15 @@ export async function activeTripIds(tx: Executor, userId: string) {
   return rows.map((r) => r.tripId);
 }
 
+/** The user ids of everyone with a membership of the trip, in any status. */
+export async function memberUserIds(tx: Executor, tripId: string) {
+  const rows = await tx
+    .select({ userId: tripMembers.userId })
+    .from(tripMembers)
+    .where(eq(tripMembers.tripId, tripId));
+  return new Set(rows.map((r) => r.userId));
+}
+
 /** The trip's active members' user ids. */
 export async function activeUserIds(tx: Executor, tripId: string) {
   const rows = await tx

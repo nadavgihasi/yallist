@@ -293,8 +293,24 @@ describe.skipIf(!DATABASE_URL)('expenses and payments', () => {
       select payload from activity where trip_id = ${tripId} and type = 'expense_edited'
       order by created_at`;
     expect(logged.map((l) => l.payload)).toEqual([
-      { expenseId: expense.id, fromAgorot: 900, amountAgorot: 1200 },
-      { expenseId: expense.id, fromAgorot: 1200, amountAgorot: 1200 },
+      {
+        expenseId: expense.id,
+        description: 'קרח',
+        fromAgorot: 900,
+        amountAgorot: 1200,
+        payerChanged: true,
+        splitChanged: true,
+        detailsChanged: true,
+      },
+      {
+        expenseId: expense.id,
+        description: 'קרח ופחמים',
+        fromAgorot: 1200,
+        amountAgorot: 1200,
+        payerChanged: false,
+        splitChanged: false,
+        detailsChanged: true,
+      },
     ]);
   });
 

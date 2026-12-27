@@ -208,8 +208,8 @@ export const tripRoutes = (auth: Auth, db: Db, photos: ReceiptStore) =>
     })
 
     // Organizers only; for every member, and for good. The activity log goes first, in batches
-    // (the app never shows it, so a failure after them loses nothing visible). Then the rest,
-    // all at once: members can't see a half-deleted trip.
+    // (a failure after them leaves the trip with its money history gone; deleting again finishes).
+    // Then the rest, all at once: members can't see a half-deleted trip.
     .delete('/:tripId', validate('param', tripParam), async (c) => {
       const { tripId } = c.req.valid('param');
       const me = c.var.user.id;

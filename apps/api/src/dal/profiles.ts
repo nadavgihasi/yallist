@@ -68,6 +68,8 @@ export const USER_COLUMNS = [
   ['payments', 'to_user'],
   ['payments', 'created_by'],
   ['activity', 'actor'],
+  ['activity', 'from_user'],
+  ['activity', 'to_user'],
   ['feedback', 'user_id'],
   ['shopping_runs', 'shopper_id'],
   ['bag_items', 'user_id'],
@@ -97,7 +99,8 @@ export async function deleteUser(tx: Executor, userId: string) {
   const photo = (await findProfile(tx, userId))?.avatarKey ?? undefined;
   await tx.delete(feedback).where(eq(feedback.userId, userId));
   await tx.delete(bagItems).where(eq(bagItems.userId, userId));
-  // A request to join is all they did in that trip: it goes, with its log entry.
+  // A request to join goes, with its log entry. Only that: someone who left and asked to come back
+  // did things there before, which are the trip's history.
   const pending = await tx
     .delete(tripMembers)
     .where(and(eq(tripMembers.userId, userId), eq(tripMembers.status, 'pending')))
@@ -106,6 +109,7 @@ export async function deleteUser(tx: Executor, userId: string) {
     await tx.delete(activity).where(
       and(
         eq(activity.actor, userId),
+        eq(activity.type, 'member_requested'),
         inArray(
           activity.tripId,
           pending.map((p) => p.tripId),

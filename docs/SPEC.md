@@ -72,7 +72,7 @@ Write these as migrations. Column names are suggestions; keep the semantics.
 
 **payments** — `id`, `trip_id`, `from_user`, `to_user`, `amount_agorot`, `status` (`marked|confirmed`), `marked_at`, `confirmed_at`, `reminded_at` (nullable). A recorded settle-up transfer.
 
-**activity** — `id`, `trip_id`, `actor` (nullable for system events), `type`, `payload` jsonb, `created_at`. Written by the API in the same transaction as the change (`logActivity`), never by clients directly.
+**activity** — `id`, `trip_id`, `actor` (nullable for system events), `type`, `payload` jsonb, `from_user`, `to_user` (nullable; a payment entry's payer and receiver), `created_at`. Written by the API in the same transaction as the change (`logActivity`), never by clients directly.
 
 **template_items** — no longer used: new trips are seeded from `@yallist/domain` TEMPLATES (Appendix A). The table is dead and will be dropped.
 

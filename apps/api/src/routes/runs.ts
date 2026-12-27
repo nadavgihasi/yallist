@@ -16,6 +16,7 @@ import {
   insertRun,
   lockActiveRun,
   runClaims,
+  runDescription,
   setInCart,
   toRun,
 } from '../dal/runs';
@@ -46,9 +47,6 @@ export function assertPartsFit(parts: { amountAgorot: number }[], amountAgorot: 
     throw fail(400, 'Parts must add up to less than the total');
   }
 }
-
-/** `קניות · 4 פריטים`: the run's expense, as the money tab lists it. */
-const runDescription = (n: number) => `קניות · ${n === 1 ? 'פריט אחד' : `${n} פריטים`}`;
 
 /**
  * Locks the item and says why a run can't claim it, if it can't: who has it, or that it's gone,
@@ -211,6 +209,7 @@ export const runRoutes = (auth: Auth, db: Db) =>
           await logActivity(tx, tripId, me, 'shopping_finished', {
             runId,
             expenseId: expense.id,
+            description: expense.description,
             count: bought.length,
             amountAgorot,
           });

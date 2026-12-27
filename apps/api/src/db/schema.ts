@@ -488,7 +488,7 @@ export const payments = pgTable(
   ],
 );
 
-/** Written by the API in the same transaction as the change it records. */
+/** Written by the API in the same transaction as the change it records; money history reads it. */
 export const activity = pgTable(
   'activity',
   {
@@ -500,6 +500,12 @@ export const activity = pgTable(
     actor: userRef('actor'),
     type: text('type').notNull(),
     payload: jsonb('payload').notNull().default({}),
+    /**
+     * A payment row's payer and receiver, in columns so that merging users moves them; null on
+     * other rows, and on payments logged before these existed.
+     */
+    fromUser: userRef('from_user'),
+    toUser: userRef('to_user'),
     createdAt: createdAt(),
   },
   (t) => [index('activity_trip_idx').on(t.tripId, t.createdAt)],

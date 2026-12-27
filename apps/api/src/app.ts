@@ -6,6 +6,7 @@ import type { Auth } from './auth';
 import type { Db } from './db/client';
 import { clientOf, CLIENT_HEADER, type Publish } from './realtime';
 import type { ReceiptStore } from './receipts';
+import { activityRoutes } from './routes/activity';
 import { bagRoutes } from './routes/bag';
 import { bulkItemRoutes } from './routes/bulk-items';
 import { categoryRoutes } from './routes/categories';
@@ -70,6 +71,7 @@ export function createApp(
     .route('/trips', itemRoutes(auth, db))
     .route('/trips', bulkItemRoutes(auth, db))
     .route('/trips', moneyRoutes(auth, db, receipts))
+    .route('/trips', activityRoutes(auth, db))
     .route('/trips', receiptRoutes(auth, db, receipts))
     .route('/trips', runRoutes(auth, db))
     .route('/invites', inviteRoutes(auth, db, notifyTrip));

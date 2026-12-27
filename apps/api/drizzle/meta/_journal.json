@@ -183,6 +183,13 @@
       "when": 1795174784242,
       "tag": "0025_removed_reason",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798397919917,
+      "tag": "0026_activity_payment_people",
+      "breakpoints": true
     }
   ]
 }

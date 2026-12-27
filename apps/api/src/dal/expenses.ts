@@ -168,6 +168,13 @@ export async function findExpense(
   return expense;
 }
 
+/** The current names of those of the trip's expenses that still exist. */
+export const expenseNames = (tx: Executor, tripId: string, ids: string[]) =>
+  tx
+    .select({ id: expenses.id, description: expenses.description })
+    .from(expenses)
+    .where(and(eq(expenses.tripId, tripId), inArray(expenses.id, ids)));
+
 export const setReceiptPath = (tx: Executor, expenseId: string, receiptPath: string | null) =>
   tx.update(expenses).set({ receiptPath }).where(eq(expenses.id, expenseId));
 

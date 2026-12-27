@@ -6,6 +6,9 @@ import type { Executor, Tx } from '../db/tx';
 
 type Run = typeof shoppingRuns.$inferSelect;
 
+/** `קניות · 4 פריטים`: the run's expense, as the money tab lists it. */
+export const runDescription = (n: number) => `קניות · ${n === 1 ? 'פריט אחד' : `${n} פריטים`}`;
+
 export const toRun = (run: Run) => ({
   id: run.id,
   shopperId: run.shopperId,

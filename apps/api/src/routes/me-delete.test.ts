@@ -122,6 +122,32 @@ describe.skipIf(!DATABASE_URL)('DELETE /me', () => {
     expect(await rowCount('users', 'id', user.id)).toBe(0);
   });
 
+  it('keeps the history of a former member who asked to come back', async () => {
+    const organizer = await signInAsGuest(app, 'דנה');
+    const user = await signInAsGuest(app, 'רון');
+    const data = await createTrip(organizer, true);
+    const tripId = data.trip.id;
+    await join(user, data.inviteToken);
+    await client.trips[':tripId'].members[':userId'].approve.$post(
+      { param: { tripId, userId: user.id } },
+      as(organizer),
+    );
+    const res = await client.trips[':tripId'].expenses.$post(
+      { param: { tripId }, json: { description: 'דלק', amountAgorot: 100, shares: [user.id] } },
+      as(user),
+    );
+    expect(res.status).toBe(201);
+    await client.trips[':tripId'].leave.$post({ param: { tripId } }, as(user));
+    expect(await (await join(user, data.inviteToken)).json()).toMatchObject({ status: 'pending' });
+
+    expect((await deleteMe(user)).status).toBe(204);
+
+    const types = await sql`
+      select type from activity where trip_id = ${tripId} and actor = ${user.id}`;
+    expect(types.map((r) => r.type)).toContain('expense_added');
+    expect(types.map((r) => r.type)).not.toContain('member_requested');
+  });
+
   it('keeps what they did in a trip they were removed from, without their name', async () => {
     const organizer = await signInAsGuest(app, 'דנה');
     const user = await signInAsGuest(app, 'רון');

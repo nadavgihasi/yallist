@@ -166,7 +166,15 @@ describe.skipIf(!DATABASE_URL)('shopping runs', () => {
       select count(*)::int as count from expense_items where expense_id = ${expense.id}`;
     expect(count).toBe(2);
     expect(await activity(tripId, 'shopping_finished')).toEqual([
-      { payload: { runId: run!.id, expenseId: expense.id, count: 2, amountAgorot: 48690 } },
+      {
+        payload: {
+          runId: run!.id,
+          expenseId: expense.id,
+          description: 'קניות · 2 פריטים',
+          count: 2,
+          amountAgorot: 48690,
+        },
+      },
     ]);
 
     // Over: nothing more to do with it, and the released item is free for anyone.
