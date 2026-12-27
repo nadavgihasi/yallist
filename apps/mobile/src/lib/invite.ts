@@ -42,6 +42,16 @@ export function invitePayload(message: string): ShareContent {
 }
 
 /**
+ * The member already in under the typed name, as they wrote it. Someone who joined before and
+ * opens the link signed out would otherwise join again as a second person.
+ */
+export function takenName(names: string[], name: string): string | undefined {
+  const plain = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
+  const typed = plain(name);
+  return typed ? names.find((n) => plain(n) === typed) : undefined;
+}
+
+/**
  * Who's in, on the join page: `דנה כבר בטיול` / `דנה, רון ושירה כבר בטיול` / `דנה, רון ועוד 5 כבר
  * בטיול`. `names` are the preview's (the first to join), `total` counts everyone.
  */

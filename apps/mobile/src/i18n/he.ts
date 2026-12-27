@@ -1,6 +1,6 @@
 import { formatShekel } from '@yallist/domain';
 
-import { ltr, rtl } from '@/lib/bidi';
+import { isolate, ltr, rtl } from '@/lib/bidi';
 
 /** All user-facing strings. Hebrew only for v1; another locale is a sibling file with the same shape. */
 export const he = {
@@ -820,6 +820,11 @@ export const he = {
     join: 'הצטרפות לטיול',
     joining: 'מצטרפים…',
     noAccount: 'בלי הורדה ובלי סיסמה. אפשר להתקין את האפליקציה אחר כך.',
+    /** Joining as a guest under a member's name: it may be them, signed out. */
+    sameNameTitle: (name: string) => `כבר יש בטיול ${isolate(name)}`,
+    sameNameText:
+      'הצטרפת כבר? פותחים את הקישור בדפדפן או במכשיר שבו הצטרפת, או נכנסים עם Google אם חיברת חשבון. הצטרפות מכאן תוסיף לטיול עוד אדם.',
+    notMe: 'זה לא אני, להצטרף',
     invalid: 'הקישור לא תקף',
     invalidText: 'אולי הוחלף בקישור חדש. מבקשים מהמארגנים את הקישור העדכני.',
     pendingTitle: 'דפקת בדלת',

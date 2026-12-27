@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { inviteOrigin, invitePayload, inviteToken, inviteUrl, whoIsIn } from './invite';
+import { inviteOrigin, invitePayload, inviteToken, inviteUrl, takenName, whoIsIn } from './invite';
 
 describe('inviteUrl', () => {
   it('builds an https link to the join page', () => {
@@ -56,6 +56,30 @@ describe('whoIsIn', () => {
   it('counts members the preview leaves out', () => {
     expect(whoIsIn(['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח'], 12)).toBe('א, ב ועוד 10 כבר בטיול');
     expect(whoIsIn([], 0)).toBe('');
+  });
+});
+
+describe('takenName', () => {
+  const names = ['דנה', 'Noa  Levi'];
+
+  it('finds the member with the same name, as they wrote it', () => {
+    expect(takenName(names, 'דנה')).toBe('דנה');
+    expect(takenName(names, 'noa  levi')).toBe('Noa  Levi');
+  });
+
+  it('ignores extra spaces', () => {
+    expect(takenName(names, '  דנה ')).toBe('דנה');
+    expect(takenName(names, ' Noa \t Levi')).toBe('Noa  Levi');
+  });
+
+  it("doesn't match part of a name", () => {
+    expect(takenName(names, 'Noa')).toBeUndefined();
+    expect(takenName(names, 'דנה כהן')).toBeUndefined();
+  });
+
+  it('has nothing for an empty name or no members', () => {
+    expect(takenName(['', 'דנה'], '  ')).toBeUndefined();
+    expect(takenName([], 'דנה')).toBeUndefined();
   });
 });
 

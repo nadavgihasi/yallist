@@ -17,7 +17,7 @@ import { initial } from '@/features/trip/derive';
 import { signInAsGuest, signInWithGoogle, statusOf, type AuthResult } from '@/lib/api';
 import { rtl } from '@/lib/bidi';
 import { formatRange } from '@/lib/dates';
-import { inviteToken, whoIsIn } from '@/lib/invite';
+import { inviteToken, takenName, whoIsIn } from '@/lib/invite';
 import { testId } from '@/lib/testId';
 import { useSession } from '@/state/store';
 import { joinTrip, tripsKey, useInvite } from '@/state/trips';
@@ -31,6 +31,8 @@ export default function Join() {
   const invite = useInvite(token);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  // Whether we've asked "is that you?" about the typed name.
+  const [asked, setAsked] = useState(false);
   const [state, setState] = useState<'pending' | 'removed'>();
   // A signed-in visitor's place in the trip, from the preview.
   const membership = invite.data?.membership;
@@ -94,9 +96,12 @@ export default function Join() {
     }
     setBusy(false);
   };
+  const taken = takenName(invite.data?.members.map((m) => m.name) ?? [], name);
   const joinAsGuest = () => {
     const trimmed = name.trim();
-    if (trimmed) void join(() => signInAsGuest(trimmed));
+    if (!trimmed) return;
+    if (taken && !asked) return setAsked(true);
+    void join(() => signInAsGuest(trimmed));
   };
 
   if (invite.isPending || memberOf) return <Loader line={he.states.joinLoading} />;
@@ -217,15 +222,23 @@ export default function Join() {
             <TextField
               label={he.join.nameLabel}
               value={name}
-              onChangeText={setName}
+              onChangeText={(text) => {
+                setName(text);
+                setAsked(false);
+              }}
               onSubmitEditing={joinAsGuest}
               placeholder={he.login.namePlaceholder}
               returnKeyType="go"
               {...testId('join-name')}
             />
           </View>
+          {asked && taken && (
+            <View accessibilityLiveRegion="polite" {...testId('join-same-name')}>
+              <Callout title={he.join.sameNameTitle(taken)} text={he.join.sameNameText} />
+            </View>
+          )}
           <PillButton
-            label={busy ? he.join.joining : he.join.join}
+            label={busy ? he.join.joining : asked && taken ? he.join.notMe : he.join.join}
             size="lg"
             wide
             disabled={!name.trim() || busy}
