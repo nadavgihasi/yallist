@@ -1,11 +1,16 @@
-import { and, count, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 
 import type { Db } from '../db/client';
 import {
   accounts,
   activity,
   bagItems,
+  expensePartShares,
+  expenseParts,
+  expenses,
+  expenseShares,
   feedback,
+  payments,
   profiles,
   sessions,
   tripMembers,
@@ -88,6 +93,54 @@ export async function countActiveTrips(tx: Executor, userId: string) {
 export const DELETED_NAME = 'חשבון שנמחק';
 
 /**
+ * The trips, of these, that the user was in before asking to join: they did more there than ask,
+ * or the money names them. Someone an organizer approved and then removed may have done nothing
+ * themselves, and still owe a share.
+ */
+async function tripsWithHistory(tx: Executor, userId: string, tripIds: string[]) {
+  const rows = [
+    ...(await tx
+      .select({ tripId: activity.tripId })
+      .from(activity)
+      .where(
+        and(
+          inArray(activity.tripId, tripIds),
+          or(
+            and(eq(activity.actor, userId), ne(activity.type, 'member_requested')),
+            eq(activity.fromUser, userId),
+            eq(activity.toUser, userId),
+          ),
+        ),
+      )),
+    ...(await tx
+      .select({ tripId: expenses.tripId })
+      .from(expenses)
+      .where(and(inArray(expenses.tripId, tripIds), eq(expenses.paidBy, userId)))),
+    ...(await tx
+      .select({ tripId: expenses.tripId })
+      .from(expenseShares)
+      .innerJoin(expenses, eq(expenses.id, expenseShares.expenseId))
+      .where(and(inArray(expenses.tripId, tripIds), eq(expenseShares.userId, userId)))),
+    ...(await tx
+      .select({ tripId: expenses.tripId })
+      .from(expensePartShares)
+      .innerJoin(expenseParts, eq(expenseParts.id, expensePartShares.partId))
+      .innerJoin(expenses, eq(expenses.id, expenseParts.expenseId))
+      .where(and(inArray(expenses.tripId, tripIds), eq(expensePartShares.userId, userId)))),
+    ...(await tx
+      .select({ tripId: payments.tripId })
+      .from(payments)
+      .where(
+        and(
+          inArray(payments.tripId, tripIds),
+          or(eq(payments.fromUser, userId), eq(payments.toUser, userId)),
+        ),
+      )),
+  ];
+  return [...new Set(rows.map((r) => r.tripId))];
+}
+
+/**
  * Deletes the user: profile, Better Auth user (its sessions and accounts cascade), feedback, bag
  * and requests to join trips. The caller checks they're in no trip. Rows in trips they were in
  * before (their membership, what they brought, paid, were paid) are the other members' history, so
@@ -100,37 +153,19 @@ export async function deleteUser(tx: Executor, userId: string) {
   const photo = (await findProfile(tx, userId))?.avatarKey ?? undefined;
   await tx.delete(feedback).where(eq(feedback.userId, userId));
   await tx.delete(bagItems).where(eq(bagItems.userId, userId));
-  // A request to join goes, with its log entry. Someone who was in the trip before, so did more
-  // there than ask, goes back to having left: expenses still name them, and a payment with them
-  // needs the membership.
+  // A request to join goes, with its log entry. Someone who was in the trip before goes back to
+  // having left: expenses still name them, and a payment with them needs the membership.
   const isPending = and(eq(tripMembers.userId, userId), eq(tripMembers.status, 'pending'));
   const pending = await tx.select().from(tripMembers).where(isPending).for('update');
   if (pending.length > 0) {
     const tripIds = pending.map((p) => p.tripId);
-    const before = await tx
-      .select({ tripId: activity.tripId })
-      .from(activity)
-      .where(
-        and(
-          eq(activity.actor, userId),
-          ne(activity.type, 'member_requested'),
-          inArray(activity.tripId, tripIds),
-        ),
-      );
+    const before = await tripsWithHistory(tx, userId, tripIds);
     // With the name, so the update below skips these rows: Postgres rechecks the foreign key of a
     // row written twice, which deadlocks with an organizer who approves or declines right now.
     await tx
       .update(tripMembers)
       .set({ status: 'removed', removedReason: 'left', displayName: DELETED_NAME })
-      .where(
-        and(
-          isPending,
-          inArray(
-            tripMembers.tripId,
-            before.map((b) => b.tripId),
-          ),
-        ),
-      );
+      .where(and(isPending, inArray(tripMembers.tripId, before)));
     await tx.delete(tripMembers).where(isPending);
     await tx
       .delete(activity)

@@ -230,6 +230,51 @@ describe.skipIf(!DATABASE_URL)('DELETE /me', () => {
     ).toEqual([{ status: 'removed', display_name: DELETED_NAME }]);
   });
 
+  it.each(['shares', 'parts', 'payer'] as const)(
+    'keeps a former member who did nothing but is named in an expense (%s)',
+    async (named) => {
+      const organizer = await signInAsGuest(app, 'דנה');
+      const user = await signInAsGuest(app, 'רון');
+      const guest = await signInAsGuest(app, 'רון');
+      const data = await createTrip(organizer, true);
+      const tripId = data.trip.id;
+      const member = { param: { tripId, userId: user.id } };
+      await join(user, data.inviteToken);
+      await client.trips[':tripId'].members[':userId'].approve.$post(member, as(organizer));
+      const added = await client.trips[':tripId'].expenses.$post(
+        {
+          param: { tripId },
+          json: {
+            description: 'דלק',
+            amountAgorot: 100,
+            paidBy: named === 'payer' ? user.id : organizer.id,
+            shares: [named === 'shares' ? user.id : organizer.id],
+            ...(named === 'parts' && {
+              parts: [{ label: 'אלכוהול', amountAgorot: 40, shares: [user.id] }],
+            }),
+          },
+        },
+        as(organizer),
+      );
+      expect(added.status).toBe(201);
+      await client.trips[':tripId'].members[':userId'].$delete(member, as(organizer));
+      expect(await (await join(guest, data.inviteToken)).json()).toMatchObject({
+        status: 'pending',
+      });
+      await mergeUser(db, guest.id, user.id);
+
+      expect((await deleteMe(user)).status).toBe(204);
+      expect(
+        await sql`select status, display_name from trip_members where user_id = ${user.id}`,
+      ).toEqual([{ status: 'removed', display_name: DELETED_NAME }]);
+      const paid = await client.trips[':tripId'].payments.$post(
+        { param: { tripId }, json: { fromUser: user.id, toUser: organizer.id, amountAgorot: 40 } },
+        as(organizer),
+      );
+      expect(paid.status).toBe(201);
+    },
+  );
+
   it('does not wait for the trip, which an organizer answering the request holds', async () => {
     const organizer = await signInAsGuest(app, 'דנה');
     const user = await signInAsGuest(app, 'רון');
