@@ -16,7 +16,8 @@ import type { TripData } from './types';
 
 /**
  * Query keys. Everything about one trip is one query, so a "trip changed" event (realtime)
- * only needs to refetch `tripKey(id)`, and mark `tripsKey` (the home screen's) stale.
+ * only needs to refetch `tripKey(id)`, with the money history (`activityKey`) if it is open, and
+ * mark `tripsKey` (the home screen's) stale.
  */
 export const tripsKey = ['trips'] as const;
 export const tripKey = (tripId: string) => ['trip', tripId] as const;

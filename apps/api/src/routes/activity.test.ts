@@ -71,6 +71,7 @@ describe.skipIf(!DATABASE_URL)('money history', () => {
       paidBy?: string;
       shares?: string[];
       weights?: Record<string, number>;
+      parts?: { label: string; amountAgorot: number; shares: string[] }[];
       spentOn?: string;
     },
   ) => {
@@ -143,8 +144,8 @@ describe.skipIf(!DATABASE_URL)('money history', () => {
     const { a, b, tripId } = await trip();
     const expense = await addExpense(a, tripId, [a.id, b.id]);
     await edit(a, tripId, expense.id, { paidBy: b.id });
-    await edit(a, tripId, expense.id, { shares: [a.id] });
     await edit(a, tripId, expense.id, { weights: { [a.id]: 2 } });
+    await edit(a, tripId, expense.id, { shares: [a.id] });
     await edit(a, tripId, expense.id, { spentOn: '2026-11-04' });
 
     const { entries } = await page(a, tripId);
@@ -171,6 +172,29 @@ describe.skipIf(!DATABASE_URL)('money history', () => {
     });
     expect(same).toMatchObject({ id: expense.id, amountAgorot: 900 });
     expect((await page(a, tripId)).entries.map((e) => e.kind)).toEqual(['expense_added']);
+  });
+
+  it('does not call it a new split when someone else saves the same amounts', async () => {
+    const { a, b, tripId } = await trip();
+    const expense = await addExpense(a, tripId, [a.id, b.id]);
+    // Each person's amount goes in as a part, labelled as whoever saves sees them.
+    const amounts = (label: string) => ({
+      shares: [b.id],
+      weights: {},
+      parts: [{ label, amountAgorot: 500, shares: [a.id] }],
+    });
+    await edit(a, tripId, expense.id, amounts('אני'));
+    const relabelled = await edit(a, tripId, expense.id, amounts('דנה'));
+    expect(relabelled).toMatchObject({ parts: [{ label: 'דנה' }] });
+    await edit(a, tripId, expense.id, { ...amounts('אני'), description: 'קרח' });
+
+    const none = { payer: false, split: false, details: false };
+    const { entries } = await page(a, tripId);
+    expect(entries.map((e) => (e.kind === 'expense_edited' ? e.changed : e.kind))).toEqual([
+      { ...none, details: true },
+      { ...none, split: true },
+      'expense_added',
+    ]);
   });
 
   it('keeps user ids out of the payloads it logs', async () => {

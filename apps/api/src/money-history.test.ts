@@ -103,6 +103,7 @@ describe('toMoneyEntries', () => {
       toCursor({ ...last, id: 'x' }),
       toCursor({ ...last, createdAtText: 'yesterday' }),
       toCursor({ ...last, createdAtText: '2026-13-05 12:00:00+00' }),
+      toCursor({ ...last, createdAtText: '0000-01-01 00:00:00+00' }),
     ];
     for (const cursor of bad) expect(fromCursor(cursor)).toBeNull();
   });

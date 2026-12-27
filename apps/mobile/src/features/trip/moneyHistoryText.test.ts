@@ -38,11 +38,14 @@ describe('historyText', () => {
       [{ ...payment, kind: 'payment_deleted' }, 'trash', 'מחקתי', 'נמחק ע״י'],
     ];
     for (const [entry, icon, mine, other] of kinds) {
-      expect(text(entry)).toMatchObject({ icon, byline: `${other} ${isolate('נועה')} · 09:07` });
-      expect(text({ ...entry, actorId: 'me' }).byline).toBe(`${mine} · 09:07`);
+      expect(text(entry)).toMatchObject({
+        icon,
+        byline: `${other} ${isolate('נועה')}\u00a0· 09:07`,
+      });
+      expect(text({ ...entry, actorId: 'me' }).byline).toBe(`${mine}\u00a0· 09:07`);
     }
     expect(text({ ...added, actorId: null }).byline).toBe(
-      `נוספה ע״י ${isolate('לא ידוע')} · 09:07`,
+      `נוספה ע״י ${isolate('לא ידוע')}\u00a0· 09:07`,
     );
   });
 
@@ -50,12 +53,12 @@ describe('historyText', () => {
     expect(text(added)).toMatchObject({
       title: rtl('דלק'),
       amount: '₪120',
-      label: `דלק, ₪120, נוספה ע״י ${isolate('נועה')} · 09:07`,
+      label: `דלק, ₪120, נוספה ע״י ${isolate('נועה')}\u00a0· 09:07`,
     });
     expect(text({ ...added, name: null }).title).toBe(rtl('הוצאה'));
     const noAmount = text({ ...added, amountAgorot: null });
     expect(noAmount.amount).toBeUndefined();
-    expect(noAmount.label).toBe(`דלק, נוספה ע״י ${isolate('נועה')} · 09:07`);
+    expect(noAmount.label).toBe(`דלק, נוספה ע״י ${isolate('נועה')}\u00a0· 09:07`);
   });
 
   it('titles a payment by its sides, and reads it as a sentence', () => {
@@ -87,10 +90,11 @@ describe('historyText', () => {
     expect(changes({ payer: true, split: true, details: true })).toBe(
       'שינוי: מי ששילם, החלוקה, השם או התאריך',
     );
-    // With a new amount, the balances did change, and the name or date isn't the news.
+    // With a new amount, or one that isn't known, nothing says the balances stayed the same.
     expect(changes({}, 9000)).toBeUndefined();
-    expect(changes({ details: true }, 9000)).toBeUndefined();
-    expect(changes({ split: true, details: true }, 9000)).toBe('שינוי: החלוקה');
+    expect(changes({ details: true }, 9000)).toBe('שינוי: השם או התאריך');
+    expect(changes({ details: true }, null)).toBe('שינוי: השם או התאריך');
+    expect(changes({ split: true, details: true }, 9000)).toBe('שינוי: החלוקה, השם או התאריך');
   });
 
   it('quiets what is gone', () => {
@@ -106,11 +110,11 @@ describe('historyText', () => {
       amount: undefined,
       previous: undefined,
       changes: undefined,
-      byline: `ע״י ${isolate('נועה')} · 09:07`,
-      label: `שינוי בכסף, ע״י ${isolate('נועה')} · 09:07`,
+      byline: `ע״י ${isolate('נועה')}\u00a0· 09:07`,
+      label: `שינוי בכסף, ע״י ${isolate('נועה')}\u00a0· 09:07`,
       gone: false,
     });
-    expect(text({ ...entry, actorId: 'me' }).byline).toBe('שינוי שלי · 09:07');
+    expect(text({ ...entry, actorId: 'me' }).byline).toBe('שינוי שלי\u00a0· 09:07');
     expect(historyTarget(entry, 't')).toBeUndefined();
   });
 });

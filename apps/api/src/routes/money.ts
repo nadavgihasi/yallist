@@ -216,14 +216,14 @@ export const moneyRoutes = (auth: Auth, db: Db, receipts: ReceiptStore) =>
               parts: parts ?? before.parts,
             },
           );
-          // The app sends every field on save: one that changed nothing isn't an edit.
-          let updated = expense;
+          const updated = await updateExpense(tx, expenseId, values, {
+            shares: rewrite ? nextShares : undefined,
+            weights: nextWeights,
+            parts,
+          });
+          // The app sends every field on save: one that changed nothing isn't an edit. It is still
+          // written, because the parts' labels may differ.
           if (Object.values(changes).some(Boolean)) {
-            updated = await updateExpense(tx, expenseId, values, {
-              shares: rewrite ? nextShares : undefined,
-              weights: nextWeights,
-              parts,
-            });
             await logActivity(tx, tripId, me, 'expense_edited', {
               expenseId,
               description: updated.description,

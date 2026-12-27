@@ -165,8 +165,9 @@ export const toMoneyEntries = (rows: MoneyRow[], lookups: Lookups) =>
 export const toCursor = (row: { createdAtText: string; id: string }) =>
   Buffer.from(JSON.stringify([row.createdAtText, row.id])).toString('base64url');
 
+/** Postgres has no year 0. */
 const TIMESTAMP =
-  /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?)[+-](?:0\d|1[0-5])(?::[0-5]\d){0,2}$/;
+  /^(?!0000)(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?)[+-](?:0\d|1[0-5])(?::[0-5]\d){0,2}$/;
 
 const cursorSchema = z.tuple([
   z.string().refine((text) => {

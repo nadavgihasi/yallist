@@ -30,19 +30,17 @@ const ICON_OF: Record<MoneyEntry['kind'], IconName> = {
 const isKnown = (entry: MoneyEntry) => Object.hasOwn(ICON_OF, entry.kind);
 
 /** What an edit changed, if it says: only the name or date leaves the balances as they were. */
-function changesText(entry: MoneyEntry, amountChanged: boolean) {
+function changesText(entry: MoneyEntry) {
   if (entry.kind !== 'expense_edited' || !entry.changed) return undefined;
   const { payer, split, details } = entry.changed;
   const { parts } = he.history;
-  const list = [
-    payer && parts.payer,
-    split && parts.split,
-    // Beside a new amount, only what else moved the balances is said.
-    details && !amountChanged && parts.details,
-  ].filter((part) => part !== false);
+  const list = [payer && parts.payer, split && parts.split, details && parts.details].filter(
+    (part) => part !== false,
+  );
   if (list.length === 0) return undefined;
   const text = he.history.changes(list.join(', '));
-  return details && !payer && !split ? `${text} · ${he.history.sameBalances}` : text;
+  const sameAmount = entry.amountAgorot !== null && entry.amountAgorot === entry.fromAgorot;
+  return sameAmount && !payer && !split ? `${text} · ${he.history.sameBalances}` : text;
 }
 
 /** Everything one row says. `nameOf` is a member's display name. */
@@ -51,7 +49,8 @@ export function historyText(entry: MoneyEntry, me: string, nameOf: (id: string) 
   const known = isKnown(entry);
   const copy = known ? he.history.by[entry.kind] : he.history.by.unknown;
   const who = entry.actorId === me ? copy.mine : copy.other(isolate(person(entry.actorId)));
-  const byline = `${who} · ${formatTime(entry.at)}`;
+  // The dot stays with the name, so a long one doesn't leave it at the start of a line.
+  const byline = `${who}\u00a0· ${formatTime(entry.at)}`;
 
   let title: string;
   /** The title as a screen reader says it. */
@@ -76,7 +75,7 @@ export function historyText(entry: MoneyEntry, me: string, nameOf: (id: string) 
   const amountChanged = amountAgorot !== null && fromAgorot !== null && amountAgorot !== fromAgorot;
   const amount = amountAgorot === null ? undefined : formatShekel(amountAgorot);
   const previous = amountChanged ? he.history.previous(formatShekel(fromAgorot)) : undefined;
-  const changes = changesText(entry, amountChanged);
+  const changes = changesText(entry);
 
   return {
     icon: known ? ICON_OF[entry.kind] : ('info' as const),
