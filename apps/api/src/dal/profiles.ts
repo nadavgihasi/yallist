@@ -13,6 +13,7 @@ import {
 } from '../db/schema';
 import { transact, type Executor } from '../db/tx';
 import { legacyRemovedReason } from './activity';
+import { setMember } from './members';
 
 export async function findProfile(tx: Executor, userId: string) {
   const [profile] = await tx.select().from(profiles).where(eq(profiles.id, userId));
@@ -89,33 +90,47 @@ export const DELETED_NAME = 'חשבון שנמחק';
 
 /**
  * Deletes the user: profile, Better Auth user (its sessions and accounts cascade), feedback, bag
- * and requests to join trips. The caller checks they're in no trip. Rows in trips they were removed
- * from (what they brought, paid, were paid) are the other members' history, so they stay; then
- * the user and profile stay too, as rows with no personal data, and their name in those trips
- * becomes DELETED_NAME. Returns their photo's key, for the caller to delete once committed.
+ * and requests to join trips. The caller checks they're in no trip. Rows in trips they were in
+ * before (their membership, what they brought, paid, were paid) are the other members' history, so
+ * they stay; then the user and profile stay too, as rows with no personal data, and their name in
+ * those trips becomes DELETED_NAME. Returns their photo's key, for the caller to delete once
+ * committed.
  */
 export async function deleteUser(tx: Executor, userId: string) {
   const id = sql.identifier;
   const photo = (await findProfile(tx, userId))?.avatarKey ?? undefined;
   await tx.delete(feedback).where(eq(feedback.userId, userId));
   await tx.delete(bagItems).where(eq(bagItems.userId, userId));
-  // A request to join goes, with its log entry. Only that: someone who left and asked to come back
-  // did things there before, which are the trip's history.
-  const pending = await tx
-    .delete(tripMembers)
-    .where(and(eq(tripMembers.userId, userId), eq(tripMembers.status, 'pending')))
-    .returning({ tripId: tripMembers.tripId });
+  // A request to join goes, with its log entry. Someone who left and asked to come back goes back
+  // to having left: expenses still name them, and a payment with them needs the membership.
+  const isPending = and(eq(tripMembers.userId, userId), eq(tripMembers.status, 'pending'));
+  const pending = await tx.select().from(tripMembers).where(isPending).for('update');
   if (pending.length > 0) {
-    await tx.delete(activity).where(
-      and(
-        eq(activity.actor, userId),
-        eq(activity.type, 'member_requested'),
-        inArray(
-          activity.tripId,
-          pending.map((p) => p.tripId),
+    const tripIds = pending.map((p) => p.tripId);
+    const left = await tx
+      .select({ tripId: activity.tripId })
+      .from(activity)
+      .where(
+        and(
+          eq(activity.actor, userId),
+          eq(activity.type, 'member_left'),
+          inArray(activity.tripId, tripIds),
         ),
-      ),
-    );
+      );
+    const leftTripIds = new Set(left.map((l) => l.tripId));
+    for (const member of pending.filter((p) => leftTripIds.has(p.tripId))) {
+      await setMember(tx, member, { status: 'removed', removedReason: 'left' });
+    }
+    await tx.delete(tripMembers).where(isPending);
+    await tx
+      .delete(activity)
+      .where(
+        and(
+          eq(activity.actor, userId),
+          eq(activity.type, 'member_requested'),
+          inArray(activity.tripId, tripIds),
+        ),
+      );
   }
 
   let referenced = false;
