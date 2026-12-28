@@ -18,7 +18,7 @@ import { useTrip, useTripAction, type StartedRun } from '@/state/trips';
 import type { TripData } from '@/state/types';
 import { avatarSize, colors, space, type } from '@/theme';
 
-/** Going shopping (PACKING_SHOPPING_SPEC §6.5): pick the free buy items to take on. */
+/** Going shopping (PACKING_SHOPPING_SPEC §6.5): pick from the free buy items and my own. */
 export default function StartRun() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const data = useTrip(tripId);
@@ -120,8 +120,12 @@ function StartRunBody({ data }: { data: TripData }) {
               <View style={[styles.box, on && styles.boxOn]}>
                 {on && <Icon name="check" size={14} color={colors.onPrimary} strokeWidth={3.5} />}
               </View>
-              <Text style={styles.name}>{item.name}</Text>
-              <Text style={styles.qty}>{buyQuantity(item)}</Text>
+              <Text style={[styles.name, styles.rtl]}>{item.name}</Text>
+              <Text style={styles.qty}>
+                {[buyQuantity(item), view.myQuantity(item.id) > 0 && he.shop.alreadyMine]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
             </Pressable>
           );
         })}

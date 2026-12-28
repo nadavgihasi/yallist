@@ -429,6 +429,17 @@ describe('shopping runs', () => {
     expect(cancelled.claims.map((c) => c.itemId)).toEqual(['chairs']);
     expect(cancelled.runs).toEqual([]);
   });
+
+  it('takes what I said I would buy into the run, and leaves it mine unless bought', () => {
+    const packs: Item = { ...water, kind: 'qty', quantityNeeded: 6 };
+    const mine = { itemId: 'water', userId: 'me', quantity: 2 };
+    const t = trip({ items: [packs], claims: [mine], runs: [run] });
+    const taken = applyAction(t, { type: 'addToRun', runId: 'r1', itemId: 'water' }, 'me');
+    expect(taken.claims).toEqual([{ ...mine, quantity: 6, runId: 'r1', heldQuantity: 2 }]);
+    const finish: Action = { type: 'finishRun', runId: 'r1', amountAgorot: 100, shares: ['me'] };
+    expect(applyAction(taken, finish, 'me').claims).toEqual([mine]);
+    expect(applyAction(taken, { type: 'cancelRun', runId: 'r1' }, 'me').claims).toEqual([mine]);
+  });
 });
 
 describe('editExpense', () => {

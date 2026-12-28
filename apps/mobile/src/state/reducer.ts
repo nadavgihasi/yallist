@@ -1,5 +1,6 @@
 import {
   claimCap,
+  isRunEligible,
   purchasedCount,
   seatsNeeded,
   seatsTaken,
@@ -187,6 +188,18 @@ function setCompanions(rides: Rides, count: number, userId: string): Rides {
   return { ...rides, companions: count ? { ...others, [userId]: count } : others };
 }
 
+/** Changing a claim by hand while it's in a run changes what's left of it after the run too. */
+const withHeld = (c: Claim): Claim => (c.heldQuantity ? { ...c, heldQuantity: c.quantity } : c);
+
+/** The claims once a run drops `unbought`: what was mine before the run stays mine. */
+function withoutUnbought(claims: Claim[], unbought: (c: Claim) => boolean): Claim[] {
+  return claims.flatMap((c) => {
+    if (!unbought(c)) return [c];
+    const { runId: _run, inCart: _inCart, heldQuantity, ...claim } = c;
+    return heldQuantity ? [{ ...claim, quantity: heldQuantity }] : [];
+  });
+}
+
 /**
  * The trip as it will be once the API accepts `action`, shown right away (optimistic update).
  * Changes that need a server-made id (new items, categories, expenses, payments) wait for the API
@@ -213,7 +226,7 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
       return {
         ...data,
         // Claiming more unpacks it, as the API does.
-        claims: quantity > 0 ? [...others, withQuantity(assigned, quantity)] : others,
+        claims: quantity > 0 ? [...others, withHeld(withQuantity(assigned, quantity))] : others,
       };
     }
     case 'setPacked':
@@ -369,9 +382,16 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
       return { ...data, trip: { ...data.trip, albumUrl: action.albumUrl ?? undefined } };
     case 'addToRun': {
       const item = data.items.find((i) => i.id === action.itemId);
-      if (!item || data.claims.some((c) => c.itemId === item.id)) return data;
-      const claim = { itemId: item.id, userId: me, quantity: item.quantityNeeded };
-      return { ...data, claims: [...data.claims, { ...claim, runId: action.runId }] };
+      if (!item || !isRunEligible(item, data.claims, data.expenses, me)) return data;
+      const held = data.claims.find((c) => c.itemId === item.id);
+      const claim = { ...held, itemId: item.id, userId: me, quantity: item.quantityNeeded };
+      return {
+        ...data,
+        claims: [
+          ...data.claims.filter((c) => c !== held),
+          { ...claim, runId: action.runId, ...(held && { heldQuantity: held.quantity }) },
+        ],
+      };
     }
     case 'setInCart':
       return {
@@ -382,17 +402,17 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
             : c,
         ),
       };
-    // What isn't in the cart goes back to the list at once. The run stays until the API answers
+    // What isn't in the cart leaves the run at once. The run stays until the API answers
     // (labelled as waiting while offline): the purchase needs the server's expense.
     case 'finishRun':
       return {
         ...data,
-        claims: data.claims.filter((c) => c.runId !== action.runId || c.inCart),
+        claims: withoutUnbought(data.claims, (c) => c.runId === action.runId && !c.inCart),
       };
     case 'cancelRun':
       return {
         ...data,
-        claims: data.claims.filter((c) => c.runId !== action.runId),
+        claims: withoutUnbought(data.claims, (c) => c.runId === action.runId),
         runs: data.runs.filter((r) => r.id !== action.runId),
       };
     case 'setSplitByPeople':

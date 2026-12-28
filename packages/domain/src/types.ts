@@ -51,6 +51,8 @@ export interface Claim {
   arrived?: boolean;
   /** The shopping run that claimed it. */
   runId?: string;
+  /** How much of it was theirs before their run took it: what they keep if it isn't bought. */
+  heldQuantity?: number;
   /** The member who assigned it to the claimer; absent when they took it themselves. */
   assignedBy?: string;
   /** Checked off in the store, while its run is active. */

@@ -109,6 +109,9 @@ function ShopRunBody({
   };
   // The run disappears at once, and with it this screen.
   const cancel = () => act({ type: 'cancelRun', runId });
+  const cancelText = view.runClaims(runId).some((c) => c.heldQuantity)
+    ? he.shop.cancelKeeps
+    : he.shop.cancelConfirm;
 
   return (
     <View style={styles.screen}>
@@ -145,7 +148,7 @@ function ShopRunBody({
 
         {menu !== 'closed' && (
           <Card gap={space[2]}>
-            {menu === 'confirm' && <Text style={styles.body}>{he.shop.cancelConfirm}</Text>}
+            {menu === 'confirm' && <Text style={styles.body}>{cancelText}</Text>}
             <View style={styles.menuRow}>
               <PillButton
                 label={menu === 'confirm' ? he.shop.cancelYes : he.shop.cancel}

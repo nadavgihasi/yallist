@@ -50,7 +50,8 @@ Each was chosen from three alternatives. The rejected shopping alternatives are 
 
 - There is at most one active run per user per trip.
 - A finished run creates exactly one expense, linked to every item bought in it.
-- Items not checked off when the run finishes go back to the list, unclaimed.
+- A run takes free items, and what only the shopper had said they'd buy.
+- Items not checked off when the run finishes go back to the list, unclaimed. What the shopper had claimed before the run stays theirs, with the same quantity, also when the run is cancelled.
 - The run's expense uses the trip's default split, the same default the add-expense flow uses: equal, or by how many each one brings on a trip [split by people](../split-by-people.md). It can be changed with the existing share picker before saving.
 
 ---
@@ -110,10 +111,10 @@ Every operation runs in one transaction and checks that the caller is an active 
 | `add_to_run(run_id, item_id)`                                                 | Same eligibility check, for one item.                                                                                                                                                                                                                             |
 | `set_in_cart(item_id, in_cart)`                                               | The caller owns the claim and the claim is in an active run.                                                                                                                                                                                                      |
 | `finish_shopping_run(run_id, amount_agorot, share_user_ids[], receipt_path?)` | See below.                                                                                                                                                                                                                                                        |
-| `cancel_shopping_run(run_id)`                                                 | Deletes the run's claims and sets the run to `cancelled`.                                                                                                                                                                                                         |
+| `cancel_shopping_run(run_id)`                                                 | Deletes the run's claims, apart from what was the shopper's before, and sets the run to `cancelled`.                                                                                                                                                              |
 | `set_essentials(names[])`                                                     | Replaces the caller's essentials. Array order sets `position`.                                                                                                                                                                                                    |
 
-**Eligible item:** a shared buy item that is not deleted, not bought, and has no claims.
+**Eligible item:** a shared buy item that is not deleted, not bought, and has no claims, or only the caller's, outside a run.
 
 **`finish_shopping_run`**
 
@@ -248,7 +249,7 @@ Use the existing theme tokens. Color rules from the design system:
 
 **Lists**
 
-- Every eligible item is preselected. Rows are checkboxes showing the name and `display_qty`.
+- Every eligible item is preselected. Rows are checkboxes showing the name and `display_qty`, and `כבר עליך` on what I had said I'd buy.
 - `כבר של מישהו`: buy items someone else claimed but hasn't bought yet. They are disabled and show the claimer's avatar and name.
 
 **Primary button:** `עליי · {k} פריטים`.
@@ -335,8 +336,8 @@ Ship each step as a small PR.
    _Done when_:
    - concurrent starts never double-claim
    - finishing creates one expense linked to N items and balances update
-   - unchecked items return unclaimed
-   - cancelling releases everything
+   - unchecked items return unclaimed, or stay the shopper's if they were before
+   - cancelling releases everything the run claimed
 4. **Essentials, suggestions and the nudge:** `user_essentials`, `set_essentials`, the copy step in `create_trip` and `join_trip`, `suggestions`, screen 6.4 and the day-before text.
    _Done when_ a new trip arrives with my essentials in "רק שלי".
 
@@ -357,7 +358,7 @@ Ship each step as a small PR.
 - A member can't set packed or in-cart on someone else's claim.
 - Two concurrent `start_shopping_run` calls with overlapping items produce no double claims.
 - `finish_shopping_run` creates exactly one expense and N `expense_items` rows, releases unchecked claims, and the balances reflect it.
-- `cancel_shopping_run` releases all claims.
+- `cancel_shopping_run` releases all claims but the shopper's own from before the run.
 
 **UI:** check the RTL layout of My bag and the three run screens on a phone width and on web.
 

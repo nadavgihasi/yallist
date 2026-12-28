@@ -3,18 +3,20 @@ import { splitEqually } from './money';
 import type { Claim, Expense, Item } from './types';
 
 /**
- * What a shopping run can claim: a buy item nobody claimed that isn't bought yet. Not an `each`
- * item: everyone buys their own, so it is never part of one shared expense.
+ * What `me` can take on a shopping run: a buy item that isn't bought yet, and that nobody claimed
+ * or only I did, outside a run. Not an `each` item: everyone buys their own, so it is never part
+ * of one shared expense.
  */
 export function isRunEligible(
   item: Item,
   claims: readonly Claim[],
   expenses: readonly Expense[],
+  me: string,
 ): boolean {
   return (
     item.list === 'buy' &&
     item.kind !== 'each' &&
-    claimsFor(item.id, claims).length === 0 &&
+    claimsFor(item.id, claims).every((c) => c.userId === me && !c.runId) &&
     !linkedExpense(item.id, expenses)
   );
 }

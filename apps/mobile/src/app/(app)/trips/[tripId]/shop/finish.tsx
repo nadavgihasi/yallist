@@ -65,6 +65,10 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
   const [choice, setChoice] = useState<SplitChoice>({});
 
   const { inCart, notInCart } = runSummary(view.runClaims(runId), view.items);
+  // Left on the shelf: what was mine before the run stays mine.
+  const held = new Set(view.runClaims(runId).flatMap((c) => (c.heldQuantity ? [c.itemId] : [])));
+  const stays = notInCart.filter((i) => held.has(i.id));
+  const returns = notInCart.filter((i) => !held.has(i.id));
   const { agorot, error: amountError } = typedAmount(amount, RUN_MAX_AGOROT);
   // An API without the setting drops weights: it gets, and the screen shows, an equal split.
   const canWeigh = splitSetting(data) !== undefined;
@@ -177,11 +181,18 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
           text={inCart.map((i) => i.name).join(', ')}
         />
       )}
-      {notInCart.length > 0 && (
+      {returns.length > 0 && (
         <Summary
           mark={<View style={[styles.mark, styles.returns]} />}
-          title={he.shop.finish.returns(notInCart.map((i) => i.name))}
+          title={he.shop.finish.returns(returns.map((i) => i.name))}
           text={he.shop.finish.returnsHint}
+        />
+      )}
+      {stays.length > 0 && (
+        <Summary
+          mark={<View style={[styles.mark, styles.returns]} />}
+          title={he.shop.finish.stays(stays.map((i) => i.name))}
+          text={he.shop.finish.staysHint}
         />
       )}
       <Summary

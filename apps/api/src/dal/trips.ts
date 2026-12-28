@@ -238,6 +238,7 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
         quantity: claim.quantity,
         arrived: claim.arrivedAt !== null,
         runId: claim.runId ?? undefined,
+        heldQuantity: claim.heldQuantity ?? undefined,
         inCart: claim.inCartAt ? true : undefined,
         packed: claim.packedAt !== null,
         assignedBy: claim.assignedBy ?? undefined,

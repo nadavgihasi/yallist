@@ -713,6 +713,8 @@ export const he = {
     selectAll: 'בחירת הכול',
     clear: 'ניקוי',
     taken: 'כבר של מישהו',
+    /** Beside an item I said I'd buy before going. */
+    alreadyMine: 'כבר עליך',
     claim: (k: number) => `עליי · ${itemsCount(k)}`,
     pickOne: 'בוחרים לפחות פריט אחד',
     skipped: (item: string, name: string) => `${item} כבר אצל ${name}`,
@@ -739,6 +741,8 @@ export const he = {
     menu: 'עוד אפשרויות',
     cancel: 'ביטול הקניות',
     cancelConfirm: 'כל הפריטים יחזרו לרשימה',
+    /** Some or all of them were mine before the run. */
+    cancelKeeps: 'מה שהיה עליך לפני הקניות יישאר עליך, וכל השאר יחזור לרשימה',
     cancelYes: 'כן, לבטל',
     keep: 'השארת הקניות',
     finish: {
@@ -749,6 +753,9 @@ export const he = {
       returns: (names: string[]) =>
         `${joinNames(names)} ${names.length === 1 ? 'חוזר' : 'חוזרים'} לרשימה`,
       returnsHint: 'מישהו אחר יכול לקחת',
+      stays: (names: string[]) =>
+        `${joinNames(names)} ${names.length === 1 ? 'נשאר' : 'נשארים'} עליך`,
+      staysHint: 'כמו לפני הקניות',
       perPerson: (amount: string) => `${amount} לכל אחד`,
       enterAmount: 'מזינים סכום',
       split: (k: number, n: number) =>

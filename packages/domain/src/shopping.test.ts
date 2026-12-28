@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isRunEligible, perPersonPreview, runSummary } from './shopping';
+import { isRunEligible as isEligible, perPersonPreview, runSummary } from './shopping';
 import type { Claim, Expense, Item } from './types';
 
 const item = (id: string, position: number, over: Partial<Item> = {}): Item => ({
@@ -23,12 +23,23 @@ const bought = (itemIds: string[]): Expense => ({
 
 describe('isRunEligible', () => {
   it('takes unclaimed, unbought, shared buy items only', () => {
+    const isRunEligible = (i: Item, claims: Claim[], expenses: Expense[]) =>
+      isEligible(i, claims, expenses, 'me');
     const claims: Claim[] = [{ itemId: 'taken', userId: 'ron', quantity: 1 }];
     expect(isRunEligible(item('free', 0), claims, [])).toBe(true);
     expect(isRunEligible(item('taken', 1), claims, [])).toBe(false);
     expect(isRunEligible(item('free', 0), [], [bought(['x', 'free'])])).toBe(false);
     expect(isRunEligible(item('tent', 0, { list: 'bring' }), [], [])).toBe(false);
     expect(isRunEligible(item('snacks', 0, { kind: 'each' }), [], [])).toBe(false);
+  });
+
+  it('takes what only I said I would buy, until a run has it', () => {
+    const water = item('water', 0, { kind: 'qty', quantityNeeded: 6 });
+    const mine: Claim = { itemId: 'water', userId: 'me', quantity: 2 };
+    expect(isEligible(water, [mine], [], 'me')).toBe(true);
+    expect(isEligible(water, [mine], [], 'ron')).toBe(false);
+    expect(isEligible(water, [mine, { ...mine, userId: 'ron' }], [], 'me')).toBe(false);
+    expect(isEligible(water, [{ ...mine, runId: 'r' }], [], 'me')).toBe(false);
   });
 });
 

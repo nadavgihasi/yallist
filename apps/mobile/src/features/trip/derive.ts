@@ -72,7 +72,7 @@ export function deriveTrip(data: TripData, me: string) {
     shopperOf,
     runClaims,
     /** What a run may claim now: shared buy items nobody has, not bought yet. */
-    runEligible: items.filter((i) => isRunEligible(i, data.claims, data.expenses)),
+    runEligible: items.filter((i) => isRunEligible(i, data.claims, data.expenses, me)),
     status: (item: Item) => itemStatus(item, data.claims, data.expenses, activeIds, me),
     /** Who may edit or delete an expense, as the API allows: who added it, who paid, organizers. */
     mayChange: (e: Pick<Expense, 'createdBy' | 'paidBy'>) =>

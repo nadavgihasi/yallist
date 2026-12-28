@@ -334,6 +334,9 @@ export const claims = pgTable(
     arrivedAt: timestamp('arrived_at', { withTimezone: true }),
     /** The shopping run that claimed it. */
     runId: uuid('run_id').references((): AnyPgColumn => shoppingRuns.id),
+    /** What the shopper had claimed before the run took the item, which they keep if it isn't
+     * bought; null: nothing. */
+    heldQuantity: integer('held_quantity'),
     /** Checked off in the store; means something only while the run is active. */
     inCartAt: timestamp('in_cart_at', { withTimezone: true }),
     /** In the claimer's bag. Only they set it; claiming more clears it. */

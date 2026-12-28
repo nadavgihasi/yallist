@@ -459,6 +459,43 @@ describe.skipIf(!DATABASE_URL)('shopping runs', () => {
     expect((await cancel(a, tripId, run!.id)).status).toBe(409);
   });
 
+  it("takes what I said I'd buy along, and leaves it mine unless it was bought", async () => {
+    const { a, b, tripId, buy } = await trip();
+    const [bought, left, shared] = buy as [string, string, string];
+    await sql`update items set kind = 'qty', quantity_needed = 6 where id in ${sql(buy.slice(0, 3))}`;
+    const claim = async (user: Guest, itemId: string, quantity: number) => {
+      const res = await client.trips[':tripId'].items[':itemId'].claim.$put(
+        { param: { tripId, itemId }, json: { quantity } },
+        as(user),
+      );
+      expect(res.status).toBe(200);
+    };
+    for (const id of [bought, left, shared]) await claim(a, id, 2);
+    await claim(b, shared, 1);
+    const claimsOf = async (itemId: string) =>
+      (await detail(a, tripId)).claims
+        .filter((cl) => cl.itemId === itemId)
+        .map(({ userId, quantity, runId }) => ({ userId, quantity, runId }));
+
+    const first = await startOk(a, tripId, [bought, left, shared]);
+    expect(first.claimed.sort()).toEqual([bought, left].sort());
+    // Someone else has a part of it, so it stays with the two of us.
+    expect(first.skipped).toEqual([{ itemId: shared, claimedBy: b.id }]);
+    expect(await claimsOf(left)).toEqual([{ userId: a.id, quantity: 6, runId: first.run!.id }]);
+
+    expect((await cancel(a, tripId, first.run!.id)).status).toBe(200);
+    expect(await claimsOf(left)).toEqual([{ userId: a.id, quantity: 2 }]);
+
+    const second = await startOk(a, tripId, [bought, left]);
+    // Changing it by hand meanwhile changes what's mine after the run.
+    await claim(a, left, 3);
+    expect((await cart(a, tripId, bought)).status).toBe(200);
+    const done = await finish(a, tripId, second.run!.id, { amountAgorot: 100, shares: [a.id] });
+    expect(done.status).toBe(201);
+    expect(await claimsOf(left)).toEqual([{ userId: a.id, quantity: 3 }]);
+    expect(await claimsOf(bought)).toEqual([{ userId: a.id, quantity: 6, runId: second.run!.id }]);
+  });
+
   it('lets only the shopper act on their run', async () => {
     const { a, b, tripId, buy } = await trip();
     const stranger = await signInAsGuest(app, 'stranger');

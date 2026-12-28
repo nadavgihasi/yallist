@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 
 import { fail } from '../access';
 import { claims, items, shoppingRuns } from '../db/schema';
@@ -66,14 +66,23 @@ export const runClaims = (tx: Executor, runId: string) =>
     .where(and(eq(claims.runId, runId), isNull(items.deletedAt)))
     .orderBy(asc(items.position));
 
-/** Claims the whole item for the run's shopper. */
-export const claimForRun = (tx: Executor, run: Run, item: { id: string; quantityNeeded: number }) =>
-  tx.insert(claims).values({
-    itemId: item.id,
-    userId: run.shopperId,
-    quantity: item.quantityNeeded,
-    runId: run.id,
-  });
+/** Claims the whole item for the run's shopper. `held`: how much of it they already had. */
+export async function claimForRun(
+  tx: Executor,
+  run: Run,
+  item: { id: string; quantityNeeded: number },
+  held: number | undefined,
+) {
+  const claim = { quantity: item.quantityNeeded, runId: run.id };
+  if (held === undefined) {
+    await tx.insert(claims).values({ ...claim, itemId: item.id, userId: run.shopperId });
+  } else {
+    await tx
+      .update(claims)
+      .set({ ...claim, heldQuantity: held, inCartAt: null })
+      .where(and(eq(claims.itemId, item.id), eq(claims.userId, run.shopperId)));
+  }
+}
 
 export const setInCart = (tx: Executor, itemId: string, userId: string, inCart: boolean) =>
   tx
@@ -82,8 +91,8 @@ export const setInCart = (tx: Executor, itemId: string, userId: string, inCart: 
     .where(and(eq(claims.itemId, itemId), eq(claims.userId, userId)));
 
 /**
- * Ends the run. What it bought (`done`) stays claimed by the shopper, out of the cart; everything
- * else goes back to the list.
+ * Ends the run. What it bought (`done`) stays claimed by the shopper, out of the cart. Of the rest,
+ * the shopper keeps what was theirs before the run, and everything else goes back to the list.
  */
 export async function endRun(
   tx: Executor,
@@ -94,9 +103,16 @@ export async function endRun(
     end.status === 'done'
       ? and(eq(claims.runId, runId), isNull(claims.inCartAt))
       : eq(claims.runId, runId);
-  await tx.delete(claims).where(unbought);
+  await tx.delete(claims).where(and(unbought, isNull(claims.heldQuantity)));
+  await tx
+    .update(claims)
+    .set({ quantity: sql`${claims.heldQuantity}`, runId: null, heldQuantity: null, inCartAt: null })
+    .where(unbought);
   if (end.status === 'done') {
-    await tx.update(claims).set({ inCartAt: null }).where(eq(claims.runId, runId));
+    await tx
+      .update(claims)
+      .set({ inCartAt: null, heldQuantity: null })
+      .where(eq(claims.runId, runId));
   }
   await tx
     .update(shoppingRuns)

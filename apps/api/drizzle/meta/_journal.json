@@ -211,6 +211,13 @@
       "when": 1798479257853,
       "tag": "0029_panoramic_wolverine",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798490004377,
+      "tag": "0030_third_cerise",
+      "breakpoints": true
     }
   ]
 }

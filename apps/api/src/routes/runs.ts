@@ -63,19 +63,21 @@ export function assertWeightsFit(weightsIn: Record<string, number>, shares: stri
 }
 
 /**
- * Locks the item and says why a run can't claim it, if it can't: who has it, or that it's gone,
+ * Locks the item and says why my run can't claim it, if it can't: who has it, or that it's gone,
  * bought, or not a shared buy item (an `each` item is everyone's own purchase, never one
  * expense). Locking the item serializes runs and claims on it: on Postgres the second waits;
  * on DSQL, where FOR UPDATE counts the row as written, the second fails at commit and its
  * transaction is retried, now seeing the first one's claim.
  */
-async function ineligible(tx: Tx, tripId: string, itemId: string) {
+async function ineligible(tx: Tx, tripId: string, itemId: string, me: string) {
   const item = await findItem(tx, tripId, itemId, { lock: true });
   if (item?.list !== 'buy' || item.kind === 'each') return { item, reason: 'gone' as const };
-  const [claim] = await lockClaims(tx, itemId);
-  if (claim) return { item, reason: 'claimed' as const, claimedBy: claim.userId };
+  const claims = await lockClaims(tx, itemId);
+  // What only I said I'd buy comes along, unless a run of mine already has it.
+  const taken = claims.find((cl) => cl.userId !== me) ?? claims.find((cl) => cl.runId);
+  if (taken) return { item, reason: 'claimed' as const, claimedBy: taken.userId };
   if (await findPurchase(tx, itemId)) return { item, reason: 'bought' as const };
-  return { item };
+  return { item, held: claims[0]?.quantity };
 }
 
 /**
@@ -102,9 +104,9 @@ export const runRoutes = (auth: Auth, db: Db) =>
           const eligible = [];
           const skipped: { itemId: string; claimedBy: string | null }[] = [];
           for (const itemId of itemIds) {
-            const { item, reason, claimedBy } = await ineligible(tx, tripId, itemId);
+            const { item, reason, claimedBy, held } = await ineligible(tx, tripId, itemId, me);
             if (reason) skipped.push({ itemId, claimedBy: claimedBy ?? null });
-            else eligible.push(item);
+            else eligible.push({ item, held });
           }
           let run = await findActiveRun(tx, tripId, me);
           if (!run && eligible.length === 0) return { run: null, claimed: [], skipped };
@@ -115,8 +117,8 @@ export const runRoutes = (auth: Auth, db: Db) =>
               count: eligible.length,
             });
           }
-          for (const item of eligible) await claimForRun(tx, run, item);
-          return { run: toRun(run), claimed: eligible.map((i) => i.id), skipped };
+          for (const { item, held } of eligible) await claimForRun(tx, run, item, held);
+          return { run: toRun(run), claimed: eligible.map((e) => e.item.id), skipped };
         });
         return c.json(result);
       },
@@ -134,11 +136,11 @@ export const runRoutes = (auth: Auth, db: Db) =>
         await transact(db, async (tx) => {
           await requireMember(tx, tripId, me, { lock: true });
           const run = await lockActiveRun(tx, tripId, runId, me);
-          const { item, reason } = await ineligible(tx, tripId, itemId);
+          const { item, reason, held } = await ineligible(tx, tripId, itemId, me);
           if (reason === 'gone') throw fail(404, 'Item not found');
           if (reason === 'claimed') throw fail(409, 'Already claimed');
           if (reason === 'bought') throw fail(409, 'Already bought');
-          await claimForRun(tx, run, item);
+          await claimForRun(tx, run, item, held);
         });
         return c.json({ runId, itemId });
       },
@@ -165,7 +167,8 @@ export const runRoutes = (auth: Auth, db: Db) =>
       },
     )
 
-    // At the till: one expense for everything in the cart; the rest goes back to the list. Each of
+    // At the till: one expense for everything in the cart; the rest goes back to the list, or
+    // stays mine if it was before. Each of
     // `parts` (optional) is split between its own shares, and what they leave of the total between
     // `shares`, by `weights` (optional); without parts, the whole total is split that way.
     .post(
@@ -256,7 +259,7 @@ export const runRoutes = (auth: Auth, db: Db) =>
       },
     )
 
-    // Gives up: every item of the run goes back to the list.
+    // Gives up: every item goes back to the list, or stays mine if it was before the run.
     .post('/:tripId/runs/:runId/cancel', validate('param', runParam), async (c) => {
       const { tripId, runId } = c.req.valid('param');
       const me = c.var.user.id;
