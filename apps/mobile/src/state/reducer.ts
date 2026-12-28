@@ -78,6 +78,8 @@ export type Action =
   | { type: 'recordPayment'; toUser: string; amountAgorot: number; fromUser?: string }
   | { type: 'deletePayment'; paymentId: string }
   | { type: 'approveMember' | 'declineMember' | 'removeMember'; userId: string }
+  /** Organizers make an active member an organizer, or another organizer a regular member. */
+  | { type: 'setRole'; userId: string; role: 'organizer' | 'member' }
   | { type: 'setCover'; cover: CoverId }
   | { type: 'editTrip'; name: string; startsOn: string; endsOn: string }
   /** Null clears it. */
@@ -250,6 +252,13 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
         runs: data.runs.filter((r) => type !== 'removeMember' || r.shopperId !== userId),
       };
     }
+    case 'setRole':
+      return {
+        ...data,
+        members: data.members.map((m) =>
+          m.userId === action.userId ? { ...m, role: action.role } : m,
+        ),
+      };
     case 'setCover':
       return { ...data, trip: { ...data.trip, cover: action.cover } };
     case 'editTrip': {

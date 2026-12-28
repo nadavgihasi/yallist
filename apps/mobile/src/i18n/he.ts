@@ -279,6 +279,9 @@ export const he = {
     left: 'יצאת מהטיול',
     /** The trip's only organizer: there'd be no one to run it. */
     lastOrganizer: 'את/ה המארגן/ת היחיד/ה של הטיול, אז אי אפשר לצאת ממנו. אפשר למחוק אותו.',
+    /** The same, with others on the trip who could take the role. */
+    onlyOrganizer:
+      'אין לטיול מארגנים נוספים, אז כדי לצאת צריך קודם להוסיף עוד אדם למארגנים. אפשר גם למחוק את הטיול.',
   },
   people: {
     inviteTitle: 'עוד חברים מצטרפים?',
@@ -287,10 +290,23 @@ export const he = {
     pending: 'מחכים לאישור',
     approve: 'אישור',
     decline: 'דחייה',
-    remove: 'הסרה',
     confirmRemove: 'כן, להסיר',
     confirmDecline: 'לדחות?',
     removed: (name: string) => `${name} כבר לא בטיול`,
+    /** A member's "more" menu, for organizers. */
+    options: (name: string) => `אפשרויות: ${isolate(name)}`,
+    optionLabel: (name: string, option: string) => `${isolate(name)}: ${option}`,
+    makeOrganizer: 'הוספה למארגנים',
+    makeMember: 'חזרה להשתתפות רגילה',
+    removeFromTrip: 'הסרה מהטיול',
+    makeOrganizerWarning: (name: string) =>
+      `להוסיף את ${isolate(name)} למארגנים? עם התפקיד אפשר לערוך ולמחוק את הטיול, לאשר ולהסיר משתתפים, ולבחור מי המארגנים.`,
+    confirmMakeOrganizer: 'כן, להוסיף',
+    madeOrganizer: (name: string) => `${isolate(name)} עכשיו בין המארגנים`,
+    makeMemberWarning: (name: string) =>
+      `להחזיר את ${isolate(name)} להשתתפות רגילה? כבר לא יהיה אפשר לערוך או למחוק את הטיול, לאשר או להסיר משתתפים, ולבחור מי המארגנים.`,
+    confirmMakeMember: 'כן, להחזיר',
+    madeMember: (name: string) => `${isolate(name)} שוב בהשתתפות רגילה`,
     noItems: 'עוד בלי פריטים',
     organizer: 'מארגן/ת',
     bring: (n: number) => `${n} להבאה`,

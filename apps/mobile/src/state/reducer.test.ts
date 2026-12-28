@@ -270,6 +270,20 @@ describe('members', () => {
     expect(next.members[1]?.status).toBe('removed');
     expect(next.claims).toEqual([]);
   });
+
+  it('makes a member an organizer, and back, changing nothing else', () => {
+    const t = trip({
+      members: [member('me', 'organizer'), member('ron'), member('dana')],
+      claims: [{ itemId: 'meat', userId: 'ron', quantity: 1 }],
+    });
+    const promoted = applyAction(t, { type: 'setRole', userId: 'ron', role: 'organizer' }, 'me');
+    expect(promoted).toEqual({
+      ...t,
+      members: [member('me', 'organizer'), member('ron', 'organizer'), member('dana')],
+    });
+    const demote = { type: 'setRole', userId: 'ron', role: 'member' } as const;
+    expect(applyAction(promoted, demote, 'me')).toEqual(t);
+  });
 });
 
 describe('payments', () => {

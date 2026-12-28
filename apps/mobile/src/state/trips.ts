@@ -118,12 +118,21 @@ export function useDeleteTrip(tripId: string) {
 /** The user leaves the trip (POST /trips/:id/leave), then goes home. */
 export function useExitTrip(tripId: string) {
   const leave = useLeaveTrip(tripId);
+  const queryClient = useQueryClient();
+  const key = tripKey(tripId);
   return useMutation({
     // Under the trip's key: its realtime refresh waits while this is pending.
-    mutationKey: [...tripKey(tripId), 'leave'],
+    mutationKey: [...key, 'leave'],
+    // In line with the trip's changes (`useTripAction`): leaving right after making someone else
+    // an organizer must reach the server after it, or it's refused.
+    scope: { id: key.join('/') },
     mutationFn: () => parseResponse(api.trips[':tripId'].leave.$post({ param: { tripId } })),
     onSuccess: () => leave(he.leaveTrip.left),
-    onError: () => showToast(he.errors.failed, 'error'),
+    onError: () => {
+      showToast(he.errors.failed, 'error');
+      // A change queued before this one left the refetch to it.
+      void queryClient.invalidateQueries({ queryKey: key });
+    },
   });
 }
 
@@ -263,6 +272,13 @@ async function send(tripId: string, action: Action): Promise<unknown> {
       if (action.type === 'declineMember') return parseResponse(member.decline.$post(memberParam));
       return parseResponse(member.$delete(memberParam));
     }
+    case 'setRole':
+      return parseResponse(
+        trip.members[':userId'].role.$put({
+          param: { ...param, userId: action.userId },
+          json: { role: action.role },
+        }),
+      );
     case 'setCover':
       return parseResponse(trip.$patch({ param, json: { cover: action.cover } }));
     case 'editTrip': {

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
@@ -10,12 +10,16 @@ import { showToast } from '@/components/Toast';
 import { he, participants, removeWarning } from '@/i18n/he';
 import { formatRange } from '@/lib/dates';
 import { testId } from '@/lib/testId';
-import { useExitTrip, useTripAction } from '@/state/trips';
+import type { Action } from '@/state/reducer';
+import { awaitAnswer, useExitTrip, useTripAction } from '@/state/trips';
 import type { TripData, TripMember } from '@/state/types';
 import { colors, space, type } from '@/theme';
 
 import { toAvatar, type TripView } from './derive';
 import { AlbumSection, MeetupSection } from './TripLinks';
+
+/** A confirm pressed sooner than this after its question appeared is a double tap, not an answer. */
+const READ_MS = 500;
 
 export function PeopleTab({
   data,
@@ -30,13 +34,43 @@ export function PeopleTab({
   onInvite: () => void;
 }) {
   const act = useTripAction(data.trip.id);
-  // `${action}:${userId}` armed by a first tap; a second tap does it.
+  // What's open: `leave`, or `${what}:${userId}`, where `menu` is a member's options, `role` and
+  // `remove` their questions, and `decline` a pending row's button armed by a first tap.
   const [confirming, setConfirming] = useState<string>();
+  // Whether what's open has been up long enough to have been read.
+  const read = useRef(false);
+  useEffect(() => {
+    read.current = false;
+    const timer = setTimeout(() => (read.current = true), READ_MS);
+    return () => clearTimeout(timer);
+  }, [confirming]);
   const organizer = view.memberById.get(me)?.role === 'organizer';
   const exit = useExitTrip(data.trip.id);
   // The only organizer can't leave: the trip would have no one to run it (the API checks too).
   const onlyOrganizer = organizer && view.active.filter((m) => m.role === 'organizer').length === 1;
   const pending = data.members.filter((m) => m.status === 'pending');
+
+  // A member's menu and questions close for good once I'm not an organizer, or they're not active.
+  const [what, whom] = confirming?.split(':') ?? [];
+  if (
+    (what === 'menu' || what === 'role' || what === 'remove') &&
+    (!organizer || !view.active.some((m) => m.userId === whom))
+  ) {
+    setConfirming(undefined);
+  }
+
+  const setRole = (userId: string, role: TripMember['role']) => {
+    const action: Action = { type: 'setRole', userId, role };
+    const who = view.displayNameOf(userId);
+    awaitAnswer(action, {
+      onSaved: () =>
+        showToast(role === 'organizer' ? he.people.madeOrganizer(who) : he.people.madeMember(who)),
+      // `useTripAction` shows the error.
+      onError: () => {},
+    });
+    act(action);
+    setConfirming(undefined);
+  };
 
   const taken = (userId: string) => {
     const ids = new Set(data.claims.filter((c) => c.userId === userId).map((c) => c.itemId));
@@ -71,8 +105,8 @@ export function PeopleTab({
   };
 
   const name = (m: TripMember) => (
-    <View style={styles.nameRow}>
-      <Text style={styles.name}>{view.nameOf(m.userId)}</Text>
+    <View style={[styles.nameRow, styles.wrapping]}>
+      <Text style={[styles.name, styles.shrink]}>{view.nameOf(m.userId)}</Text>
       {m.role === 'organizer' && <Text style={styles.badge}>{he.people.organizer}</Text>}
     </View>
   );
@@ -150,7 +184,16 @@ export function PeopleTab({
 
       <ListGroup title={participants(view.activeIds.length)}>
         {view.active.map((m) => {
+          const who = view.displayNameOf(m.userId);
+          const manageable = organizer && m.userId !== me;
+          const menu = confirming === `menu:${m.userId}`;
           const removing = confirming === `remove:${m.userId}`;
+          const promoting = m.role !== 'organizer';
+          // The question names the role it gives, so it closes if someone else changes the role.
+          const question = `role:${m.userId}:${promoting ? 'organizer' : 'member'}`;
+          const changing = confirming === question;
+          const open = menu || changing || removing;
+          const roleOption = promoting ? he.people.makeOrganizer : he.people.makeMember;
           return (
             <View key={m.userId} style={styles.member}>
               <View style={styles.person}>
@@ -159,16 +202,71 @@ export function PeopleTab({
                   {name(m)}
                   <Text style={styles.chipText}>{taken(m.userId)}</Text>
                 </View>
-                {organizer && m.userId !== me && !removing && (
+                {manageable && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={he.people.options(who)}
+                    accessibilityState={{ expanded: open }}
+                    onPress={() => setConfirming(open ? undefined : `menu:${m.userId}`)}
+                    style={[styles.more, open && styles.moreOpen]}
+                    {...testId('people-menu')}
+                  >
+                    <Icon name="more" strokeWidth={3} color={colors.inkMuted} />
+                  </Pressable>
+                )}
+              </View>
+              {menu && (
+                <View style={[styles.confirm, styles.menu]}>
                   <PillButton
-                    label={he.people.remove}
+                    label={roleOption}
+                    accessibilityLabel={he.people.optionLabel(who, roleOption)}
+                    variant="quiet"
+                    size="sm"
+                    {...testId('people-role')}
+                    onPress={() => setConfirming(question)}
+                  />
+                  <PillButton
+                    label={he.people.removeFromTrip}
+                    accessibilityLabel={he.people.optionLabel(who, he.people.removeFromTrip)}
                     variant="quiet"
                     size="sm"
                     {...testId('people-remove')}
                     onPress={() => setConfirming(`remove:${m.userId}`)}
                   />
-                )}
-              </View>
+                </View>
+              )}
+              {changing && (
+                <View style={styles.confirm}>
+                  <Text
+                    style={styles.text}
+                    accessibilityRole="alert"
+                    {...testId('people-role-warning')}
+                  >
+                    {promoting
+                      ? he.people.makeOrganizerWarning(who)
+                      : he.people.makeMemberWarning(who)}
+                  </Text>
+                  <View style={[styles.actions, styles.wrapping]}>
+                    <PillButton
+                      label={
+                        promoting ? he.people.confirmMakeOrganizer : he.people.confirmMakeMember
+                      }
+                      variant={promoting ? 'soft' : 'danger'}
+                      size="sm"
+                      {...testId('people-role-confirm')}
+                      onPress={() => {
+                        if (read.current) setRole(m.userId, promoting ? 'organizer' : 'member');
+                      }}
+                    />
+                    <PillButton
+                      label={he.profile.cancel}
+                      variant="quiet"
+                      size="sm"
+                      onPress={() => setConfirming(undefined)}
+                    />
+                  </View>
+                </View>
+              )}
               {/* Removing asks first, saying what they owe or are owed: they lose access to it. */}
               {removing && (
                 <View style={styles.confirm}>
@@ -177,17 +275,18 @@ export function PeopleTab({
                     accessibilityRole="alert"
                     {...testId('people-remove-warning')}
                   >
-                    {removeWarning(view.displayNameOf(m.userId), data.balances[m.userId] ?? 0)}
+                    {removeWarning(who, data.balances[m.userId] ?? 0)}
                   </Text>
-                  <View style={styles.actions}>
+                  <View style={[styles.actions, styles.wrapping]}>
                     <PillButton
                       label={he.people.confirmRemove}
                       variant="danger"
                       size="sm"
                       {...testId('people-remove-confirm')}
                       onPress={() => {
+                        if (!read.current) return;
                         act({ type: 'removeMember', userId: m.userId });
-                        showToast(he.people.removed(view.displayNameOf(m.userId)));
+                        showToast(he.people.removed(who));
                         setConfirming(undefined);
                       }}
                     />
@@ -206,7 +305,9 @@ export function PeopleTab({
       </ListGroup>
 
       {onlyOrganizer ? (
-        <Text style={styles.text}>{he.leaveTrip.lastOrganizer}</Text>
+        <Text style={styles.text}>
+          {view.active.length > 1 ? he.leaveTrip.onlyOrganizer : he.leaveTrip.lastOrganizer}
+        </Text>
       ) : confirming === 'leave' ? (
         <Card gap={space[3]}>
           <Text style={styles.text} accessibilityRole="alert">
@@ -260,12 +361,24 @@ const styles = StyleSheet.create({
   text: { ...type.caption, color: colors.inkMuted },
   member: { gap: space[2] },
   confirm: { gap: space[2], paddingStart: 44 + space[3] },
+  menu: { alignItems: 'flex-start' },
+  more: {
+    width: space.touch,
+    height: space.touch,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  moreOpen: { backgroundColor: colors.ground },
+  wrapping: { flexWrap: 'wrap' },
+  shrink: { flexShrink: 1 },
   person: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: space.touch },
   personBody: { flex: 1, gap: space[1] },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   name: { ...type.itemTitle, color: colors.ink },
   badge: {
     ...type.caption,
+    flexShrink: 0,
     paddingHorizontal: space[2],
     borderRadius: 999,
     backgroundColor: colors.ground,
