@@ -221,8 +221,8 @@ export const moneyRoutes = (auth: Auth, db: Db, receipts: ReceiptStore) =>
             weights: nextWeights,
             parts,
           });
-          // The app sends every field on save: one that changed nothing isn't an edit. It is still
-          // written, because the parts' labels may differ.
+          // A save may send fields as they were (older builds send all of them): one that changes
+          // nothing isn't an edit. It is still written, because the parts' labels may differ.
           if (Object.values(changes).some(Boolean)) {
             await logActivity(tx, tripId, me, 'expense_edited', {
               expenseId,

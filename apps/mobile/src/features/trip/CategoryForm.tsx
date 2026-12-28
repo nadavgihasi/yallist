@@ -32,6 +32,8 @@ export function CategoryForm({
   const act = useTripAction(tripId);
   const category = data?.categories.find((c) => c.id === categoryId);
   const [name, setName] = useState(category?.name ?? '');
+  // As the field opened: a rename by someone else meanwhile isn't one to undo.
+  const [openedName] = useState(name);
   // null: not picked here, so the color it has (picked before, or of its place on the list).
   const [picked, setPicked] = useState<number | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -59,7 +61,7 @@ export function CategoryForm({
         });
         return;
       }
-      const renamed = trimmed !== category.name;
+      const renamed = trimmed !== openedName.trim();
       const recolored = picked !== null && picked !== current;
       if (renamed || recolored) {
         act({

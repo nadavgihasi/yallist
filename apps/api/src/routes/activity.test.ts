@@ -162,7 +162,7 @@ describe.skipIf(!DATABASE_URL)('money history', () => {
   it('leaves out a save that changed nothing', async () => {
     const { a, b, tripId } = await trip();
     const expense = await addExpense(a, tripId, [a.id, b.id]);
-    // As the app sends it: every field, the shares in any order.
+    // As older builds send it: every field, the shares in any order.
     const same = await edit(a, tripId, expense.id, {
       description: ' פחמים ',
       amountAgorot: 900,

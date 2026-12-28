@@ -22,6 +22,7 @@ import { AmountList } from './AmountList';
 import { amountSplit, amountsOf } from './amountSplit';
 import { useCloseSheet } from './closeSheet';
 import { deriveTrip } from './derive';
+import { expenseChanges, type ExpenseValues } from './expenseChanges';
 import { lastSplit } from './lastSplit';
 import { ReceiptField } from './ReceiptField';
 import { requestReveal } from './reveal';
@@ -92,6 +93,18 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
       ? owedShares({ amountAgorot: agorot, shares, weights: usedWeights })
       : new Map<string, number>();
   const owedFor = (id: string) => owed.get(id) ?? 0;
+  const values: ExpenseValues = {
+    description: what.trim(),
+    paidBy: payer,
+    spentOn: day,
+    amountAgorot: agorot,
+    shares: usedShares,
+    parts: usedParts,
+    weights: usedWeights,
+    ...(byAmount && { owed }),
+  };
+  // As the form first held it: what an edit is compared with.
+  const [opened] = useState(values);
   const unbought = expense
     ? []
     : view.items.filter((i) => i.list === 'buy' && !linkedExpense(i.id, data.expenses)).slice(0, 6);
@@ -108,24 +121,24 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
       return;
     }
     close(() => {
+      if (expense) {
+        const changes = expenseChanges(opened, values);
+        // Nothing touched: no edit to send or announce.
+        if (Object.keys(changes).length === 0) return;
+        act({ type: 'editExpense', expenseId: expense.id, changes });
+        // An amount left alone may have changed meanwhile: say the one it has now.
+        const saved = changes.amountAgorot ?? expense.amountAgorot;
+        showToast(he.editExpense.saved(formatShekel(saved)), 'success');
+        return;
+      }
       const fields = {
         description: what.trim(),
         amountAgorot: agorot,
         paidBy: payer,
         shares: usedShares,
-        // Only a day other than the one it already has: today, for a new one.
-        ...(day !== (expense ? spentDay(expense) : today()) && { spentOn: day }),
+        // Only a day other than today.
+        ...(day !== today() && { spentOn: day }),
       };
-      if (expense) {
-        // Both, always: switching to an equal split drops the parts and the weights.
-        act({
-          type: 'editExpense',
-          expenseId: expense.id,
-          changes: { ...fields, parts: usedParts, weights: usedWeights },
-        });
-        showToast(he.editExpense.saved(formatShekel(agorot)), 'success');
-        return;
-      }
       const uneven = {
         ...(usedParts.length > 0 && { parts: usedParts }),
         ...(Object.keys(usedWeights).length > 0 && { weights: usedWeights }),
