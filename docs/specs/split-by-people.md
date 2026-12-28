@@ -14,17 +14,36 @@ Builds on [headcount](headcount.md): the same number, `rides.companions`. A sett
 - **A shopping run** splits by the same weights what its parts leave, and it can be changed under "שינוי". The parts themselves stay equal between their members.
 - **The item sheet** creates an expense too, and follows the same rule.
 
-## 2. Words
+## 2. Screens and words
 
-| Where                             | Text                                                                           |
-| --------------------------------- | ------------------------------------------------------------------------------ |
-| Switch                            | מתחלקים לפי מספר האנשים                                                        |
-| Under it                          | בהוצאה חדשה, מי שמגיע עם עוד אנשים משלם גם עליהם. הוצאות שכבר נשמרו לא משתנות. |
-| For members, while on             | בטיול הזה מתחלקים לפי מספר האנשים                                              |
-| Above the people in a new expense | לפי מספר האנשים: מי שמביא איתו עוד אנשים משלם גם עליהם.                        |
-| A person who brings others        | דנה ועוד 3 משלמים כמו 4 אנשים                                                  |
-| Editing a saved expense, while on | כך נשמר. שינוי במספר המלווים לא משנה הוצאה קיימת.                              |
-| A shopping run with parts         | חלק שמתחלק אחרת מתחלק שווה בין המשתתפים, בלי מלווים.                           |
+**Manage tab.** A `Card` above the list of people, after the pending requests. No field from the API, no card.
+
+- Organizers: "מתחלקים לפי מספר האנשים" (`itemTitle`), under it "בהוצאה חדשה, מי שמגיע עם עוד אנשים משלם גם עליהם. הוצאות שכבר נשמרו לא משתנות." (`caption`, `inkMuted`), and the existing `Switch` at the end. The whole row toggles, as in `ItemForm`.
+- Members, only while it is on: "בטיול הזה מתחלקים לפי מספר האנשים".
+- It flips at once, also offline. A refusal rolls back with a toast; for a 403, "רק מארגנים יכולים לשנות את זה".
+
+**New expense, on "לפי משקל".**
+
+- Above `WeightList`, instead of today's hint: "לפי מספר האנשים: מי שמביא אנשים משלם גם עליהם."
+- A row shows the name, "+3" as its own left-to-right text, and 4 in the stepper. There is no sentence per person: the row says it.
+- The line of the total reads "8 אנשים · ₪50 לאדם".
+- Once a weight differs from its default, the top line becomes a quiet `PillButton`, "חזרה לפי מספר האנשים". It restores the defaults, which follow the trip again. The line of the total is then today's.
+- Unticking the last person who brings someone doesn't change the mode while the form is open.
+
+**Editing a saved expense.** The stored weights, no "+3" and no way back to the defaults. While the setting is on and someone who shares brings others: "כך נשמר. שינוי במספר האנשים לא משנה הוצאה קיימת."
+
+**Item sheet.** `PersonChip` shows "+3", the `SharePicker` note is "לפי מספר האנשים", and below it "₪50 לאדם". A saved expense with weights shows "×4" on its chips and the note about editing, without "לכל אחד". Editing keeps the weights.
+
+**End of a shopping run.**
+
+- Closed: "₪50 לאדם" over "לפי מספר האנשים · 8 אנשים".
+- Under "שינוי": a `SegmentedControl` (שווה / לפי משקל), the chips, `WeightList` and the way back, all for what the parts leave; then `RunParts`. On "לפי משקל", under the button that adds a part: "חלק נפרד מתחלק שווה, בלי מלווים."
+
+**Amounts per person** that don't divide evenly are rounded the way each screen does today.
+
+**Narrow phones and screen readers.** Names are cut, "+3" never is. A row or chip reads "רועי ועוד 3" and a stepper "המשקל של רועי: 4", with polite updates. After the way back is used, the focus moves to the line that replaces it.
+
+**New testIDs:** `people-split`, `people-split-switch`, `people-split-note`, `expense-split-why`, `expense-weights-reset`, `weight-extra-${id}`, `item-split-why`, `shop-finish-mode`.
 
 ## 3. Edges
 
