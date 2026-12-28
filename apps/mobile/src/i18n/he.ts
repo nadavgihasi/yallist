@@ -585,6 +585,13 @@ export const he = {
     /** `5 חלקים · ₪60 לחלק` */
     // Not "חלקים": that's the name of another way to split.
     weightsTotal: (n: number, per: string) => `סה״כ משקל ${n} · ${per} ליחידה`,
+    /** On a trip split by people, where the weights start from. */
+    byPeople: 'לפי מספר האנשים: מי שמביא אנשים משלם גם עליהם.',
+    resetWeights: 'חזרה לפי מספר האנשים',
+    savedAsIs: 'כך נשמר. שינוי במספר האנשים לא משנה הוצאה קיימת.',
+    /** `8 אנשים · ₪50 לאדם` */
+    peopleTotal: (n: number, per: string) => `${peopleCount(n)} · ${per} לאדם`,
+    weightOf: (name: string, n: number) => `המשקל של ${isolate(name)}: ${n}`,
   },
   /** An expense's own screen: what it was, what each person's part is. */
   expense: {
@@ -1232,6 +1239,11 @@ export function missingItems(n: number): string {
 /** `משתתף אחד` / `8 משתתפים` */
 export function participants(n: number): string {
   return n === 1 ? 'משתתף אחד' : `${n} משתתפים`;
+}
+
+/** `אדם אחד` / `8 אנשים` */
+export function peopleCount(n: number): string {
+  return n === 1 ? 'אדם אחד' : `${n} אנשים`;
 }
 
 /** "משתתפים" are those with the app; "אנשים" counts who comes with them too. */

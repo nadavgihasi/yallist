@@ -25,18 +25,26 @@ import { useCloseSheet } from './closeSheet';
 import { deriveTrip } from './derive';
 import { expenseChanges, type ExpenseValues } from './expenseChanges';
 import { lastSplit } from './lastSplit';
+import {
+  bringsPeople,
+  keepMode,
+  peopleSplit,
+  splitNow,
+  stepWeights,
+  type SplitChoice,
+  type SplitMode,
+} from './peopleSplit';
 import { ReceiptField } from './ReceiptField';
 import { requestReveal } from './reveal';
 import { PersonPicker } from './PersonPicker';
 import { SharePicker } from './SharePicker';
+import { SplitWhy } from './SplitWhy';
 import { typedAmount } from './typedAmount';
 import { perWeightText, WeightList } from './WeightList';
 
 type Expense = TripData['expenses'][number];
 
-const SPLIT_MODES = ['equal', 'weights', 'parts'] as const;
-/** How an expense is split: equally, by weight, or each person's part typed (Splitwise's). */
-type SplitMode = (typeof SPLIT_MODES)[number];
+const SPLIT_MODES: readonly SplitMode[] = ['equal', 'weights', 'parts'];
 
 /**
  * Adds an expense, or with `expense` fixes one in place: the same fields, prefilled. An edited
@@ -62,10 +70,20 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
   const [amounts, setAmounts] = useState<Record<string, string>>(() =>
     expense?.parts?.length ? amountsOf(expense) : {},
   );
-  const [weights, setWeights] = useState<Record<string, number>>(expense?.weights ?? {});
-  const [mode, setMode] = useState<SplitMode>(
-    expense?.parts?.length ? 'parts' : expense?.weights ? 'weights' : 'equal',
+  // A saved expense's split is all chosen; a new one's follows the trip where I didn't choose.
+  const [choice, setChoice] = useState<SplitChoice>(() =>
+    expense
+      ? {
+          mode: expense.parts?.length ? 'parts' : expense.weights ? 'weights' : 'equal',
+          weights: expense.weights ?? {},
+        }
+      : {},
   );
+  const trip = peopleSplit(data, view);
+  const people = expense ? undefined : trip;
+  const { mode, weights, used: usedWeights, byPeople, canReset } = splitNow(choice, shares, people);
+  // A saved expense doesn't follow the numbers, so where they'd matter it says so.
+  const savedAsIs = !!expense && bringsPeople(shares, trip);
   const [receipt, setReceipt] = useState<string>();
   // Save was tapped with something missing: each empty field says so.
   const [tried, setTried] = useState(false);
@@ -89,11 +107,6 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
   // While the split is still the last expense's: how many members it leaves out.
   const asLast = last?.length === shares.length && last.every((id) => shares.includes(id));
   const leftOut = asLast ? view.activeIds.length - shares.length : 0;
-  // Weights for who shares it only: someone unticked takes none.
-  const usedWeights =
-    mode === 'weights'
-      ? Object.fromEntries(Object.entries(weights).filter(([id]) => shares.includes(id)))
-      : {};
   // By amount, who shares it is whoever has an amount; the chips are for the other modes.
   const usedShares = byAmount ? split.shares : shares;
   const usedParts = byAmount ? split.parts : [];
@@ -290,9 +303,14 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
         <SegmentedControl
           options={SPLIT_MODES.map((value) => ({ value, label: he.addExpense.split[value] }))}
           value={mode}
-          onChange={setMode}
+          onChange={(next) => setChoice({ ...choice, mode: next })}
           testID="expense-split"
         />
+        {savedAsIs && (
+          <Text style={styles.meta} {...testId('expense-split-why')}>
+            {he.addExpense.savedAsIs}
+          </Text>
+        )}
       </View>
 
       {!byAmount && (
@@ -301,7 +319,10 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
             view={view}
             ids={shareIds}
             shares={shares}
-            onChange={setShares}
+            onChange={(next) => {
+              setShares(next);
+              setChoice(keepMode(choice, shares, next, people));
+            }}
             amount={mode === 'equal' ? agorot : undefined}
             note={leftOut > 0 ? he.addExpense.lastSplit(leftOut) : undefined}
             showHint={false}
@@ -316,16 +337,21 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
 
       {mode === 'weights' && (
         <View style={styles.field}>
-          <Text style={styles.meta}>{he.addExpense.weightsHint}</Text>
+          {byPeople || canReset ? (
+            <SplitWhy canReset={canReset} onReset={() => setChoice({ mode: 'weights' })} />
+          ) : (
+            !savedAsIs && <Text style={styles.meta}>{he.addExpense.weightsHint}</Text>
+          )}
           <WeightList
             view={view}
             shares={shares}
             weights={weights}
+            extra={people?.extra}
             owed={owed}
-            onChange={setWeights}
+            onChange={(next) => setChoice(stepWeights(next, people))}
           />
-          {perWeightText(agorot, shares, usedWeights) && (
-            <Text style={styles.meta}>{perWeightText(agorot, shares, usedWeights)}</Text>
+          {perWeightText(agorot, shares, usedWeights, byPeople) && (
+            <Text style={styles.meta}>{perWeightText(agorot, shares, usedWeights, byPeople)}</Text>
           )}
         </View>
       )}

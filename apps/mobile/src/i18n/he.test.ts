@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bagLine, firstNames, he, headcount, missingNames, removeWarning } from './he';
+import { bagLine, firstNames, he, headcount, missingNames, peopleCount, removeWarning } from './he';
 
 const RLI = '⁧';
 const PDI = '⁩';
@@ -73,5 +73,12 @@ describe('headcount', () => {
   it('counts people once someone does', () => {
     expect(headcount(1, 3)).toBe('4 אנשים');
     expect(headcount(2, 1)).toBe('3 אנשים');
+  });
+});
+
+describe('peopleCount', () => {
+  it('counts one person and several', () => {
+    expect(peopleCount(1)).toBe('אדם אחד');
+    expect(peopleCount(8)).toBe('8 אנשים');
   });
 });

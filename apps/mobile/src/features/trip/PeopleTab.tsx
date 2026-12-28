@@ -8,6 +8,7 @@ import { Card, ListGroup } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { showToast } from '@/components/Toast';
 import { he, headcount, removeWarning } from '@/i18n/he';
+import { aloud } from '@/lib/aloud';
 import { ltr, startsLtr } from '@/lib/bidi';
 import { formatRange } from '@/lib/dates';
 import { testId } from '@/lib/testId';
@@ -125,17 +126,12 @@ export function PeopleTab({
   /** A member's name, "+n" for who comes with them, and the organizer badge. */
   const name = (m: TripMember, n = 0) => {
     const who = view.nameOf(m.userId);
-    // One element for a screen reader; on the web only an image's label hides the "+n" inside.
-    const aloud =
-      n === 0
-        ? {}
-        : Platform.OS === 'web'
-          ? ({ role: 'img', 'aria-label': namedAloud(who, n) } as object)
-          : { accessible: true, accessibilityLabel: namedAloud(who, n) };
+    // One element for a screen reader.
+    const spoken = n === 0 ? {} : aloud(namedAloud(who, n));
     return (
       <View style={[styles.nameRow, styles.wrapping]}>
         {/* The count is its own text, so a long name never takes or reorders it. */}
-        <View style={styles.who} {...aloud}>
+        <View style={styles.who} {...spoken}>
           <Text style={[styles.name, styles.shrink, startsLtr(who) ? styles.ltr : styles.rtl]}>
             {who}
           </Text>

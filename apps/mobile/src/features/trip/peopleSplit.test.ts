@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest';
+
+import type { TripData, TripMember } from '@/state/types';
+
+import { deriveTrip } from './derive';
+import {
+  keepMode,
+  peopleSplit,
+  splitNow,
+  splitSetting,
+  stepWeights,
+  type People,
+  type SplitChoice,
+} from './peopleSplit';
+
+const member = (userId: string, status: TripMember['status'] = 'active'): TripMember => ({
+  userId,
+  displayName: userId,
+  role: 'member',
+  status,
+  joinedAt: '2026-11-01T10:00:00Z',
+  color: '#FFD9C2',
+});
+
+function trip(on: boolean | undefined, rides: unknown): TripData {
+  return {
+    trip: on === undefined ? {} : { splitByPeople: on },
+    members: [member('dana'), member('me'), member('noa'), member('gone', 'removed')],
+    items: [],
+    claims: [],
+    expenses: [],
+    payments: [],
+    runs: [],
+    categories: [],
+    rides,
+  } as unknown as TripData;
+}
+
+const split = (data: TripData) => peopleSplit(data, deriveTrip(data, 'me'));
+const companions = (by: Record<string, number>) => ({ cars: [], own: [], companions: by });
+
+/** The trip where each of `by` brings that many. */
+const people = (by: Record<string, number>): People | undefined =>
+  split(trip(true, companions(by)));
+
+const everyone = ['dana', 'me', 'noa'];
+
+describe('peopleSplit', () => {
+  it('gives who comes with each active member, and their weight', () => {
+    expect(people({ dana: 3, me: 0 })).toEqual({ extra: { dana: 3 }, weights: { dana: 4 } });
+  });
+
+  it('gives nothing without the setting, or from an older API', () => {
+    const rides = companions({ dana: 3 });
+    expect(split(trip(false, rides))).toBeUndefined();
+    expect(split(trip(undefined, rides))).toBeUndefined();
+    expect(split(trip(true, undefined))).toBeUndefined();
+    expect(split(trip(true, { cars: [], own: [] }))).toBeUndefined();
+  });
+
+  it('gives nothing when nobody brings anyone', () => {
+    expect(people({})).toBeUndefined();
+    // A number left behind by someone since removed.
+    expect(people({ gone: 2 })).toBeUndefined();
+  });
+
+  it('tells the setting apart from an API without it', () => {
+    expect(splitSetting(trip(true, undefined))).toBe(true);
+    expect(splitSetting(trip(false, undefined))).toBe(false);
+    expect(splitSetting(trip(undefined, undefined))).toBeUndefined();
+  });
+});
+
+describe('splitNow', () => {
+  const three = people({ dana: 3 });
+  const two = people({ dana: 1 });
+
+  it('follows the trip until something is chosen', () => {
+    expect(splitNow({}, everyone, three)).toEqual({
+      mode: 'weights',
+      weights: { dana: 4 },
+      used: { dana: 4 },
+      byPeople: true,
+      canReset: false,
+    });
+    expect(splitNow({}, everyone, two).used).toEqual({ dana: 2 });
+    expect(splitNow({}, ['me', 'noa'], three).mode).toBe('equal');
+    expect(splitNow({}, everyone, undefined)).toEqual({
+      mode: 'equal',
+      weights: {},
+      used: {},
+      byPeople: false,
+      canReset: false,
+    });
+  });
+
+  it('keeps someone unticked in the weights, but doesn’t use theirs', () => {
+    const now = splitNow({ mode: 'weights' }, ['me', 'noa'], three);
+    expect(now.weights).toEqual({ dana: 4 });
+    expect(now.used).toEqual({});
+  });
+
+  it('keeps a picked mode, and lets the weights follow', () => {
+    const equal: SplitChoice = { mode: 'equal' };
+    expect(splitNow(equal, everyone, three)).toMatchObject({ mode: 'equal', used: {} });
+    expect(splitNow(equal, everyone, two).weights).toEqual({ dana: 2 });
+    expect(splitNow({ mode: 'weights' }, everyone, two).used).toEqual({ dana: 2 });
+    expect(splitNow({ mode: 'weights' }, everyone, undefined)).toMatchObject({
+      mode: 'weights',
+      used: {},
+    });
+  });
+
+  it('keeps stepped weights when a number changes or the setting goes off', () => {
+    const stepped = stepWeights({ dana: 4, me: 2 }, three);
+    expect(stepped).toEqual({ mode: 'weights', weights: { dana: 4, me: 2 } });
+    for (const now of [three, two, undefined]) {
+      expect(splitNow(stepped, everyone, now).used).toEqual({ dana: 4, me: 2 });
+    }
+    expect(splitNow(stepped, everyone, two)).toMatchObject({ byPeople: false, canReset: true });
+    expect(splitNow(stepped, everyone, undefined).canReset).toBe(false);
+  });
+
+  it('lets weights stepped without a picked mode pick it', () => {
+    // Stepped back to everyone at 1 on a trip that gives more: still a choice.
+    expect(splitNow(stepWeights({}, three), everyone, three)).toMatchObject({
+      mode: 'weights',
+      used: {},
+      canReset: true,
+    });
+  });
+
+  it('follows the trip again once stepped back to it, or reset', () => {
+    expect(stepWeights({ dana: 4 }, three)).toEqual({ mode: 'weights' });
+    expect(splitNow({ mode: 'weights' }, everyone, two)).toMatchObject({
+      weights: { dana: 2 },
+      byPeople: true,
+      canReset: false,
+    });
+  });
+
+  it('gives a saved expense’s choice the same split whatever the trip says', () => {
+    const saved: SplitChoice = { mode: 'weights', weights: { me: 3 } };
+    for (const now of [three, two, undefined]) {
+      expect(splitNow(saved, everyone, now)).toMatchObject({ mode: 'weights', used: { me: 3 } });
+    }
+  });
+});
+
+describe('keepMode', () => {
+  const three = people({ dana: 3 });
+
+  it('stays on weights when the last one who brings someone is unticked', () => {
+    const choice = keepMode({}, everyone, ['me', 'noa'], three);
+    expect(choice).toEqual({ mode: 'weights' });
+    expect(splitNow(choice, everyone, three).used).toEqual({ dana: 4 });
+  });
+
+  it('leaves the choice alone otherwise', () => {
+    expect(keepMode({}, everyone, ['dana'], three)).toEqual({});
+    expect(keepMode({}, ['me'], everyone, three)).toEqual({});
+    expect(keepMode({ mode: 'equal' }, everyone, ['me'], three)).toEqual({ mode: 'equal' });
+    expect(keepMode({}, everyone, ['me'], undefined)).toEqual({});
+  });
+});

@@ -1,0 +1,91 @@
+import { weightsByPeople, type Rides } from '@yallist/domain';
+
+import type { TripData } from '@/state/types';
+
+import type { TripView } from './derive';
+
+/** How an expense is split: equally, by weight, or each person's part typed (Splitwise's). */
+export type SplitMode = 'equal' | 'weights' | 'parts';
+
+/** What the trip gives: +N and 1+N by id, active members only. */
+export interface People {
+  extra: Record<string, number>;
+  weights: Record<string, number>;
+}
+
+/** What I chose myself; anything missing follows the trip. */
+export interface SplitChoice {
+  mode?: SplitMode;
+  weights?: Record<string, number>;
+}
+
+/** Whether the trip splits by people. Undefined from an API from before the setting. */
+export const splitSetting = (data: TripData): boolean | undefined => data.trip.splitByPeople;
+
+/** Undefined while there's nothing to weigh by: the setting is off, or nobody brings anyone. */
+export function peopleSplit(data: TripData, view: TripView): People | undefined {
+  if (!splitSetting(data)) return undefined;
+  // An API from before rides, or before companions, sends neither.
+  const rides = data.rides as Rides | undefined;
+  const companions: Rides['companions'] | undefined = rides?.companions;
+  if (!companions) return undefined;
+  const weights = weightsByPeople(view.activeIds, companions);
+  if (Object.keys(weights).length === 0) return undefined;
+  const extra = Object.fromEntries(Object.keys(weights).map((id) => [id, companions[id]!]));
+  return { extra, weights };
+}
+
+/** Whether any of `ids` brings someone. */
+export const bringsPeople = (ids: readonly string[], people: People | undefined) =>
+  !!people && ids.some((id) => people.extra[id]);
+
+/**
+ * The split as it stands now, worked out on every render so that what I didn't choose follows the
+ * trip. `used` is what gets sent: the weights of those in `shares`, only when splitting by weight.
+ */
+export function splitNow(choice: SplitChoice, shares: string[], people: People | undefined) {
+  const mode = choice.mode ?? (bringsPeople(shares, people) ? 'weights' : 'equal');
+  // For everyone, so ticking someone again brings theirs back.
+  const weights = choice.weights ?? people?.weights ?? {};
+  const used: Record<string, number> =
+    mode === 'weights'
+      ? Object.fromEntries(Object.entries(weights).filter(([id]) => shares.includes(id)))
+      : {};
+  return {
+    mode,
+    weights,
+    used,
+    byPeople: !!people && !choice.weights,
+    canReset: !!people && !!choice.weights,
+  };
+}
+
+/**
+ * The choice after ticking or unticking: unticking the last one who brings someone doesn't move
+ * the form back to an equal split.
+ */
+export function keepMode(
+  choice: SplitChoice,
+  shares: string[],
+  next: string[],
+  people: People | undefined,
+): SplitChoice {
+  const drops =
+    !choice.mode &&
+    splitNow(choice, shares, people).mode === 'weights' &&
+    splitNow(choice, next, people).mode === 'equal';
+  return drops ? { ...choice, mode: 'weights' } : choice;
+}
+
+const sameWeights = (a: Record<string, number>, b: Record<string, number>) =>
+  Object.keys(a).length === Object.keys(b).length &&
+  Object.entries(a).every(([id, weight]) => b[id] === weight);
+
+/** The choice after stepping a weight. Stepped back to the trip's, the weights follow it again. */
+export const stepWeights = (
+  next: Record<string, number>,
+  people: People | undefined,
+): SplitChoice =>
+  people && sameWeights(next, people.weights)
+    ? { mode: 'weights' }
+    : { mode: 'weights', weights: next };
