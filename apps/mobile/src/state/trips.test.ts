@@ -152,6 +152,29 @@ describe('a new expense or payment', () => {
   });
 });
 
+describe('a finished shopping run', () => {
+  const finished = { type: 'finishRun' as const, runId: 'r1', amountAgorot: 900, shares: ['me'] };
+  const body = { amountAgorot: 900, shares: ['me'] };
+
+  it.each([
+    ['sends its weights', { me: 3 }, { ...body, weights: { me: 3 } }],
+    ['sends no weights when it has none', {}, body],
+  ])('%s', async (_, weights, sent) => {
+    mocks.respond = () => Promise.resolve(Response.json({ id: 'e1', weights }));
+    await run(change(), { ...finished, weights });
+    expect(mocks.requests).toEqual([
+      { method: 'POST', path: '/trips/t1/runs/r1/finish', body: sent },
+    ]);
+  });
+
+  it('says so when the API saved it equally', async () => {
+    vi.mocked(mocks.showToast).mockClear();
+    mocks.respond = () => Promise.resolve(Response.json({ id: 'e1' }));
+    await run(change(), { ...finished, weights: { me: 3 } });
+    expect(mocks.showToast).toHaveBeenCalledWith(he.shop.finish.savedEqual, 'error');
+  });
+});
+
 describe('rides', () => {
   const ride = { kind: 'car' as const, seats: 2, place: 'תל אביב', leavesAt: null };
 
