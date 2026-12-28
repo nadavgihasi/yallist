@@ -49,6 +49,20 @@ describe('runSplit', () => {
     expect(sum(split.owed)).toBe(10001);
   });
 
+  it('weighs what the parts leave, not the parts', () => {
+    // ₪100 with ₪40 between the two: the ₪60 left goes 4 to 1.
+    const part = { label: 'x', amount: '40', shares: ['a', 'b'] };
+    const split = runSplit(10000, ['a', 'b'], [part], { a: 4 });
+    expect(Object.fromEntries(split.owed)).toEqual({ a: 6800, b: 3200 });
+    expect(Object.fromEntries(split.restOwed)).toEqual({ a: 4800, b: 1200 });
+    const equal = runSplit(10000, ['a', 'b'], [part]);
+    expect(Object.fromEntries(equal.owed)).toEqual({ a: 5000, b: 5000 });
+    expect(Object.fromEntries(equal.restOwed)).toEqual({ a: 3000, b: 3000 });
+    const over = runSplit(3000, ['a', 'b'], [part], { a: 4 });
+    expect(over.owed.size).toBe(0);
+    expect(over.restOwed.size).toBe(0);
+  });
+
   it('starts a new part with everyone in it', () => {
     expect(newPart(everyone)).toEqual({ label: '', amount: '', shares: everyone });
   });

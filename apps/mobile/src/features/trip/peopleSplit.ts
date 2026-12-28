@@ -108,3 +108,12 @@ export function shareLine(
   if (per === undefined) return undefined;
   return total > shares.length ? he.item.perHead(per) : he.item.perPerson(per);
 }
+
+/**
+ * Whether the API saved a run equally though weights went with it: a deploy overlap or a
+ * rollback. Weights of 1 are never echoed, so they don't count.
+ */
+export const weightsDropped = (
+  weights: Record<string, number> | undefined,
+  saved: { weights?: Record<string, number> },
+) => !saved.weights && Object.values(weights ?? {}).some((weight) => weight > 1);

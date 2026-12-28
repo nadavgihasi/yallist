@@ -11,6 +11,7 @@ import {
   splitNow,
   splitSetting,
   stepWeights,
+  weightsDropped,
   type People,
   type SplitChoice,
 } from './peopleSplit';
@@ -144,6 +145,10 @@ describe('splitNow', () => {
     });
   });
 
+  it('sends no weights on a picked equal split', () => {
+    expect(splitNow({ mode: 'equal' }, everyone, three).used).toEqual({});
+  });
+
   it('gives a saved expense’s choice the same split whatever the trip says', () => {
     const saved: SplitChoice = { mode: 'weights', weights: { me: 3 } };
     for (const now of [three, two, undefined]) {
@@ -191,5 +196,16 @@ describe('shareLine', () => {
   it('says nothing without an amount or anyone to share it', () => {
     expect(shareLine(undefined, everyone)).toBeUndefined();
     expect(shareLine(10000, [])).toBeUndefined();
+  });
+});
+
+describe('weightsDropped', () => {
+  it('tells when weights went and none came back', () => {
+    expect(weightsDropped({ dana: 4 }, {})).toBe(true);
+    expect(weightsDropped({ dana: 4 }, { weights: { dana: 4 } })).toBe(false);
+    expect(weightsDropped({}, {})).toBe(false);
+    expect(weightsDropped(undefined, {})).toBe(false);
+    // All 1 is an equal split, which the API saves without weights.
+    expect(weightsDropped({ dana: 1 }, {})).toBe(false);
   });
 });

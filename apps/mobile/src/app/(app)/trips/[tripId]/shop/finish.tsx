@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { SegmentedControl } from '@/components/Controls';
 import { AmountField } from '@/components/Fields';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
@@ -11,11 +12,22 @@ import { showToast } from '@/components/Toast';
 import { useCloseSheet } from '@/features/trip/closeSheet';
 import { deriveTrip } from '@/features/trip/derive';
 import { perPersonText } from '@/features/trip/labels';
+import {
+  keepMode,
+  peopleSplit,
+  splitNow,
+  splitSetting,
+  stepWeights,
+  type SplitChoice,
+  type SplitMode,
+} from '@/features/trip/peopleSplit';
 import { ReceiptField } from '@/features/trip/ReceiptField';
 import { RunParts } from '@/features/trip/RunParts';
 import { runSplit, type PartDraft } from '@/features/trip/runSplit';
 import { SharePicker, useShares } from '@/features/trip/SharePicker';
+import { SplitWhy } from '@/features/trip/SplitWhy';
 import { typedAmount } from '@/features/trip/typedAmount';
+import { perWeightText, WeightList } from '@/features/trip/WeightList';
 import { he } from '@/i18n/he';
 import { testId } from '@/lib/testId';
 import { pickReceipt } from '@/state/receipts';
@@ -23,6 +35,9 @@ import { useMe } from '@/state/store';
 import { useTrip, useTripAction } from '@/state/trips';
 import type { TripData } from '@/state/types';
 import { colors, space, type } from '@/theme';
+
+/** A run is split equally or by weight; a part is its own amount. */
+const SPLIT_MODES: readonly SplitMode[] = ['equal', 'weights'];
 
 /** At the till (PACKING_SHOPPING_SPEC §6.7): one amount for the whole run. */
 export default function FinishRun() {
@@ -47,12 +62,39 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
   // Parts of the total split between other people (alcohol, meat); none by default.
   const [parts, setParts] = useState<PartDraft[]>([]);
   const [receipt, setReceipt] = useState<string>();
+  const [choice, setChoice] = useState<SplitChoice>({});
 
   const { inCart, notInCart } = runSummary(view.runClaims(runId), view.items);
   const { agorot, error: amountError } = typedAmount(amount, RUN_MAX_AGOROT);
-  const split = runSplit(agorot, shares, parts);
+  // An API without the setting drops weights: it gets, and the screen shows, an equal split.
+  const canWeigh = splitSetting(data) !== undefined;
+  const people = peopleSplit(data, view);
+  const { mode, weights, used, byPeople, canReset } = splitNow(
+    canWeigh ? choice : { mode: 'equal' },
+    shares,
+    people,
+  );
+  const weighted = mode === 'weights';
+  const split = runSplit(agorot, shares, parts, used);
   const valid = !!agorot && !split.error;
-  const perPerson = parts.length === 0 ? perPersonText(agorot, shares.length) : undefined;
+  const total = shares.reduce((sum, id) => sum + (used[id] ?? 1), 0);
+  const perPerson =
+    parts.length === 0 ? perPersonText(agorot, weighted ? total : shares.length) : undefined;
+  const rest = split.error ? undefined : split.rest;
+  const restLine = perWeightText(rest, shares, used, byPeople);
+
+  const title = () => {
+    if (parts.length > 0) return he.shop.finish.byParts;
+    if (perPerson === undefined) return he.shop.finish.enterAmount;
+    if (!weighted) return he.shop.finish.perPerson(perPerson);
+    return byPeople ? he.item.perHead(perPerson) : he.addExpense.split.weights;
+  };
+  const text = () => {
+    if (parts.length > 0) return split.error ?? he.shop.finish.whoPays;
+    if (!weighted) return he.shop.finish.split(shares.length, view.activeIds.length);
+    if (byPeople) return he.shop.finish.byPeople(total);
+    return perWeightText(agorot, shares, used) ?? he.addExpense.split.weights;
+  };
 
   const save = () => {
     if (!valid || inCart.length === 0) return;
@@ -63,6 +105,7 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
         amountAgorot: agorot,
         shares,
         parts: split.parts,
+        weights: used,
         receipt,
       }),
     );
@@ -147,18 +190,8 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
             <Icon name="userPlus" size={18} />
           </View>
         }
-        title={
-          parts.length > 0
-            ? he.shop.finish.byParts
-            : perPerson
-              ? he.shop.finish.perPerson(perPerson)
-              : he.shop.finish.enterAmount
-        }
-        text={
-          parts.length > 0
-            ? (split.error ?? he.shop.finish.whoPays)
-            : he.shop.finish.split(shares.length, view.activeIds.length)
-        }
+        title={title()}
+        text={text()}
         action={
           <Pressable
             accessibilityRole="button"
@@ -172,18 +205,53 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
       />
       {editShares && (
         <>
+          {canWeigh && (people || weighted) && (
+            <SegmentedControl
+              options={SPLIT_MODES.map((value) => ({ value, label: he.addExpense.split[value] }))}
+              value={mode}
+              onChange={(next) => setChoice({ ...choice, mode: next })}
+              testID="shop-finish-mode"
+            />
+          )}
           <SharePicker
             view={view}
             shares={shares}
-            onChange={setShares}
-            amount={parts.length > 0 ? split.rest : agorot}
+            onChange={(next) => {
+              setShares(next);
+              setChoice(keepMode(choice, shares, next, people));
+            }}
+            amount={weighted ? undefined : parts.length > 0 ? split.rest : agorot}
+            showHint={!weighted}
             label={
               parts.length > 0 && split.rest !== undefined && split.rest > 0
                 ? he.shop.finish.rest(formatShekel(split.rest))
                 : undefined
             }
           />
-          <RunParts view={view} parts={parts} onChange={setParts} />
+          {weighted && (
+            <>
+              {byPeople || canReset ? (
+                <SplitWhy canReset={canReset} onReset={() => setChoice({ mode: 'weights' })} />
+              ) : (
+                <Text style={styles.text}>{he.addExpense.weightsHint}</Text>
+              )}
+              <WeightList
+                view={view}
+                shares={shares}
+                weights={weights}
+                extra={people?.extra}
+                owed={split.restOwed}
+                onChange={(next) => setChoice(stepWeights(next, people))}
+              />
+              {restLine !== undefined && <Text style={styles.text}>{restLine}</Text>}
+            </>
+          )}
+          <RunParts
+            view={view}
+            parts={parts}
+            onChange={setParts}
+            note={weighted ? he.shop.finish.partsEqual : undefined}
+          />
         </>
       )}
       {/* Under the parts, where they're edited: the total they come out of, and why it can't be

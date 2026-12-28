@@ -4,6 +4,7 @@ import { parseResponse, type InferRequestType, type InferResponseType } from 'ho
 import { useCallback, useEffect } from 'react';
 
 import { showToast } from '@/components/Toast';
+import { weightsDropped } from '@/features/trip/peopleSplit';
 import { he } from '@/i18n/he';
 import { api, sessionToken, statusOf } from '@/lib/api';
 import { isOwnEvent, REALTIME_HOST, watch } from '@/lib/realtime';
@@ -312,13 +313,20 @@ async function send(tripId: string, action: Action): Promise<unknown> {
         }),
       );
     case 'finishRun': {
-      const { runId, amountAgorot, shares, parts, receipt } = action;
+      const { runId, amountAgorot, shares, parts, weights, receipt } = action;
       const expense = await parseResponse(
         trip.runs[':runId'].finish.$post({
           param: { ...param, runId },
-          json: { amountAgorot, shares, ...(parts?.length && { parts }) },
+          json: {
+            amountAgorot,
+            shares,
+            ...(parts?.length && { parts }),
+            ...(weights && Object.keys(weights).length > 0 && { weights }),
+          },
         }),
       );
+      // Said rather than sent again: the expense is saved, and can be edited.
+      if (weightsDropped(weights, expense)) showToast(he.shop.finish.savedEqual, 'error');
       if (receipt && !expense.hasReceipt) {
         void uploadReceipt(tripId, expense.id, receipt).then(
           (ok) => ok || showToast(he.receipt.failedToast, 'error'),

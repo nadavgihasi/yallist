@@ -40,6 +40,8 @@ vi.mock('expo-router', () => ({ router: { dismissTo: () => {} } }));
 vi.mock('react', () => ({ useCallback: (f: unknown) => f, useEffect: () => {} }));
 vi.mock('@/components/Toast', () => ({ showToast: mocks.showToast }));
 vi.mock('@/lib/realtime', () => ({}));
+// The theme pulls in react-native, which these unit tests don't run.
+vi.mock('@/theme', () => ({ colors: {} }));
 vi.mock('./moneyHistory', () => ({ activityKey: () => ['activity'] }));
 vi.mock('./receipts', () => ({ uploadReceipt: mocks.uploadReceipt }));
 vi.mock('./store', () => ({ useMe: () => ({ userId: 'me' }) }));

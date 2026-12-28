@@ -113,6 +113,7 @@ export type Action =
       amountAgorot: number;
       shares: string[];
       parts?: ExpensePart[];
+      weights?: Record<string, number>;
       receipt?: string;
     }
   | { type: 'cancelRun'; runId: string }
