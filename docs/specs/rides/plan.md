@@ -116,9 +116,9 @@ The API doesn't refuse changes after the trip ends; like everything else on a tr
 
 ### `dal/rides.ts`
 
-`listRides(tx, tripIds)`, `toRides(rows, activeIds)`, `findRide`, `lockCar`, `countRiders(tx, tripId, driverId, except?)`, `setRide`, `updateCar`, `dropRide(tx, tripId, userId, actor)`.
+`listRides(tx, tripIds)`, `toRides(rows, members)`, `findRide`, `lockCar`, `seatsTaken(tx, tripId, driverId, except?)`, `setRide`, `updateCar`, `dropRide(tx, tripId, userId, actor)`.
 
-- `toRides` and `countRiders` count active members only: an API from before this, still serving during a deploy, removes a member and leaves their ride.
+- `toRides` and `seatsTaken` count active members only: an API from before this, still serving during a deploy, removes a member and leaves their ride.
 - `setRide` deletes my row and inserts the new one. An `update` could hit nothing if the driver deleted their car, and with it my row, after I read it.
 - `dropRide` deletes my row, then every seat with `driver_id = me`, and logs `seat_lost` for each.
 

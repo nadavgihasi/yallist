@@ -388,6 +388,17 @@ describe.skipIf(!DATABASE_URL).each([
     expect(await t.stored(r)).toBe(4);
   });
 
+  it("isn't limited by a seat an older API left in a removed driver's car", async () => {
+    const t = await trip(2);
+    const [r, d] = t.people as [Guest, Guest];
+    await t.car(d, 1);
+    await t.seat(r, d);
+    expect(statusOf(await t.bring(r, 1))).toBe(409);
+    await sql`update trip_members set status = 'removed', removed_reason = 'left'
+      where trip_id = ${t.param.tripId} and user_id = ${d.id}`;
+    expect(statusOf(await t.bring(r, 1))).toBe(200);
+  });
+
   it('keeps the number whatever the ride, also through the requests of an older app', async () => {
     const t = await trip(4);
     const [o, u, d] = t.people as [Guest, Guest, Guest, Guest];

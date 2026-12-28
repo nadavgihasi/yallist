@@ -1,6 +1,8 @@
 import { QueryClient, type MutationFilters, type MutationOptions } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { he } from '@/i18n/he';
+
 // Not hooks here: `useMutation` is mocked, so they are plain calls.
 import {
   useExitTrip as exitTrip,
@@ -18,10 +20,12 @@ const mocks = vi.hoisted(
     requests: { method: string; path: string; query?: string; body: unknown }[];
     respond: () => Promise<Response>;
     uploadReceipt: (...args: unknown[]) => Promise<boolean>;
+    showToast: (...args: unknown[]) => void;
   } => ({
     requests: [],
     respond: () => Promise.resolve(Response.json({})),
     uploadReceipt: vi.fn(() => Promise.resolve(true)),
+    showToast: vi.fn(),
   }),
 );
 
@@ -34,7 +38,7 @@ vi.mock('@tanstack/react-query', async (original) => ({
 }));
 vi.mock('expo-router', () => ({ router: { dismissTo: () => {} } }));
 vi.mock('react', () => ({ useCallback: (f: unknown) => f, useEffect: () => {} }));
-vi.mock('@/components/Toast', () => ({ showToast: () => {} }));
+vi.mock('@/components/Toast', () => ({ showToast: mocks.showToast }));
 vi.mock('@/lib/realtime', () => ({}));
 vi.mock('./moneyHistory', () => ({ activityKey: () => ['activity'] }));
 vi.mock('./receipts', () => ({ uploadReceipt: mocks.uploadReceipt }));
@@ -51,7 +55,10 @@ vi.mock('@/lib/api', async () => {
     });
     return mocks.respond();
   };
-  return { api: hc('http://api.test', { fetch }), statusOf: () => undefined };
+  return {
+    api: hc('http://api.test', { fetch }),
+    statusOf: (error: { statusCode?: number }) => error.statusCode,
+  };
 });
 
 let client: QueryClient;
@@ -167,5 +174,14 @@ describe('rides', () => {
     expect(mocks.requests).toEqual([
       { method: 'PUT', path: '/trips/t1/rides/companions', body: { count: 2 } },
     ]);
+  });
+
+  it('says there is no room for all of us when a seat is refused', async () => {
+    const rides = { cars: [], own: [], companions: { me: 2 } };
+    client.setQueryData(tripKey('t1'), { rides });
+    mocks.respond = () => Promise.resolve(Response.json({}, { status: 409 }));
+    const seat = { type: 'setRide', ride: { kind: 'seat', driverId: 'ron' } } as const;
+    await expect(run(change(), seat)).rejects.toThrow();
+    expect(mocks.showToast).toHaveBeenCalledWith(he.rides.errors.noRoom, 'error');
   });
 });

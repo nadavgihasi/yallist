@@ -39,7 +39,7 @@ Tried as mocks and dropped: a dot in each slot (doesn't read as people), and sep
 
 `named(name, n)` = `isolate(name)`, and if `n ≥ 1`, a space and `ltr('+n')`. Both isolates are needed: an English name and "+2" must not reorder each other. Used in the riders, no-ride and own-way lines: "ברכב: נועה +2, יונתן ואני +1".
 
-In the driver's row "+N" is **its own `Text`** beside the name (`flexShrink: 0`, gap `space[1]`; the name `flexShrink: 1`), so a name cut at two lines never takes the count with it. A long English name gets `writingDirection` by `startsLtr`, still aligned right.
+In the driver's row "+N" is **its own `Text`** beside the name (`flexShrink: 0`, gap `space[1]`; the name `flexShrink: 1`), so a name cut at two lines never takes the count with it. A long English name gets `writingDirection` by `startsLtr`; when it wraps, its lines start on the left of their box, because lining them up on the right pushes the "…" out of view.
 
 ### The tile button
 
@@ -111,7 +111,7 @@ Toasts when `N ≥ 1`: "יש לכם מקום ברכב של {driver}", "המקו�
 
 - Store it on the membership: `trip_members.companions`, nullable integer, no default (`trip_rides` has no row for someone undecided). A migration of its own additive column.
 - Payload: `rides.companions`, `{ [userId]: n }`, active members, nonzero only; `{}` when nobody. Update `CACHE_SHAPE`.
-- `PUT /trips/:tripId/rides/companions` `{ count }`, in `transact`, lock order members → car → riders. When seated, `lockCar` and count the others. `takeSeat`, `offerCar` and `countRiders` sum `1+coalesce(companions, 0)`. Log `companions_changed`; no notification for now.
+- `PUT /trips/:tripId/rides/companions` `{ count }`, in `transact`, lock order members → car → riders. When seated, `lockCar` and count the others. `takeSeat`, `offerCar` and `seatsTaken` sum `1+coalesce(companions, 0)`. Log `companions_changed`; no notification for now.
 - Older app builds draw one seat per rider, so they can offer a seat that isn't there; the API refuses it with their "הרכב התמלא".
 - Tests: two parties racing for the last seats; raising `N` against a join.
 

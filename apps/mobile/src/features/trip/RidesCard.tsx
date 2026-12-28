@@ -124,7 +124,7 @@ export function RidesCard({
             stepper={stepper}
             onChange={(count) => {
               setStepper(true);
-              act({ type: 'setCompanions', count });
+              if (count !== rides.mine) act({ type: 'setCompanions', count });
             }}
           />
         )}
@@ -531,9 +531,9 @@ const styles = StyleSheet.create({
   details: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[3] },
   detail: { flexDirection: 'row', alignItems: 'center', gap: space[1], flexShrink: 1 },
   shrink: { flexShrink: 1 },
-  // Names and places typed in English still line up on the start (right) side, by the avatar.
+  // A place typed in English still lines up on the start (right) side, by its pin.
   rtl: { writingDirection: 'rtl' },
-  // Not aligned right: the browser would then push the "…" out of the box.
+  // A driver's English name. Not aligned right: the browser would push its "…" out of the box.
   ltr: { writingDirection: 'ltr' },
   name: { flexDirection: 'row', alignItems: 'flex-start', gap: space[1] },
   seats: {
