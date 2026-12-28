@@ -170,6 +170,8 @@ export const he = {
     /** My list's progress: `ארזת 3 מתוך 9`. */
     minePacked: (packed: number, total: number) => `ארזת ${packed} מתוך ${total}`,
     allCovered: 'הכול מכוסה',
+    /** Nothing in the trip is shared, so there's nothing to cover. */
+    onlyPersonal: 'כל אחד מביא לעצמו',
     coveredOf: (done: number, total: number) => `${done} מתוך ${total} כבר מכוסים`,
     claimBring: 'אני אביא',
     claimBuy: 'אני אקנה',

@@ -40,13 +40,13 @@ export function ReadinessHero({
   const { trip } = data;
   const { phase } = countdown(trip.startsOn, trip.endsOn, now);
   // Bring list first, each in list order.
-  const missing = view.items
-    .filter((i) => !view.done(i))
+  const { shared, mine } = view.glance;
+  const missing = [...view.glance.missing]
     .sort((a, b) => (a.list === b.list ? 0 : a.list === 'bring' ? -1 : 1))
     .map((i) => i.name);
   const solo = view.active.length === 1;
   // The first few and `ועוד 11`, not every name over three lines.
-  const mineNames = firstNames(view.mine.map((i) => i.name));
+  const mineNames = firstNames(mine.map((i) => i.name));
   const myTransfers = view.transfers.filter((t) => t.from === me || t.to === me).length;
 
   let action;
@@ -73,15 +73,18 @@ export function ReadinessHero({
       />
     );
   } else {
-    action = <Text style={styles.line}>{he.trip.allCovered}</Text>;
+    const onlyPersonal = view.items.length > 0 && shared.length === 0;
+    action = (
+      <Text style={styles.line}>{onlyPersonal ? he.trip.onlyPersonal : he.trip.allCovered}</Text>
+    );
   }
 
   return (
     <Card gap={space[3]}>
-      {view.items.length > 0 && (
+      {shared.length > 0 && (
         <View style={styles.top}>
           <View style={styles.texts}>
-            {view.mine.length > 0 ? (
+            {mine.length > 0 ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={he.hero.mineLabel(mineNames)}
@@ -96,11 +99,11 @@ export function ReadinessHero({
               </Pressable>
             ) : (
               <Text style={styles.covered}>
-                {he.hero.covered(view.doneCount, view.items.length)}
+                {he.hero.covered(shared.length - missing.length, shared.length)}
               </Text>
             )}
           </View>
-          <ProgressRing done={view.doneCount} total={view.items.length} />
+          <ProgressRing done={shared.length - missing.length} total={shared.length} />
         </View>
       )}
       <View style={styles.actions}>

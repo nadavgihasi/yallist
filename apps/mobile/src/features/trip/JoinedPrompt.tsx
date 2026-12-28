@@ -42,9 +42,8 @@ export function JoinedPrompt({
   const act = useTripAction(tripId);
   // Once touched, the stepper stays at 0 too, so it doesn't vanish under the finger.
   const [stepper, setStepper] = useState(false);
-  const bring = view.missingIn('bring');
-  const buy = view.missingIn('buy');
-  const missing = bring + buy;
+  const missing = view.glance.missing.length;
+  const bring = view.glance.missing.filter((i) => i.list === 'bring').length;
   // One tree whether or not something is missing, so the stepper and its focus stay as that changes.
   return (
     <Card gap={space[3]}>
@@ -77,7 +76,7 @@ export function JoinedPrompt({
           {...testId(missing > 0 ? 'joined-pick' : 'joined-done')}
           onPress={() => {
             onClose();
-            if (missing > 0) onPick(bring >= buy ? 'bring' : 'buy');
+            if (missing > 0) onPick(bring >= missing - bring ? 'bring' : 'buy');
           }}
           style={styles.grow}
         />

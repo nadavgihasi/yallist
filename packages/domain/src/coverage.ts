@@ -93,6 +93,26 @@ export function isDone(
   return isCovered(item, claims, activeIds);
 }
 
+/**
+ * How ready the trip is, counted the same way on every screen: the items the group shares, those
+ * still missing and those I took, each in the order given. "Everyone brings their own" items are
+ * left out, or one unticked sleeping bag would keep a sorted trip looking unready.
+ */
+export function tripGlance<T extends Item>(
+  items: readonly T[],
+  claims: readonly Claim[],
+  expenses: readonly Expense[],
+  activeIds: readonly string[],
+  me?: string,
+): { shared: T[]; missing: T[]; mine: T[] } {
+  const shared = items.filter((i) => i.kind !== 'each');
+  return {
+    shared,
+    missing: shared.filter((i) => !isDone(i, claims, expenses, activeIds)),
+    mine: shared.filter((i) => claimsFor(i.id, claims).some((c) => c.userId === me)),
+  };
+}
+
 export type ListFilter = 'all' | 'missing' | 'mine';
 
 export function filterItems(

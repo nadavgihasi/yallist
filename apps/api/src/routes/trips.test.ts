@@ -154,6 +154,10 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
       const { organizer, member, data } = await tripWithMember();
       const single = data.items.find((i) => i.kind === 'single')!;
       expect((await claim(member, data.trip.id, single.id, 1)).status).toBe(200);
+      // Everyone brings their own: mine to tick, but no part of what the group still misses.
+      const each = data.items.find((i) => i.kind === 'each')!;
+      expect((await claim(member, data.trip.id, each.id, 1)).status).toBe(200);
+      const shared = data.items.filter((i) => i.kind !== 'each');
 
       const res = await client.trips.$get({}, as(member));
       expect(res.status).toBe(200);
@@ -162,7 +166,16 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
         expect.objectContaining({
           itemCount: data.items.length,
           doneCount: 1,
-          mine: [single.name],
+          glance: {
+            shared: shared.length,
+            missing: shared.length - 1,
+            mine: 1,
+            missingNames: shared
+              .filter((i) => i.id !== single.id)
+              .slice(0, 3)
+              .map((i) => i.name),
+          },
+          mine: expect.arrayContaining([single.name, each.name]),
           missingNames: data.items
             .filter((i) => i.id !== single.id)
             .slice(0, 3)
@@ -428,12 +441,15 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
         'name',
         'startsOn',
       ]);
+      // The camp list has items everyone brings for themselves, which nobody else can cover.
+      const shared = data.items.filter((i) => i.kind !== 'each');
+      expect(shared.length).toBeLessThan(data.items.length);
       expect(preview).toMatchObject({
         cover: 'camp',
         memberCount: 2,
-        missingCount: data.items.length,
+        missingCount: shared.length,
       });
-      expect(preview.missingItems).toEqual(data.items.slice(0, 6).map((i) => i.name));
+      expect(preview.missingItems).toEqual(shared.slice(0, 6).map((i) => i.name));
     });
 
     it("names who's in to anyone with the link: display names and colors, nothing else", async () => {

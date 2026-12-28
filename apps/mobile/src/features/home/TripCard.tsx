@@ -24,6 +24,7 @@ import { useMe } from '@/state/store';
 import type { TripSummary } from '@/state/types';
 import { colors, space, surface, type } from '@/theme';
 
+import { cardGlance } from './cardGlance';
 import { pastTripState } from './pastTrip';
 
 /**
@@ -40,8 +41,8 @@ export function TripCard({
   now: string;
   next?: boolean;
 }) {
-  const { trip, itemCount, doneCount } = data;
-  const missing = itemCount - doneCount;
+  const { trip, itemCount } = data;
+  const { shared, missing, mine, missingNames: names } = cardGlance(data);
   const me = useMe().userId;
   // The transfers here are only mine: what I'm owed less what I owe.
   const balance = data.transfers.reduce(
@@ -78,19 +79,19 @@ export function TripCard({
           </View>
           {itemCount === 0 ? (
             <Text style={styles.caption}>{he.home.noItems}</Text>
+          ) : shared === 0 ? (
+            <Text style={styles.caption}>{he.trip.onlyPersonal}</Text>
           ) : (
             <View style={styles.row}>
-              <ProgressRing done={doneCount} total={itemCount} />
+              <ProgressRing done={shared - missing} total={shared} />
               <View style={styles.side}>
                 <View style={styles.pills}>
                   <Pill label={missing === 0 ? he.trip.allCovered : missingCount(missing)} />
-                  {data.mine.length > 0 && (
-                    <Pill label={he.status.mineQty(data.mine.length)} tone="brand" />
-                  )}
+                  {mine > 0 && <Pill label={he.status.mineQty(mine)} tone="brand" />}
                 </View>
                 {next && missing > 0 && (
                   <Text style={styles.missing} numberOfLines={1}>
-                    {missingNames(data.missingNames, missing)}
+                    {missingNames(names, missing)}
                   </Text>
                 )}
               </View>
@@ -115,7 +116,8 @@ export function PastTripRow({ data }: { data: TripSummary }) {
   const { trip } = data;
   // Already only the transfers I'm part of.
   const open = data.transfers.length;
-  const state = pastTripState(data);
+  const { shared, missing } = cardGlance(data);
+  const state = pastTripState(data, missing);
   return (
     <Link href={{ pathname: '/trips/[tripId]', params: { tripId: trip.id } }} asChild>
       <Pressable style={styles.past} accessibilityRole="link" {...testId('home-past-trip')}>
@@ -129,7 +131,7 @@ export function PastTripRow({ data }: { data: TripSummary }) {
         {state === 'transfers' ? (
           <Text style={styles.mine}>{openTransfers(open)}</Text>
         ) : state === 'partial' ? (
-          <ProgressRing done={data.doneCount} total={data.itemCount} />
+          <ProgressRing done={shared - missing} total={shared} />
         ) : (
           <StatusRing state="done" label={he.money.settled} />
         )}

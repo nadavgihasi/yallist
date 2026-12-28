@@ -6,16 +6,15 @@ const transfer = { from: 'a', to: 'b', amountAgorot: 100 };
 
 describe('pastTripState', () => {
   it('shows the check only once everything was arranged and settled', () => {
-    expect(pastTripState({ itemCount: 24, doneCount: 24, transfers: [] })).toBe('done');
-    expect(pastTripState({ itemCount: 0, doneCount: 0, transfers: [] })).toBe('done');
+    expect(pastTripState({ transfers: [] }, 0)).toBe('done');
   });
 
   it('shows how much got arranged when not everything did', () => {
-    expect(pastTripState({ itemCount: 24, doneCount: 0, transfers: [] })).toBe('partial');
-    expect(pastTripState({ itemCount: 24, doneCount: 23, transfers: [] })).toBe('partial');
+    expect(pastTripState({ transfers: [] }, 24)).toBe('partial');
+    expect(pastTripState({ transfers: [] }, 1)).toBe('partial');
   });
 
   it('shows open transfers first', () => {
-    expect(pastTripState({ itemCount: 24, doneCount: 0, transfers: [transfer] })).toBe('transfers');
+    expect(pastTripState({ transfers: [transfer] }, 24)).toBe('transfers');
   });
 });

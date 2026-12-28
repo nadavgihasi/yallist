@@ -5,6 +5,7 @@ import {
   isRunEligible,
   itemStatus,
   owedShares,
+  tripGlance,
   type Expense,
   type Item,
   type ListKind,
@@ -39,11 +40,10 @@ export function deriveTrip(data: TripData, me: string) {
 
   const items = [...data.items].sort((a, b) => a.position - b.position);
   const done = (i: Item) => isDone(i, data.claims, data.expenses, activeIds);
-  const doneCount = items.filter(done).length;
+  const glance = tripGlance(items, data.claims, data.expenses, activeIds, me);
   const missingIn = (list: ListKind) => items.filter((i) => i.list === list && !done(i)).length;
   const myQuantity = (itemId: string) =>
     claimsFor(itemId, data.claims).find((c) => c.userId === me)?.quantity ?? 0;
-  const mine = items.filter((i) => myQuantity(i.id) > 0);
   // Shopping runs under way: mine, and who is buying each item right now.
   const myRun = data.runs.find((r) => r.shopperId === me);
   const activeRuns = new Map(data.runs.map((r) => [r.id, r]));
@@ -63,11 +63,11 @@ export function deriveTrip(data: TripData, me: string) {
     avatarOf,
     items,
     done,
-    doneCount,
-    missingCount: items.length - doneCount,
+    /** The trip's readiness: what the group shares, what of it is missing, and what's mine. */
+    glance,
+    /** Everything missing in one list, personal items too, as its own filter counts. */
     missingIn,
     myQuantity,
-    mine,
     myRun,
     shopperOf,
     runClaims,

@@ -27,7 +27,7 @@ import { deriveTrip, toAvatar } from '@/features/trip/derive';
 import { JoinedPrompt } from '@/features/trip/JoinedPrompt';
 import { ListTab } from '@/features/trip/ListTab';
 import { MoneyTab } from '@/features/trip/MoneyTab';
-import { bringPart, moneyPart, myItems, partOf, sharedItems } from '@/features/trip/parts';
+import { bringPart, moneyPart, myItems, partOf } from '@/features/trip/parts';
 import { PeopleTab } from '@/features/trip/PeopleTab';
 import { pinOffset, tabsMinHeight } from '@/features/trip/pin';
 import { ReadinessHero } from '@/features/trip/ReadinessHero';
@@ -272,12 +272,7 @@ export default function TripScreen() {
   const organizer = view.memberById.get(me.userId)?.role === 'organizer';
   const ended = countdown(trip.startsOn, trip.endsOn, now).phase === 'after';
   const canSet = canSetCompanions(rides, ended);
-  const shown = welcome(
-    !!params.joined,
-    joinedDone,
-    view.missingIn('bring') + view.missingIn('buy'),
-    canSet,
-  );
+  const shown = welcome(!!params.joined, joinedDone, view.glance.missing.length, canSet);
   const count = (l: 'bring' | 'buy') => view.items.filter((i) => i.list === l).length;
   const tabs = [
     { value: 'bring' as const, label: he.trip.tabCount(he.trip.tabs.bring, count('bring')) },
@@ -294,20 +289,15 @@ export default function TripScreen() {
       me={me.userId}
       now={now}
       onMissing={() => {
-        if (view.missingIn('bring') >= view.missingIn('buy')) {
-          // Only "each" items missing: they're on my list, which has no filters.
-          const shared = sharedItems(view.items.filter((i) => i.list === 'bring'));
-          const sharedMissing = shared.some((i) => !view.done(i));
-          setTab('bring', sharedMissing ? 'shared' : 'mine');
-          setFilter(sharedMissing ? 'missing' : 'all');
-        } else {
-          setTab('buy');
-          setFilter('missing');
-        }
+        const { missing } = view.glance;
+        const bring = missing.filter((i) => i.list === 'bring').length;
+        if (bring >= missing.length - bring) setTab('bring', 'shared');
+        else setTab('buy');
+        setFilter('missing');
         focusList();
       }}
       onMine={() => {
-        const mineIn = (l: 'bring' | 'buy') => view.mine.filter((i) => i.list === l).length;
+        const mineIn = (l: 'bring' | 'buy') => view.glance.mine.filter((i) => i.list === l).length;
         if (mineIn('bring') >= mineIn('buy')) {
           // My own list is the bring list's "mine".
           setTab('bring', 'mine');

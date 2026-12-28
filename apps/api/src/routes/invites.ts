@@ -1,4 +1,4 @@
-import { activeMemberIds, isDone, PERSON_NAME_MAX } from '@yallist/domain';
+import { activeMemberIds, PERSON_NAME_MAX, tripGlance } from '@yallist/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -41,7 +41,7 @@ export const inviteRoutes = (auth: Auth, db: Db, notify: Publish) =>
         : status === 'active' || status === 'pending'
           ? { status, tripId: data.trip.id }
           : { status: 'none' };
-      const missing = data.items.filter((i) => !isDone(i, data.claims, data.expenses, activeIds));
+      const { missing } = tripGlance(data.items, data.claims, data.expenses, activeIds);
       return c.json({
         name: data.trip.name,
         startsOn: data.trip.startsOn,

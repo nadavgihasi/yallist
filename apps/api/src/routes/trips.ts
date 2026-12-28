@@ -12,6 +12,7 @@ import {
   MEETUP_MAX,
   parseAlbumUrl,
   TRIP_NAME_MAX,
+  tripGlance,
 } from '@yallist/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -181,15 +182,24 @@ export const tripRoutes = (auth: Auth, db: Db, photos: ReceiptStore) =>
         .map((d) => {
           const activeIds = activeMemberIds(d.members);
           const missing = d.items.filter((i) => !isDone(i, d.claims, d.expenses, activeIds));
+          const glance = tripGlance(d.items, d.claims, d.expenses, activeIds, me);
           return {
             trip: d.trip,
             // The cards don't send money: no payment phones.
             members: d.members
               .filter((m) => m.status === 'active')
               .map(({ paymentPhone: _, ...m }) => m),
+            /** What the card shows, as the trip's own screen counts it. */
+            glance: {
+              shared: glance.shared.length,
+              missing: glance.missing.length,
+              mine: glance.mine.length,
+              /** The first few still missing, in list order: what the next trip's card names. */
+              missingNames: glance.missing.slice(0, 3).map((i) => i.name),
+            },
+            // For apps from before `glance`, whose trip screen counts personal items too.
             itemCount: d.items.length,
             doneCount: d.items.length - missing.length,
-            /** The first few still missing, in list order: what the next trip's card names. */
             missingNames: missing.slice(0, 3).map((i) => i.name),
             mine: d.items
               .filter((i) => claimsFor(i.id, d.claims).some((cl) => cl.userId === me))

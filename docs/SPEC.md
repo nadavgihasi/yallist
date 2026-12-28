@@ -141,7 +141,7 @@ Treat the invite link as a bearer capability and the database as the enforcement
 - **RLS on every table.** Use stable `SECURITY DEFINER` helpers `is_active_member(trip_id)` and `is_organizer(trip_id)`; policies call them. Pending and removed members see nothing of the trip through normal table access.
 - **All multi-step or privileged writes go through RPCs** (security definer, explicit checks, `search_path` pinned):
   - `create_trip(name, starts_on, ends_on, template)` → creates trip, organizer membership, items from the template (`@yallist/domain` TEMPLATES), random invite token.
-  - `trip_preview(token)` → only name, dates, member count, missing count, and up to ~6 missing item names. Callable by anon. Used by the join page and link previews.
+  - `trip_preview(token)` → only name, dates, member count, missing count, and up to ~6 missing item names, of what the group shares only ([glance.md](specs/glance.md)). Callable by anon. Used by the join page and link previews.
   - `join_trip(token, display_name)` → creates membership `active` or `pending` depending on `require_approval`. Idempotent for the same user.
   - `rotate_invite(trip_id)` → organizer only.
   - `set_claim(item_id, quantity)` → 0 deletes the claim; enforces the cap.

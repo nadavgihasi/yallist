@@ -5,9 +5,10 @@ import type { TripSummary } from '@/state/types';
  * did, or the check, only once everything was arranged and I'm settled up.
  */
 export function pastTripState(
-  data: Pick<TripSummary, 'itemCount' | 'doneCount' | 'transfers'>,
+  data: Pick<TripSummary, 'transfers'>,
+  missing: number,
 ): 'transfers' | 'partial' | 'done' {
   if (data.transfers.length > 0) return 'transfers';
-  if (data.doneCount < data.itemCount) return 'partial';
+  if (missing > 0) return 'partial';
   return 'done';
 }
