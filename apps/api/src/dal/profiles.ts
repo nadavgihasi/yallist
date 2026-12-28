@@ -255,7 +255,8 @@ export async function mergeUser(db: Db, from: string, to: string) {
     // loses its organizer: an active organizer beats member, and active beats pending beats
     // removed. A removed organizer's role doesn't carry over. The reason goes with the status:
     // none unless removed; where both are removed, the stricter one, so the merge can't let
-    // back in someone an organizer removed or declined.
+    // back in someone an organizer removed or declined. They joined when the first of the two
+    // became active, or someone left out of an expense on purpose would look like a newcomer.
     await tx.execute(sql`
       update trip_members b set
         role = case
@@ -268,7 +269,11 @@ export async function mergeUser(db: Db, from: string, to: string) {
         removed_reason = case
           when a.status <> 'removed' or b.status <> 'removed' then null
           when b.removed_reason <> 'left' then b.removed_reason
-          else a.removed_reason end
+          else a.removed_reason end,
+        joined_at = case
+          when a.status = 'active' and (b.status <> 'active' or a.joined_at < b.joined_at)
+            then a.joined_at
+          else b.joined_at end
       from trip_members a
       where a.trip_id = b.trip_id and a.user_id = ${from} and b.user_id = ${to}`);
     // Where both took part of a qty item, the account takes both parts, so nothing goes missing.
