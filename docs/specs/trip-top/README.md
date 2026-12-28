@@ -1,0 +1,64 @@
+# The top of the trip: when and where
+
+Not built yet. The top of the trip shows when it is and where people meet, with Waze one tap away, and a place can be given when creating the trip.
+
+## 1. The cover
+
+- Phone and tablet: 128px high (was 80). Desktop stays 220. The buttons at the top are unchanged. The cover itself can't be tapped.
+- A row at the bottom, inset `space[3]`, space-between:
+  - Start: `Countdown` inline, the `onCover` pill with a `colors.hairline` border. `הסתיים` once the trip ended. It leaves `ReadinessHero`.
+  - End: the album, a 28px pill (`primaryTint`, `primaryStrong`, image icon 16, `type.buttonSm`) inside a 44px `Pressable`: `אלבום`. Violet says it can be tapped; the white countdown can't. On desktop it sits beside "שינוי תמונה". It behaves as the album button does today.
+
+128 and not 144, and the album on the cover and not in a row of its own, so the tabs don't move far down.
+
+## 2. The place
+
+Below the dates, `marginTop` `space[1]`: a `surface` row, `minHeight` 60, padding `space[2]`, start padding `space[3]`, gap `space[2]`. Pin 20 `inkMuted`, the text in `type.itemTitle` up to 2 lines, and `PillButton` `soft` `sm`, which keeps its width.
+
+| State                      | Text                 | Button                           |
+| -------------------------- | -------------------- | -------------------------------- |
+| A named place              | `נפגשים: {place}`    | `Waze`                           |
+| A point or link, no name   | `נפגשים: מיקום במפה` | `Waze`                           |
+| A pasted link, not of Waze | as above             | `מפה`, opens that link           |
+| Ended                      | the place            | none                             |
+| No place, organizer        | none                 | `הוספת נקודת מפגש` (`card` `sm`) |
+| No place, member or ended  | nothing at all       | none                             |
+
+- The place is isolated (`isolate`), so an English one keeps its order. `נפגשים:` stays: a bare name reads as the destination.
+- Tapping the place opens the manage tab, for everyone. That tab is unchanged: Waze, Maps and editing are there.
+- The add button opens the meetup sheet.
+- The money tab on a phone and the pinned bar are unchanged.
+
+## 3. The hero without its countdown
+
+`ProgressRing` `size="card"`. Its top row is hidden when there are no items and nothing is mine. With items but none mine it says `{done} מתוך {total} מכוסים` (caption, `inkMuted`).
+
+## 4. New trip
+
+An optional field under the dates: label `נקודת מפגש (לא חובה)`, placeholder `שם מקום או קישור`, `MEETUP_MAX`. A place, or a Maps or Waze link; no map picker. A bad link shows `he.links.badMeetup` and disables both create buttons. An empty field is left out of the request.
+
+`POST /trips` takes an optional `meetupText`, checked as in `PATCH`. No migration, and no change to a response or to `CACHE_SHAPE`. Older Android builds leave it out. For a few minutes in a deploy, an old API may drop it.
+
+## 5. Labels and testIDs
+
+| Element   | Label                                      | testID                |
+| --------- | ------------------------------------------ | --------------------- |
+| Countdown | its text                                   | `trip-countdown`      |
+| Place     | `נקודת מפגש: {place}. פתיחה בלשונית ניהול` | `trip-bar-meetup`     |
+| Waze      | `ניווט ב־Waze`                             | `trip-bar-waze`       |
+| Map       | `פתיחת המיקום במפה`                        | `trip-bar-map`        |
+| Add       | its text                                   | `trip-bar-add-meetup` |
+| Album     | `פתיחת האלבום`                             | `trip-bar-album`      |
+| Field     | its label                                  | `new-trip-meetup`     |
+
+## 6. Done when
+
+- At 320px the cover, dates, countdown, place and Waze all show, for an organizer and a member.
+- Waze opens the right target for a name, a point and a Waze link.
+- With no place, only an organizer of a trip that hasn't ended sees the add button.
+- A trip created with a place shows it at once; the API tests cover that and a bad link (400).
+- `trip-links.yaml` and `trip-cover.yaml` still pass, and `docs/SPEC.md` and `DESIGN.md` (`Cover`, `Countdown`) are up to date.
+
+Built in two parts: the top of the trip (app only), then the place on a new trip (API and app).
+
+Left out: a map picker or meeting time on a new trip, and the place on home cards or in messages.
