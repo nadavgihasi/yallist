@@ -16,7 +16,8 @@ import { he } from '@/i18n/he';
 import type { TripData, TripMember } from '@/state/types';
 
 export function initial(name: string): string {
-  return name.trim().charAt(0) || '?';
+  // By code point: charAt(0) would cut an emoji in half.
+  return [...name.trim()][0] ?? '?';
 }
 
 export function toAvatar(member: TripMember): AvatarPerson {
