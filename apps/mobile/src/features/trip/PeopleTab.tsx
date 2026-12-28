@@ -50,11 +50,13 @@ export function PeopleTab({
   const onlyOrganizer = organizer && view.active.filter((m) => m.role === 'organizer').length === 1;
   const pending = data.members.filter((m) => m.status === 'pending');
 
-  // A member's menu and questions close for good once I'm not an organizer, or they're not active.
-  const [what, whom] = confirming?.split(':') ?? [];
+  // A member's menu and questions close for good once I'm not an organizer, they're not active, or
+  // someone else already gave them the role in question.
+  const [what, whom, newRole] = confirming?.split(':') ?? [];
+  const asked = view.active.find((m) => m.userId === whom);
   if (
     (what === 'menu' || what === 'role' || what === 'remove') &&
-    (!organizer || !view.active.some((m) => m.userId === whom))
+    (!organizer || !asked || asked.role === newRole)
   ) {
     setConfirming(undefined);
   }
@@ -189,7 +191,6 @@ export function PeopleTab({
           const menu = confirming === `menu:${m.userId}`;
           const removing = confirming === `remove:${m.userId}`;
           const promoting = m.role !== 'organizer';
-          // The question names the role it gives, so it closes if someone else changes the role.
           const question = `role:${m.userId}:${promoting ? 'organizer' : 'member'}`;
           const changing = confirming === question;
           const open = menu || changing || removing;
@@ -374,7 +375,8 @@ const styles = StyleSheet.create({
   },
   moreOpen: { backgroundColor: colors.ground },
   wrapping: { flexWrap: 'wrap' },
-  shrink: { flexShrink: 1 },
+  // On the web, a long name without spaces only breaks when it may be narrower than itself.
+  shrink: { flexShrink: 1, minWidth: 0 },
   person: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: space.touch },
   personBody: { flex: 1, gap: space[1] },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
