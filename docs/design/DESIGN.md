@@ -109,6 +109,7 @@ Pill buttons in two strengths: the floating primary for the one main action on a
 - `PillButton` has three more fills for less weight: `quiet` (`surface` fill, `ink` label) on a card, `card` (white, optionally `hairline`-outlined) on the page, and `danger` (no fill, `brand-strong` label) for leave and delete. Sizes are `sm` and `md` at `size-button-sm` (sm is tighter, for row chips) and `lg` at `size-button-lg`.
 - The icon comes before the label (`space-3` gap), so it sits on the right in RTL. It is a rounded stroke in the label color.
 - Labels are actions as nouns (“פתיחת טיול ראשון”), at most three words.
+- **A tonal pill that stays on** (“אני אבשל” on a meal): once pressed it is solid `primary` with a check before the label, as a selected chip, and the same tap takes it back. No confirmation and no toast: the row is the answer.
 - Never more than one floating primary per screen, and never an orange fill.
 
 The consumer provides the label, an optional leading icon, and the press handler.
@@ -197,6 +198,7 @@ Every control has a `primary` focus ring on web, and chips in a group are announ
 
 ### Trips and items
 
+- **`MealsCard`**: under the rides card, one row that opens the meals page: an icon, “מה אוכלים?” over a line on where the menu stands, and a tonal pill. The whole card is the button. The page has a card per day, its meals, and a `SuggestionChip` for each main meal nobody planned ([specs/meals/design.md](../specs/meals/design.md)).
 - **`Cover`**: a trip's cover scene, cropped around the scene's focal point so a thin band still shows its subject. There are 20 scenes (`COVER_IDS`), flat layered illustrations in the style of the `illo-*` palette. Upcoming trip cards and the trip screen's banner show the cover. The banner is 128px high on phone and tablet and 220 on desktop, can't be tapped, and has the countdown and the album along its bottom: the album is a 28px `primary-tint` pill in a 44px target, violet because it can be tapped, beside the white countdown that can't. `CoverPicker` is the grid of thumbnails, five a row, with the picked one outlined in `primary`.
 - **`TripTile`**: the rounded icon tile (`radius-icon`) for a trip's template, in an illustration color: tent on `illo-tent`, mountain on `illo-hill`, and so on. Past trips and templates use it.
 - **`TemplateTile`**: a template to start from, with its tile, name and item count. Selected is `primary-tint` outlined in `primary`.

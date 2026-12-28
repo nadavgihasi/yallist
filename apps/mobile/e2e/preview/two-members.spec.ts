@@ -256,6 +256,37 @@ test('anyone records a payment, it counts at once, and the payer can delete it',
   await expect(noa.getByText('להעביר לDana')).toBeVisible();
 });
 
+test('a meal reaches the others, who can cook it, and leaves with them on the page', async ({
+  page: dana,
+  noa,
+}) => {
+  test.skip(!REALTIME_HOST, 'E2E_REALTIME_HOST (the preview stage output `realtime`) not set');
+  await join(dana, noa);
+  await dana.locator('#meals-card').click();
+  await dana.locator('[id^="meal-slot-"][id$="-dinner"]').first().click();
+  await dana.locator('#meal-name').fill('פויקה');
+  await dana.locator('#meal-save').click();
+  await expect(dana.locator('[id^="meal-row-"]')).toHaveCount(1);
+
+  // Over AppSync Events: no reload.
+  await expect(noa.locator('#meals-status')).toHaveText('ארוחה אחת · מחכה למבשלים', {
+    timeout: 10_000,
+  });
+  await noa.locator('#meals-card').click();
+  await noa.locator('[id^="meal-cook-"]').click();
+  await expect(noa.locator('[id^="meal-cook-"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(dana.locator('[id^="meal-who-"]')).toBeVisible({ timeout: 10_000 });
+
+  // Deleted while Noa has it open: her sheet closes with it.
+  await noa.locator('[id^="meal-row-"]').click();
+  await expect(noa.locator('#meal-save')).toBeVisible();
+  await dana.locator('[id^="meal-row-"]').click();
+  await dana.locator('#meal-delete').click();
+  await dana.locator('#meal-delete-confirm').click();
+  await expect(noa.locator('#meal-save')).toHaveCount(0, { timeout: 10_000 });
+  await expect(noa.locator('[id^="meal-row-"]')).toHaveCount(0);
+});
+
 test('a seat in a car reaches the driver, and deleting the car frees it', async ({
   page: dana,
   noa,

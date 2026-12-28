@@ -1,4 +1,4 @@
-import type { Item } from '@yallist/domain';
+import type { Item, Meal } from '@yallist/domain';
 import { describe, expect, it } from 'vitest';
 
 import { applyAction, type Action } from './reducer';
@@ -685,5 +685,91 @@ describe('setSplitByPeople', () => {
     const { splitByPeople: _old, ...rest } = trip().trip;
     const old = trip({ trip: rest as TripData['trip'] });
     expect(applyAction(old, { type: 'setSplitByPeople', on: true }, 'me')).toEqual(old);
+  });
+});
+
+describe('meals', () => {
+  const meal = (id: string, day: string, slot: Meal['slot'], cooks: string[] = []): Meal => ({
+    id,
+    day,
+    slot,
+    name: id,
+    cooks,
+  });
+  const lunch = meal('lunch', '2026-11-13', 'lunch', ['ron']);
+  const dinner = meal('dinner', '2026-11-13', 'dinner', ['ron']);
+  const t = trip({ meals: [lunch, dinner] });
+  const ids = (data: TripData) => data.meals.map((m) => m.id);
+  const cook = (mealId: string, cooks: { add: string[]; remove: string[] }): Action => ({
+    type: 'editMeal',
+    mealId,
+    changes: {},
+    cooks,
+  });
+
+  it('adds a meal in its place in the day, once', () => {
+    const add: Action = { type: 'addMeal', meal: meal('eggs', '2026-11-13', 'breakfast') };
+    const next = applyAction(t, add, 'me');
+    expect(ids(next)).toEqual(['eggs', 'lunch', 'dinner']);
+    expect(ids(applyAction(next, add, 'me'))).toEqual(['eggs', 'lunch', 'dinner']);
+    const second = applyAction(t, { ...add, meal: meal('soup', '2026-11-13', 'lunch') }, 'me');
+    expect(ids(second)).toEqual(['lunch', 'soup', 'dinner']);
+  });
+
+  it('changes only the fields given, and moves the meal to its new place', () => {
+    const next = applyAction(
+      t,
+      {
+        type: 'editMeal',
+        mealId: 'lunch',
+        changes: { day: '2026-11-14' },
+        cooks: { add: [], remove: [] },
+      },
+      'me',
+    );
+    expect(ids(next)).toEqual(['dinner', 'lunch']);
+    expect(next.meals[1]).toEqual({ ...lunch, day: '2026-11-14' });
+  });
+
+  it('adds and removes cooks beside the others, however often it runs', () => {
+    const joined = applyAction(t, cook('dinner', { add: ['me'], remove: [] }), 'me');
+    const again = applyAction(joined, cook('dinner', { add: ['me'], remove: [] }), 'me');
+    expect(again.meals[1]!.cooks).toEqual(['ron', 'me']);
+    const left = applyAction(again, cook('dinner', { add: [], remove: ['me'] }), 'me');
+    expect(left.meals[1]!.cooks).toEqual(['ron']);
+  });
+
+  it('deletes a meal, and leaves a missing one alone', () => {
+    expect(ids(applyAction(t, { type: 'deleteMeal', mealId: 'lunch' }, 'me'))).toEqual(['dinner']);
+    expect(ids(applyAction(t, { type: 'deleteMeal', mealId: 'gone' }, 'me'))).toEqual(ids(t));
+    expect(applyAction(t, cook('gone', { add: ['me'], remove: [] }), 'me').meals).toEqual(t.meals);
+  });
+
+  it('takes a removed member out of the kitchen', () => {
+    const next = applyAction(t, { type: 'removeMember', userId: 'ron' }, 'me');
+    expect(next.meals.map((m) => m.cooks)).toEqual([[], []]);
+  });
+
+  it('moves with the trip, but not when its length or only its name changes', () => {
+    const edit = (fields: object) =>
+      applyAction(t, { type: 'editTrip', ...fields }, 'me').meals.map((m) => m.day);
+    const moved = { startsOn: '2026-11-29', endsOn: '2026-11-30' };
+    expect(edit(moved)).toEqual(['2026-11-29', '2026-11-29']);
+    expect(edit({ endsOn: '2026-11-15' })).toEqual(['2026-11-13', '2026-11-13']);
+    expect(edit({ name: 'אחר' })).toEqual(['2026-11-13', '2026-11-13']);
+  });
+
+  it('changes nothing with an API from before meals', () => {
+    const { meals: _, ...rest } = t;
+    const old = rest as TripData;
+    for (const action of [
+      { type: 'addMeal', meal: lunch },
+      { type: 'deleteMeal', mealId: 'lunch' },
+      cook('lunch', { add: ['me'], remove: [] }),
+      { type: 'removeMember', userId: 'ron' },
+      { type: 'editTrip', startsOn: '2026-11-14', endsOn: '2026-11-15' },
+    ] satisfies Action[]) {
+      expect(applyAction(old, action, 'me')).not.toHaveProperty('meals');
+    }
   });
 });

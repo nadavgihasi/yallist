@@ -1,5 +1,6 @@
 import {
   claimCap,
+  MEAL_SLOTS,
   isRunEligible,
   purchasedCount,
   seatsNeeded,
@@ -12,12 +13,14 @@ import {
   type ItemKind,
   type LatLng,
   type ListKind,
+  type Meal,
   type Rides,
 } from '@yallist/domain';
 
 import type { TripData } from './types';
 
 import type { TripFields } from '@/features/trip/tripChanges';
+import { addDays, daysBetween } from '@/lib/dates';
 
 export interface NewItemInput {
   list: ListKind;
@@ -124,7 +127,19 @@ export type Action =
   // `kind`: what I see myself as; a ride of another kind stays.
   | { type: 'dropRide'; kind: MyRide['kind'] }
   // How many come with me: the number, never a step, so sending it twice changes nothing.
-  | { type: 'setCompanions'; count: number };
+  | { type: 'setCompanions'; count: number }
+  // Its id is made with the action (`newId`), as an expense's.
+  | { type: 'addMeal'; meal: Meal }
+  // Only the fields changed. Cooks are who joins and who leaves, never the whole list, so two people
+  // who start cooking at once are both in.
+  | { type: 'editMeal'; mealId: string; changes: MealChanges; cooks: CookChanges }
+  | { type: 'deleteMeal'; mealId: string };
+
+export type MealChanges = Partial<Pick<Meal, 'day' | 'slot' | 'name'>>;
+export interface CookChanges {
+  add: string[];
+  remove: string[];
+}
 
 /** The rides without this member: their car (with its riders), their seat, or their "on my own". */
 function withoutRide(rides: Rides, userId: string): Rides {
@@ -188,6 +203,17 @@ function setCompanions(rides: Rides, count: number, userId: string): Rides {
   return { ...rides, companions: count ? { ...others, [userId]: count } : others };
 }
 
+/** Meals in the order they're eaten, as the API sends them; in one slot, the first added first. */
+const inOrder = (meals: Meal[]) =>
+  [...meals].sort(
+    (a, b) => a.day.localeCompare(b.day) || MEAL_SLOTS.indexOf(a.slot) - MEAL_SLOTS.indexOf(b.slot),
+  );
+
+/** `cooks` with who joins and without who leaves; joining wins, as in the API. */
+const withCooks = (cooks: string[], { add, remove }: CookChanges) => [
+  ...new Set([...cooks.filter((id) => !remove.includes(id)), ...add]),
+];
+
 /** Changing a claim by hand while it's in a run changes what's left of it after the run too. */
 const withHeld = (c: Claim): Claim => (c.heldQuantity ? { ...c, heldQuantity: c.quantity } : c);
 
@@ -208,6 +234,8 @@ function withoutUnbought(claims: Claim[], unbought: (c: Claim) => boolean): Clai
 export function applyAction(data: TripData, action: Action, me: string): TripData {
   // An API from before rides, still serving during a deploy, sends none.
   const rides = data.rides as Rides | undefined;
+  // The same for an API from before meals.
+  const meals = data.meals as Meal[] | undefined;
   switch (action.type) {
     case 'setClaim': {
       const item = data.items.find((i) => i.id === action.itemId);
@@ -354,6 +382,10 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
           type === 'removeMember' && {
             rides: withoutRide(setCompanions(rides, 0, userId), userId),
           }),
+        ...(meals &&
+          type === 'removeMember' && {
+            meals: meals.map((m) => ({ ...m, cooks: m.cooks.filter((id) => id !== userId) })),
+          }),
       };
     }
     case 'setRole':
@@ -367,7 +399,12 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
       return { ...data, trip: { ...data.trip, cover: action.cover } };
     case 'editTrip': {
       const { type: _type, ...fields } = action;
-      return { ...data, trip: { ...data.trip, ...fields } };
+      const trip = { ...data.trip, ...fields };
+      // The whole trip moved: its meals move along, as in the API. Otherwise each keeps its date.
+      const moved = daysBetween(data.trip.startsOn, trip.startsOn);
+      return meals && moved !== 0 && moved === daysBetween(data.trip.endsOn, trip.endsOn)
+        ? { ...data, trip, meals: meals.map((m) => ({ ...m, day: addDays(m.day, moved) })) }
+        : { ...data, trip };
     }
     case 'setMeetup':
       return {
@@ -424,6 +461,25 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
       return rides ? { ...data, rides: setRide(rides, action.ride, me) } : data;
     case 'setCompanions':
       return rides ? { ...data, rides: setCompanions(rides, action.count, me) } : data;
+    case 'addMeal':
+      return meals && !meals.some((m) => m.id === action.meal.id)
+        ? { ...data, meals: inOrder([...meals, action.meal]) }
+        : data;
+    case 'editMeal':
+      return meals
+        ? {
+            ...data,
+            meals: inOrder(
+              meals.map((m) =>
+                m.id === action.mealId
+                  ? { ...m, ...action.changes, cooks: withCooks(m.cooks, action.cooks) }
+                  : m,
+              ),
+            ),
+          }
+        : data;
+    case 'deleteMeal':
+      return meals ? { ...data, meals: meals.filter((m) => m.id !== action.mealId) } : data;
     case 'dropRide': {
       if (!rides) return data;
       const mine =

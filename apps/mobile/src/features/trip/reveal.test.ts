@@ -46,6 +46,17 @@ describe('revealTarget', () => {
   });
 });
 
+describe('a meal', () => {
+  it('is found by its id, on its own page', () => {
+    const data = { items: [], expenses: [], meals: [{ id: 'm1' }] };
+    const found = revealTarget({ kind: 'meal', id: 'm1' }, data);
+    expect(found).toEqual({ tab: 'meals', key: 'meal:m1' });
+    expect(revealTarget({ kind: 'meal', id: 'm2' }, data)).toBeUndefined();
+    const old = { items: [], expenses: [] };
+    expect(revealTarget({ kind: 'meal', id: 'm1' }, old)).toBeUndefined();
+  });
+});
+
 describe('requestReveal', () => {
   afterEach(clearReveal);
 

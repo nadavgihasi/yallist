@@ -2,7 +2,7 @@ import { he } from '@/i18n/he';
 
 /** Dates are stored as `YYYY-MM-DD` (local, no time zone). */
 
-const { weekdays: WEEKDAYS, months: MONTHS } = he.dates;
+const { weekdays: WEEKDAYS, weekdayLetters: LETTERS, months: MONTHS } = he.dates;
 /** `בנובמבר` → `נובמבר` */
 const MONTH_NAMES = MONTHS.map((m) => m.slice(1));
 
@@ -58,6 +58,12 @@ export function formatRange(startsOn: string, endsOn: string): string {
 export function formatShort(iso: string): string {
   const d = parseDate(iso);
   return `${WEEKDAYS[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}`;
+}
+
+/** `ה׳ 13.11`, for a row of days to choose from. */
+export function formatTiny(iso: string): string {
+  const d = parseDate(iso);
+  return `${LETTERS[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}`;
 }
 
 /** A moment's time of day, local: `21:40`. */

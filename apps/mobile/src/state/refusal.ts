@@ -17,6 +17,11 @@ export function refusalText(action: Action, status: number | undefined, companio
     if (kind === 'seat' && status === 404) return he.rides.errors.gone;
     if (kind === 'car' && status === 409) return he.rides.errors.seatsTaken;
   }
+  if (action.type === 'addMeal' || action.type === 'editMeal') {
+    // 410: this very meal was added, then deleted, while its answer was lost.
+    if (status === 404 || status === 410) return he.meals.errors.gone;
+    if (status === 400) return he.meals.errors.changed;
+  }
   const conflict = status === 409;
   return !conflict
     ? he.errors.failed

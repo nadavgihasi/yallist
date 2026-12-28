@@ -65,4 +65,27 @@ describe('refusalText', () => {
     expect(refusalText({ type: 'dropRide', kind: 'seat' }, 409)).toBe(he.errors.failed);
     expect(refusalText({ type: 'setRide', ride: { kind: 'own' } }, 409)).toBe(he.errors.failed);
   });
+
+  it('says that a meal is gone, or that the trip changed around it', () => {
+    const meal = {
+      id: 'm1',
+      day: '2026-11-13',
+      slot: 'dinner' as const,
+      name: 'פויקה',
+      cooks: [],
+    };
+    const add: Action = { type: 'addMeal', meal };
+    const edit: Action = {
+      type: 'editMeal',
+      mealId: 'm1',
+      changes: {},
+      cooks: { add: ['me'], remove: [] },
+    };
+    expect(refusalText(edit, 404)).toBe(he.meals.errors.gone);
+    expect(refusalText(add, 410)).toBe(he.meals.errors.gone);
+    expect(refusalText(add, 400)).toBe(he.meals.errors.changed);
+    for (const status of [undefined, 409, 500]) {
+      expect(refusalText(add, status)).toBe(he.errors.failed);
+    }
+  });
 });

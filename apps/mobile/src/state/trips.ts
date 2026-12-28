@@ -346,6 +346,19 @@ async function send(tripId: string, action: Action): Promise<unknown> {
       return parseResponse(trip.rides.companions.$put({ param, json: { count: action.count } }));
     case 'dropRide':
       return parseResponse(trip.rides.mine.$delete({ param, query: { kind: action.kind } }));
+    case 'addMeal':
+      return parseResponse(trip.meals.$post({ param, json: action.meal }));
+    case 'editMeal':
+      return parseResponse(
+        trip.meals[':mealId'].$patch({
+          param: { ...param, mealId: action.mealId },
+          json: { ...action.changes, cooks: action.cooks },
+        }),
+      );
+    case 'deleteMeal':
+      return parseResponse(
+        trip.meals[':mealId'].$delete({ param: { ...param, mealId: action.mealId } }),
+      );
   }
 }
 

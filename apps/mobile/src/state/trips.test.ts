@@ -210,3 +210,41 @@ describe('rides', () => {
     expect(mocks.showToast).toHaveBeenCalledWith(he.rides.errors.noRoom, 'error');
   });
 });
+
+describe('meals', () => {
+  const meal = { id: 'm1', day: '2026-11-13', slot: 'dinner' as const, name: 'פויקה', cooks: [] };
+  const cook = {
+    type: 'editMeal' as const,
+    mealId: 'm1',
+    changes: {},
+    cooks: { add: ['me'], remove: [] },
+  };
+
+  it.each([
+    [{ type: 'addMeal' as const, meal }, 'POST', '/trips/t1/meals', meal],
+    [cook, 'PATCH', '/trips/t1/meals/m1', { cooks: cook.cooks }],
+    [
+      { ...cook, changes: { name: 'מרק' } },
+      'PATCH',
+      '/trips/t1/meals/m1',
+      { name: 'מרק', cooks: cook.cooks },
+    ],
+    [{ type: 'deleteMeal' as const, mealId: 'm1' }, 'DELETE', '/trips/t1/meals/m1', undefined],
+  ])('sends %o', async (action, method, path, body) => {
+    await run(change(), action);
+    expect(mocks.requests).toEqual([{ method, path, body }]);
+  });
+
+  it('takes back a meal that was refused, and says why', async () => {
+    const before = { trip: {}, meals: [] };
+    client.setQueryData(tripKey('t1'), before);
+    mocks.respond = () => {
+      // Shown while it waits for the answer.
+      expect(client.getQueryData(tripKey('t1'))).toMatchObject({ meals: [meal] });
+      return Promise.resolve(Response.json({}, { status: 400 }));
+    };
+    await expect(run(change(), { type: 'addMeal', meal })).rejects.toThrow();
+    expect(client.getQueryData(tripKey('t1'))).toEqual(before);
+    expect(mocks.showToast).toHaveBeenCalledWith(he.meals.errors.changed, 'error');
+  });
+});

@@ -33,6 +33,7 @@ import { addClearsTabs, pinOffset, tabsMinHeight } from '@/features/trip/pin';
 import { ReadinessHero } from '@/features/trip/ReadinessHero';
 import { clearReveal, pendingReveal, revealOffset, revealTarget } from '@/features/trip/reveal';
 import { RevealProvider, type ViewNode } from '@/features/trip/RevealTarget';
+import { MealsCard } from '@/features/trip/MealsCard';
 import { canSetCompanions, deriveRides, welcome } from '@/features/trip/rides';
 import { RidesCard } from '@/features/trip/RidesCard';
 import { AlbumPill, MeetupRow } from '@/features/trip/TripLinks';
@@ -187,7 +188,8 @@ export default function TripScreen() {
     if (!focused || !data) return;
     const reveal = pendingReveal(tripId);
     const target = reveal && revealTarget(reveal, data);
-    if (!target) return;
+    // A meal shows on its own page.
+    if (!target || target.tab === 'meals') return;
     clearReveal();
     const item = data.items.find((i) => i.id === target.itemId);
     // The view it shows in: my list keeps what's on it, the rest goes where it lives.
@@ -339,6 +341,9 @@ export default function TripScreen() {
       onCompanions={() => setSpoken('rides-companions')}
     />
   );
+
+  // Under the rides, wherever they are.
+  const mealsCard = <MealsCard data={data} view={view} now={now} />;
 
   // Settling up with someone to settle with: the floating button records a payment.
   const payNext =
@@ -581,6 +586,7 @@ export default function TripScreen() {
         )}
         {!desktop && !compact && hero}
         {!desktop && !compact && ridesCard}
+        {!desktop && !compact && mealsCard}
         <View
           style={desktop ? styles.columns : { minHeight }}
           onLayout={(e) => {
@@ -642,6 +648,7 @@ export default function TripScreen() {
             <View style={[styles.side, !ridesOpen && sticky]}>
               {hero}
               {ridesCard}
+              {mealsCard}
               {/* Beside the expenses too: that view has no balance of its own. */}
               {view.totalSpent > 0 && (tab !== 'money' || moneyView === 'expenses') && (
                 <Card gap={space[1]}>

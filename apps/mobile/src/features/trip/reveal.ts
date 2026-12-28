@@ -10,13 +10,18 @@ export type Reveal =
    *  placeholder to the server's. */
   | { kind: 'item'; list: ListKind; name: string }
   /** An expense shows once the API answers: the first one like it that wasn't there before. */
-  | { kind: 'expense'; description: string; amountAgorot: number; before: readonly string[] };
+  | { kind: 'expense'; description: string; amountAgorot: number; before: readonly string[] }
+  /** A meal: on the meals page, which only takes these. Its id is the app's, so it never changes. */
+  | { kind: 'meal'; id: string };
 
 /** The key a row registers under, so the trip screen can find it on the page. */
 export const itemKey = (list: ListKind, name: string) => `item:${list}:${name}`;
+export const mealKey = (mealId: string) => `meal:${mealId}`;
 export const expenseKey = (expenseId: string) => `expense:${expenseId}`;
 
 interface Shown {
+  /** None from an API from before meals. */
+  meals?: readonly { id: string }[];
   items: readonly { id: string; list: ListKind; name: string }[];
   expenses: readonly { id: string; description: string; amountAgorot: number }[];
 }
@@ -25,10 +30,14 @@ interface Shown {
 export function revealTarget(
   reveal: Reveal,
   data: Shown,
-): { tab: ListKind | 'money'; key: string; itemId?: string } | undefined {
+): { tab: ListKind | 'money' | 'meals'; key: string; itemId?: string } | undefined {
   if (reveal.kind === 'item') {
     const item = data.items.find((i) => i.list === reveal.list && i.name === reveal.name);
     return item && { tab: item.list, key: itemKey(item.list, item.name), itemId: item.id };
+  }
+  if (reveal.kind === 'meal') {
+    const meal = data.meals?.find((m) => m.id === reveal.id);
+    return meal && { tab: 'meals', key: mealKey(meal.id) };
   }
   const before = new Set(reveal.before);
   const expense = data.expenses.find(
