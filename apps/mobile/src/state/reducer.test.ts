@@ -745,6 +745,19 @@ describe('meals', () => {
     expect(applyAction(t, cook('gone', { add: ['me'], remove: [] }), 'me').meals).toEqual(t.meals);
   });
 
+  it('keeps the ingredients of a deleted meal, as items of no meal', () => {
+    const [first, second] = t.items;
+    const data = {
+      ...t,
+      items: [
+        { ...first!, mealId: 'lunch' },
+        { ...second!, mealId: 'dinner' },
+      ],
+    };
+    const next = applyAction(data, { type: 'deleteMeal', mealId: 'lunch' }, 'me');
+    expect(next.items.map((i) => i.mealId)).toEqual([undefined, 'dinner']);
+  });
+
   it('takes a removed member out of the kitchen', () => {
     const next = applyAction(t, { type: 'removeMember', userId: 'ron' }, 'me');
     expect(next.meals.map((m) => m.cooks)).toEqual([[], []]);

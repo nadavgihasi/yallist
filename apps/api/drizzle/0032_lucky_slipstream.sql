@@ -1,0 +1,1 @@
+ALTER TABLE "items" ADD COLUMN "meal_id" uuid;

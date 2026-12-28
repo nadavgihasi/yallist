@@ -52,6 +52,7 @@ export function toItem(row: typeof items.$inferSelect): Item {
     unit: opt(row.unit),
     displayQty: opt(row.displayQty),
     note: opt(row.note),
+    mealId: opt(row.mealId),
     createdBy: row.createdBy,
     createdAt: row.createdAt.toISOString(),
   };

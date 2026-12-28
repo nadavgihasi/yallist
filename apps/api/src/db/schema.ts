@@ -311,6 +311,12 @@ export const items = pgTable(
     /** Free text for buy items, e.g. "4 ק״ג". */
     displayQty: text('display_qty'),
     note: text('note'),
+    /**
+     * The meal it's an ingredient of. No foreign key: an API from before this column, serving
+     * during a deploy or after a rollback, couldn't delete such a meal. An id it leaves behind is
+     * read as null (loadTrips).
+     */
+    mealId: uuid('meal_id'),
     createdBy: userRef('created_by').notNull(),
     createdAt: createdAt(),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),

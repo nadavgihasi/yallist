@@ -138,7 +138,7 @@ export const mealRoutes = (auth: Auth, db: Db) =>
         await requireMember(tx, tripId, me, { lock: true });
         const meal = await lockMeal(tx, tripId, mealId);
         if (!meal) return;
-        await deleteMeal(tx, mealId);
+        await deleteMeal(tx, tripId, mealId);
         await logActivity(tx, tripId, me, 'meal_deleted', { mealId, name: meal.name });
       });
       return c.body(null, 204);

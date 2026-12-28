@@ -479,7 +479,16 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
           }
         : data;
     case 'deleteMeal':
-      return meals ? { ...data, meals: meals.filter((m) => m.id !== action.mealId) } : data;
+      return meals
+        ? {
+            ...data,
+            meals: meals.filter((m) => m.id !== action.mealId),
+            // Its ingredients stay on the lists.
+            items: data.items.map((i) =>
+              i.mealId === action.mealId ? { ...i, mealId: undefined } : i,
+            ),
+          }
+        : data;
     case 'dropRide': {
       if (!rides) return data;
       const mine =

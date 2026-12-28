@@ -287,7 +287,9 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
         }),
       ),
     categories: categoryRows.filter((c) => c.tripId === trip.id).map(toCategory),
-    items: itemRows.filter((i) => i.tripId === trip.id).map(toItem),
+    items: itemRows
+      .filter((i) => i.tripId === trip.id)
+      .map((i) => toItem(mealRows.some((m) => m.id === i.mealId) ? i : { ...i, mealId: null })),
     claims: claimsOf(trip),
     expenses: expenseRows
       .filter((e) => e.tripId === trip.id)

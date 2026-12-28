@@ -143,6 +143,7 @@ describe.skipIf(!DATABASE_URL).each([
       ...dinner,
       id,
       name: 'פסטה',
+      takesItems: true,
       cooks: [a.id],
     });
     const swapped = await t.edit(b, id, { cooks: { add: [b.id], remove: [a.id] } });
@@ -196,6 +197,126 @@ describe.skipIf(!DATABASE_URL).each([
     expect((await t.meals(a))[0]!.cooks).toEqual([]);
     await t.join(b);
     expect(await t.meals(b)).toMatchObject([{ id, cooks: [] }]);
+  });
+
+  describe('ingredients', () => {
+    const onion = {
+      list: 'buy' as const,
+      name: 'בצל',
+      kind: 'single' as const,
+      quantityNeeded: 1,
+      category: null,
+    };
+    async function kitchen() {
+      const t = await trip(2);
+      const [a] = t.people;
+      const at = client.trips[':tripId'].items;
+      const { id: mealId } = await t.added(a);
+      return {
+        ...t,
+        a,
+        mealId,
+        bulk: async (names: string[], meal?: string) => {
+          const items = names.map((name) => ({ ...onion, name }));
+          const res = await at.bulk.$post({ param: t.param, json: { items, mealId: meal } }, as(a));
+          expect(res.status).toBe(201);
+          return res.json();
+        },
+        post: (json: Parameters<typeof at.$post>[0]['json']) =>
+          at.$post({ param: t.param, json }, as(a)),
+        patch: (itemId: string, json: Parameters<(typeof at)[':itemId']['$patch']>[0]['json']) =>
+          at[':itemId'].$patch({ param: { ...t.param, itemId }, json }, as(a)),
+        /** Every item's meal as stored, which reading the trip would tidy. */
+        stored: async () =>
+          Object.fromEntries(
+            (
+              await sql<{ name: string; meal_id: string | null }[]>`
+                select name, meal_id from items where trip_id = ${t.param.tripId}`
+            ).map((r) => [r.name, r.meal_id]),
+          ),
+        items: async () =>
+          (await (await client.trips[':tripId'].$get({ param: t.param }, as(a))).json()).items,
+      };
+    }
+
+    it('adds them to the lists with their meal, and links what was there on no meal', async () => {
+      const k = await kitchen();
+      const other = await k.added(k.a, { slot: 'lunch', name: 'שקשוקה' });
+      await k.bulk(['בצל']);
+      await k.bulk(['ביצים'], other.id);
+      const body = await k.bulk(['בצל', 'ביצים', 'בטטה'], k.mealId);
+      expect(body.added.map((i) => [i.name, i.mealId])).toEqual([['בטטה', k.mealId]]);
+      expect(body).toMatchObject({ linked: ['בצל'], skipped: ['ביצים'] });
+      const meals = Object.fromEntries((await k.items()).map((i) => [i.name, i.mealId]));
+      expect(meals).toEqual({ בצל: k.mealId, ביצים: other.id, בטטה: k.mealId });
+      const log = await k.log();
+      expect(log.filter((l) => l.type === 'meal_items_linked').map((l) => l.payload)).toEqual([
+        { mealId: k.mealId, names: ['בצל'] },
+      ]);
+      // Sent again after a lost answer: nothing changes.
+      expect(await k.bulk(['בצל', 'בטטה'], k.mealId)).toMatchObject({ added: [], linked: [] });
+      expect((await k.meals(k.a)).every((m) => m.takesItems)).toBe(true);
+    });
+
+    it('stay on the lists when their meal is deleted', async () => {
+      const k = await kitchen();
+      await k.bulk(['בצל'], k.mealId);
+      expect((await k.remove(k.a, k.mealId)).status).toBe(204);
+      expect(await k.stored()).toEqual({ בצל: null });
+    });
+
+    it('go in without a meal that is gone or is another trip’s', async () => {
+      const k = await kitchen();
+      const foreign = await kitchen();
+      await k.remove(k.a, k.mealId);
+      await k.bulk(['בצל'], k.mealId);
+      await k.bulk(['בטטה'], foreign.mealId);
+      const { category: _, ...item } = onion;
+      expect((await k.post({ ...item, name: 'גזר', mealId: foreign.mealId })).status).toBe(201);
+      expect(await k.stored()).toEqual({ בצל: null, בטטה: null, גזר: null });
+    });
+
+    it('move to another meal or none by editing the item', async () => {
+      const k = await kitchen();
+      const { category: _, ...item } = onion;
+      const { id } = await (await k.post({ ...item, mealId: k.mealId })).json();
+      expect(await k.stored()).toEqual({ בצל: k.mealId });
+      // An older app's edit doesn't name the meal, and keeps it.
+      expect((await (await k.patch(id, { note: 'סגול' })).json()).mealId).toBe(k.mealId);
+      expect((await (await k.patch(id, { mealId: null })).json()).mealId).toBeUndefined();
+      expect((await (await k.patch(id, { mealId: k.mealId })).json()).mealId).toBe(k.mealId);
+    });
+
+    it('never point at a meal deleted meanwhile', async () => {
+      const k = await kitchen();
+      const { category: _, ...item } = onion;
+      const add = (name: string, mealId: string) => k.post({ ...item, name, mealId });
+      for (let round = 0; round < 6; round++) {
+        const { id } = await k.added(k.a);
+        const [, , gone] = await Promise.all([
+          add(`בצל ${round}`, id),
+          add(`בטטה ${round}`, id),
+          k.remove(k.a, id),
+        ]);
+        expect(gone.status).toBe(204);
+      }
+      // One round of many at once: on plain Postgres it can deadlock and retry, a second each.
+      const [, gone] = await Promise.all([k.bulk(['גזר'], k.mealId), k.remove(k.a, k.mealId)]);
+      expect(gone.status).toBe(204);
+      const stored = Object.values(await k.stored());
+      expect(stored).toHaveLength(13);
+      expect(stored.every((meal) => meal === null)).toBe(true);
+    }, 15_000);
+
+    it('don’t show a meal that an older API deleted', async () => {
+      const k = await kitchen();
+      await k.bulk(['בצל'], k.mealId);
+      await sql`delete from trip_meals where id = ${k.mealId}`;
+      expect((await k.items()).map((i) => i.mealId)).toEqual([undefined]);
+      // And it's free for another meal.
+      const next = await k.added(k.a, { name: 'מרק' });
+      expect((await k.bulk(['בצל'], next.id)).linked).toEqual(['בצל']);
+    });
   });
 
   it('moves meals and cooking to a linked account, once each', async () => {

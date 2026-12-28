@@ -32,6 +32,10 @@ A group that cooks together still settles the menu in a chat, and finds out at t
 - `POST /trips/:tripId/meals` with an optional `clientId`; `PATCH …/:mealId` with the changed fields and `cooks: { add, remove }`; `DELETE`, where repeating it is harmless. A create with an id that was deleted gets 410.
 - The member rows are locked first, then the meal's `updated_at` is written, as for a car. The trip's row isn't locked.
 - `meals` is part of `GET /trips/:tripId`, and not of the home list.
+- `items.meal_id`: the meal an item is an ingredient of. No foreign key: an API from before it couldn't delete a meal with ingredients. Deleting a meal clears it, and reading a trip hides one whose meal is gone.
+- `POST …/items/bulk` takes a `mealId`. An item the lists already have is linked (`linked` in the answer) if no meal has it, and skipped if one does. Adding or editing one item takes a `mealId` too. If the meal was deleted meanwhile, the items go in without it.
+- Activity: linking what was there is `meal_items_linked`; `items_added` names the meal.
+- Each meal says `takesItems: true`, so the app can tell an older API.
 - Activity: `meal_added`, `meal_updated`, `meal_deleted`, `meal_cook_added` and `meal_cook_removed`, with the cook in `toUser` and never in the payload.
 
 ## 4. Slices

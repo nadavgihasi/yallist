@@ -1,7 +1,7 @@
 import { MEAL_SLOTS, type Meal } from '@yallist/domain';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 
-import { mealCooks, tripMeals } from '../db/schema';
+import { items, mealCooks, tripMeals } from '../db/schema';
 import type { Executor, Tx } from '../db/tx';
 
 type MealRow = typeof tripMeals.$inferSelect;
@@ -39,6 +39,7 @@ export const toMeals = (rows: MealRow[], cooks: CookRow[], activeIds: string[]):
       cooks: cooks
         .filter((c) => c.mealId === id && activeIds.includes(c.userId))
         .map((c) => c.userId),
+      takesItems: true,
     }))
     .sort((a, b) =>
       a.day === b.day
@@ -105,7 +106,12 @@ export async function removeCooks(tx: Tx, mealId: string, userIds: string[]) {
   return removed.map((c) => c.userId);
 }
 
-export async function deleteMeal(tx: Tx, mealId: string) {
+/** Deletes a locked meal. Its ingredients stay on the lists, as items of no meal. */
+export async function deleteMeal(tx: Tx, tripId: string, mealId: string) {
+  await tx
+    .update(items)
+    .set({ mealId: null })
+    .where(and(eq(items.tripId, tripId), eq(items.mealId, mealId)));
   await tx.delete(mealCooks).where(eq(mealCooks.mealId, mealId));
   await tx.delete(tripMeals).where(eq(tripMeals.id, mealId));
 }

@@ -10,6 +10,7 @@ import { lockCategory } from '../dal/categories';
 import { lockClaims, setClaim, setPacked } from '../dal/claims';
 import { findPurchase } from '../dal/expenses';
 import { appendItem, deleteItem, endOfList, lockItem, updateItem } from '../dal/items';
+import { lockMeal } from '../dal/meals';
 import { lockMembers, requireMember } from '../dal/members';
 import type { Db } from '../db/client';
 import { KINDS, LISTS } from '../db/schema';
@@ -26,6 +27,8 @@ const itemFields = {
   unit: optionalText(20),
   displayQty: optionalText(20),
   note: optionalText(500),
+  /** The meal it's an ingredient of; null: none. */
+  mealId: z.uuid().nullable(),
 };
 
 /** Single and each items need exactly 1; a qty item needs at least 2 (SPEC §3). */
@@ -43,6 +46,7 @@ const addItem = z
     unit: itemFields.unit.optional(),
     displayQty: itemFields.displayQty.optional(),
     note: itemFields.note.optional(),
+    mealId: itemFields.mealId.optional(),
   })
   .refine(validQuantity, { message: QUANTITY_RULE, path: ['quantityNeeded'] });
 const editItem = z
@@ -56,10 +60,17 @@ const editItem = z
 
 /**
  * The category an item is put into, locked so it can't be deleted meanwhile. Lock order:
- * trip → member → category → item → claims.
+ * trip → member → meal → category → item → claims.
  */
 async function categoryFor(tx: Tx, tripId: string, categoryId: string | null | undefined) {
   return categoryId ? lockCategory(tx, tripId, categoryId) : undefined;
+}
+/**
+ * The meal an item is put into, locked so deleting it can't leave the item pointing at it. One
+ * deleted meanwhile is none: the item would have stayed without it.
+ */
+async function mealFor(tx: Tx, tripId: string, mealId: string | null | undefined) {
+  return mealId ? ((await lockMeal(tx, tripId, mealId))?.id ?? null) : mealId;
 }
 const CATEGORY_RULE = 'The category is on the other list';
 
@@ -93,9 +104,10 @@ export const itemRoutes = (auth: Auth, db: Db) =>
       const me = c.var.user.id;
       const item = await transact(db, async (tx) => {
         await requireMember(tx, tripId, me, { lock: true });
+        const mealId = await mealFor(tx, tripId, input.mealId);
         const category = await categoryFor(tx, tripId, input.categoryId);
         if (category && category.list !== input.list) throw fail(400, CATEGORY_RULE);
-        const created = await appendItem(tx, tripId, me, input);
+        const created = await appendItem(tx, tripId, me, { ...input, mealId });
         await logActivity(tx, tripId, me, 'item_added', { itemId: created.id, name: created.name });
         return created;
       });
@@ -108,10 +120,12 @@ export const itemRoutes = (auth: Auth, db: Db) =>
       validate('json', editItem),
       async (c) => {
         const { tripId, itemId } = c.req.valid('param');
-        const changes = c.req.valid('json');
+        const input = c.req.valid('json');
         const me = c.var.user.id;
         const item = await transact(db, async (tx) => {
           await requireMember(tx, tripId, me, { lock: true });
+          const changes = { ...input };
+          if ('mealId' in input) changes.mealId = await mealFor(tx, tripId, input.mealId);
           const category = await categoryFor(tx, tripId, changes.categoryId);
           const current = await lockItem(tx, tripId, itemId);
           // Moved to the other list without picking a category there: uncategorized.

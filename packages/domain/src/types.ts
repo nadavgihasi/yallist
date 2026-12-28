@@ -39,6 +39,8 @@ export interface Item {
   /** Free text for buy items, e.g. "4 ק״ג". */
   displayQty?: string;
   note?: string;
+  /** The meal it's an ingredient of. */
+  mealId?: string;
   /** Who added it and when (ISO); the store screen shows items added during a run. */
   createdBy?: string;
   createdAt?: string;
@@ -137,6 +139,8 @@ export interface Meal {
   name: string;
   /** The active members who cook it, first come first. */
   cooks: string[];
+  /** Items can be its ingredients. Absent with an API from before that. */
+  takesItems?: boolean;
 }
 
 /** A member's car on the way to the trip. */

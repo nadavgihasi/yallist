@@ -225,6 +225,13 @@
       "when": 1798493904926,
       "tag": "0031_simple_the_hood",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798500746950,
+      "tag": "0032_lucky_slipstream",
+      "breakpoints": true
     }
   ]
 }

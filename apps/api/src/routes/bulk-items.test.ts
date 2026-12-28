@@ -117,7 +117,7 @@ describe.skipIf(!DATABASE_URL)('bulk add', () => {
     // All of it there already: nothing written, nothing logged.
     const before = (await activity(tripId)).length;
     const again = await (await bulk(organizer, tripId, [item('מחצלת'), item('גריל')])).json();
-    expect(again).toEqual({ added: [], skipped: ['מחצלת', 'גריל'] });
+    expect(again).toEqual({ added: [], linked: [], skipped: ['מחצלת', 'גריל'] });
     expect(await activity(tripId)).toHaveLength(before);
   });
 
@@ -321,7 +321,7 @@ describe.skipIf(!DATABASE_URL)('bulk add', () => {
       const other = await trip();
       const otherIds = (await detail(other.organizer, other.tripId)).items.map((i) => i.id);
       const res = await copy(past.organizer, next, past.tripId, otherIds);
-      expect(await res.json()).toEqual({ added: [], skipped: [] });
+      expect(await res.json()).toEqual({ added: [], linked: [], skipped: [] });
 
       expect((await copy(past.organizer, past.tripId, past.tripId, past.ids)).status).toBe(400);
       expect((await copy(past.organizer, next, past.tripId, [])).status).toBe(400);
