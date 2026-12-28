@@ -165,7 +165,11 @@ export function ExpenseForm({
   const valid =
     !!agorot && !!what.trim() && !leftText && (byAmount ? !split.error : shares.length > 0);
   // A payer who has since left the trip stays on the expense, so they stay on offer.
-  const payers = view.activeIds.includes(payer) ? view.activeIds : [payer, ...view.activeIds];
+  // Whoever the form opened on comes right after me, in sight without scrolling the row.
+  const firstPayer = expense?.paidBy ?? car?.payer;
+  const payers = [
+    ...new Set([...(firstPayer ? [me, firstPayer] : []), ...view.activeIds, payer]),
+  ].filter((id) => id === payer || view.activeIds.includes(id));
 
   const save = () => {
     if (!valid) {

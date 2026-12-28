@@ -21,6 +21,7 @@ Builds on [rides](README.md) and [splitting by people](../split-by-people.md). I
 **The form** is the usual one, with the usual title "הוצאה חדשה".
 
 - "על מה?" holds "דלק" as real text, not a placeholder. The keyboard opens on the amount, as in any new expense.
+- In "מי שילם?" the driver comes right after me, so a long row of people doesn't hide who is picked.
 - Under "מתחלק בין", as `SharePicker`'s `note`: "מסומנים מי שברכב של רועי", or "מסומנים מי שברכב שלך". The name goes through `isolate()` and may wrap to a second line.
 - The line shows while the ticks are exactly the car's, on "שווה" and "לפי משקל" ("חלקים" has no ticks). Changing a tick hides it; ticking back shows it again. The line about the last expense (`lastSplit`) never shows here.
 

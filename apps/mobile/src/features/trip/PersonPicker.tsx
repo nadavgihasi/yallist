@@ -49,7 +49,9 @@ export function PersonPicker({
               <View style={[styles.ring, selected ? styles.ringOn : { opacity: 0.55 }]}>
                 <Avatar person={view.avatarOf(id)} size={52} ring={false} />
               </View>
-              <Text style={[styles.name, selected && styles.nameOn]}>{view.nameOf(id)}</Text>
+              <Text style={[styles.name, selected && styles.nameOn]} numberOfLines={2}>
+                {view.nameOf(id)}
+              </Text>
             </Pressable>
           );
         })}
@@ -61,9 +63,10 @@ export function PersonPicker({
 const styles = StyleSheet.create({
   field: { gap: 10 },
   people: { gap: 10, paddingVertical: 4, paddingHorizontal: 2 },
-  person: { minWidth: 56, alignItems: 'center', gap: 6 },
+  // Long names wrap, so they don't push the next people out of sight.
+  person: { minWidth: 56, maxWidth: 96, alignItems: 'center', gap: 6 },
   ring: { borderRadius: 30, padding: 3, borderWidth: 2, borderColor: 'transparent' },
   ringOn: { borderColor: colors.primary },
-  name: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkMuted },
+  name: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkMuted, textAlign: 'center' },
   nameOn: { fontFamily: fonts.bold, color: colors.ink },
 });
