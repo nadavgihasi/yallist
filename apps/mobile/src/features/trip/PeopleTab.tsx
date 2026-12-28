@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
@@ -16,8 +16,9 @@ import { awaitAnswer, useExitTrip, useTripAction } from '@/state/trips';
 import type { TripData, TripMember } from '@/state/types';
 import { colors, space, type } from '@/theme';
 
+import { Companions } from './CompanionsRow';
 import { toAvatar, type TripView } from './derive';
-import { namedAloud, type RidesView } from './rides';
+import { canSetCompanions, namedAloud, type RidesView } from './rides';
 import { AlbumSection, MeetupSection } from './TripLinks';
 
 /** A confirm pressed sooner than this after its question appeared is a double tap, not an answer. */
@@ -28,16 +29,27 @@ export function PeopleTab({
   view,
   rides,
   me,
+  ended,
+  live,
+  onCompanions,
   onInvite,
 }: {
   data: TripData;
   view: TripView;
   rides: RidesView | undefined;
   me: string;
+  /** The trip is over. */
+  ended: boolean;
+  /** Whether my count is the one read out when it changes. */
+  live: boolean;
+  onCompanions: () => void;
   /** Opens the invite sheet. */
   onInvite: () => void;
 }) {
   const act = useTripAction(data.trip.id);
+  const narrow = useWindowDimensions().width < 360;
+  // Once touched, the stepper stays at 0 too, so it doesn't vanish under the finger.
+  const [stepper, setStepper] = useState(false);
   // What's open: `leave`, or `${what}:${userId}`, where `menu` is a member's options, `role` and
   // `remove` their questions, and `decline` a pending row's button armed by a first tap.
   const [confirming, setConfirming] = useState<string>();
@@ -237,6 +249,23 @@ export function PeopleTab({
                   </Pressable>
                 )}
               </View>
+              {m.userId === me && canSetCompanions(rides, ended) && (
+                // Under my name. On a narrow phone the indent leaves the words too little room.
+                <View style={!narrow && styles.indent}>
+                  <Companions
+                    idPrefix="people-companions"
+                    live={live}
+                    rides={rides!}
+                    view={view}
+                    act={act}
+                    stepper={stepper}
+                    onUse={() => {
+                      setStepper(true);
+                      onCompanions();
+                    }}
+                  />
+                </View>
+              )}
               {menu && (
                 <View style={[styles.confirm, styles.menu]}>
                   <PillButton
@@ -386,6 +415,7 @@ const styles = StyleSheet.create({
   text: { ...type.caption, color: colors.inkMuted },
   member: { gap: space[2] },
   confirm: { gap: space[2], paddingStart: 44 + space[3] },
+  indent: { paddingStart: 44 + space[3] },
   menu: { alignItems: 'flex-start' },
   more: {
     width: space.touch,

@@ -13,7 +13,7 @@ Adds to [the rides design](README.md): a member says how many people without the
 
 ## 2. Setting it
 
-One place: a block in `RidesCard`, **right under the header**, above the cars, so it is read before the first "אני בפנים". It shows when the card is open, or has no cars (there is nothing to open). A collapsed card with cars doesn't change.
+The same block also sits under my row in the manage tab ([headcount](../headcount.md)). In the rides card it is **right under the header**, above the cars, so it is read before the first "אני בפנים". It shows when the card is open, or has no cars (there is nothing to open). A collapsed card with cars doesn't change.
 
 - **`N = 0`:** a text button, `plus` 16 + "יש איתי עוד מישהו" (`buttonSm`, `primaryStrong`, no fill, start-aligned, 44 high). It echoes "יש לי רכב", and costs someone who comes alone one quiet line. A tap sets `N = 1`, shows the stepper and focuses its plus; in a full car it stays 0 and focuses the note that says why.
 - **`N ≥ 1`:** a row: "באים איתי" (`itemTitle`, `ink`) over "בלי האפליקציה" (`caption`, `inkMuted`), and at the end the stepper: `StepButton` + `stepperStyles` from `ClaimStepper.tsx`, as in `car.tsx` (44 high, `primaryTint`, plus at the start).
@@ -90,7 +90,7 @@ Seats, with `waiting` = the sum of `1+N` over those with no ride:
 | State                                              | What happens                                                                                     |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | No cars                                            | Header as now, then the button or stepper of §2.                                                 |
-| One active member, no cars                         | The card stays hidden, so there is nowhere to set it until someone joins.                        |
+| One active member, no cars                         | The card stays hidden; it is set from the manage tab ([headcount](../headcount.md)).             |
 | `N` fits no car                                    | Tiles say why; "יש לי רכב" and "אגיע לבד" stay.                                                  |
 | After the trip                                     | No button, stepper or reasons. "+N" and capsules stay.                                           |
 | Offline or waiting                                 | Shown at once (`useTripAction`), queued, no spinner. Each tap sends the number, not a step.      |
@@ -102,10 +102,10 @@ Toasts when `N ≥ 1`: "יש לכם מקום ברכב של {driver}", "המקו�
 
 ## 8. Accessibility and testIDs
 
-- Add button: label "יש איתי עוד מישהו בלי האפליקציה". Stepper: "להוסיף אדם שבא איתי" / "להוריד אדם שבא איתי"; the number, `aria-live="polite"`: "באים איתי: {n}".
+- Add button: label "יש איתי עוד מישהו בלי האפליקציה". Stepper: "להוסיף אדם שבא איתי" / "להוריד אדם שבא איתי"; the number: "באים איתי: {n}", `aria-live="polite"` only where it was last pressed ([headcount §7](../headcount.md)).
 - Capsules are hidden with the circles. Name lines are read as "נועה ועוד 2", through their `accessibilityLabel`; so is the driver in the tile label. "{k} מתוך {n} מקומות תפוסים" counts seats.
 - "אני בפנים +2" is labelled "הצטרפות לרכב של {driver}, {need} מקומות"; move likewise. The no-room text is read as written.
-- testIDs: `rides-companions-add`, `rides-companions-plus`, `rides-companions-minus`, `rides-companions-count`, `rides-noroom-{driverId}`.
+- testIDs: `rides-companions-add`, `rides-companions-plus`, `rides-companions-minus`, `rides-companions-count` (in the manage tab, `people-companions-*`), `rides-noroom-{driverId}`.
 
 ## 9. Notes for the build
 

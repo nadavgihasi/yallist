@@ -64,6 +64,10 @@ export function deriveRides(data: TripData, view: TripView, me: string) {
 
 export type RidesView = NonNullable<ReturnType<typeof deriveRides>>;
 
+/** Whether I can say who comes with me: not after the trip, nor on an API from before them. */
+export const canSetCompanions = (rides: RidesView | undefined, ended: boolean) =>
+  !ended && rides?.companions !== undefined;
+
 /** A trip has something to show: cars to look at, or people who may yet share one. */
 export const ridesShown = (rides: RidesView, view: TripView, ended: boolean) =>
   rides.cars.length > 0 || (!ended && view.active.length >= 2);

@@ -22,6 +22,7 @@ import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { Skeleton } from '@/components/Skeleton';
+import type { CompanionsPlace } from '@/features/trip/CompanionsRow';
 import { deriveTrip, toAvatar } from '@/features/trip/derive';
 import { JoinedPrompt } from '@/features/trip/JoinedPrompt';
 import { ListTab } from '@/features/trip/ListTab';
@@ -98,6 +99,8 @@ export default function TripScreen() {
   const [filter, setFilter] = useState<ListFilter>('all');
   // Here, so the rides card stays open across tab switches.
   const [ridesOpen, setRidesOpen] = useState(false);
+  // The same count may show in two places: only the last one pressed reads its change out.
+  const [spoken, setSpoken] = useState<CompanionsPlace>();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   // Phone and tablet: how far down the tabs are, and whether they're pinned to the top.
   const tabsY = useRef(0);
@@ -319,6 +322,8 @@ export default function TripScreen() {
       now={now}
       open={ridesOpen}
       onToggle={() => setRidesOpen((was) => !was)}
+      live={spoken === 'rides-companions'}
+      onCompanions={() => setSpoken('rides-companions')}
     />
   );
 
@@ -572,7 +577,16 @@ export default function TripScreen() {
                 />
               )}
               {tab === 'people' && (
-                <PeopleTab data={data} view={view} rides={rides} me={me.userId} onInvite={invite} />
+                <PeopleTab
+                  data={data}
+                  view={view}
+                  rides={rides}
+                  me={me.userId}
+                  ended={ended}
+                  live={spoken === 'people-companions'}
+                  onCompanions={() => setSpoken('people-companions')}
+                  onInvite={invite}
+                />
               )}
               {tab === 'money' && (
                 <MoneyTab

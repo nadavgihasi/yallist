@@ -288,4 +288,11 @@ test('a seat in a car reaches the driver, and deleting the car frees it', async 
   });
   await expect(noa.locator('[id^="rides-leave-"]')).toHaveCount(0);
   await expect(noa.locator('#rides-companions-count')).toHaveText('1');
+
+  // The manage tab holds the same number; back at 0 its stepper stays.
+  await noa.locator('#trip-tab-people').click();
+  await expect(noa.locator('#people-companions-count')).toHaveText('1');
+  await noa.locator('#people-companions-minus').click();
+  await expect(noa.locator('#people-companions-count')).toHaveText('0');
+  await expect(noa.locator('#trip-caption')).toContainText('2 משתתפים');
 });

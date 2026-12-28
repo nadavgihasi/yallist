@@ -19,9 +19,10 @@ import { awaitAnswer, useTripAction } from '@/state/trips';
 import type { TripData } from '@/state/types';
 import { avatarSize, colors, radius, space, type } from '@/theme';
 
-import { CompanionsRow } from './CompanionsRow';
+import { Companions } from './CompanionsRow';
 import type { TripView } from './derive';
 import {
+  canSetCompanions,
   freeSeats,
   named,
   namedAloud,
@@ -43,6 +44,8 @@ export function RidesCard({
   now,
   open,
   onToggle,
+  live,
+  onCompanions,
 }: {
   data: TripData;
   view: TripView;
@@ -51,6 +54,9 @@ export function RidesCard({
   now: string;
   open: boolean;
   onToggle: () => void;
+  /** Whether my count is the one read out when it changes. */
+  live: boolean;
+  onCompanions: () => void;
 }) {
   const act = useTripAction(data.trip.id);
   const narrow = useWindowDimensions().width < 360;
@@ -116,15 +122,17 @@ export function RidesCard({
             />
           </View>
         )}
-        {/* An API from before companions sends none. */}
-        {!ended && rides.companions && (expanded || !toggles) && (
+        {canSetCompanions(rides, ended) && (expanded || !toggles) && (
           <Companions
+            idPrefix="rides-companions"
+            live={live}
             rides={rides}
             view={view}
+            act={act}
             stepper={stepper}
-            onChange={(count) => {
+            onUse={() => {
               setStepper(true);
-              if (count !== rides.mine) act({ type: 'setCompanions', count });
+              onCompanions();
             }}
           />
         )}
@@ -149,39 +157,6 @@ export function RidesCard({
         )}
       </Card>
     </View>
-  );
-}
-
-/** My `CompanionsRow`: whether the car I sit in has room for another, and what to say about it. */
-function Companions({
-  rides,
-  view,
-  stepper,
-  onChange,
-}: {
-  rides: RidesView;
-  view: TripView;
-  stepper: boolean;
-  onChange: (count: number) => void;
-}) {
-  const { state, myCar, mine, companions } = rides;
-  const words = he.rides.companions;
-  const full = state === 'seated' && freeSeats(myCar!, companions) === 0;
-  return (
-    <CompanionsRow
-      count={mine}
-      canAdd={!full}
-      note={
-        full
-          ? words.carFull(view.displayNameOf(myCar!.driverId))
-          : state === 'driving' && mine > 0
-            ? words.notOnSeats
-            : undefined
-      }
-      stepper={stepper}
-      // In a full car a tap on the add button only opens the stepper, which says why.
-      onChange={(count) => onChange(full && count > mine ? mine : count)}
-    />
   );
 }
 

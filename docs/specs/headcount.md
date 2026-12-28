@@ -77,7 +77,7 @@ Order: header (icon and texts), `Companions`, buttons; `Card gap={space[3]}` as 
 ## 7. When the count changes, and accessibility
 
 - **Seen:** the number, my "+N", the list title and the header caption change together. No toast, no animation.
-- **Heard:** only "באים איתי: {n}", once. Two steppers can be mounted, so the count is `aria-live="polite"` only in a row whose button I pressed, and `off` in the others. Caption and title are not live.
+- **Heard:** only "באים איתי: {n}", once. Two steppers can be mounted, so the count is `aria-live="polite"` only in the row whose button I pressed last, and `off` in the others. Caption and title are not live.
 - Button and step labels as in [companions §8](rides/companions.md): "יש איתי עוד מישהו בלי האפליקציה", "להוסיף אדם שבא איתי", "להוריד אדם שבא איתי".
 - A member row's name and count are one element, labelled "נועה ועוד 2" (`andMore`); mine "אני ועוד 2". The badge is read after it. The ⋮ label keeps the name only.
 - Keyboard and reading order: name, badge, my control, next member.

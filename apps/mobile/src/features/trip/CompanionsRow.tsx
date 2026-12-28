@@ -5,21 +5,80 @@ import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from '
 import { Icon } from '@/components/Icon';
 import { he } from '@/i18n/he';
 import { testId } from '@/lib/testId';
+import type { Action } from '@/state/reducer';
 import { colors, space, type } from '@/theme';
 
 import { StepButton, stepperStyles } from './ClaimStepper';
+import type { TripView } from './derive';
+import { freeSeats, type RidesView } from './rides';
+
+/** Where the control is, which starts its test ids. */
+export type CompanionsPlace = 'rides-companions' | 'people-companions';
+
+/** My `CompanionsRow`: whether the car I sit in has room for another, and what to say about it. */
+export function Companions({
+  idPrefix,
+  live,
+  rides,
+  view,
+  act,
+  stepper,
+  onUse,
+}: {
+  idPrefix: CompanionsPlace;
+  live: boolean;
+  rides: RidesView;
+  view: TripView;
+  act: (action: Action) => void;
+  stepper: boolean;
+  /** On any press, also one that changes nothing. */
+  onUse: () => void;
+}) {
+  const { state, myCar, mine, companions } = rides;
+  const words = he.rides.companions;
+  const full = state === 'seated' && freeSeats(myCar!, companions) === 0;
+  // It answers a question the rides card's seat circles raise, so it is said only there.
+  const offered = idPrefix === 'rides-companions' && state === 'driving' && mine > 0;
+  return (
+    <CompanionsRow
+      idPrefix={idPrefix}
+      live={live}
+      count={mine}
+      canAdd={!full}
+      note={
+        full
+          ? words.carFull(view.displayNameOf(myCar!.driverId))
+          : offered
+            ? words.notOnSeats
+            : undefined
+      }
+      stepper={stepper}
+      onChange={(next) => {
+        onUse();
+        // In a full car a tap on the add button only opens the stepper, which says why.
+        const count = full && next > mine ? mine : next;
+        if (count !== mine) act({ type: 'setCompanions', count });
+      }}
+    />
+  );
+}
 
 /**
  * How many come without the app: a quiet button while nobody does, then a stepper. `stepper`:
  * show it also at 0.
  */
-export function CompanionsRow({
+function CompanionsRow({
+  idPrefix,
+  live,
   count,
   canAdd,
   note,
   stepper,
   onChange,
 }: {
+  idPrefix: CompanionsPlace;
+  /** Whether a change of the number is read out. */
+  live: boolean;
   count: number;
   canAdd: boolean;
   note?: string;
@@ -52,7 +111,7 @@ export function CompanionsRow({
           onChange(1);
         }}
         style={({ pressed }) => [styles.add, pressed && styles.pressed]}
-        {...testId('rides-companions-add')}
+        {...testId(`${idPrefix}-add`)}
       >
         <Icon name="plus" size={16} color={colors.primaryStrong} />
         <Text style={styles.addText}>{words.add}</Text>
@@ -74,13 +133,13 @@ export function CompanionsRow({
             label={words.more}
             disabled={!canAdd || count >= COMPANIONS_MAX}
             onPress={() => onChange(count + 1)}
-            testID="rides-companions-plus"
+            testID={`${idPrefix}-plus`}
           />
           <Text
             style={stepperStyles.count}
             accessibilityLabel={words.count(count)}
-            aria-live="polite"
-            {...testId('rides-companions-count')}
+            aria-live={live ? 'polite' : 'off'}
+            {...testId(`${idPrefix}-count`)}
           >
             {count}
           </Text>
@@ -89,7 +148,7 @@ export function CompanionsRow({
             label={words.fewer}
             disabled={count === 0}
             onPress={() => onChange(count - 1)}
-            testID="rides-companions-minus"
+            testID={`${idPrefix}-minus`}
           />
         </View>
       </View>

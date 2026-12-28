@@ -4,7 +4,15 @@ import { describe, expect, it } from 'vitest';
 import type { TripData, TripMember } from '@/state/types';
 
 import { deriveTrip } from './derive';
-import { deriveRides, named, namedAloud, ridesShareText, ridesShown, ridesStatus } from './rides';
+import {
+  canSetCompanions,
+  deriveRides,
+  named,
+  namedAloud,
+  ridesShareText,
+  ridesShown,
+  ridesStatus,
+} from './rides';
 
 const member = (userId: string, status: TripMember['status'] = 'active'): TripMember => ({
   userId,
@@ -93,6 +101,21 @@ describe('deriveRides', () => {
   it('is nothing when the API sends no rides', () => {
     const data = trip(undefined);
     expect(deriveRides(data, deriveTrip(data, 'me'), 'me')).toBeUndefined();
+  });
+});
+
+describe('canSetCompanions', () => {
+  const rides = (value: unknown) => {
+    const data = trip(value as Rides | undefined);
+    return deriveRides(data, deriveTrip(data, 'me'), 'me');
+  };
+  const empty = { cars: [], own: [], companions: {} };
+
+  it('takes rides with companions, on a trip not over', () => {
+    expect(canSetCompanions(rides(empty), false)).toBe(true);
+    expect(canSetCompanions(rides(empty), true)).toBe(false);
+    expect(canSetCompanions(rides({ cars: [], own: [] }), false)).toBe(false);
+    expect(canSetCompanions(rides(undefined), false)).toBe(false);
   });
 });
 
