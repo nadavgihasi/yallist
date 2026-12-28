@@ -297,13 +297,13 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
 
       {!byAmount && (
         <>
-          {leftOut > 0 && <Text style={styles.meta}>{he.addExpense.lastSplit(leftOut)}</Text>}
           <SharePicker
             view={view}
             ids={shareIds}
             shares={shares}
             onChange={setShares}
             amount={mode === 'equal' ? agorot : undefined}
+            note={leftOut > 0 ? he.addExpense.lastSplit(leftOut) : undefined}
             showHint={false}
           />
           {tried && shares.length === 0 && (
