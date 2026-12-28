@@ -7,6 +7,7 @@ import { requireUser, type Auth } from '../auth';
 import { legacyRemovedReason, logActivity } from '../dal/activity';
 import { findMember, insertMember, setMember } from '../dal/members';
 import { displayNameOf } from '../dal/profiles';
+import { dropRide } from '../dal/rides';
 import { loadTrips, tripByToken } from '../dal/trips';
 import type { Db } from '../db/client';
 import { transact } from '../db/tx';
@@ -86,8 +87,11 @@ export const inviteRoutes = (auth: Auth, db: Db, notify: Publish) =>
             return { tripId: trip.id, status: existing.status };
 
           const status = trip.requireApproval ? 'pending' : 'active';
-          if (existing) await setMember(tx, existing, { role: 'member', status });
-          else
+          if (existing) {
+            await setMember(tx, existing, { role: 'member', status });
+            // Normally gone when they left; not if an API from before rides removed them.
+            await dropRide(tx, trip.id, user.id, user.id);
+          } else
             await insertMember(tx, {
               tripId: trip.id,
               userId: user.id,

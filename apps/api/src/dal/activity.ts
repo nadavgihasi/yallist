@@ -10,7 +10,10 @@ export async function logActivity(
   actor: string,
   type: string,
   payload: Record<string, unknown> = {},
-  /** A payment's two sides: user ids go in columns, never in the payload. */
+  /**
+   * A payment's two sides, or in `toUser` who a ride's entry is about: user ids go in columns,
+   * never in the payload.
+   */
   people: { fromUser?: string; toUser?: string } = {},
 ) {
   await tx.insert(activity).values({ tripId, actor, type, payload, ...people });

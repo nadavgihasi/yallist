@@ -31,6 +31,7 @@ import {
   setMember,
 } from '../dal/members';
 import { displayNameOf } from '../dal/profiles';
+import { dropRide } from '../dal/rides';
 import { cancelMemberRuns } from '../dal/runs';
 import {
   deleteActivity,
@@ -296,6 +297,7 @@ export const tripRoutes = (auth: Auth, db: Db, photos: ReceiptStore) =>
         await setMember(tx, target, { status: 'removed', removedReason: 'removed' });
         await cancelMemberRuns(tx, tripId, userId);
         await deleteMemberClaims(tx, tripId, userId);
+        await dropRide(tx, tripId, userId, c.var.user.id);
         await logActivity(tx, tripId, c.var.user.id, 'member_removed', { userId });
       });
       return c.json({ userId, status: 'removed' as const });
@@ -314,6 +316,7 @@ export const tripRoutes = (auth: Auth, db: Db, photos: ReceiptStore) =>
         await setMember(tx, member, { status: 'removed', removedReason: 'left' });
         await cancelMemberRuns(tx, tripId, me);
         await deleteMemberClaims(tx, tripId, me);
+        await dropRide(tx, tripId, me, me);
         await logActivity(tx, tripId, me, 'member_left');
       });
       return c.json({ userId: me, status: 'removed' as const });

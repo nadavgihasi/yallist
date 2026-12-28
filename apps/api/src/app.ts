@@ -17,6 +17,7 @@ import { itemRoutes } from './routes/items';
 import { meRoutes } from './routes/me';
 import { moneyRoutes } from './routes/money';
 import { receiptRoutes } from './routes/receipts';
+import { rideRoutes } from './routes/rides';
 import { runRoutes } from './routes/runs';
 import { sentryWebhookRoutes, type SentryWebhookConfig } from './routes/sentry-webhook';
 import { telegramWebhookRoutes } from './routes/telegram-webhook';
@@ -74,6 +75,7 @@ export function createApp(
     .route('/trips', activityRoutes(auth, db))
     .route('/trips', receiptRoutes(auth, db, receipts))
     .route('/trips', runRoutes(auth, db))
+    .route('/trips', rideRoutes(auth, db))
     .route('/invites', inviteRoutes(auth, db, notifyTrip));
 }
 

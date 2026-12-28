@@ -56,6 +56,7 @@ export const USER_KEYED = [
   ['claims', 'item_id'],
   ['expense_shares', 'expense_id'],
   ['expense_part_shares', 'part_id'],
+  ['trip_rides', 'trip_id'],
 ] as const;
 
 /** Every column that references a profile (dal/profiles.test.ts checks it against the schema). */
@@ -78,6 +79,9 @@ export const USER_COLUMNS = [
   ['feedback', 'user_id'],
   ['shopping_runs', 'shopper_id'],
   ['bag_items', 'user_id'],
+  // The car before its riders: someone taking a seat meanwhile holds the car's row, so this waits.
+  ['trip_rides', 'user_id'],
+  ['trip_rides', 'driver_id'],
 ] as const;
 
 /** The user's trips, as their home screen lists them: none, and the account can be deleted. */
@@ -300,11 +304,21 @@ export async function mergeUser(db: Db, from: string, to: string) {
       delete from bag_items a where a.user_id = ${from} and exists (
         select 1 from bag_items b
         where b.user_id = ${to} and b.name = a.name and b.deleted_at is null)`);
+    // A car beats a seat or coming alone, as others may sit in it; otherwise the account's ride
+    // stays. This also keeps the account from sitting in what is now its own car.
+    await tx.execute(sql`
+      delete from trip_rides b using trip_rides a
+      where a.trip_id = b.trip_id and a.user_id = ${from} and b.user_id = ${to}
+        and a.kind = 'car' and b.kind <> 'car'`);
     for (const [table, key] of USER_KEYED) {
       await tx.execute(sql`
         delete from ${id(table)} a where a.user_id = ${from} and exists (
           select 1 from ${id(table)} b where b.${id(key)} = a.${id(key)} and b.user_id = ${to})`);
     }
+    // Both drove: the guest's car is gone, and its riders have no ride, as when a driver deletes it.
+    await tx.execute(sql`
+      delete from trip_rides r where r.driver_id = ${from} and not exists (
+        select 1 from trip_rides c where c.trip_id = r.trip_id and c.user_id = ${from})`);
     for (const [table, column] of USER_COLUMNS) {
       await tx.execute(
         sql`update ${id(table)} set ${id(column)} = ${to} where ${id(column)} = ${from}`,

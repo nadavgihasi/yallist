@@ -121,3 +121,24 @@ export interface Payment {
   /** When it was recorded, ISO 8601. */
   createdAt: string;
 }
+
+/** A member's car on the way to the trip. */
+export interface Car {
+  driverId: string;
+  /** Seats offered, 1 to `CAR_SEATS_MAX`, without the driver's; `riders` never outnumber them. */
+  seats: number;
+  /** Where it leaves from. */
+  place?: string;
+  /** When it leaves, on the trip's first day: `HH:MM`. */
+  leavesAt?: string;
+  /** Who has a seat, first come first. */
+  riders: string[];
+}
+
+/** How the trip's active members get there; anyone in neither list has no ride yet. */
+export interface Rides {
+  /** In the order they were offered. */
+  cars: Car[];
+  /** Who said they come on their own. */
+  own: string[];
+}

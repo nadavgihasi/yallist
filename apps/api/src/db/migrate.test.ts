@@ -207,6 +207,7 @@ describe.skipIf(!DATABASE_URL)('migrate', () => {
       'template_items',
       'trip_categories',
       'trip_members',
+      'trip_rides',
       'trips',
       'users',
       'verifications',

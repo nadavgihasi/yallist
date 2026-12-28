@@ -1,4 +1,5 @@
 import {
+  CAR_SEATS_MAX,
   CATEGORY_COLORS,
   COVER_IDS,
   MAX_WEIGHT,
@@ -54,6 +55,7 @@ export const REMOVED_REASONS = ['left', 'removed', 'declined'] as const;
 export type RemovedReason = (typeof REMOVED_REASONS)[number];
 export const TRIP_STATUSES = ['planning', 'ended', 'archived'] as const;
 const PAYMENT_STATUSES = ['marked', 'confirmed'] as const;
+export const RIDE_KINDS = ['car', 'seat', 'own'] as const;
 export const RUN_STATUSES = ['active', 'done', 'cancelled'] as const;
 
 function oneOf(name: string, column: AnyPgColumn, values: readonly string[]) {
@@ -489,6 +491,47 @@ export const payments = pgTable(
   ],
 );
 
+/**
+ * How a member gets to the trip: they drive (`car`), sit in someone's car (`seat`) or come on
+ * their own (`own`); no row while they haven't said. One row per person, so the key itself keeps
+ * them to one of these. A seat names its driver and not the car's row, whose key mergeUser moves;
+ * dal/rides.ts keeps the two together.
+ */
+export const tripRides = pgTable(
+  'trip_rides',
+  {
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id),
+    userId: userRef('user_id').notNull(),
+    kind: text('kind', { enum: RIDE_KINDS }).notNull(),
+    /** A car's: how many others fit, without the driver. */
+    seats: integer('seats'),
+    /** A car's, optional: where it leaves from. */
+    place: text('place'),
+    /** A car's, optional: when it leaves on the trip's first day, `HH:MM`. */
+    leavesAt: text('leaves_at'),
+    /** A seat's: whose car. */
+    driverId: userRef('driver_id'),
+    /** When they offered this car or took this seat: the order of cars, and of riders in one. */
+    since: timestamp('since', { withTimezone: true }).notNull().defaultNow(),
+    /** Written on every change to a car or its seats, which is what serializes them (lockCar). */
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tripId, t.userId] }),
+    oneOf('trip_rides_kind_check', t.kind, RIDE_KINDS),
+    check(
+      'trip_rides_seats_check',
+      sql`(${t.kind} = 'car') = (${t.seats} is not null) and ${t.seats} between 1 and ${sql.raw(String(CAR_SEATS_MAX))}`,
+    ),
+    check(
+      'trip_rides_driver_check',
+      sql`(${t.kind} = 'seat') = (${t.driverId} is not null) and ${t.driverId} <> ${t.userId}`,
+    ),
+  ],
+);
+
 /** Written by the API in the same transaction as the change it records; money history reads it. */
 export const activity = pgTable(
   'activity',
@@ -502,8 +545,9 @@ export const activity = pgTable(
     type: text('type').notNull(),
     payload: jsonb('payload').notNull().default({}),
     /**
-     * A payment row's payer and receiver, in columns so that merging users moves them; null on
-     * other rows, and on payments logged before these existed.
+     * A payment row's payer and receiver; on a ride's row, `toUser` is the driver whose seat was
+     * taken or left, or the rider who lost theirs. In columns so that merging users moves them;
+     * null on other rows, and on payments logged before these existed.
      */
     fromUser: userRef('from_user'),
     toUser: userRef('to_user'),

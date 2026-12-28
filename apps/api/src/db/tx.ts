@@ -11,7 +11,9 @@ export type Executor = Db | Tx;
  */
 export function isRetryable(error: unknown): boolean {
   for (let e = error; e instanceof Error; e = e.cause) {
-    if ((e as { code?: unknown }).code === '40001' || /\bOC00[01]\b/.test(e.message)) return true;
+    const { code } = e as { code?: unknown };
+    // 40P01: a deadlock. Only plain Postgres (tests, local dev) has them; DSQL never waits.
+    if (code === '40001' || code === '40P01' || /\bOC00[01]\b/.test(e.message)) return true;
   }
   return false;
 }

@@ -72,7 +72,9 @@ Write these as migrations. Column names are suggestions; keep the semantics.
 
 **payments** — `id`, `trip_id`, `from_user`, `to_user`, `amount_agorot`, `status` (`marked|confirmed`), `marked_at`, `confirmed_at`, `reminded_at` (nullable). A recorded settle-up transfer.
 
-**activity** — `id`, `trip_id`, `actor` (nullable for system events), `type`, `payload` jsonb, `from_user`, `to_user` (nullable; a payment entry's payer and receiver), `created_at`. Written by the API in the same transaction as the change (`logActivity`), never by clients directly.
+**trip_rides** — PK (`trip_id`, `user_id`), `kind` (`car|seat|own`), `seats` (1–8, a car's, without the driver), `place`, `leaves_at` (`HH:MM` on the first day; a car's, both nullable), `driver_id` (a seat's: whose car), `since`, `updated_at`. How a member gets to the trip; no row while they haven't said.
+
+**activity** — `id`, `trip_id`, `actor` (nullable for system events), `type`, `payload` jsonb, `from_user`, `to_user` (nullable; a payment entry's payer and receiver, or in `to_user` the other person in a ride's entry), `created_at`. Written by the API in the same transaction as the change (`logActivity`), never by clients directly.
 
 **template_items** — no longer used: new trips are seeded from `@yallist/domain` TEMPLATES (Appendix A). The table is dead and will be dropped.
 
@@ -115,6 +117,12 @@ Implement these as pure TypeScript functions in `@yallist/domain` (`packages/dom
 - Balance(user) = paid − owed + payments sent − payments received. Positive means the group owes them.
 - Suggested transfers: repeatedly match the largest debtor with the largest creditor (stable tie-break). Recompute from current balances, so recorded payments shrink the remaining suggestions.
 - Display amounts as `₪90` (sign before number, no decimals when whole, one decimal otherwise in per-person previews).
+
+**Rides** (the API; the app doesn't show them yet: [specs/rides](specs/rides/README.md))
+
+- Each active member has one ride at most: they drive a car, sit in someone's, or come on their own. Setting one replaces the other, but a driver deletes their car before taking a seat or coming alone.
+- A car never has more riders than seats: the last seat goes to one person, and a driver can't offer fewer seats than are taken.
+- When a car is deleted, or its driver leaves or is removed, its riders are back to having no ride. Whoever comes back to a trip starts with none.
 
 **Filters on the list tabs:** `הכול` / `חסר` / `אצלי`, each with a count.
 

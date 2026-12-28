@@ -16,6 +16,9 @@ describe('isRetryable', () => {
   it('spots write conflicts anywhere in the cause chain', () => {
     expect(isRetryable(conflict())).toBe(true);
     expect(isRetryable(Object.assign(new Error('x'), { code: '40001' }))).toBe(true);
+    expect(isRetryable(Object.assign(new Error('deadlock detected'), { code: '40P01' }))).toBe(
+      true,
+    );
     expect(isRetryable(new Error('schema has been updated by another transaction (OC001)'))).toBe(
       true,
     );

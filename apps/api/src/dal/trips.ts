@@ -17,6 +17,7 @@ import {
   shoppingRuns,
   tripCategories,
   tripMembers,
+  tripRides,
   trips,
   users,
 } from '../db/schema';
@@ -26,6 +27,7 @@ import { toCategory, toExpense, toItem, toPayment, toTrip } from '../trip-data';
 import { bagClaims, bagMarks, bagRowsFor } from './bag';
 import { listCategories } from './categories';
 import { deleteParts, toWeights } from './expenses';
+import { listRides, toRides } from './rides';
 
 export async function insertTrip(tx: Executor, values: typeof trips.$inferInsert) {
   const [trip] = await tx.insert(trips).values(values).returning();
@@ -96,6 +98,7 @@ export async function deleteTrip(tx: Executor, tripId: string) {
   await tx.delete(items).where(eq(items.tripId, tripId));
   await tx.delete(tripCategories).where(eq(tripCategories.tripId, tripId));
   await tx.delete(activity).where(eq(activity.tripId, tripId));
+  await tx.delete(tripRides).where(eq(tripRides.tripId, tripId));
   await tx.delete(tripMembers).where(eq(tripMembers.tripId, tripId));
   await tx.delete(trips).where(eq(trips.id, tripId));
   return deleted.flatMap((e) => (e.receiptPath ? [e.receiptPath] : []));
@@ -128,6 +131,7 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
     runRows,
     partRows,
     partShareRows,
+    rideRows,
   ] = await Promise.all([
     tx.select().from(trips).where(inArray(trips.id, tripIds)),
     tx
@@ -206,6 +210,7 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
       .innerJoin(expenseParts, eq(expenseParts.id, expensePartShares.partId))
       .innerJoin(expenses, eq(expenses.id, expenseParts.expenseId))
       .where(inArray(expenses.tripId, tripIds)),
+    listRides(tx, tripIds),
   ]);
 
   // Per-person bring items count as had by whoever has them in their bag (dal/bag.ts).
@@ -221,6 +226,8 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
     const urls = await Promise.all(active.map((m) => avatarUrl(photos, m)));
     active.forEach((m, i) => avatars.set(m.userId, urls[i]));
   }
+  const activeIdsOf = (tripId: string) =>
+    memberRows.filter((m) => m.tripId === tripId && m.status === 'active').map((m) => m.userId);
   const claimsOf = (trip: (typeof tripRows)[number]) => {
     const stored = claimRows
       .filter((c) => c.tripId === trip.id)
@@ -234,11 +241,8 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
         packed: claim.packedAt !== null,
         assignedBy: claim.assignedBy ?? undefined,
       }));
-    const activeIds = memberRows
-      .filter((m) => m.tripId === trip.id && m.status === 'active')
-      .map((m) => m.userId);
     const tripItems = itemRows.filter((i) => i.tripId === trip.id);
-    return [...stored, ...bagClaims(trip, activeIds, tripItems, stored, bagRows)];
+    return [...stored, ...bagClaims(trip, activeIdsOf(trip.id), tripItems, stored, bagRows)];
   };
   return tripRows.map((trip) => ({
     trip: toTrip(trip),
@@ -291,5 +295,9 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
     runs: runRows
       .filter((r) => r.tripId === trip.id)
       .map((r) => ({ id: r.id, shopperId: r.shopperId, startedAt: r.startedAt.toISOString() })),
+    rides: toRides(
+      rideRows.filter((r) => r.tripId === trip.id),
+      activeIdsOf(trip.id),
+    ),
   }));
 }

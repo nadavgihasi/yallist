@@ -55,6 +55,7 @@ function trip(overrides: Partial<TripData> = {}): TripData {
     expenses: [],
     payments: [],
     runs: [],
+    rides: { cars: [], own: [] },
     balances: {},
     transfers: [],
     ...overrides,
