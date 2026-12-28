@@ -1,14 +1,15 @@
 import { seatsTaken, type Car } from '@yallist/domain';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { Avatar } from '@/components/Avatar';
+import { Avatar, type AvatarPerson } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { showToast } from '@/components/Toast';
 import { he, joinNames } from '@/i18n/he';
-import { isolate, ltr } from '@/lib/bidi';
+import { isolate, ltr, startsLtr } from '@/lib/bidi';
 import { countdown } from '@/lib/dates';
 import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
@@ -18,10 +19,13 @@ import { awaitAnswer, useTripAction } from '@/state/trips';
 import type { TripData } from '@/state/types';
 import { avatarSize, colors, radius, space, type } from '@/theme';
 
+import { CompanionsRow } from './CompanionsRow';
 import type { TripView } from './derive';
 import {
   deriveRides,
   freeSeats,
+  named,
+  namedAloud,
   ridesShareText,
   ridesShown,
   ridesStatus,
@@ -29,8 +33,8 @@ import {
 } from './rides';
 
 /**
- * Who goes with whom: one row with where I stand, which opens on the cars, their free seats and
- * who has no ride. After the trip it only tells who went.
+ * Who goes with whom: one row with where I stand, which opens on who comes with me, the cars,
+ * their free seats and who has no ride. After the trip it only tells who went.
  */
 export function RidesCard({
   data,
@@ -50,10 +54,12 @@ export function RidesCard({
   const act = useTripAction(data.trip.id);
   const narrow = useWindowDimensions().width < 360;
   const ended = countdown(data.trip.startsOn, data.trip.endsOn, now).phase === 'after';
+  // Once touched, the stepper stays at 0 too, so it doesn't vanish under the finger.
+  const [stepper, setStepper] = useState(false);
   const rides = deriveRides(data, view, me);
   if (!rides || !ridesShown(rides, view, ended)) return null;
 
-  const { cars, state, free } = rides;
+  const { cars, state, fits } = rides;
   const status = ridesStatus(rides, view, ended);
   const offer = () =>
     router.push({ pathname: '/trips/[tripId]/car', params: { tripId: data.trip.id } });
@@ -88,7 +94,7 @@ export function RidesCard({
             {...testId('rides-toggle')}
           >
             {texts}
-            {!open && !ended && state === 'none' && free > 0 ? (
+            {!open && !ended && state === 'none' && fits ? (
               <View style={styles.choose}>
                 <Text style={styles.chooseText}>{he.rides.choose}</Text>
               </View>
@@ -109,6 +115,18 @@ export function RidesCard({
               {...testId('rides-offer')}
             />
           </View>
+        )}
+        {/* An API from before companions sends none. */}
+        {!ended && rides.companions && (expanded || !toggles) && (
+          <Companions
+            rides={rides}
+            view={view}
+            stepper={stepper}
+            onChange={(count) => {
+              setStepper(true);
+              act({ type: 'setCompanions', count });
+            }}
+          />
         )}
         {expanded && (
           <>
@@ -134,6 +152,39 @@ export function RidesCard({
   );
 }
 
+/** My `CompanionsRow`: whether the car I sit in has room for another, and what to say about it. */
+function Companions({
+  rides,
+  view,
+  stepper,
+  onChange,
+}: {
+  rides: RidesView;
+  view: TripView;
+  stepper: boolean;
+  onChange: (count: number) => void;
+}) {
+  const { state, myCar, mine, companions } = rides;
+  const words = he.rides.companions;
+  const full = state === 'seated' && freeSeats(myCar!, companions) === 0;
+  return (
+    <CompanionsRow
+      count={mine}
+      canAdd={!full}
+      note={
+        full
+          ? words.carFull(view.displayNameOf(myCar!.driverId))
+          : state === 'driving' && mine > 0
+            ? words.notOnSeats
+            : undefined
+      }
+      stepper={stepper}
+      // In a full car a tap on the add button only opens the stepper, which says why.
+      onChange={(count) => onChange(full && count > mine ? mine : count)}
+    />
+  );
+}
+
 function CarTile({
   car,
   rides,
@@ -152,14 +203,18 @@ function CarTile({
   onEdit: () => void;
 }) {
   const { driverId, seats, riders, place, leavesAt } = car;
+  const { companions, need, mine: myCompanions } = rides;
+  const more = companions?.[driverId] ?? 0;
+  const free = freeSeats(car, companions);
+  const name = view.nameOf(driverId);
   const driver = view.displayNameOf(driverId);
   const drives = driverId === me;
   const label = he.rides.carLabel(
     drives ? undefined : driver,
-    rides.companions?.[driverId] ?? 0,
+    more,
     place,
     leavesAt,
-    seatsTaken(car, rides.companions),
+    seatsTaken(car, companions),
     seats,
   );
   // On the web the tile is a group with the label; natively the driver's row reads it, as a
@@ -188,28 +243,47 @@ function CarTile({
         {...testId('rides-edit')}
       />
     );
+  } else if (rides.state !== 'driving' && !riders.includes(me) && free > 0 && free < need) {
+    // Plain text, not a dimmed button: it says why before any tap.
+    button = (
+      <View style={[styles.noRoom, styles.action]}>
+        <Text style={styles.status} {...testId(`rides-noroom-${driverId}`)}>
+          {he.rides.noRoom(need)}
+        </Text>
+      </View>
+    );
   } else if (rides.state !== 'driving') {
     const mine = riders.includes(me);
-    const full = !mine && freeSeats(car, rides.companions) === 0;
+    const full = !mine && free === 0;
     const moving = rides.state === 'seated';
+    const { toasts } = he.rides;
     const join = () =>
       send({ type: 'setRide', ride: { kind: 'seat', driverId } }, () =>
-        showToast(he.rides.toasts.joined(driver), 'success'),
+        showToast((myCompanions ? toasts.joinedMany : toasts.joined)(driver), 'success'),
       );
     const leave = () =>
-      send({ type: 'dropRide', kind: 'seat' }, () => showToast(he.rides.toasts.left));
+      send({ type: 'dropRide', kind: 'seat' }, () =>
+        showToast(myCompanions ? toasts.leftMany : toasts.left),
+      );
+    const plus = myCompanions ? ` ${ltr(`+${myCompanions}`)}` : '';
     // One button whatever it says, so focus stays on it when the label changes.
     button = (
       <PillButton
         label={
-          mine ? he.rides.cancelSeat : full ? he.rides.full : moving ? he.rides.move : he.rides.join
+          mine
+            ? myCompanions
+              ? he.rides.cancelSeats
+              : he.rides.cancelSeat
+            : full
+              ? he.rides.full
+              : `${moving ? he.rides.move : he.rides.join}${plus}`
         }
         accessibilityLabel={
           mine
             ? he.rides.cancelSeatLabel(driver)
             : full
               ? he.rides.fullLabel(driver)
-              : (moving ? he.rides.moveLabel : he.rides.joinLabel)(driver, rides.need)
+              : (moving ? he.rides.moveLabel : he.rides.joinLabel)(driver, need)
         }
         variant={mine ? 'card' : 'soft'}
         size="sm"
@@ -230,9 +304,16 @@ function CarTile({
       <View style={styles.driver} {...summary}>
         <Avatar person={view.avatarOf(driverId)} size={avatarSize.md} />
         <View style={styles.texts}>
-          <Text style={[styles.title, styles.rtl]} numberOfLines={2}>
-            {isolate(view.nameOf(driverId))}
-          </Text>
+          {/* The count is its own text, so a name cut short never takes it along. */}
+          <View style={styles.name}>
+            <Text
+              style={[styles.title, styles.shrink, startsLtr(name) ? styles.ltr : styles.rtl]}
+              numberOfLines={2}
+            >
+              {name}
+            </Text>
+            {more > 0 && <Text style={styles.title}>{ltr(`+${more}`)}</Text>}
+          </View>
           {(place || leavesAt) && (
             <View style={styles.details}>
               {place && (
@@ -265,25 +346,39 @@ function CarTile({
             aria-hidden={true}
           >
             {/* After the trip nobody can take a free seat, so only the taken ones are drawn. */}
-            {Array.from({ length: ended ? riders.length : seats }, (_, i) =>
-              riders[i] ? (
-                <Avatar
-                  key={i}
-                  person={view.avatarOf(riders[i])}
-                  size={avatarSize.xs}
-                  ring={false}
-                />
+            {riders.map((id) => {
+              const n = companions?.[id] ?? 0;
+              const person = view.avatarOf(id);
+              return n > 0 ? (
+                <SeatCapsule key={id} person={person} companions={n} />
               ) : (
-                <View key={i} style={styles.freeSeat} />
-              ),
-            )}
+                <Avatar key={id} person={person} size={avatarSize.xs} ring={false} />
+              );
+            })}
+            {Array.from({ length: ended ? 0 : free }, (_, i) => (
+              <View key={i} style={styles.freeSeat} />
+            ))}
           </View>
           {button}
         </View>
       )}
       {riders.length > 0 && (
-        <Text style={styles.status}>{he.rides.riders(names(riders, view))}</Text>
+        <Names line={he.rides.riders} ids={riders} view={view} companions={companions} />
       )}
+    </View>
+  );
+}
+
+/** A rider and who comes with them, as one item as wide as their seats. */
+function SeatCapsule({ person, companions }: { person: AvatarPerson; companions: number }) {
+  return (
+    <View style={[styles.capsule, { backgroundColor: person.color ?? colors.primary }]}>
+      <Avatar person={person} size={avatarSize.xs} ring={false} />
+      {Array.from({ length: companions }, (_, i) => (
+        <View key={i} style={styles.companion}>
+          <Icon name="user" size={14} color={person.color ? colors.ink : colors.onPrimary} />
+        </View>
+      ))}
     </View>
   );
 }
@@ -304,23 +399,25 @@ function Footer({
   act: (action: Action) => void;
   onOffer: () => void;
 }) {
-  const { cars, own, state, noRide } = rides;
+  const { cars, own, state, noRide, companions } = rides;
   return (
     <>
       {noRide.length > 0 && (
-        <Text style={styles.status} {...testId('rides-no-ride')}>
-          {he.rides.noRide(names(noRide, view))}
-        </Text>
+        <Names
+          line={he.rides.noRide}
+          ids={noRide}
+          view={view}
+          companions={companions}
+          testID="rides-no-ride"
+        />
       )}
       {own.length > 0 && (
-        <Text style={styles.status}>
-          {he.rides.ownWay(
-            names(
-              [...own].sort((a, b) => Number(b === me) - Number(a === me)),
-              view,
-            ),
-          )}
-        </Text>
+        <Names
+          line={he.rides.ownWay}
+          ids={[...own].sort((a, b) => Number(b === me) - Number(a === me))}
+          view={view}
+          companions={companions}
+        />
       )}
       {state !== 'driving' && (
         <View style={styles.buttons}>
@@ -373,9 +470,29 @@ function Footer({
   );
 }
 
-/** `אני, נועה וMaya`: every name, "אני" for mine. */
-function names(ids: string[], view: TripView): string {
-  return joinNames(ids.map((id) => isolate(view.nameOf(id))));
+/** `ברכב: אני, נועה +2 וMaya`: every name, "אני" for mine. */
+function Names({
+  line,
+  ids,
+  view,
+  companions,
+  testID,
+}: {
+  line: (names: string) => string;
+  ids: string[];
+  view: TripView;
+  companions: RidesView['companions'];
+  testID?: string;
+}) {
+  const write = (name: typeof named) =>
+    line(joinNames(ids.map((id) => name(view.nameOf(id), companions?.[id]))));
+  // A screen reader gets "ועוד 2", not "+2".
+  const aloud = ids.some((id) => companions?.[id]) ? write(namedAloud) : undefined;
+  return (
+    <Text style={styles.status} accessibilityLabel={aloud} {...testId(testID)}>
+      {write(named)}
+    </Text>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -411,6 +528,8 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   // Names and places typed in English still line up on the start (right) side, by the avatar.
   rtl: { writingDirection: 'rtl' },
+  ltr: { writingDirection: 'ltr', textAlign: 'right' },
+  name: { flexDirection: 'row', alignItems: 'flex-start', gap: space[1] },
   seats: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -434,7 +553,15 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: colors.inkMuted,
   },
+  capsule: { flexDirection: 'row', gap: space[1], borderRadius: radius.pill },
+  companion: {
+    width: avatarSize.xs,
+    height: avatarSize.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   action: { marginStart: 'auto' },
+  noRoom: { minHeight: space.touch, justifyContent: 'center' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   button: { flexGrow: 1 },
   share: { alignSelf: 'flex-start' },

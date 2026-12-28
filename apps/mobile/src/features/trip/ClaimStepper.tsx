@@ -1,3 +1,4 @@
+import type { ComponentRef, Ref } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
@@ -40,15 +41,18 @@ export function StepButton({
   disabled,
   onPress,
   testID,
+  ref,
 }: {
   icon: 'plus' | 'minus';
   label: string;
   disabled: boolean;
   onPress: () => void;
   testID?: string;
+  ref?: Ref<ComponentRef<typeof View>>;
 }) {
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}

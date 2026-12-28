@@ -54,6 +54,8 @@ const ICONS = {
     'M9 8h6',
     'M17 16h6',
   ],
+  /** Lucide user, with a head in CIRCLES. */
+  user: ['M5 21a7 7 0 0 1 14 0'],
   userPlus: ['M15 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1', 'M19 8v6', 'M16 11h6'],
   bring: [
     'M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z',
@@ -122,6 +124,7 @@ const ICONS = {
 } as const;
 
 const CIRCLES: Partial<Record<IconName, { cx: number; cy: number; r: number }[]>> = {
+  user: [{ cx: 12, cy: 8, r: 4 }],
   car: [
     { cx: 7, cy: 17, r: 2 },
     { cx: 17, cy: 17, r: 2 },

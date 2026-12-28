@@ -1,6 +1,6 @@
 # Rides: "+N with me" (באים איתי)
 
-Adds to [the rides design](README.md): a member says how many people without the app (kids, a partner) come with them. **Not built.** Checked only as an HTML mock at 390 and 320px with the theme colors and Rubik, not in the app or on Android.
+Adds to [the rides design](README.md): a member says how many people without the app (kids, a partner) come with them. **Built** ([plan](companions-plan.md)), except §10. Not yet checked on Android.
 
 ## 1. Rules
 

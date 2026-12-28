@@ -264,14 +264,20 @@ test('a seat in a car reaches the driver, and deleting the car frees it', async 
   await dana.locator('#car-save').click();
   await expect(dana.locator('#rides-status')).toHaveText('הרכב שלך · מקום פנוי אחד');
 
+  // Noa brings someone: one seat is too few for both, until Dana offers two.
   await noa.locator('#rides-toggle').click();
+  await noa.locator('#rides-companions-add').click();
+  await expect(noa.locator('[id^="rides-noroom-"]')).toBeVisible();
+  await dana.locator('#rides-toggle').click();
+  await dana.locator('#rides-edit').click();
+  await dana.locator('#car-seats-plus').click();
+  await dana.locator('#car-save').click();
   await noa.locator('[id^="rides-join-"]').click();
   await expect(noa.locator('[id^="rides-leave-"]')).toBeVisible();
 
   // Over AppSync Events: no reload.
   await expect(dana.locator('#rides-status')).toHaveText('הרכב שלך · מלא', { timeout: 10_000 });
 
-  await dana.locator('#rides-toggle').click();
   await dana.locator('#rides-edit').click();
   await dana.locator('#car-delete').click();
   await dana.locator('#car-delete-confirm').click();
@@ -279,4 +285,5 @@ test('a seat in a car reaches the driver, and deleting the car frees it', async 
     timeout: 10_000,
   });
   await expect(noa.locator('[id^="rides-leave-"]')).toHaveCount(0);
+  await expect(noa.locator('#rides-companions-count')).toHaveText('1');
 });
