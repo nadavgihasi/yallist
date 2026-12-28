@@ -217,6 +217,7 @@ export const tripMembers = pgTable(
     removedReason: text('removed_reason', { enum: REMOVED_REASONS }),
     /** Snapshot at join, editable. */
     displayName: text('display_name').notNull(),
+    /** When they last became active, or asked to join while pending. */
     joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

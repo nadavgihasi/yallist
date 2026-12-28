@@ -1,4 +1,4 @@
-import { and, count, eq, inArray } from 'drizzle-orm';
+import { and, count, eq, inArray, sql } from 'drizzle-orm';
 
 import { fail } from '../access';
 import { tripMembers, type RemovedReason } from '../db/schema';
@@ -62,7 +62,8 @@ export const insertMember = (tx: Executor, values: typeof tripMembers.$inferInse
 
 /**
  * Changes the member's role or status. Making them `removed` takes how they got out
- * (`removedReason`); any other status clears it, whatever `values` holds.
+ * (`removedReason`); any other status clears it, whatever `values` holds. Becoming active, on
+ * approval or on coming back, is when they joined: the app compares it with older expenses.
  */
 export const setMember = (
   tx: Executor,
@@ -80,6 +81,9 @@ export const setMember = (
         : {
             ...values,
             removedReason: values.status === 'removed' ? values.removedReason : null,
+            ...(values.status === 'active' && member.status !== 'active'
+              ? { joinedAt: sql`now()` }
+              : {}),
           },
     )
     .where(and(eq(tripMembers.tripId, member.tripId), eq(tripMembers.userId, member.userId)));

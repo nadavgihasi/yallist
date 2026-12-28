@@ -10,7 +10,12 @@ const expense = (createdBy: string, createdAt: string, shares: string[]) => ({
 });
 
 describe('lastSplit', () => {
-  const active = ['me', 'dana', 'ron', 'noa'];
+  const member = (userId: string, joinedAt = '2026-11-01T10:00:00Z', status = 'active') => ({
+    userId,
+    joinedAt,
+    status,
+  });
+  const active = ['me', 'dana', 'ron', 'noa'].map((id) => member(id));
 
   it('is who shared the last expense I added', () => {
     const expenses = [
@@ -30,6 +35,28 @@ describe('lastSplit', () => {
       ],
     };
     expect(lastSplit([byAmounts], 'me', active)?.sort()).toEqual(['dana', 'me', 'ron']);
+  });
+
+  it('is everyone, also who joined since, after a split between everyone there at the time', () => {
+    const expenses = [expense('me', '2026-11-18T10:00:00Z', ['me', 'dana'])];
+    const later = ['ron', 'noa', 'yael', 'omer'].map((id) => member(id, '2026-11-19T10:00:00Z'));
+    expect(lastSplit(expenses, 'me', [member('me'), member('dana'), ...later])).toBeUndefined();
+    // Someone who has left, or still waits to be let in, wasn't left out.
+    const others = [member('gone', undefined, 'removed'), member('waits', undefined, 'pending')];
+    expect(
+      lastSplit(expenses, 'me', [member('me'), member('dana'), ...others, ...later]),
+    ).toBeUndefined();
+  });
+
+  it('stays without who I left out on purpose, and without who joined since', () => {
+    const expenses = [expense('me', '2026-11-18T10:00:00Z', ['me', 'dana'])];
+    const members = [
+      member('me'),
+      member('dana'),
+      member('ron'),
+      member('noa', '2026-11-19T10:00:00Z'),
+    ];
+    expect(lastSplit(expenses, 'me', members)).toEqual(['me', 'dana']);
   });
 
   it('leaves out who has left, and is nothing without an expense of mine', () => {

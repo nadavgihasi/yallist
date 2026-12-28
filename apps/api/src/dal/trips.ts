@@ -137,6 +137,7 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
         displayName: tripMembers.displayName,
         role: tripMembers.role,
         status: tripMembers.status,
+        joinedAt: tripMembers.joinedAt,
         color: profiles.avatarColor,
         avatarKey: profiles.avatarKey,
         image: users.image,

@@ -9,6 +9,7 @@ const member = (userId: string, role: TripMember['role'] = 'member'): TripMember
   displayName: userId,
   role,
   status: 'active',
+  joinedAt: '2026-11-01T10:00:00Z',
   color: '#FFD9C2',
 });
 

@@ -550,8 +550,9 @@ export const he = {
     sumTotal: (total: string) => `ביחד ${total}`,
     today: 'היום',
     yesterday: 'אתמול',
-    /** The split picker starts from the last expense I added. */
-    lastSplit: 'כמו בהוצאה הקודמת שלך',
+    /** The split picker starts from the last expense I added, which left some people out. */
+    lastSplit: (leftOut: number) =>
+      `כמו בהוצאה הקודמת שלך · ${leftOut === 1 ? 'משתתף אחד' : `${leftOut} משתתפים`} לא בחלוקה`,
     /** Tapping save with a field still empty says which. */
     needAmount: 'רושמים כמה זה עלה',
     needWhat: 'רושמים על מה',

@@ -51,10 +51,8 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
   const [what, setWhat] = useState(expense?.description ?? '');
   const [itemId, setItemId] = useState<string>();
   const [payer, setPayer] = useState(expense?.paidBy ?? me);
-  // A new expense starts from how I split the last one.
-  const [last] = useState(() =>
-    expense ? undefined : lastSplit(data.expenses, me, view.activeIds),
-  );
+  // A new expense starts from how I split the last one, when it left someone out.
+  const [last] = useState(() => (expense ? undefined : lastSplit(data.expenses, me, data.members)));
   const [startShares] = useState(() => (expense ? sharesOf(expense) : last));
   const [shares, setShares] = useShares(view, startShares);
   const [day, setDay] = useState(() => (expense ? spentDay(expense) : today()));
@@ -86,6 +84,9 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
     ...view.activeIds,
     ...(startShares ?? []).filter((id) => !view.activeIds.includes(id)),
   ];
+  // While the split is still the last expense's: how many members it leaves out.
+  const asLast = last?.length === shares.length && last.every((id) => shares.includes(id));
+  const leftOut = asLast ? view.activeIds.length - shares.length : 0;
   // Weights for who shares it only: someone unticked takes none.
   const usedWeights =
     mode === 'weights'
@@ -294,9 +295,7 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
 
       {!byAmount && (
         <>
-          {last && last.length < view.activeIds.length && (
-            <Text style={styles.meta}>{he.addExpense.lastSplit}</Text>
-          )}
+          {leftOut > 0 && <Text style={styles.meta}>{he.addExpense.lastSplit(leftOut)}</Text>}
           <SharePicker
             view={view}
             ids={shareIds}

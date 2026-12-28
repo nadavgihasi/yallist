@@ -480,6 +480,11 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
       await join(yes, data.inviteToken);
       await join(no, data.inviteToken);
       const members = client.trips[':tripId'].members[':userId'];
+      const joinedAt = async () =>
+        (await (await detail(organizer, data.trip.id)).json()).members.find(
+          (m) => m.userId === yes.id,
+        )?.joinedAt ?? '';
+      const askedAt = await joinedAt();
 
       expect((await members.approve.$post(memberPath(data.trip.id, yes.id), as(yes))).status).toBe(
         404,
@@ -491,6 +496,8 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
         (await members.decline.$post(memberPath(data.trip.id, no.id), as(organizer))).status,
       ).toBe(200);
 
+      // They joined when they were let in, not when they asked.
+      expect(Date.parse(await joinedAt())).toBeGreaterThan(Date.parse(askedAt));
       expect((await detail(yes, data.trip.id)).status).toBe(200);
       expect((await detail(no, data.trip.id)).status).toBe(404);
       expect((await join(no, data.inviteToken)).status).toBe(403);
