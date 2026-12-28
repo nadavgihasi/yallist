@@ -4,16 +4,35 @@ Builds on [rides](README.md) and [splitting by people](../split-by-people.md). I
 
 ## 1. What it does
 
-- **Where:** a button on a car's tile on the rides card, for the people in that car only (the driver and the riders), once there is at least one rider or the driver brings someone. It stays after the trip ends: that is when people settle.
+- **Where:** a button on a car's tile on the rides card, for the people in that car only (the driver and the riders), once there is at least one rider. A driver with only people of their own would owe it all to themselves. It stays after the trip ends: that is when people settle.
 - **The form opens with** the description "דלק", the driver as the payer, and the car's people ticked. Everything stays editable, and nothing is saved until the amount is typed and saved.
 - **The weights** are 1 plus who comes with each one, the driver's too. This holds also when the trip doesn't split by people: in a car, a seat is what costs. With nobody bringing anyone, the split is equal.
 - **What I haven't touched follows the car** while the form is open, as in any new expense. If the car is deleted meanwhile, the form keeps the last people it had.
 - **It is an ordinary expense.** Nothing ties it to the car, so a car that changes later doesn't change it, and two people can each add one.
-- **My next expense doesn't start from it.** `lastSplit` skips an expense shared by exactly the people of a car, unless they are the whole trip.
+- **My next expense doesn't start from it.** `lastSplit` skips an expense shared by exactly the people of a car, unless they are the whole trip. Once the car changes it can't be told apart any more, and counts again; that is accepted.
 
 ## 2. Screens and words
 
-To be written by the Designer.
+**The button** in `CarTile`: "חלוקת דלק", `PillButton` `variant="card"` `size="sm"`, `Icon` `receipt` (16, `ink`). Read as "חלוקת דלק ברכב של רועי", or "חלוקת דלק ברכב שלך" for the driver.
+
+- It is the last thing in the tile, under the riders line, on a row of its own at the start (`alignSelf: 'flex-start'`). The same at 390 and 320px, for the driver and a rider, before and after the trip.
+- "עריכה" and "ביטול המקום" stay where they are. It is never `soft` or `solid`: taking a seat stays the loudest thing on the card.
+
+**The form** is the usual one, with the usual title "הוצאה חדשה".
+
+- "על מה?" holds "דלק" as real text, not a placeholder. The keyboard opens on the amount, as in any new expense.
+- Under "מתחלק בין", as `SharePicker`'s `note`: "מסומנים מי שברכב של רועי", or "מסומנים מי שברכב שלך". The name goes through `isolate()` and may wrap to a second line.
+- The line shows while the ticks are exactly the car's, in any mode. Changing a tick hides it; ticking back shows it again. The line about the last expense (`lastSplit`) never shows here.
+
+**When someone in the car brings others**, the form opens on "לפי משקל" and everything else is [split by people](../split-by-people.md)'s, with today's words:
+
+- Above `WeightList`: "לפי מספר האנשים: מי שמביא אנשים משלם גם עליהם."
+- Under it: "4 אנשים · ₪25 לאדם".
+- Once a weight is changed: the button "חזרה לפי מספר האנשים" in place of the line above. It restores the weights, not the ticks.
+
+**When nobody brings anyone**, the form opens on "שווה". The car's line under "מתחלק בין" is the only explanation.
+
+**New testIDs:** `rides-fuel-${driverId}`, `expense-split-car`.
 
 ## 3. Edges
 
