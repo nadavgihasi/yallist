@@ -51,7 +51,7 @@ Each was chosen from three alternatives. The rejected shopping alternatives are 
 - There is at most one active run per user per trip.
 - A finished run creates exactly one expense, linked to every item bought in it.
 - Items not checked off when the run finishes go back to the list, unclaimed.
-- The run's expense uses the trip's default split, the same default the add-expense flow uses. It can be changed with the existing share picker before saving.
+- The run's expense uses the trip's default split, the same default the add-expense flow uses: equal, or by how many each one brings on a trip [split by people](../split-by-people.md). It can be changed with the existing share picker before saving.
 
 ---
 
@@ -281,7 +281,7 @@ Use the existing theme tokens. Color rules from the design system:
 - **Summary rows:**
   - Orange check: `{c} פריטים יסומנו כנקנו`, followed by the item names.
   - Dashed ring: `{names} חוזרים לרשימה` with `מישהו אחר יכול לקחת`. Shown only if something wasn't checked off.
-  - Split: `₪{x} לכל אחד` with `מתחלק שווה בין {n} בטיול`, and a `שינוי` link that opens the existing share picker.
+  - Split: `₪{x} לכל אחד` with `מתחלק שווה בין {n} בטיול`, and a `שינוי` link that opens the existing share picker. On a trip split by people the split is by weight instead ([split by people](../split-by-people.md) §2).
 - **Primary button:** `שמירה`, calls `finish_shopping_run`.
   - If `c = 0`, show a disabled `אין פריטים בעגלה` and a text button `ביטול הקניות` instead.
   - While offline, queue the save like other mutations and label the run `ממתין לחיבור` until it syncs.

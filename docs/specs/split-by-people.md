@@ -1,16 +1,16 @@
 # Split by people: money follows how many each one brings
 
-Builds on [headcount](headcount.md): the same number, `rides.companions`. A setting per trip, off by default, because the trip's rule is still an equal split. Not built yet.
+Builds on [headcount](headcount.md): the same number, `rides.companions`. A setting per trip, off by default, because the trip's rule is still an equal split. Built ([plan](split-by-people-plan.md)).
 
 ## 1. What it does
 
 - **The switch** is in the manage tab, stored as a nullable `trips.split_by_people` (null is off). Organizers change it, also after the trip ends. The others see a line about it only while it is on.
 - **A new expense** starts with each ticked person weighing 1 plus who comes with them: 1 to 8, inside `MAX_WEIGHT`. If a ticked person brings someone, the form opens on "לפי משקל"; otherwise on "שווה", as today.
 - **My last split** still decides who is ticked, never the weights.
-- **Unticking** someone takes their companions out too. Ticking again brings the weight back.
-- **Until I touch a weight or the mode**, the defaults follow the trip, so a number that changes meanwhile counts. After that they stay as I left them. What is saved is what the form shows.
+- **Unticking** someone takes their companions out too. Ticking again brings the weight back. Ticking the first person who brings someone moves an untouched form to "לפי משקל"; unticking the last one doesn't move it back.
+- **What I haven't touched follows the trip**, so a number that changes meanwhile counts. The mode and the weights are apart: touching one doesn't freeze the other. What I touched stays as I left it. What is saved is what the form shows.
 - **"שווה" means equal**, and exact amounts ("חלקים") aren't filled in.
-- **A saved expense never changes** by itself: not when the setting changes, and not when a number does. Editing it shows its stored weights; someone newly ticked gets 1.
+- **A saved expense never changes** by itself: not when the setting changes, and not when a number does. Editing it shows its stored weights; someone newly ticked gets 1. One older exception: linking a guest to an account that shares the same expense drops one of the two rows, with its weight ([fix list](../fix-list.md)).
 - **A shopping run** splits by the same weights what its parts leave, and it can be changed under "שינוי". The parts themselves stay equal between their members.
 - **The item sheet** creates an expense too, and follows the same rule.
 
@@ -48,7 +48,7 @@ Builds on [headcount](headcount.md): the same number, `rides.companions`. A sett
 ## 3. Edges
 
 - Nobody brings anyone: everything is as today, also with the switch on.
-- An API without the field: no switch, and equal splits. The app sends weights with a run only when the API has the field; an older one would drop them and split equally without a word.
+- An API without the field: no switch, and equal splits. The app sends weights with a run only when the API has the field; an older one would drop them and split equally without a word. If a run is still saved without them (a deploy overlap or a rollback), a toast says "הקנייה נשמרה בחלוקה שווה. אפשר לשנות בעריכת ההוצאה."
 - Older app builds keep saving equal splits. The server never adds weights to an expense: what the payer saw is what is saved.
 - Someone who joins later counts with their own number, and isn't added to expenses that exist.
 - A finished trip keeps its numbers, so an expense added late still uses them.
@@ -63,7 +63,7 @@ Builds on [headcount](headcount.md): the same number, `rides.companions`. A sett
 5. The end of a shopping run. ₪100 with a ₪40 part between two, and weights 4:1, is 68/32.
 6. The switch and the docs, with a test that saved expenses survive a change of the setting and of a number.
 
-Slices 3 to 5 don't show until 6.
+Slices 3 to 5 don't show until 6, except "×N" in the item sheet: before it, an expense saved with weights showed an equal amount for each.
 
 ## 5. Left out
 

@@ -100,6 +100,8 @@ export type Action =
   /** Null clears it. */
   | { type: 'setMeetup'; meetupText: string | null; meetupPoint: LatLng | null }
   | { type: 'setAlbum'; albumUrl: string | null }
+  // The value, never a toggle, so sending it twice changes nothing.
+  | { type: 'setSplitByPeople'; on: boolean }
   // Shopping runs (PACKING_SHOPPING_SPEC §4). Starting one needs the server's answer (the run's
   // id, what was skipped); the rest show at once and queue offline like any other change.
   | { type: 'startRun'; itemIds: string[] }
@@ -393,6 +395,11 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
         claims: data.claims.filter((c) => c.runId !== action.runId),
         runs: data.runs.filter((r) => r.id !== action.runId),
       };
+    case 'setSplitByPeople':
+      // An API from before the setting would ignore it.
+      return data.trip.splitByPeople === undefined
+        ? data
+        : { ...data, trip: { ...data.trip, splitByPeople: action.on } };
     case 'setRide':
       return rides ? { ...data, rides: setRide(rides, action.ride, me) } : data;
     case 'setCompanions':

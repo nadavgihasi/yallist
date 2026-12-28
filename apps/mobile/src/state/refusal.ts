@@ -8,6 +8,7 @@ import type { Action } from './reducer';
  */
 export function refusalText(action: Action, status: number | undefined, companions = 0): string {
   if (action.type === 'setCompanions' && status === 409) return he.rides.errors.noRoom;
+  if (action.type === 'setSplitByPeople' && status === 403) return he.people.organizersOnly;
   if (action.type === 'setRide') {
     const { kind } = action.ride;
     if (kind === 'seat' && status === 409) {

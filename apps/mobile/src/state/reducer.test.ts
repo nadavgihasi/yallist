@@ -657,3 +657,21 @@ describe('rides', () => {
     expect(rides(t, sit('ron')).cars).toEqual([car('ron', ['me'])]);
   });
 });
+
+describe('setSplitByPeople', () => {
+  const set = (t: TripData, on: boolean) =>
+    applyAction(t, { type: 'setSplitByPeople', on }, 'me').trip;
+
+  it('turns the setting on and off', () => {
+    const off = trip();
+    expect(set(off, true).splitByPeople).toBe(true);
+    const on = trip({ trip: { ...off.trip, splitByPeople: true } });
+    expect(set(on, false).splitByPeople).toBe(false);
+  });
+
+  it('does nothing for a trip from an API without it', () => {
+    const { splitByPeople: _old, ...rest } = trip().trip;
+    const old = trip({ trip: rest as TripData['trip'] });
+    expect(applyAction(old, { type: 'setSplitByPeople', on: true }, 'me')).toEqual(old);
+  });
+});

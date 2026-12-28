@@ -296,6 +296,8 @@ async function send(tripId: string, action: Action): Promise<unknown> {
     }
     case 'setAlbum':
       return parseResponse(trip.$patch({ param, json: { albumUrl: action.albumUrl } }));
+    case 'setSplitByPeople':
+      return parseResponse(trip.$patch({ param, json: { splitByPeople: action.on } }));
     case 'startRun':
       return parseResponse(trip.runs.$post({ param, json: { itemIds: action.itemIds } }));
     case 'addToRun':

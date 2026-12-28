@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
+import { Switch } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
 import { Card, ListGroup } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
@@ -19,6 +20,7 @@ import { colors, space, type } from '@/theme';
 
 import { Companions } from './CompanionsRow';
 import { toAvatar, type TripView } from './derive';
+import { splitSetting } from './peopleSplit';
 import { canSetCompanions, namedAloud, type RidesView } from './rides';
 import { AlbumSection, MeetupSection } from './TripLinks';
 
@@ -66,6 +68,8 @@ export function PeopleTab({
   // The only organizer can't leave: the trip would have no one to run it (the API checks too).
   const onlyOrganizer = organizer && view.active.filter((m) => m.role === 'organizer').length === 1;
   const pending = data.members.filter((m) => m.status === 'pending');
+  const split = splitSetting(data);
+  const setSplit = (on: boolean) => act({ type: 'setSplitByPeople', on });
 
   // A member's menu and questions close for good once I'm not an organizer, they're not active, or
   // someone else already gave them the role in question.
@@ -212,6 +216,39 @@ export function PeopleTab({
           ))}
         </ListGroup>
       )}
+
+      {/* Also after the trip: expenses added late still follow it. */}
+      {split !== undefined &&
+        (organizer ? (
+          <Card>
+            {/* The whole row toggles; the switch stays the one control screen readers and Tab
+                reach, as in the item form. */}
+            <Pressable
+              onPress={() => setSplit(!split)}
+              accessible={false}
+              tabIndex={-1}
+              style={styles.splitRow}
+              {...testId('people-split')}
+            >
+              <View style={[styles.texts, styles.grow]}>
+                <Text style={styles.title}>{he.people.splitTitle}</Text>
+                <Text style={styles.text}>{he.people.splitText}</Text>
+              </View>
+              <Switch
+                value={split}
+                onChange={setSplit}
+                label={he.people.splitTitle}
+                testID="people-split-switch"
+              />
+            </Pressable>
+          </Card>
+        ) : (
+          split && (
+            <Text style={styles.text} {...testId('people-split-note')}>
+              {he.people.splitOnNote}
+            </Text>
+          )
+        ))}
 
       <ListGroup title={headcount(view.activeIds.length, rides?.extra ?? 0)}>
         {view.active.map((m) => {
@@ -407,6 +444,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: space[2] },
   texts: { gap: space[1] },
   grow: { flex: 1 },
+  splitRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   title: { ...type.itemTitle, color: colors.ink },
   text: { ...type.caption, color: colors.inkMuted },
   member: { gap: space[2] },

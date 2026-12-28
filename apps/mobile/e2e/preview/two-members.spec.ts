@@ -301,3 +301,49 @@ test('a seat in a car reaches the driver, and deleting the car frees it', async 
   await expect(noa.locator('#people-companions-count')).toHaveText('0');
   await expect(noa.locator('#trip-caption')).toContainText('2 משתתפים');
 });
+
+test('an organizer splits the trip by how many people each one brings', async ({
+  page: dana,
+  noa,
+}) => {
+  test.skip(!REALTIME_HOST, 'E2E_REALTIME_HOST (the preview stage output `realtime`) not set');
+  await join(dana, noa);
+  await noa.locator('#rides-companions-add').click();
+  await expect(dana.locator('#trip-caption')).toContainText('3 אנשים', { timeout: 10_000 });
+
+  /** Taps Dana's switch, and waits for the API to have it. */
+  const toggle = async () => {
+    await dana.locator('#trip-tab-people').click();
+    const saved = dana.waitForResponse((r) => r.request().method() === 'PATCH');
+    await dana.locator('#people-split-switch').click();
+    expect((await saved).ok()).toBe(true);
+  };
+  await toggle();
+  await noa.locator('#trip-tab-people').click();
+  await expect(noa.locator('#people-split-note')).toBeVisible({ timeout: 10_000 });
+
+  // ₪90 between the two: Noa weighs 2, so ₪60 is hers.
+  await dana.locator('#trip-tab-money').click();
+  await dana.locator('#trip-add').click();
+  await dana.locator('#expense-amount').fill('90');
+  await dana.locator('#expense-what').fill('Gas');
+  const extra = dana.locator('[id^="weight-extra-"]');
+  await expect(extra).toHaveCount(1);
+  const noaId = (await extra.getAttribute('id'))!.replace('weight-extra-', '');
+  await expect(dana.locator(`#weight-${noaId}`)).toHaveText('2');
+  await dana.locator('#expense-save').click();
+  await expect(dana.getByText('Gas')).toBeVisible();
+  const owes = async () => {
+    await dana.locator('#trip-tab-money').click();
+    await dana.locator('#money-part-settle').click();
+    await expect(dana.locator(`#balance-${noaId}`)).toContainText('₪60');
+  };
+  await owes();
+
+  // Neither her number nor the setting changes what was saved.
+  await noa.locator('#people-companions-plus').click();
+  await expect(dana.locator('#trip-caption')).toContainText('4 אנשים', { timeout: 10_000 });
+  await toggle();
+  await expect(noa.locator('#people-split-note')).toBeHidden({ timeout: 10_000 });
+  await owes();
+});

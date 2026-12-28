@@ -48,6 +48,14 @@ describe('refusalText', () => {
     expect(refusalText(seat, 404, 2)).toBe(he.rides.errors.gone);
   });
 
+  it('says who may change how the trip splits', () => {
+    const on: Action = { type: 'setSplitByPeople', on: true };
+    expect(refusalText(on, 403)).toBe(he.people.organizersOnly);
+    for (const status of [undefined, 404, 409, 500]) {
+      expect(refusalText(on, status)).toBe(he.errors.failed);
+    }
+  });
+
   it('says what happened to a car', () => {
     expect(refusalText(seat, 409)).toBe(he.rides.errors.full);
     expect(refusalText(seat, 404)).toBe(he.rides.errors.gone);

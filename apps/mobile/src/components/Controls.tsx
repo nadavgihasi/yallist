@@ -111,14 +111,17 @@ export function Switch({
   value,
   onChange,
   label,
+  testID,
 }: {
   value: boolean;
   onChange: (value: boolean) => void;
   label: string;
+  testID?: string;
 }) {
   return (
     <Pressable
       accessibilityRole="switch"
+      {...testId(testID)}
       accessibilityLabel={label}
       accessibilityState={{ checked: value }}
       onPress={() => onChange(!value)}

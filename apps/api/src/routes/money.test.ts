@@ -487,6 +487,39 @@ describe.skipIf(!DATABASE_URL)('expenses and payments', () => {
     expect((await edit(a, tripId, id, { weights: { [c.id]: 2 } })).status).toBe(400);
   });
 
+  // A guard: it passes without the change too. Stored weights are all that balances come from.
+  it('keeps saved expenses through the split setting and who comes with whom', async () => {
+    const { a, b, c, tripId } = await trip();
+    const shares = [a.id, b.id, c.id];
+    await addExpense(a, tripId, { amountAgorot: 30000, shares, weights: { [b.id]: 2 } });
+    await addExpense(a, tripId, { amountAgorot: 900, shares });
+    const saved = async () => {
+      const { expenses, balances } = await detail(a, tripId);
+      return {
+        expenses: expenses.map((e) => ({ id: e.id, shares: e.shares, weights: e.weights })),
+        balances,
+      };
+    };
+    const before = await saved();
+
+    const setting = async (splitByPeople: boolean) => {
+      const res = await client.trips[':tripId'].$patch(
+        { param: { tripId }, json: { splitByPeople } },
+        as(a),
+      );
+      expect(res.status).toBe(200);
+      expect(await saved()).toEqual(before);
+    };
+    await setting(true);
+    const companions = await client.trips[':tripId'].rides.companions.$put(
+      { param: { tripId }, json: { count: 3 } },
+      as(c),
+    );
+    expect(companions.status).toBe(200);
+    expect(await saved()).toEqual(before);
+    await setting(false);
+  });
+
   it('edits the parts, and refuses parts that no longer fit under the total', async () => {
     const { a, b, c, tripId } = await trip();
     const { id } = await (
