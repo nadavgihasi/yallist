@@ -207,6 +207,7 @@ function CarTile({
   const more = companions?.[driverId] ?? 0;
   const free = freeSeats(car, companions);
   const name = view.nameOf(driverId);
+  const widest = Math.max(0, ...riders.map((id) => seatsWidth(1 + (companions?.[id] ?? 0))));
   const driver = view.displayNameOf(driverId);
   const drives = driverId === me;
   const label = he.rides.carLabel(
@@ -340,8 +341,9 @@ function CarTile({
       {(!ended || riders.length > 0) && (
         <View style={styles.seats}>
           {/* The label and the riders line say it; the circles only draw it. */}
+          {/* No narrower than its widest capsule, or the button beside would be drawn over it. */}
           <View
-            style={styles.circles}
+            style={[styles.circles, { minWidth: widest }]}
             importantForAccessibility="no-hide-descendants"
             aria-hidden={true}
           >
@@ -368,6 +370,9 @@ function CarTile({
     </View>
   );
 }
+
+/** How wide `n` seats side by side are. */
+const seatsWidth = (n: number) => n * avatarSize.xs + (n - 1) * space[1];
 
 /** A rider and who comes with them, as one item as wide as their seats. */
 function SeatCapsule({ person, companions }: { person: AvatarPerson; companions: number }) {
@@ -528,7 +533,8 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   // Names and places typed in English still line up on the start (right) side, by the avatar.
   rtl: { writingDirection: 'rtl' },
-  ltr: { writingDirection: 'ltr', textAlign: 'right' },
+  // Not aligned right: the browser would then push the "…" out of the box.
+  ltr: { writingDirection: 'ltr' },
   name: { flexDirection: 'row', alignItems: 'flex-start', gap: space[1] },
   seats: {
     flexDirection: 'row',
