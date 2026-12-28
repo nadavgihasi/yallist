@@ -88,3 +88,7 @@ export function deriveTrip(data: TripData, me: string) {
 }
 
 export type TripView = ReturnType<typeof deriveTrip>;
+
+/** Those of `ids` who aren't in the trip, each once: they left it, or were removed. */
+export const notIn = (view: Pick<TripView, 'activeIds'>, ids: readonly string[]) =>
+  [...new Set(ids)].filter((id) => !view.activeIds.includes(id));

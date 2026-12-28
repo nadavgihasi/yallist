@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { lastSplit } from './lastSplit';
 
-const expense = (createdBy: string, createdAt: string, shares: string[]) => ({
+const expense = (createdBy: string, createdAt: string, shares: string[], description = 'קפה') => ({
+  description,
   createdBy,
   createdAt,
   amountAgorot: 1000,
@@ -65,10 +66,10 @@ describe('lastSplit', () => {
     companions: {},
   });
 
-  it("passes over an expense shared by exactly a car's people", () => {
+  it("passes over fuel shared by exactly a car's people", () => {
     const expenses = [
       expense('me', '2026-11-17T10:00:00Z', ['me', 'noa']),
-      expense('me', '2026-11-18T10:00:00Z', ['me', 'dana', 'ron']),
+      expense('me', '2026-11-18T10:00:00Z', ['me', 'dana', 'ron'], 'דלק'),
     ];
     const rides = carOf('dana', 'me', 'ron');
     expect(lastSplit(expenses, 'me', active, rides)).toEqual(['me', 'noa']);
@@ -78,10 +79,15 @@ describe('lastSplit', () => {
     expect(lastSplit(expenses, 'me', active, carOf('dana', 'me'))).toEqual(['me', 'dana', 'ron']);
   });
 
+  it("keeps another expense between a car's people, like a couple's", () => {
+    const expenses = [expense('me', '2026-11-18T10:00:00Z', ['me', 'dana'])];
+    expect(lastSplit(expenses, 'me', active, carOf('dana', 'me'))).toEqual(['me', 'dana']);
+  });
+
   it('keeps a split between the whole trip, though one car holds it', () => {
     const expenses = [
       expense('me', '2026-11-17T10:00:00Z', ['me', 'noa']),
-      expense('me', '2026-11-18T10:00:00Z', ['me', 'dana', 'ron', 'noa']),
+      expense('me', '2026-11-18T10:00:00Z', ['me', 'dana', 'ron', 'noa'], 'דלק'),
     ];
     const rides = carOf('dana', 'me', 'ron', 'noa');
     expect(lastSplit(expenses, 'me', active, rides)).toBeUndefined();

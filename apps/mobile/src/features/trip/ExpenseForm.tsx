@@ -23,7 +23,7 @@ import { AmountList } from './AmountList';
 import { amountSplit, amountsOf, sharesOf } from './amountSplit';
 import { carSplit, sameShares } from './carSplit';
 import { useCloseSheet } from './closeSheet';
-import { deriveTrip } from './derive';
+import { deriveTrip, notIn } from './derive';
 import { expenseChanges, type ExpenseValues } from './expenseChanges';
 import { lastSplit } from './lastSplit';
 import {
@@ -71,7 +71,8 @@ export function ExpenseForm({
   if (liveCar && JSON.stringify(liveCar) !== JSON.stringify(seenCar)) setSeenCar(liveCar);
   const car = liveCar ?? seenCar;
   const [amount, setAmount] = useState(expense ? shekelInput(expense.amountAgorot) : '');
-  const [what, setWhat] = useState(expense?.description ?? (car ? he.addExpense.fuel : ''));
+  const [typedWhat, setWhat] = useState(expense?.description);
+  const what = typedWhat ?? (car ? he.addExpense.fuel : '');
   const [itemId, setItemId] = useState<string>();
   const [pickedPayer, setPayer] = useState(expense?.paidBy);
   const payer = pickedPayer ?? car?.payer ?? me;
@@ -115,10 +116,10 @@ export function ExpenseForm({
     ...Object.keys(amounts).filter((id) => !view.activeIds.includes(id)),
   ];
   const split = amountSplit(agorot, amounts, amountIds, view.nameOf);
-  // Likewise a chip for anyone who shared it, or was in the car, kept when unticked.
+  // Likewise a chip for anyone who shared it, or was in the car, kept when unticked; and for
+  // anyone ticked who has left since, so they can be unticked.
   const shareIds = [
-    ...view.activeIds,
-    ...(startShares ?? car?.shares ?? []).filter((id) => !view.activeIds.includes(id)),
+    ...new Set([...view.activeIds, ...(startShares ?? car?.shares ?? []), ...shares]),
   ];
   // While the split is still the last expense's: how many members it leaves out.
   const asLast = last?.length === shares.length && last.every((id) => shares.includes(id));
@@ -130,6 +131,16 @@ export function ExpenseForm({
   // By amount, who shares it is whoever has an amount; the chips are for the other modes.
   const usedShares = byAmount ? split.shares : shares;
   const usedParts = byAmount ? split.parts : [];
+  // The API takes no one who has left the trip on a new expense, and they may leave while the form
+  // is open. Saying so here keeps what was typed.
+  const payerLeft = expense ? [] : notIn(view, [payer]);
+  const sharesLeft = expense ? [] : notIn(view, usedShares);
+  const leftText =
+    payerLeft.length > 0
+      ? he.addExpense.payerLeft(view.displayNameOf(payer))
+      : sharesLeft.length > 0
+        ? he.addExpense.sharesLeft(sharesLeft.map(view.displayNameOf))
+        : undefined;
   const owed = byAmount
     ? split.owed
     : agorot
@@ -151,7 +162,8 @@ export function ExpenseForm({
   const unbought = expense
     ? []
     : view.items.filter((i) => i.list === 'buy' && !linkedExpense(i.id, data.expenses)).slice(0, 6);
-  const valid = !!agorot && !!what.trim() && (byAmount ? !split.error : shares.length > 0);
+  const valid =
+    !!agorot && !!what.trim() && !leftText && (byAmount ? !split.error : shares.length > 0);
   // A payer who has since left the trip stays on the expense, so they stay on offer.
   const payers = view.activeIds.includes(payer) ? view.activeIds : [payer, ...view.activeIds];
 
@@ -161,6 +173,8 @@ export function ExpenseForm({
       setTried(true);
       if (!agorot) amountRef.current?.focus();
       else if (!what.trim()) whatRef.current?.focus();
+      // Its line may be scrolled out of sight.
+      else if (leftText) showToast(leftText, 'error');
       return;
     }
     close(() => {
@@ -293,6 +307,15 @@ export function ExpenseForm({
         onChange={setPayer}
         label={he.addExpense.paidBy}
       />
+      {payerLeft.length > 0 && (
+        <Text
+          style={styles.error}
+          accessibilityLiveRegion="polite"
+          {...testId('expense-payer-left')}
+        >
+          {he.addExpense.payerLeft(view.displayNameOf(payer))}
+        </Text>
+      )}
 
       <View style={styles.field}>
         <Text style={fieldStyles.label}>{he.addExpense.when}</Text>
@@ -398,6 +421,16 @@ export function ExpenseForm({
             </Text>
           )}
         </View>
+      )}
+
+      {sharesLeft.length > 0 && (
+        <Text
+          style={styles.error}
+          accessibilityLiveRegion="polite"
+          {...testId('expense-shares-left')}
+        >
+          {he.addExpense.sharesLeft(sharesLeft.map(view.displayNameOf))}
+        </Text>
       )}
 
       {!expense && <ReceiptField uri={receipt} onChange={setReceipt} />}

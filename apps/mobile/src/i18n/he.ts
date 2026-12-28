@@ -588,6 +588,10 @@ export const he = {
     needAmount: 'רושמים כמה זה עלה',
     needWhat: 'רושמים על מה',
     needShares: 'בוחרים לפחות משתתף אחד',
+    /** They left the trip while the form was open. The name isn't first: it may be in English. */
+    payerLeft: (name: string) => `כבר לא בטיול: ${isolate(name)}. צריך לבחור מישהו אחר ששילם.`,
+    sharesLeft: (names: string[]) =>
+      `כבר לא בטיול: ${joinNames(names.map(isolate))}. צריך להוריד מהחלוקה.`,
     /** How it's split: equally, by weight, or each person's part typed. */
     splitHow: 'איך מחלקים?',
     split: { equal: 'שווה', weights: 'לפי משקל', parts: 'חלקים' },

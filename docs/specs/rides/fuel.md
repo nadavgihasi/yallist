@@ -7,9 +7,9 @@ Builds on [rides](README.md) and [splitting by people](../split-by-people.md). I
 - **Where:** a button on a car's tile on the rides card, for the people in that car only (the driver and the riders), once there is at least one rider. A driver with only people of their own would owe it all to themselves. It stays after the trip ends: that is when people settle.
 - **The form opens with** the description "דלק", the driver as the payer, and the car's people ticked. Everything stays editable, and nothing is saved until the amount is typed and saved.
 - **The weights** are 1 plus who comes with each one, the driver's too. This holds also when the trip doesn't split by people: in a car, a seat is what costs. With nobody in the car bringing anyone, the split is equal. Someone else who is ticked weighs with their people too.
-- **What I haven't touched follows the car** while the form is open, as in any new expense. If the car is deleted meanwhile, the form keeps the last people it had. A driver who left the trip stays ticked and the payer among them, on view to be changed: the API takes neither from a former member.
+- **What I haven't touched follows the car** while the form is open, as in any new expense. If the car is deleted meanwhile, the form keeps the last people it had. A driver who left the trip stays ticked and the payer. The API takes neither from a former member, so the form says who left, under the payer and under the split, and doesn't save until that is changed. Any new expense does the same.
 - **It is an ordinary expense.** Nothing ties it to the car, so a car that changes later doesn't change it, and two people can each add one.
-- **My next expense doesn't start from it.** `lastSplit` skips an expense shared by exactly the people of a car, unless they are the whole trip. Once the car changes it can't be told apart any more, and counts again; that is accepted.
+- **My next expense doesn't start from it.** `lastSplit` skips an expense called "דלק" that is shared by exactly the people of a car, unless they are the whole trip. Other expenses between them count: a couple in one car may split everything. Once the car changes, or the expense is renamed, it can't be told apart any more, and counts again; that is accepted.
 
 ## 2. Screens and words
 
@@ -22,7 +22,7 @@ Builds on [rides](README.md) and [splitting by people](../split-by-people.md). I
 
 - "על מה?" holds "דלק" as real text, not a placeholder. The keyboard opens on the amount, as in any new expense.
 - Under "מתחלק בין", as `SharePicker`'s `note`: "מסומנים מי שברכב של רועי", or "מסומנים מי שברכב שלך". The name goes through `isolate()` and may wrap to a second line.
-- The line shows while the ticks are exactly the car's, in any mode. Changing a tick hides it; ticking back shows it again. The line about the last expense (`lastSplit`) never shows here.
+- The line shows while the ticks are exactly the car's, on "שווה" and "לפי משקל" ("חלקים" has no ticks). Changing a tick hides it; ticking back shows it again. The line about the last expense (`lastSplit`) never shows here.
 
 **When someone in the car brings others**, the form opens on "לפי משקל" and everything else is [split by people](../split-by-people.md)'s, with today's words:
 
@@ -32,7 +32,7 @@ Builds on [rides](README.md) and [splitting by people](../split-by-people.md). I
 
 **When nobody brings anyone**, the form opens on "שווה". The car's line under "מתחלק בין" is the only explanation.
 
-**New testIDs:** `rides-fuel-${driverId}`, `expense-split-car`.
+**New testIDs:** `rides-fuel-${driverId}`, `expense-split-car`, `expense-payer-left`, `expense-shares-left`.
 
 ## 3. Edges
 
