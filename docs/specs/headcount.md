@@ -1,6 +1,6 @@
 # Headcount: say "we're 4" once, and the trip counts people
 
-Builds on ["+N with me"](rides/companions.md). Same number (0–7, `rides.companions`, `PUT /rides/companions`, `useTripAction`), set in three places. No new endpoint, field or card.
+Builds on ["+N with me"](rides/companions.md). Same number (0–7, `rides.companions`, `PUT /rides/companions`, `useTripAction`), set in three places. No new endpoint, field or card. **Built** ([plan](headcount-plan.md)). Not yet checked on Android.
 
 ## 1. Rules and words
 

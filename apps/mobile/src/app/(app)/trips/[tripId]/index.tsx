@@ -33,13 +33,14 @@ import { pinOffset, tabsMinHeight } from '@/features/trip/pin';
 import { ReadinessHero } from '@/features/trip/ReadinessHero';
 import { clearReveal, pendingReveal, revealOffset, revealTarget } from '@/features/trip/reveal';
 import { RevealProvider, type ViewNode } from '@/features/trip/RevealTarget';
-import { deriveRides } from '@/features/trip/rides';
+import { canSetCompanions, deriveRides, welcome } from '@/features/trip/rides';
 import { RidesCard } from '@/features/trip/RidesCard';
 import { AlbumPill, MeetupRow } from '@/features/trip/TripLinks';
 import { he, headcount, peopleNames } from '@/i18n/he';
 import { countdown, formatRange } from '@/lib/dates';
 import { statusOf } from '@/lib/api';
 import { testId } from '@/lib/testId';
+import { useDismissed } from '@/lib/useDismissed';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { useToday } from '@/lib/useToday';
 import { useMe } from '@/state/store';
@@ -72,7 +73,7 @@ export default function TripScreen() {
     itemId?: string;
     list?: string;
     categoryId?: string;
-    /** Set by the join page: we just got in, so ask once what we'll bring. */
+    /** Set by the join page: we just got in, so ask once who comes along and what we'll bring. */
     joined?: string;
   }>();
   const { tripId, itemId, list, categoryId } = params;
@@ -101,6 +102,8 @@ export default function TripScreen() {
   const [ridesOpen, setRidesOpen] = useState(false);
   // The same count may show in two places: only the last one pressed reads its change out.
   const [spoken, setSpoken] = useState<CompanionsPlace>();
+  // The welcome card after joining, here so it and the rides card change together.
+  const [joinedDone, dismissJoined] = useDismissed(`joined/${tripId}`);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   // Phone and tablet: how far down the tabs are, and whether they're pinned to the top.
   const tabsY = useRef(0);
@@ -268,6 +271,13 @@ export default function TripScreen() {
   const { trip } = data;
   const organizer = view.memberById.get(me.userId)?.role === 'organizer';
   const ended = countdown(trip.startsOn, trip.endsOn, now).phase === 'after';
+  const canSet = canSetCompanions(rides, ended);
+  const shown = welcome(
+    !!params.joined,
+    joinedDone,
+    view.missingIn('bring') + view.missingIn('buy'),
+    canSet,
+  );
   const count = (l: 'bring' | 'buy') => view.items.filter((i) => i.list === l).length;
   const tabs = [
     { value: 'bring' as const, label: he.trip.tabCount(he.trip.tabs.bring, count('bring')) },
@@ -322,6 +332,7 @@ export default function TripScreen() {
       now={now}
       open={ridesOpen}
       onToggle={() => setRidesOpen((was) => !was)}
+      control={shown.ridesControl}
       live={spoken === 'rides-companions'}
       onCompanions={() => setSpoken('rides-companions')}
     />
@@ -532,16 +543,23 @@ export default function TripScreen() {
           </>
         )}
 
-        {params.joined && (
+        {shown.card && (
           <JoinedPrompt
             tripId={tripId}
             view={view}
+            rides={rides}
+            canSet={canSet}
+            live={spoken === 'joined-companions'}
+            onCompanions={() => setSpoken('joined-companions')}
             onPick={(next) => {
               setTab(next);
               setFilter('missing');
               focusList();
             }}
-            onDone={() => router.setParams({ joined: undefined })}
+            onClose={() => {
+              dismissJoined();
+              router.setParams({ joined: undefined });
+            }}
           />
         )}
         {!desktop && !compact && hero}

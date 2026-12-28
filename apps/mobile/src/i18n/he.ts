@@ -1005,15 +1005,17 @@ export const he = {
       seatsTaken: 'בינתיים נתפסו עוד מקומות, בדקו שוב',
     },
   },
-  /** The trip, once, right after joining it (JoinedPrompt). */
+  /** The trip, once, right after joining it: who comes with me, what I'll bring (JoinedPrompt). */
   joined: {
     title: 'ברוכים הבאים לטיול!',
     text: (n: number) =>
       n === 1
         ? 'פריט אחד עוד בלי מישהו שמביא אותו. בוחרים מה מביאים, וכולם רואים.'
         : `${n} פריטים עוד בלי מישהו שמביא אותם. בוחרים מה מביאים, וכולם רואים.`,
+    nothingMissing: 'מגיעים איתך עוד אנשים? מוסיפים כאן, וכולם רואים כמה אנשים בטיול.',
     pick: 'בחירת מה להביא',
     later: 'אחר כך',
+    done: 'סיימתי',
   },
   profile: {
     title: 'הפרופיל שלי',

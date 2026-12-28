@@ -89,10 +89,15 @@ async function join(dana: Page, noa: Page, onTrip?: (tripId: string) => Promise<
   await expect(dana.locator('#people-approve')).toBeHidden();
   await noa.locator('#join-check').click();
   await expect(noa.locator('#trip-title')).toHaveText('E2E trip');
-  // Once in, asked once what she'll bring: the Tent has no one yet.
+  // Once in, asked once who comes with her and what she'll bring: the Tent has no one yet. The
+  // rides card right below doesn't ask too, until the welcome card is dismissed.
   await expect(noa.locator('#joined-pick')).toBeVisible();
+  await expect(noa.locator('#joined-companions-add')).toBeVisible();
+  await expect(noa.locator('#rides-companions-add')).toHaveCount(0);
   await noa.locator('#joined-later').click();
   await expect(noa.locator('#joined-pick')).toBeHidden();
+  await expect(noa.locator('#joined-companions-add')).toHaveCount(0);
+  await expect(noa.locator('#rides-companions-add')).toBeVisible();
   return tripId;
 }
 

@@ -13,7 +13,7 @@ import type { TripView } from './derive';
 import { freeSeats, type RidesView } from './rides';
 
 /** Where the control is, which starts its test ids. */
-export type CompanionsPlace = 'rides-companions' | 'people-companions';
+export type CompanionsPlace = 'rides-companions' | 'joined-companions' | 'people-companions';
 
 /** My `CompanionsRow`: whether the car I sit in has room for another, and what to say about it. */
 export function Companions({

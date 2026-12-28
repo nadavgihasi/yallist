@@ -68,6 +68,22 @@ export type RidesView = NonNullable<ReturnType<typeof deriveRides>>;
 export const canSetCompanions = (rides: RidesView | undefined, ended: boolean) =>
   !ended && rides?.companions !== undefined;
 
+/**
+ * Right after joining: whether the welcome card shows, and whether the rides card may show its own
+ * control for who comes with me, so the screen asks once. `dismissed`: undefined until known.
+ */
+export function welcome(
+  joined: boolean,
+  dismissed: boolean | undefined,
+  missing: number,
+  canSet: boolean,
+) {
+  return {
+    card: joined && dismissed === false && (canSet || missing > 0),
+    ridesControl: !joined || dismissed === true,
+  };
+}
+
 /** A trip has something to show: cars to look at, or people who may yet share one. */
 export const ridesShown = (rides: RidesView, view: TripView, ended: boolean) =>
   rides.cars.length > 0 || (!ended && view.active.length >= 2);

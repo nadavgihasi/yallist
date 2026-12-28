@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
@@ -5,60 +6,89 @@ import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { he } from '@/i18n/he';
 import { testId } from '@/lib/testId';
-import { useDismissed } from '@/lib/useDismissed';
+import { useTripAction } from '@/state/trips';
 import { colors, space, type } from '@/theme';
 
+import { Companions } from './CompanionsRow';
 import type { TripView } from './derive';
+import type { RidesView } from './rides';
 
 /**
- * Right after joining a trip, once: what still has no one bringing it, and a way to pick from
- * those. `onPick` opens the list with more of them, filtered to what's missing; either button
- * puts it away for good on this device (`onDone` clears the URL's `joined` too).
+ * Right after joining a trip, once: who comes with me, what still has no one bringing it, and a
+ * way to pick from those. `onPick` opens the list with more of them, filtered to what's missing;
+ * any button calls `onClose`, which puts the card away for good on this device.
  */
 export function JoinedPrompt({
   tripId,
   view,
+  rides,
+  canSet,
+  live,
+  onCompanions,
   onPick,
-  onDone,
+  onClose,
 }: {
   tripId: string;
   view: TripView;
+  rides: RidesView | undefined;
+  /** Whether I can say who comes with me (`canSetCompanions`). */
+  canSet: boolean;
+  /** Whether my count is the one read out when it changes. */
+  live: boolean;
+  onCompanions: () => void;
   onPick: (list: 'bring' | 'buy') => void;
-  onDone: () => void;
+  onClose: () => void;
 }) {
-  const [dismissed, dismiss] = useDismissed(`joined/${tripId}`);
+  const act = useTripAction(tripId);
+  // Once touched, the stepper stays at 0 too, so it doesn't vanish under the finger.
+  const [stepper, setStepper] = useState(false);
   const bring = view.missingIn('bring');
   const buy = view.missingIn('buy');
-  if (dismissed !== false || bring + buy === 0) return null;
-  const close = () => {
-    dismiss();
-    onDone();
-  };
+  const missing = bring + buy;
+  // One tree whether or not something is missing, so the stepper and its focus stay as that changes.
   return (
     <Card gap={space[3]}>
       <View style={styles.header} accessibilityLiveRegion="polite">
         <Icon name="userPlus" size={20} color={colors.primaryStrong} />
         <View style={styles.texts}>
           <Text style={styles.title}>{he.joined.title}</Text>
-          <Text style={styles.text}>{he.joined.text(bring + buy)}</Text>
+          <Text style={styles.text}>
+            {missing > 0 ? he.joined.text(missing) : he.joined.nothingMissing}
+          </Text>
         </View>
       </View>
+      {canSet && (
+        <Companions
+          idPrefix="joined-companions"
+          live={live}
+          rides={rides!}
+          view={view}
+          act={act}
+          stepper={stepper}
+          onUse={() => {
+            setStepper(true);
+            onCompanions();
+          }}
+        />
+      )}
       <View style={styles.actions}>
         <PillButton
-          label={he.joined.pick}
-          {...testId('joined-pick')}
+          label={missing > 0 ? he.joined.pick : he.joined.done}
+          {...testId(missing > 0 ? 'joined-pick' : 'joined-done')}
           onPress={() => {
-            close();
-            onPick(bring >= buy ? 'bring' : 'buy');
+            onClose();
+            if (missing > 0) onPick(bring >= buy ? 'bring' : 'buy');
           }}
           style={styles.grow}
         />
-        <PillButton
-          label={he.joined.later}
-          variant="quiet"
-          {...testId('joined-later')}
-          onPress={close}
-        />
+        {missing > 0 && (
+          <PillButton
+            label={he.joined.later}
+            variant="quiet"
+            {...testId('joined-later')}
+            onPress={onClose}
+          />
+        )}
       </View>
     </Card>
   );

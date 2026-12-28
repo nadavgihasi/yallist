@@ -12,6 +12,7 @@ import {
   ridesShareText,
   ridesShown,
   ridesStatus,
+  welcome,
 } from './rides';
 
 const member = (userId: string, status: TripMember['status'] = 'active'): TripMember => ({
@@ -116,6 +117,33 @@ describe('canSetCompanions', () => {
     expect(canSetCompanions(rides(empty), true)).toBe(false);
     expect(canSetCompanions(rides({ cars: [], own: [] }), false)).toBe(false);
     expect(canSetCompanions(rides(undefined), false)).toBe(false);
+  });
+});
+
+describe('welcome', () => {
+  const both = (card: boolean, ridesControl: boolean) => ({ card, ridesControl });
+
+  it('asks who comes along right after joining, in place of the rides card', () => {
+    expect(welcome(true, false, 2, true)).toEqual(both(true, false));
+    expect(welcome(true, false, 0, true)).toEqual(both(true, false));
+  });
+
+  it('only asks what to bring where nobody can be added', () => {
+    expect(welcome(true, false, 2, false)).toEqual(both(true, false));
+    expect(welcome(true, false, 0, false)).toEqual(both(false, false));
+  });
+
+  it('shows neither until it knows whether it was dismissed', () => {
+    expect(welcome(true, undefined, 2, true)).toEqual(both(false, false));
+  });
+
+  it('stays away once dismissed, also with `joined` left in the URL', () => {
+    expect(welcome(true, true, 2, true)).toEqual(both(false, true));
+  });
+
+  it('is only for who just joined', () => {
+    expect(welcome(false, false, 2, true)).toEqual(both(false, true));
+    expect(welcome(false, undefined, 2, true)).toEqual(both(false, true));
   });
 });
 

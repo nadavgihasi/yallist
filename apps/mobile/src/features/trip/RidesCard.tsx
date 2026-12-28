@@ -44,6 +44,7 @@ export function RidesCard({
   now,
   open,
   onToggle,
+  control,
   live,
   onCompanions,
 }: {
@@ -54,6 +55,8 @@ export function RidesCard({
   now: string;
   open: boolean;
   onToggle: () => void;
+  /** False while the welcome card asks who comes with me. */
+  control: boolean;
   /** Whether my count is the one read out when it changes. */
   live: boolean;
   onCompanions: () => void;
@@ -122,7 +125,7 @@ export function RidesCard({
             />
           </View>
         )}
-        {canSetCompanions(rides, ended) && (expanded || !toggles) && (
+        {control && canSetCompanions(rides, ended) && (expanded || !toggles) && (
           <Companions
             idPrefix="rides-companions"
             live={live}

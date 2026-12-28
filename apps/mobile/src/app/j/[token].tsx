@@ -54,7 +54,7 @@ export default function Join() {
     gcTime: 0,
   });
 
-  /** To the trip; `joined` when we just got in, so it asks once what we'll bring. */
+  /** To the trip; `joined` when we just got in, so it asks once who comes along and what we'll bring. */
   const open = (tripId: string, joined = false) => {
     void queryClient.invalidateQueries({ queryKey: tripsKey });
     router.replace({
