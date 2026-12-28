@@ -35,3 +35,24 @@ export async function withRetry<T>(
 /** One transaction, retried as a whole on a write conflict. */
 export const transact = <T>(db: Db, fn: (tx: Tx) => Promise<T>) =>
   withRetry(() => db.transaction(fn));
+
+function isDuplicateKey(error: unknown): boolean {
+  for (let e = error; e instanceof Error; e = e.cause) {
+    if ((e as { code?: unknown }).code === '23505') return true;
+  }
+  return false;
+}
+
+/**
+ * `transact` for a create whose id the client chose. Sent twice at once, both can miss the row
+ * and the second insert fails on its key: run again from the start, where it finds the first's.
+ * Not caught inside, because Postgres has aborted that transaction.
+ */
+export async function transactCreate<T>(db: Db, fn: (tx: Tx) => Promise<T>) {
+  try {
+    return await transact(db, fn);
+  } catch (error) {
+    if (!isDuplicateKey(error)) throw error;
+    return transact(db, fn);
+  }
+}

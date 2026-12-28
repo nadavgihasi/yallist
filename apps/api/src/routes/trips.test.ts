@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import {
   COVER_IDS,
   PERSON_NAME_MAX,
@@ -1222,6 +1224,94 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
           )
         ).status,
       ).toBe(404);
+    });
+  });
+
+  describe('a trip sent twice', () => {
+    const send = (user: Guest, json: { id?: string; name?: string } = {}) =>
+      client.trips.$post(
+        {
+          json: {
+            name: 'צפון',
+            startsOn: '2026-11-05',
+            endsOn: '2026-11-07',
+            template: 'camp',
+            ...json,
+          },
+        },
+        as(user),
+      );
+    const tripsOf = (user: Guest) =>
+      sql`select id, name from trips where created_by = ${user.id} order by id`;
+    const logged = (tripId: string) =>
+      sql`select type from activity where trip_id = ${tripId} and type = 'trip_created'`;
+    async function answer(res: Response) {
+      return { status: res.status, body: await res.json() };
+    }
+
+    it.each([
+      [
+        'one after the other',
+        async (again: () => Promise<Response>) => [await again(), await again()],
+      ],
+      ['at once', (again: () => Promise<Response>) => Promise.all([again(), again()])],
+    ])('is made once, %s', async (_, twice) => {
+      const user = await guest('twice');
+      const id = randomUUID();
+      const [first, second] = await Promise.all(
+        (await twice(async () => send(user, { id }))).map(answer),
+      );
+      expect(first).toMatchObject({ status: 201, body: { trip: { id } } });
+      expect(second).toEqual(first);
+      expect(await tripsOf(user)).toEqual([{ id, name: 'צפון' }]);
+      expect(await logged(id)).toHaveLength(1);
+    });
+
+    it('keeps the stored name when the repeat says otherwise', async () => {
+      const user = await guest('renamer');
+      const id = randomUUID();
+      await send(user, { id });
+      const again = await answer(await send(user, { id, name: 'דרום' }));
+      expect(again).toMatchObject({ status: 201, body: { trip: { id, name: 'צפון' } } });
+      expect(await tripsOf(user)).toEqual([{ id, name: 'צפון' }]);
+    });
+
+    it('is not shown for its id to another person, or to a creator who left', async () => {
+      const [creator, other] = await Promise.all([guest('creator'), guest('other')]);
+      const id = randomUUID();
+      const { inviteToken } = (await (await send(creator, { id })).json()) as {
+        inviteToken: string;
+      };
+      const refused = { status: 409, body: { error: 'Id already used' } };
+      expect(await answer(await send(other, { id }))).toEqual(refused);
+      expect(await tripsOf(other)).toEqual([]);
+
+      // Still refused to a member who didn't create it.
+      await client.invites[':token'].join.$post(
+        { param: { token: inviteToken }, json: {} },
+        as(other),
+      );
+      expect(await answer(await send(other, { id }))).toEqual(refused);
+
+      await client.trips[':tripId'].members[':userId'].role.$put(
+        { param: { tripId: id, userId: other.id }, json: { role: 'organizer' } },
+        as(creator),
+      );
+      const left = await client.trips[':tripId'].leave.$post(
+        { param: { tripId: id } },
+        as(creator),
+      );
+      expect(left.status).toBe(200);
+      expect(await answer(await send(creator, { id }))).toEqual(refused);
+      expect(await logged(id)).toHaveLength(1);
+    });
+
+    // Older builds send no id. Guards what worked before, so it passes without the change too.
+    it('is made each time without an id', async () => {
+      const user = await guest('old-build');
+      await send(user);
+      await send(user);
+      expect(await tripsOf(user)).toHaveLength(2);
     });
   });
 });

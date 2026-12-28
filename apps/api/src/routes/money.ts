@@ -2,23 +2,24 @@ import { MAX_WEIGHT, MONEY_MAX_AGOROT } from '@yallist/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import { fail, validate } from '../access';
+import { clientId, fail, validate } from '../access';
 import { requireUser, type Auth } from '../auth';
-import { logActivity } from '../dal/activity';
+import { activityAbout, logActivity } from '../dal/activity';
 import {
   deleteExpense,
   expenseSplit,
   findExpense,
+  findExpenseById,
   findPurchase,
   insertExpense,
   updateExpense,
 } from '../dal/expenses';
 import { findItem } from '../dal/items';
 import { activeUserIds, findMember, requireMember } from '../dal/members';
-import { deletePayment, insertPayment, lockPayment } from '../dal/payments';
+import { deletePayment, findPaymentById, insertPayment, lockPayment } from '../dal/payments';
 import type { Db } from '../db/client';
 import type { expenses, tripMembers } from '../db/schema';
-import { transact } from '../db/tx';
+import { transact, transactCreate, type Tx } from '../db/tx';
 import { expenseChanges } from '../expense-changes';
 import { deleteReceipt, type ReceiptStore } from '../receipts';
 import { toExpense, toPayment } from '../trip-data';
@@ -56,6 +57,7 @@ const spentOn = z.iso
   .refine((d) => d >= '2000-01-01' && d <= '2100-12-31', 'spentOn is out of range');
 
 const addExpense = z.object({
+  id: clientId,
   description: z.string().trim().min(1).max(80),
   amountAgorot: agorot,
   /** Defaults to the caller. */
@@ -102,6 +104,39 @@ export function assertMayChange(
   }
 }
 
+/** A create may only answer with a row that this user added to this trip. */
+function assertMine(row: { tripId: string; createdBy: string | null }, tripId: string, me: string) {
+  if (row.tripId !== tripId || row.createdBy !== me) throw fail(409, 'Id already used');
+}
+
+/**
+ * The expense an earlier send of this create added, answered as it is now: it wins over what this
+ * one says. Undefined: none yet. One that was deleted since isn't added back.
+ */
+async function sentExpense(tx: Tx, tripId: string, me: string, id: string) {
+  const expense = await findExpenseById(tx, id);
+  if (!expense) {
+    const logged = await activityAbout(tx, tripId, [id], []);
+    if (logged.length > 0) throw fail(410, 'The expense was deleted');
+    return undefined;
+  }
+  assertMine(expense, tripId, me);
+  const { shares, itemIds, itemCount, parts, weights } = await expenseSplit(tx, id);
+  return toExpense(expense, shares, itemIds, itemCount, parts, weights);
+}
+
+/** The same for a payment. */
+async function sentPayment(tx: Tx, tripId: string, me: string, id: string) {
+  const payment = await findPaymentById(tx, id);
+  if (!payment) {
+    const logged = await activityAbout(tx, tripId, [], [id]);
+    if (logged.length > 0) throw fail(410, 'The payment was deleted');
+    return undefined;
+  }
+  assertMine(payment, tripId, me);
+  return toPayment(payment);
+}
+
 /** Expenses and settle-up payments. Balances and suggested transfers come with the trip data. */
 export const moneyRoutes = (auth: Auth, db: Db, receipts: ReceiptStore) =>
   new Hono()
@@ -114,6 +149,7 @@ export const moneyRoutes = (auth: Auth, db: Db, receipts: ReceiptStore) =>
       async (c) => {
         const { tripId } = c.req.valid('param');
         const {
+          id,
           shares: shareIds,
           paidBy = c.var.user.id,
           itemId,
@@ -126,8 +162,11 @@ export const moneyRoutes = (auth: Auth, db: Db, receipts: ReceiptStore) =>
         const parts = partsIn.map((p) => ({ ...p, shares: [...new Set(p.shares)] }));
         assertWeightsFit(weightsIn, shares);
         assertPartsFit(parts, input.amountAgorot);
-        const expense = await transact(db, async (tx) => {
+        const expense = await transactCreate(db, async (tx) => {
           await requireMember(tx, tripId, me, { lock: true });
+          // Before the checks below, which a repeat could fail: its own item is bought by now.
+          const sent = id && (await sentExpense(tx, tripId, me, id));
+          if (sent) return sent;
           const active = await activeUserIds(tx, tripId);
           if (!active.has(paidBy)) throw fail(400, 'paidBy is not an active member');
           if (![...shares, ...parts.flatMap((p) => p.shares)].every((id) => active.has(id))) {
@@ -141,7 +180,7 @@ export const moneyRoutes = (auth: Auth, db: Db, receipts: ReceiptStore) =>
           }
           const created = await insertExpense(
             tx,
-            { ...input, tripId, paidBy, createdBy: me },
+            { ...input, id, tripId, paidBy, createdBy: me },
             shares,
             itemId ? [itemId] : [],
             parts,
@@ -152,12 +191,9 @@ export const moneyRoutes = (auth: Auth, db: Db, receipts: ReceiptStore) =>
             description: created.description,
             amountAgorot: created.amountAgorot,
           });
-          return created;
+          return toExpense(created, shares, itemId ? [itemId] : [], undefined, parts, weightsIn);
         });
-        return c.json(
-          toExpense(expense, shares, itemId ? [itemId] : [], undefined, parts, weightsIn),
-          201,
-        );
+        return c.json(expense, 201);
       },
     )
 
@@ -276,15 +312,22 @@ export const moneyRoutes = (auth: Auth, db: Db, receipts: ReceiptStore) =>
       validate('param', tripParam),
       validate(
         'json',
-        z.object({ toUser: z.uuid(), amountAgorot: agorot, fromUser: z.uuid().optional() }),
+        z.object({
+          id: clientId,
+          toUser: z.uuid(),
+          amountAgorot: agorot,
+          fromUser: z.uuid().optional(),
+        }),
       ),
       async (c) => {
         const { tripId } = c.req.valid('param');
         const me = c.var.user.id;
-        const { toUser, amountAgorot, fromUser = me } = c.req.valid('json');
+        const { id, toUser, amountAgorot, fromUser = me } = c.req.valid('json');
         if (toUser === fromUser) throw fail(400, 'Cannot pay yourself');
-        const payment = await transact(db, async (tx) => {
+        const payment = await transactCreate(db, async (tx) => {
           await requireMember(tx, tripId, me, { lock: true });
+          const sent = id && (await sentPayment(tx, tripId, me, id));
+          if (sent) return sent;
           for (const userId of [fromUser, toUser]) {
             const member = await findMember(tx, tripId, userId);
             if (member?.status !== 'active' && member?.status !== 'removed') {
@@ -292,6 +335,7 @@ export const moneyRoutes = (auth: Auth, db: Db, receipts: ReceiptStore) =>
             }
           }
           const created = await insertPayment(tx, {
+            id,
             tripId,
             fromUser,
             toUser,
@@ -308,9 +352,9 @@ export const moneyRoutes = (auth: Auth, db: Db, receipts: ReceiptStore) =>
             { paymentId: created.id, amountAgorot },
             { fromUser, toUser },
           );
-          return created;
+          return toPayment(created);
         });
-        return c.json(toPayment(payment), 201);
+        return c.json(payment, 201);
       },
     )
 

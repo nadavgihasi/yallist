@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { MONEY_MAX_AGOROT, RUN_MAX_AGOROT, splitEqually } from '@yallist/domain';
 import { testClient } from 'hono/testing';
 import type { Sql } from 'postgres';
@@ -673,5 +675,171 @@ describe.skipIf(!DATABASE_URL)('expenses and payments', () => {
     const stranger = await signInAsGuest(app, 'stranger');
     expect((await pay(a, tripId, stranger.id, 300)).status).toBe(400);
     expect((await record(a, tripId, stranger.id, a.id, 300)).status).toBe(400);
+  });
+
+  describe('sent twice', () => {
+    type ExpenseBody = {
+      id?: string;
+      description?: string;
+      amountAgorot?: number;
+      shares?: string[];
+      itemId?: string;
+      parts?: { label: string; amountAgorot: number; shares: string[] }[];
+      weights?: Record<string, number>;
+    };
+    const send = (user: Guest, tripId: string, json: ExpenseBody) =>
+      client.trips[':tripId'].expenses.$post(
+        {
+          param: { tripId },
+          json: { description: 'פחמים', amountAgorot: 900, shares: [user.id], ...json },
+        },
+        as(user),
+      );
+    const sendPayment = (
+      user: Guest,
+      tripId: string,
+      json: { id?: string; toUser: string; amountAgorot?: number },
+    ) =>
+      client.trips[':tripId'].payments.$post(
+        { param: { tripId }, json: { amountAgorot: 500, ...json } },
+        as(user),
+      );
+    /** The status and body, with who shares it in one order: the database keeps none. */
+    async function answer(res: Response) {
+      const body = (await res.json()) as {
+        shares?: string[];
+        parts?: { shares: string[] }[];
+      };
+      body.shares?.sort();
+      body.parts?.forEach((p) => p.shares.sort());
+      return { status: res.status, body };
+    }
+    const stored = async (tripId: string) => ({
+      expenses: await sql`select * from expenses where trip_id = ${tripId} order by id`,
+      payments: await sql`select * from payments where trip_id = ${tripId} order by id`,
+      log: await sql`
+        select type from activity
+        where trip_id = ${tripId} and (type like 'expense_%' or type like 'payment_%')
+        order by created_at, id`,
+    });
+    const types = async (tripId: string) => (await stored(tripId)).log.map((l) => l.type);
+
+    const orders = {
+      'one after the other': async (send: () => Promise<Response>) => [await send(), await send()],
+      'at once': (send: () => Promise<Response>) => Promise.all([send(), send()]),
+    };
+
+    it.each(Object.entries(orders))('adds an expense once, %s', async (_, twice) => {
+      const { a, b, c, tripId } = await trip();
+      const json = {
+        id: randomUUID(),
+        shares: [a.id, b.id, c.id],
+        parts: [{ label: 'אלכוהול', amountAgorot: 300, shares: [b.id, c.id] }],
+        weights: { [a.id]: 2 },
+      };
+      const [first, second] = await Promise.all(
+        (await twice(async () => send(a, tripId, json))).map(answer),
+      );
+      expect(first).toMatchObject({ status: 201, body: { id: json.id } });
+      expect(second).toEqual(first);
+      expect((await stored(tripId)).expenses).toHaveLength(1);
+      expect(await types(tripId)).toEqual(['expense_added']);
+    });
+
+    it.each(Object.entries(orders))('records a payment once, %s', async (_, twice) => {
+      const { a, b, tripId } = await trip();
+      const json = { id: randomUUID(), toUser: b.id };
+      const [first, second] = await Promise.all(
+        (await twice(async () => sendPayment(a, tripId, json))).map(answer),
+      );
+      expect(first).toMatchObject({ status: 201, body: { id: json.id } });
+      expect(second).toEqual(first);
+      expect((await stored(tripId)).payments).toHaveLength(1);
+      expect(await types(tripId)).toEqual(['payment_marked']);
+    });
+
+    it('answers a repeated purchase of an item, though it is bought by now', async () => {
+      const { a, tripId, items } = await trip();
+      const itemId = items.find((i) => i.list === 'buy')!.id;
+      const json = { id: randomUUID(), itemId };
+      const first = await answer(await send(a, tripId, json));
+      expect(await answer(await send(a, tripId, json))).toEqual(first);
+      expect(first).toMatchObject({ status: 201, body: { itemIds: [itemId] } });
+      // Another purchase of it is still refused.
+      expect((await send(a, tripId, { id: randomUUID(), itemId })).status).toBe(409);
+    });
+
+    it('keeps what is stored when the repeat says otherwise', async () => {
+      const { a, b, tripId } = await trip();
+      const id = randomUUID();
+      const first = await answer(await send(a, tripId, { id }));
+      // The same id however it is written.
+      const again = await send(a, tripId, {
+        id: id.toUpperCase(),
+        description: 'קרח',
+        amountAgorot: 1,
+        shares: [b.id],
+      });
+      expect(await answer(again)).toEqual(first);
+
+      const paymentId = randomUUID();
+      const paid = await answer(await sendPayment(a, tripId, { id: paymentId, toUser: b.id }));
+      const repaid = await sendPayment(a, tripId, { id: paymentId, toUser: b.id, amountAgorot: 1 });
+      expect(await answer(repaid)).toEqual(paid);
+      expect(await types(tripId)).toEqual(['expense_added', 'payment_marked']);
+    });
+
+    it('does not add back what was deleted', async () => {
+      const { a, b, tripId } = await trip();
+      const id = randomUUID();
+      const paymentId = randomUUID();
+      await send(a, tripId, { id });
+      await sendPayment(a, tripId, { id: paymentId, toUser: b.id });
+      await client.trips[':tripId'].expenses[':expenseId'].$delete(
+        { param: { tripId, expenseId: id } },
+        as(a),
+      );
+      await client.trips[':tripId'].payments[':paymentId'].$delete(
+        { param: { tripId, paymentId } },
+        as(a),
+      );
+      expect((await send(a, tripId, { id })).status).toBe(410);
+      expect((await sendPayment(a, tripId, { id: paymentId, toUser: b.id })).status).toBe(410);
+      expect(await stored(tripId)).toMatchObject({ expenses: [], payments: [] });
+    });
+
+    it('refuses an id from another trip or person, and changes nothing', async () => {
+      const { a, b, tripId } = await trip();
+      const other = await trip();
+      const id = randomUUID();
+      const paymentId = randomUUID();
+      await send(a, tripId, { id });
+      await sendPayment(a, tripId, { id: paymentId, toUser: b.id });
+      const before = await stored(tripId);
+      const refused = { status: 409, body: { error: 'Id already used' } };
+      // Someone in the same trip, then someone in a trip of their own.
+      for (const [user, where, to] of [
+        [b, tripId, a.id],
+        [other.a, other.tripId, other.b.id],
+      ] as const) {
+        expect(await answer(await send(user, where, { id }))).toEqual(refused);
+        const payment = await sendPayment(user, where, { id: paymentId, toUser: to });
+        expect(await answer(payment)).toEqual(refused);
+      }
+      expect(await stored(tripId)).toEqual(before);
+      expect(await stored(other.tripId)).toEqual({ expenses: [], payments: [], log: [] });
+    });
+
+    // Older builds send no id. Guards what worked before, so it passes without the change too.
+    it('adds each one sent without an id', async () => {
+      const { a, b, tripId } = await trip();
+      for (let i = 0; i < 2; i++) {
+        expect((await send(a, tripId, {})).status).toBe(201);
+        expect((await sendPayment(a, tripId, { toUser: b.id })).status).toBe(201);
+      }
+      const after = await stored(tripId);
+      expect(after.expenses).toHaveLength(2);
+      expect(after.payments).toHaveLength(2);
+    });
   });
 });

@@ -92,6 +92,10 @@ Decisions made so far for the group-trip app. Where this file and [SPEC.md](SPEC
 
 - **UI tests:** Maestro, one set of YAML flows for web, Android and iOS, finding elements by testID. Web runs on every PR against the local API on a fresh database; native runs are planned. Chosen over Playwright + a native tool (every flow written twice), Detox (no web) and Appium (slow, flaky). Maestro's web support is beta. See [plans/ui-tests.md](plans/ui-tests.md).
 
+## Decided 2026-12-28 (creating once)
+
+- **Sending a create again adds nothing.** With a weak signal the app can lose the answer after the API saved. The app gives each new expense, payment and trip a random id, which becomes the row's primary key. A repeat by the same person gets the stored row, even if its body differs; a deleted one isn't added back (410); anyone else's id is refused (409). Requests without an id (older builds) work as before; new items and categories have none yet.
+
 ## Open decisions
 
 - **License:** which source-available license.

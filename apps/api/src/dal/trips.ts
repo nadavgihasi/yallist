@@ -32,6 +32,12 @@ export async function insertTrip(tx: Executor, values: typeof trips.$inferInsert
   return trip!;
 }
 
+/** The trip of this id, if any, locked: what a create sent again looks for. */
+export async function findTrip(tx: Tx, tripId: string) {
+  const [trip] = await tx.select().from(trips).where(eq(trips.id, tripId)).for('update');
+  return trip;
+}
+
 export async function setTrip(
   tx: Executor,
   tripId: string,
@@ -47,7 +53,7 @@ export async function setTrip(
 
 /** Locks the trip row, serializing writes that must see every other one (organizer counts). */
 export async function lockTrip(tx: Tx, tripId: string) {
-  const [trip] = await tx.select().from(trips).where(eq(trips.id, tripId)).for('update');
+  const trip = await findTrip(tx, tripId);
   if (!trip) throw fail(404, 'Trip not found');
   return trip;
 }

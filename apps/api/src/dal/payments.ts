@@ -19,6 +19,16 @@ export async function lockPayment(tx: Tx, tripId: string, paymentId: string) {
   return payment;
 }
 
+/** The payment of this id in any trip, locked: what a create sent again looks for. */
+export async function findPaymentById(tx: Tx, paymentId: string) {
+  const [payment] = await tx
+    .select()
+    .from(payments)
+    .where(eq(payments.id, paymentId))
+    .for('update');
+  return payment;
+}
+
 /** The two sides of those of the trip's payments that still exist. */
 export const paymentPeople = (tx: Executor, tripId: string, ids: string[]) =>
   tx

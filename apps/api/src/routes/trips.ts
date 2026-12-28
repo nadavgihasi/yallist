@@ -16,7 +16,7 @@ import {
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import { fail, validate } from '../access';
+import { clientId, fail, validate } from '../access';
 import { requireUser, type Auth } from '../auth';
 import { logActivity } from '../dal/activity';
 import { deleteMemberClaims } from '../dal/claims';
@@ -24,6 +24,7 @@ import { seedItems } from '../dal/items';
 import {
   activeTripIds,
   countActiveOrganizers,
+  findMember,
   insertMember,
   lockMember,
   requireMember,
@@ -31,10 +32,18 @@ import {
 } from '../dal/members';
 import { displayNameOf } from '../dal/profiles';
 import { cancelMemberRuns } from '../dal/runs';
-import { deleteActivity, deleteTrip, insertTrip, loadTrips, lockTrip, setTrip } from '../dal/trips';
+import {
+  deleteActivity,
+  deleteTrip,
+  findTrip,
+  insertTrip,
+  loadTrips,
+  lockTrip,
+  setTrip,
+} from '../dal/trips';
 import type { Db } from '../db/client';
 import { ROLES, TEMPLATE_IDS, tripMembers, TRIP_STATUSES } from '../db/schema';
-import { transact, type Tx } from '../db/tx';
+import { transact, transactCreate, type Tx } from '../db/tx';
 import { deleteReceipt, type ReceiptStore } from '../receipts';
 import { settleUp, toTrip } from '../trip-data';
 
@@ -56,6 +65,7 @@ const datesMessage = { message: 'endsOn is before startsOn', path: ['endsOn'] };
 const createTrip = z
   .object({
     ...tripFields,
+    id: clientId,
     requireApproval: tripFields.requireApproval.optional(),
     // Defaults to the template's.
     cover: tripFields.cover.optional(),
@@ -120,11 +130,21 @@ export const tripRoutes = (auth: Auth, db: Db, photos: ReceiptStore) =>
 
     // Create a trip from a template: the caller is its organizer.
     .post('/', validate('json', createTrip), async (c) => {
-      const { template, cover, ...input } = c.req.valid('json');
+      const { id, template, cover, ...input } = c.req.valid('json');
       const user = c.var.user;
-      const data = await transact(db, async (tx) => {
+      const data = await transactCreate(db, async (tx) => {
+        // Sent before: answer with that trip, to its creator while still in it.
+        const sent = id ? await findTrip(tx, id) : undefined;
+        if (sent) {
+          const member = await findMember(tx, sent.id, user.id, { lock: true });
+          if (sent.createdBy !== user.id || member?.status !== 'active') {
+            throw fail(409, 'Id already used');
+          }
+          return (await loadTrips(tx, [sent.id], photos))[0]!;
+        }
         const { id: tripId } = await insertTrip(tx, {
           ...input,
+          id,
           template,
           cover: cover ?? coverFor(template),
           inviteToken: newInviteToken(),

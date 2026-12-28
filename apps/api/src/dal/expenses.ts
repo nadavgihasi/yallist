@@ -152,6 +152,16 @@ export async function findPurchase(tx: Executor, itemId: string) {
   return purchase;
 }
 
+/** The expense of this id in any trip, locked: what a create sent again looks for. */
+export async function findExpenseById(tx: Executor, expenseId: string) {
+  const [expense] = await tx
+    .select()
+    .from(expenses)
+    .where(eq(expenses.id, expenseId))
+    .for('update');
+  return expense;
+}
+
 /** The trip's expense, or 404. Writes pass `lock`. */
 export async function findExpense(
   tx: Executor,
