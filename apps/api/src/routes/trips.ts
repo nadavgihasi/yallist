@@ -63,6 +63,13 @@ const datesInOrder = (t: { startsOn?: string; endsOn?: string }) =>
   !t.startsOn || !t.endsOn || t.startsOn <= t.endsOn;
 const datesMessage = { message: 'endsOn is before startsOn', path: ['endsOn'] };
 
+// Only links to the allowed hosts: members open them with a tap.
+const meetupText = z
+  .string()
+  .trim()
+  .max(MEETUP_MAX)
+  .refine(isMeetupPlace, 'Not a place or a Google Maps or Waze link');
+
 const createTrip = z
   .object({
     ...tripFields,
@@ -71,19 +78,15 @@ const createTrip = z
     // Defaults to the template's.
     cover: tripFields.cover.optional(),
     template: z.enum(TEMPLATE_IDS),
+    meetupText: meetupText.optional(),
   })
   .refine(datesInOrder, datesMessage);
 const updateTrip = z
   .object({
     ...tripFields,
     status: z.enum(TRIP_STATUSES),
-    // Null clears them. Only links to the allowed hosts: members open them with a tap.
-    meetupText: z
-      .string()
-      .trim()
-      .max(MEETUP_MAX)
-      .refine(isMeetupPlace, 'Not a place or a Google Maps or Waze link')
-      .nullable(),
+    // Null clears them. Links only to the allowed hosts, as for `meetupText`.
+    meetupText: meetupText.nullable(),
     meetupPoint: z
       .object({ lat: z.number(), lng: z.number() })
       .strict()

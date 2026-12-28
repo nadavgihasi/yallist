@@ -40,7 +40,12 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
 
   async function createTrip(
     user: Guest,
-    extra: { requireApproval?: boolean; template?: TemplateId; cover?: CoverId } = {},
+    extra: {
+      requireApproval?: boolean;
+      template?: TemplateId;
+      cover?: CoverId;
+      meetupText?: string;
+    } = {},
   ) {
     const res = await client.trips.$post(
       {
@@ -266,6 +271,34 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
         );
         expect(res.status).toBe(200);
         expect(await res.json()).toMatchObject({ cover });
+      }
+    });
+
+    it('takes the meetup place with the new trip: a place or an allowed link', async () => {
+      const organizer = await guest('organizer');
+      const { trip } = await createTrip(organizer, { meetupText: '  חניון עין גדי  ' });
+      expect(trip.meetupText).toBe('חניון עין גדי');
+      const got = await client.trips[':tripId'].$get({ param: { tripId: trip.id } }, as(organizer));
+      expect(await got.json()).toMatchObject({ trip: { meetupText: 'חניון עין גדי' } });
+      expect(await activityTypes(trip.id)).toEqual(['trip_created']);
+
+      const link = 'https://maps.app.goo.gl/AbC123';
+      expect((await createTrip(organizer, { meetupText: link })).trip.meetupText).toBe(link);
+      expect((await createTrip(organizer)).trip.meetupText).toBeUndefined();
+
+      for (const meetupText of ['https://example.com/place', '  ', 'x'.repeat(301), null]) {
+        const res = await app.request('/trips', {
+          method: 'POST',
+          headers: { ...organizer.headers, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            name: 'צפון',
+            startsOn: '2026-11-05',
+            endsOn: '2026-11-07',
+            template: 'camp',
+            meetupText,
+          }),
+        });
+        expect(res.status).toBe(400);
       }
     });
 
@@ -1235,7 +1268,7 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
   });
 
   describe('a trip sent twice', () => {
-    const send = (user: Guest, json: { id?: string; name?: string } = {}) =>
+    const send = (user: Guest, json: { id?: string; name?: string; meetupText?: string } = {}) =>
       client.trips.$post(
         {
           json: {
@@ -1255,6 +1288,14 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
     async function answer(res: Response) {
       return { status: res.status, body: await res.json() };
     }
+
+    it('keeps the place of the first send', async () => {
+      const user = await guest('twice');
+      const id = randomUUID();
+      expect((await send(user, { id, meetupText: 'Ein Gedi' })).status).toBe(201);
+      const again = await send(user, { id, meetupText: 'Masada' });
+      expect(await again.json()).toMatchObject({ trip: { meetupText: 'Ein Gedi' } });
+    });
 
     it.each([
       [

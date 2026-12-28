@@ -1,6 +1,6 @@
 # The top of the trip: when and where
 
-Not built yet. The top of the trip shows when it is and where people meet, with Waze one tap away, and a place can be given when creating the trip.
+Built. The top of the trip shows when it is and where people meet, with Waze one tap away, and a place can be given when creating the trip.
 
 ## 1. The cover
 

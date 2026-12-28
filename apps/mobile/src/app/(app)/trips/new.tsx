@@ -1,4 +1,11 @@
-import { coverFor, TRIP_NAME_MAX, type CoverId, type TemplateId } from '@yallist/domain';
+import {
+  coverFor,
+  isMeetupPlace,
+  MEETUP_MAX,
+  TRIP_NAME_MAX,
+  type CoverId,
+  type TemplateId,
+} from '@yallist/domain';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -69,6 +76,11 @@ export default function NewTrip() {
   const [startsOn, setStartsOn] = useState(() => addDays(today(), 14));
   const [endsOn, setEndsOn] = useState(() => addDays(today(), 15));
 
+  const [meetup, setMeetup] = useState('');
+  // Optional: empty is left out of the request.
+  const meetupText = meetup.trim();
+  const badMeetup = meetupText !== '' && !isMeetupPlace(meetupText);
+
   // Follows the template until one is picked.
   const [pickedCover, setCover] = useState<CoverId>();
   const cover = pickedCover ?? coverFor(template);
@@ -82,7 +94,9 @@ export default function NewTrip() {
   const createLabel = createTrip.isPending ? he.newTrip.creating : he.newTrip.create;
 
   // Never done after a success: the screen is leaving, and another tap has nothing to add.
-  const create = () =>
+  const create = () => {
+    // Before `once`, which would count a refused tap as the one create.
+    if (badMeetup) return;
     once((done) => {
       const fields = {
         name: shownName,
@@ -90,6 +104,7 @@ export default function NewTrip() {
         endsOn: endsOn < startsOn ? startsOn : endsOn,
         template,
         cover,
+        ...(meetupText && { meetupText }),
       };
       createTrip.mutate(
         { id: idFor(fields), ...fields },
@@ -100,6 +115,7 @@ export default function NewTrip() {
         },
       );
     });
+  };
 
   return (
     <View style={styles.screen}>
@@ -166,6 +182,15 @@ export default function NewTrip() {
                   />
                 </View>
               </View>
+              <TextField
+                label={he.newTrip.meetup}
+                value={meetup}
+                onChangeText={setMeetup}
+                placeholder={he.newTrip.meetupPlaceholder}
+                maxLength={MEETUP_MAX}
+                error={badMeetup ? he.links.badMeetup : undefined}
+                {...testId('new-trip-meetup')}
+              />
             </Card>
             <View style={styles.section}>
               <View style={styles.sectionHead}>
@@ -223,7 +248,7 @@ export default function NewTrip() {
                 {...testId('new-trip-create')}
                 size="lg"
                 wide
-                disabled={createTrip.isPending}
+                disabled={createTrip.isPending || badMeetup}
                 onPress={create}
               />
             )}
@@ -239,7 +264,7 @@ export default function NewTrip() {
             size="lg"
             wide
             float
-            disabled={createTrip.isPending}
+            disabled={createTrip.isPending || badMeetup}
             onPress={create}
           />
         </View>

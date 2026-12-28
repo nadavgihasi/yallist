@@ -128,6 +128,8 @@ export const he = {
     when: 'מתי',
     from: 'יוצאים',
     to: 'חוזרים',
+    meetup: 'נקודת מפגש (לא חובה)',
+    meetupPlaceholder: 'שם מקום או קישור',
     preview: 'מה נכנס לרשימות',
     previewBring: 'ציוד: ',
     previewBuy: 'קניות: ',
