@@ -38,11 +38,8 @@ export async function insertRun(tx: Executor, tripId: string, shopperId: string)
   return run!;
 }
 
-/**
- * The trip's run, locked, for a change only its shopper may make while it is active: 404, 403 or
- * 409 otherwise.
- */
-export async function lockActiveRun(tx: Tx, tripId: string, runId: string, shopperId: string) {
+/** The trip's run, locked, for its shopper: 404 or 403 otherwise. */
+export async function lockRun(tx: Tx, tripId: string, runId: string, shopperId: string) {
   const [run] = await tx
     .select()
     .from(shoppingRuns)
@@ -50,6 +47,12 @@ export async function lockActiveRun(tx: Tx, tripId: string, runId: string, shopp
     .for('update');
   if (!run) throw fail(404, 'Shopping run not found');
   if (run.shopperId !== shopperId) throw fail(403, 'Only the shopper');
+  return run;
+}
+
+/** `lockRun` for a change only an active run takes: 409 once it is over. */
+export async function lockActiveRun(tx: Tx, tripId: string, runId: string, shopperId: string) {
+  const run = await lockRun(tx, tripId, runId, shopperId);
   if (run.status !== 'active') throw fail(409, 'The shopping run is over');
   return run;
 }

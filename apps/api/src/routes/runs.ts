@@ -6,7 +6,7 @@ import { fail, validate } from '../access';
 import { requireUser, type Auth } from '../auth';
 import { logActivity } from '../dal/activity';
 import { lockClaims } from '../dal/claims';
-import { findPurchase, insertExpense } from '../dal/expenses';
+import { expenseSplit, findExpense, findPurchase, insertExpense } from '../dal/expenses';
 import { findItem } from '../dal/items';
 import { activeUserIds, requireMember } from '../dal/members';
 import {
@@ -15,6 +15,7 @@ import {
   findActiveRun,
   insertRun,
   lockActiveRun,
+  lockRun,
   runClaims,
   runDescription,
   setInCart,
@@ -176,7 +177,25 @@ export const runRoutes = (auth: Auth, db: Db) =>
         const me = c.var.user.id;
         const result = await transact(db, async (tx) => {
           await requireMember(tx, tripId, me, { lock: true });
-          await lockActiveRun(tx, tripId, runId, me);
+          const run = await lockRun(tx, tripId, runId, me);
+          if (run.status !== 'active') {
+            // Sent again after its answer got lost: the expense it made, so the app goes on to
+            // the receipt.
+            const expense =
+              run.status === 'done' && run.expenseId
+                ? await findExpense(tx, tripId, run.expenseId)
+                : undefined;
+            if (expense?.amountAgorot !== amountAgorot) throw fail(409, 'The shopping run is over');
+            const split = await expenseSplit(tx, expense.id);
+            return toExpense(
+              expense,
+              split.shares,
+              split.itemIds,
+              split.itemCount,
+              split.parts,
+              split.weights,
+            );
+          }
           assertPartsFit(parts, amountAgorot);
           const active = await activeUserIds(tx, tripId);
           if (![...shares, ...parts.flatMap((p) => p.shares)].every((id) => active.has(id))) {

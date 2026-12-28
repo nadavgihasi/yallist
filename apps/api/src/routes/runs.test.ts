@@ -1,4 +1,4 @@
-import { owedShares, splitEqually, type ExpensePart } from '@yallist/domain';
+import { owedShares, splitEqually, type Expense, type ExpensePart } from '@yallist/domain';
 import { testClient } from 'hono/testing';
 import type { Sql } from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -326,13 +326,36 @@ describe.skipIf(!DATABASE_URL)('shopping runs', () => {
       shares: [a.id, b.id, c.id],
       parts: [{ label: 'אלכוהול', amountAgorot: 12000, shares: [b.id, c.id] }],
     };
-    const statuses = await Promise.all([
+    const answers = await Promise.all([
       finish(a, tripId, run!.id, json),
       finish(a, tripId, run!.id, json),
-    ]).then((all) => all.map((r) => r.status).sort());
-    expect(statuses).toEqual([201, 409]);
+    ]);
+    expect(answers.map((r) => r.status)).toEqual([201, 201]);
+    const [first, second] = await Promise.all(answers.map((r) => r.json() as Promise<Expense>));
+    expect(second!.id).toBe(first!.id);
     expect(await partRows(tripId)).toHaveLength(2);
     expect((await detail(a, tripId)).expenses).toHaveLength(1);
+    expect(await activity(tripId, 'shopping_finished')).toHaveLength(1);
+  });
+
+  it('answers a repeated finish with its expense only while that stands', async () => {
+    const { a, b, tripId, buy } = await trip();
+    const { run } = await startOk(a, tripId, [buy[0]!]);
+    await cart(a, tripId, buy[0]!);
+    const json = { amountAgorot: 1200, shares: [a.id] };
+    const expense = await (await finish(a, tripId, run!.id, json)).json();
+    const again = await finish(a, tripId, run!.id, json);
+    expect(again.status).toBe(201);
+    expect(await again.json()).toEqual(expense);
+
+    expect((await finish(a, tripId, run!.id, { ...json, amountAgorot: 1300 })).status).toBe(409);
+    expect((await finish(b, tripId, run!.id, json)).status).toBe(403);
+    await client.trips[':tripId'].expenses[':expenseId'].$delete(
+      { param: { tripId, expenseId: expense.id } },
+      as(a),
+    );
+    expect((await finish(a, tripId, run!.id, json)).status).toBe(409);
+    expect((await detail(a, tripId)).expenses).toEqual([]);
   });
 
   it('keeps a former member’s part in the balances', async () => {

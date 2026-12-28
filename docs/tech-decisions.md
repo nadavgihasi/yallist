@@ -94,7 +94,7 @@ Decisions made so far for the group-trip app. Where this file and [SPEC.md](SPEC
 
 ## Decided 2026-12-28 (creating once)
 
-- **Sending a create again adds nothing.** With a weak signal the app can lose the answer after the API saved. The app gives each new expense, payment and trip a random id, which becomes the row's primary key. A repeat by the same person gets the stored row, even if its body differs; a deleted one isn't added back (410); anyone else's id is refused (409). Requests without an id (older builds) work as before; new items and categories have none yet.
+- **Sending a create again adds nothing.** With a weak signal the app can lose the answer after the API saved. The app gives each new expense, payment and trip a random id, which becomes the row's primary key. A repeat by the same person gets the stored row, even if its body differs; a deleted one isn't added back (410); anyone else's id is refused (409). A repeated finish of a shopping run gets its expense. Requests without an id (older builds) work as before; new items and categories have none yet.
 
 ## Open decisions
 
