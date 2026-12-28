@@ -432,6 +432,15 @@ export default function TripScreen() {
           setViewport(viewportNow.current);
           placeAdd();
         }}
+        // On the web the tabs' `onLayout` misses a card that appears above them: they only move.
+        onContentSizeChange={() => {
+          const content = scrollRef.current?.getInnerViewNode();
+          if (!content) return;
+          tabsRef.current?.measureLayout(content, (_x, y) => {
+            tabsY.current = y;
+            placeAdd();
+          });
+        }}
         // The hero scrolls away under a bar with the name and the tabs (phone and tablet).
         onScroll={
           desktop
