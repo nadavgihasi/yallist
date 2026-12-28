@@ -84,7 +84,8 @@ describe('refusalText', () => {
     expect(refusalText(edit, 404)).toBe(he.meals.errors.gone);
     expect(refusalText(add, 410)).toBe(he.meals.errors.gone);
     expect(refusalText(add, 400)).toBe(he.meals.errors.changed);
-    for (const status of [undefined, 409, 500]) {
+    // 404: no such trip for me, or an API from before meals.
+    for (const status of [undefined, 404, 409, 500]) {
       expect(refusalText(add, status)).toBe(he.errors.failed);
     }
   });

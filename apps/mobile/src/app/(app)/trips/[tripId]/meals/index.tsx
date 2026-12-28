@@ -11,6 +11,7 @@ import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
 import { Pill } from '@/components/Pill';
 import { Skeleton } from '@/components/Skeleton';
+import { useCloseSheet } from '@/features/trip/closeSheet';
 import { deriveTrip } from '@/features/trip/derive';
 import { MealRow } from '@/features/trip/MealRow';
 import { emptySlots, isOutside, tripDays } from '@/features/trip/meals';
@@ -90,6 +91,8 @@ function Menu({ data, meals }: { data: TripData; meals: Meal[] }) {
   const view = deriveTrip(data, me);
   const ended = countdown(trip.startsOn, trip.endsOn, now).phase === 'after';
   const outside = meals.filter((m) => isOutside(m.day, trip));
+  // Goes back rather than to the trip's address, which would forget the tab it was on.
+  const close = useCloseSheet(tripId);
   const { scrollRef, reveals, onViewport } = useShowRow(tripId, data, now);
 
   const add = (spot: { day?: string; slot?: MealSlot } = {}) =>
@@ -119,7 +122,7 @@ function Menu({ data, meals }: { data: TripData; meals: Meal[] }) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={he.shop.back}
-            onPress={() => toTrip(tripId)}
+            onPress={() => close()}
             style={styles.round}
             {...testId('meals-back')}
           >

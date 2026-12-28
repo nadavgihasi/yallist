@@ -285,6 +285,13 @@ test('a meal reaches the others, who can cook it, and leaves with them on the pa
   await dana.locator('#meal-delete-confirm').click();
   await expect(noa.locator('#meal-save')).toHaveCount(0, { timeout: 10_000 });
   await expect(noa.locator('[id^="meal-row-"]')).toHaveCount(0);
+
+  // Back returns to the trip as she left it, its tab included.
+  const trip = noa.url().replace(/\/meals.*/, '');
+  await noa.goto(`${trip}?tab=buy`);
+  await noa.locator('#meals-card').click();
+  await noa.locator('#meals-back').click();
+  await expect(noa).toHaveURL(/tab=buy/);
 });
 
 test('a seat in a car reaches the driver, and deleting the car frees it', async ({
