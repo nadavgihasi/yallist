@@ -21,9 +21,9 @@ Commit 1 is built.
 
 ### The lock
 
-Two riders insert two different rows, so on DSQL nothing conflicts. `FOR UPDATE` on the car is not proven to help there: if it only checks that the row wasn't _changed_, two riders who both only lock it both commit. I tried it on Postgres at `repeatable read`, the nearest stand-in for DSQL's snapshots: **with `FOR UPDATE` a 3-seat car was overbooked; with a write to the row it never was.** A write is safe whichever way DSQL treats `FOR UPDATE`.
+Two riders insert two different rows, so on DSQL nothing conflicts. AWS's documentation says DSQL treats `FOR UPDATE` as a write, which would be enough there; plain Postgres at the same isolation level does not. I tried it on Postgres at `repeatable read`, the nearest stand-in for DSQL's snapshots: **with `FOR UPDATE` a 3-seat car was overbooked; with a write to the row it never was.** A write is safe whichever way DSQL treats `FOR UPDATE`.
 
-(`routes/runs.ts:56` says DSQL counts `FOR UPDATE` as a write. I could not check that from here. If it is wrong, the claim cap and shopping runs have the same hole in production. Worth a separate check against DSQL's docs or a preview; not part of this item.)
+The claim cap and shopping runs rely on `FOR UPDATE` counting as a write on DSQL (`routes/runs.ts`), which the documentation supports. Not tried on a real DSQL cluster.
 
 At `read committed` even a plain `select` passes the test, because locking the driver's membership already serializes the riders. So **the race tests must run at `repeatable read` too**, or they guard nothing.
 

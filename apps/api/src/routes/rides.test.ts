@@ -112,6 +112,20 @@ describe.skipIf(!DATABASE_URL).each([
     }
   }, 120000);
 
+  it('hides the rides of a member an older API removed, and clears them when they come back', async () => {
+    const t = await trip(3);
+    const [o, d, r] = t.people as [Guest, Guest, Guest];
+    await t.car(d, 2);
+    await t.seat(r, d);
+    // As that API does it: the membership changes and the rides stay.
+    await sql`update trip_members set status = 'removed', removed_reason = 'left'
+      where trip_id = ${t.param.tripId} and user_id = ${d.id}`;
+    expect(await t.rides(o)).toEqual({ cars: [], own: [] });
+    expect(await t.rows()).toHaveLength(2);
+    expect((await t.join(d)).status).toBe(200);
+    expect(await t.rows()).toEqual([]);
+  });
+
   it('keeps one ride per person, repeats change nothing, and the log names people in columns', async () => {
     const t = await trip(4);
     published.length = 0;
