@@ -58,7 +58,7 @@ Write these as migrations. Column names are suggestions; keep the semantics.
 
 **trips** — `id`, `name`, `starts_on`, `ends_on`, `meetup_text`, `meetup_lat`, `meetup_lng` (nullable: where the group meets, a name or map link and a point on the map), `album_url` (nullable, a Google Photos link), `template` (`camp|grill|zimmer|beach|hike|trek|flight|ski|blank`, also selects the cover scene), `currency` default `'ILS'`, `require_approval` bool default false, `invite_token` (unique, ≥128 bits of randomness, URL-safe), `status` (`planning|ended|archived`), `created_by`, timestamps.
 
-**trip_members** — PK (`trip_id`, `user_id`), `role` (`organizer|member`), `status` (`pending|active|removed`), `removed_reason` (`left|removed|declined` while `removed`, else null; only one who left may join again), `display_name` (snapshot at join, editable), `joined_at`. The creator is an active organizer.
+**trip_members** — PK (`trip_id`, `user_id`), `role` (`organizer|member`), `status` (`pending|active|removed`), `removed_reason` (`left|removed|declined` while `removed`, else null; only one who left may join again), `display_name` (snapshot at join, editable), `joined_at`, `companions` (nullable 1–7: how many people without the app come with them; cleared when `status` changes). The creator is an active organizer.
 
 **trip_categories** — `id`, `trip_id`, `list` (`bring|buy`), `name` (unique per trip and list, ignoring case), `position`, `color` (nullable accent index 0–5; null: the accent of its place on the list), `created_at`. Any active member adds, renames, recolors, reorders or deletes them; deleting one makes its items uncategorized. A trip made from a template starts with the template's categories.
 
@@ -121,7 +121,8 @@ Implement these as pure TypeScript functions in `@yallist/domain` (`packages/dom
 **Rides** ([specs/rides](specs/rides/README.md))
 
 - Each active member has one ride at most: they drive a car, sit in someone's, or come on their own. Setting one replaces the other, but a driver deletes their car before taking a seat or coming alone.
-- A car never has more riders than seats: the last seat goes to one person, and a driver can't offer fewer seats than are taken.
+- A member can say that up to 7 people without the app come with them. They then take that many seats more, all in one car; a driver's don't take any of the seats offered. It can be said before there are cars, stays when a car goes away, and is cleared on leaving, removal or coming back. Accounts that are linked keep the larger number.
+- The seats taken in a car are never more than the seats offered: the last seat goes to one party, joining or adding a person is refused when there's no room, and a driver can't lower the seats below those taken.
 - When a car is deleted, or its driver leaves or is removed, its riders are back to having no ride. Whoever comes back to a trip starts with none.
 - After the trip the app only shows who went; the API doesn't refuse changes.
 - Until then any member can send the rides to WhatsApp: the cars and their free seats, who has no ride, and the invite link.

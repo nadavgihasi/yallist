@@ -142,6 +142,7 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
         role: tripMembers.role,
         status: tripMembers.status,
         joinedAt: tripMembers.joinedAt,
+        companions: tripMembers.companions,
         color: profiles.avatarColor,
         avatarKey: profiles.avatarKey,
         image: users.image,
@@ -255,6 +256,8 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
           avatarKey: _k,
           image: _i,
           paymentPhone,
+          // Sent with the rides.
+          companions: _n,
           ...member
         }): typeof member & {
           avatarUrl?: string;
@@ -297,7 +300,7 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
       .map((r) => ({ id: r.id, shopperId: r.shopperId, startedAt: r.startedAt.toISOString() })),
     rides: toRides(
       rideRows.filter((r) => r.tripId === trip.id),
-      activeIdsOf(trip.id),
+      memberRows.filter((m) => m.tripId === trip.id && m.status === 'active'),
     ),
   }));
 }

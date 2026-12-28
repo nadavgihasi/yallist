@@ -14,10 +14,12 @@ import {
   profiles,
   sessions,
   tripMembers,
+  tripRides,
   users,
 } from '../db/schema';
 import { transact, type Executor } from '../db/tx';
 import { legacyRemovedReason } from './activity';
+import { dropRide, findRide, lockCar, seatsTaken } from './rides';
 
 export async function findProfile(tx: Executor, userId: string) {
   const [profile] = await tx.select().from(profiles).where(eq(profiles.id, userId));
@@ -228,6 +230,16 @@ export async function deleteUser(tx: Executor, userId: string) {
 export async function mergeUser(db: Db, from: string, to: string) {
   const id = sql.identifier;
   return transact(db, async (tx) => {
+    // Trips both are in, where the two rides and numbers become one: read before rows move.
+    const memberships = await tx
+      .select({ tripId: tripMembers.tripId, userId: tripMembers.userId })
+      .from(tripMembers)
+      .where(inArray(tripMembers.userId, [from, to]))
+      .orderBy(tripMembers.tripId);
+    const theirs = new Set(memberships.filter((m) => m.userId === from).map((m) => m.tripId));
+    const shared = memberships
+      .filter((m) => m.userId === to && theirs.has(m.tripId))
+      .map((m) => m.tripId);
     // Removed before removed_reason existed: settle why from the log now, while it still names
     // each of them as they were (the move below breaks that; see legacyRemovedReason). Only the
     // reason is written, and only while the row is still removed with none: the select doesn't
@@ -277,7 +289,12 @@ export async function mergeUser(db: Db, from: string, to: string) {
         joined_at = case
           when a.status = 'active' and (b.status <> 'active' or a.joined_at < b.joined_at)
             then a.joined_at
-          else b.joined_at end
+          else b.joined_at end,
+        -- One person with the same people: the larger number, as too many seats is easier to fix
+        -- than a child left out. What a removed or pending row still holds doesn't count.
+        companions = greatest(
+          case when a.status = 'active' then a.companions end,
+          case when b.status = 'active' then b.companions end)
       from trip_members a
       where a.trip_id = b.trip_id and a.user_id = ${from} and b.user_id = ${to}`);
     // Where both took part of a qty item, the account takes both parts, so nothing goes missing.
@@ -304,6 +321,16 @@ export async function mergeUser(db: Db, from: string, to: string) {
       delete from bag_items a where a.user_id = ${from} and exists (
         select 1 from bag_items b
         where b.user_id = ${to} and b.name = a.name and b.deleted_at is null)`);
+    // The cars either sits in, locked before any ride goes: the merged number may not fit, and
+    // nobody may get in between the count below and the commit.
+    for (const tripId of shared) {
+      const seated = await tx
+        .select({ driverId: tripRides.driverId })
+        .from(tripRides)
+        .where(and(eq(tripRides.tripId, tripId), inArray(tripRides.userId, [from, to])));
+      const drivers = seated.flatMap((r) => r.driverId ?? []).sort();
+      for (const driverId of drivers) await lockCar(tx, tripId, driverId);
+    }
     // A car beats a seat or coming alone, as others may sit in it; otherwise the account's ride
     // stays. This also keeps the account from sitting in what is now its own car.
     await tx.execute(sql`
@@ -323,6 +350,15 @@ export async function mergeUser(db: Db, from: string, to: string) {
       await tx.execute(
         sql`update ${id(table)} set ${id(column)} = ${to} where ${id(column)} = ${from}`,
       );
+    }
+    // A car is never overfilled: the account's seat goes, and nobody else in the car is touched.
+    for (const tripId of shared) {
+      const seat = await findRide(tx, tripId, to);
+      if (!seat?.driverId) continue;
+      const car = await findRide(tx, tripId, seat.driverId);
+      if (car?.seats && (await seatsTaken(tx, tripId, seat.driverId)) > car.seats) {
+        await dropRide(tx, tripId, to, to);
+      }
     }
     const [guest, account] = await Promise.all([findProfile(tx, from), findProfile(tx, to)]);
     const photo = guest?.avatarKey;

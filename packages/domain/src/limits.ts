@@ -4,6 +4,8 @@ export const TRIP_NAME_MAX = 80;
 export const CAR_SEATS_MAX = 8;
 /** Where a car leaves from. */
 export const CAR_PLACE_MAX = 40;
+/** People without the app who come with a member, at most. */
+export const COMPANIONS_MAX = 7;
 
 /** The longest display name of a person: a profile's, a guest's or a joining member's. */
 export const PERSON_NAME_MAX = 50;

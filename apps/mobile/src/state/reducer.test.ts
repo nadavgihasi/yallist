@@ -55,7 +55,7 @@ function trip(overrides: Partial<TripData> = {}): TripData {
     expenses: [],
     payments: [],
     runs: [],
-    rides: { cars: [], own: [] },
+    rides: { cars: [], own: [], companions: {} },
     balances: {},
     transfers: [],
     ...overrides,
@@ -488,7 +488,7 @@ describe('editExpense', () => {
 describe('rides', () => {
   const car = (driverId: string, riders: string[] = [], seats = 3) => ({ driverId, seats, riders });
   const withRides = (cars: ReturnType<typeof car>[], own: string[] = []) =>
-    trip({ rides: { cars, own } });
+    trip({ rides: { cars, own, companions: {} } });
   const rides = (t: TripData, action: Action) => applyAction(t, action, 'me').rides;
   const offer = (seats = 3, place: string | null = null, leavesAt: string | null = null) =>
     ({ type: 'setRide', ride: { kind: 'car', seats, place, leavesAt } }) as const;
@@ -501,10 +501,12 @@ describe('rides', () => {
     expect(rides(t, offer(2, 'תל אביב', '09:00'))).toEqual({
       cars: [car('ron'), { ...car('me', [], 2), place: 'תל אביב', leavesAt: '09:00' }],
       own: [],
+      companions: {},
     });
     expect(rides(withRides([], ['me', 'ron']), offer())).toEqual({
       cars: [car('me')],
       own: ['ron'],
+      companions: {},
     });
   });
 
@@ -513,9 +515,14 @@ describe('rides', () => {
       rides: {
         cars: [{ ...car('me', ['noa']), place: 'חיפה', leavesAt: '08:00' }, car('ron')],
         own: [],
+        companions: {},
       },
     });
-    expect(rides(t, offer(4))).toEqual({ cars: [car('me', ['noa'], 4), car('ron')], own: [] });
+    expect(rides(t, offer(4))).toEqual({
+      cars: [car('me', ['noa'], 4), car('ron')],
+      own: [],
+      companions: {},
+    });
   });
 
   it('takes a seat last in the car, leaving the one I had', () => {
@@ -523,10 +530,12 @@ describe('rides', () => {
     expect(rides(t, sit('dana'))).toEqual({
       cars: [car('ron', ['noa']), car('dana', ['gil', 'me'])],
       own: ['tal'],
+      companions: {},
     });
     expect(rides(withRides([car('ron')], ['me']), sit('ron'))).toEqual({
       cars: [car('ron', ['me'])],
       own: [],
+      companions: {},
     });
   });
 
@@ -543,6 +552,7 @@ describe('rides', () => {
     expect(rides(withRides([car('ron', ['me'])]), own)).toEqual({
       cars: [car('ron')],
       own: ['me'],
+      companions: {},
     });
     const driving = withRides([car('me', ['noa'])]);
     expect(rides(driving, own)).toEqual(driving.rides);
@@ -555,16 +565,19 @@ describe('rides', () => {
     expect(rides(driving, { type: 'dropRide', kind: 'car' })).toEqual({
       cars: [car('ron')],
       own: [],
+      companions: {},
     });
     const seated = withRides([car('ron', ['me'])]);
     expect(rides(seated, { type: 'dropRide', kind: 'car' })).toEqual(seated.rides);
     expect(rides(seated, { type: 'dropRide', kind: 'seat' })).toEqual({
       cars: [car('ron')],
       own: [],
+      companions: {},
     });
     expect(rides(withRides([], ['me']), { type: 'dropRide', kind: 'own' })).toEqual({
       cars: [],
       own: [],
+      companions: {},
     });
   });
 
@@ -573,6 +586,7 @@ describe('rides', () => {
     expect(rides(t, { type: 'removeMember', userId: 'ron' })).toEqual({
       cars: [car('dana')],
       own: [],
+      companions: {},
     });
     expect(rides(t, { type: 'declineMember', userId: 'ron' })).toEqual(t.rides);
   });

@@ -125,7 +125,10 @@ export interface Payment {
 /** A member's car on the way to the trip. */
 export interface Car {
   driverId: string;
-  /** Seats offered, 1 to `CAR_SEATS_MAX`, without the driver's; `riders` never outnumber them. */
+  /**
+   * Seats offered, 1 to `CAR_SEATS_MAX`, without the driver's; riders and who comes with them never
+   * outnumber them.
+   */
   seats: number;
   /** Where it leaves from. */
   place?: string;
@@ -141,4 +144,9 @@ export interface Rides {
   cars: Car[];
   /** Who said they come on their own. */
   own: string[];
+  /**
+   * How many people without the app come with each member, who then needs that many seats more.
+   * Active members with any only.
+   */
+  companions: Record<string, number>;
 }

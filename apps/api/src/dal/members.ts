@@ -50,6 +50,24 @@ export const lockMembers = (tx: Tx, tripId: string, userIds: string[]) =>
     .orderBy(tripMembers.userId)
     .for('update');
 
+/**
+ * Writes the member's row, changing nothing. Taking a seat has to conflict with their raising
+ * `companions` at the same time, and Postgres doesn't fail a transaction over a row that was only
+ * locked (DSQL does, so production has both).
+ */
+export const writeMember = (tx: Tx, tripId: string, userId: string) =>
+  tx
+    .update(tripMembers)
+    .set({ companions: sql`${tripMembers.companions}` })
+    .where(and(eq(tripMembers.tripId, tripId), eq(tripMembers.userId, userId)));
+
+/** How many people come with the member; none is stored as null. */
+export const saveCompanions = (tx: Tx, tripId: string, userId: string, count: number) =>
+  tx
+    .update(tripMembers)
+    .set({ companions: count || null })
+    .where(and(eq(tripMembers.tripId, tripId), eq(tripMembers.userId, userId)));
+
 /** Another member of the trip, in any status, locked. */
 export async function lockMember(tx: Tx, tripId: string, userId: string) {
   const member = await findMember(tx, tripId, userId, { lock: true });
@@ -63,7 +81,8 @@ export const insertMember = (tx: Executor, values: typeof tripMembers.$inferInse
 /**
  * Changes the member's role or status. Making them `removed` takes how they got out
  * (`removedReason`); any other status clears it, whatever `values` holds. Becoming active, on
- * approval or on coming back, is when they joined: the app compares it with older expenses.
+ * approval or on coming back, is when they joined: the app compares it with older expenses. Any
+ * change of status also clears who comes with them, which they said for the trip as it was.
  */
 export const setMember = (
   tx: Executor,
@@ -81,6 +100,7 @@ export const setMember = (
         : {
             ...values,
             removedReason: values.status === 'removed' ? values.removedReason : null,
+            companions: null,
             ...(values.status === 'active' && member.status !== 'active'
               ? { joinedAt: sql`now()` }
               : {}),
@@ -128,3 +148,10 @@ export async function activeUserIds(tx: Executor, tripId: string) {
     .where(and(eq(tripMembers.tripId, tripId), eq(tripMembers.status, 'active')));
   return new Set(rows.map((r) => r.userId));
 }
+
+/** The trip's active members and how many come with each, as `toRides` takes them. */
+export const activeMembers = (tx: Executor, tripId: string) =>
+  tx
+    .select({ userId: tripMembers.userId, companions: tripMembers.companions })
+    .from(tripMembers)
+    .where(and(eq(tripMembers.tripId, tripId), eq(tripMembers.status, 'active')));

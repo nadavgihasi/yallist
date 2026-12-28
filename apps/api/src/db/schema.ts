@@ -1,6 +1,7 @@
 import {
   CAR_SEATS_MAX,
   CATEGORY_COLORS,
+  COMPANIONS_MAX,
   COVER_IDS,
   MAX_WEIGHT,
   type ItemKind,
@@ -221,6 +222,11 @@ export const tripMembers = pgTable(
     displayName: text('display_name').notNull(),
     /** When they last became active, or asked to join while pending. */
     joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
+    /**
+     * How many people without the app come with them, for the rides. Null: nobody, or not said.
+     * Cleared when their status changes.
+     */
+    companions: integer('companions'),
   },
   (t) => [
     primaryKey({ columns: [t.tripId, t.userId] }),
@@ -234,6 +240,11 @@ export const tripMembers = pgTable(
     check(
       'trip_members_removed_reason_status_check',
       sql`${t.status} = 'removed' or ${t.removedReason} is null`,
+    ),
+    // Not tied to `status`: an API from before this column removes a member without clearing it.
+    check(
+      'trip_members_companions_check',
+      sql`${t.companions} between 1 and ${sql.raw(String(COMPANIONS_MAX))}`,
     ),
   ],
 );

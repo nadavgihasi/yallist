@@ -266,7 +266,7 @@ Everything else is buildable as written.
 
 ## Later items
 
-- **Companions without phones**: a table of their own with their own `driver_id`; `countRiders` adds them under the same `lockCar`, and `Car` gains a field. This table doesn't change.
+- **Companions without phones**: a number on the membership, no table of their own ([companions-plan.md](companions-plan.md)). This table doesn't change.
 - **Rides as text**: everything is in the trip query.
 - **Fuel split**: a car's `riders` and driver are the shares.
 - **Cargo per car**: a nullable column, or a table keyed `(trip_id, driver_id)`.

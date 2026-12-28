@@ -1,5 +1,5 @@
 import type { Rides } from '@yallist/domain';
-import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 
 import { tripMembers, tripRides } from '../db/schema';
 import type { Executor, Tx } from '../db/tx';
@@ -25,7 +25,11 @@ export const listRides = (tx: Executor, tripIds: string[]) =>
  * One trip's rows as the app gets them. Only active members, and seats in cars that are there: an
  * API from before rides, still serving during a deploy, removes a member without their rides.
  */
-export function toRides(rows: Ride[], activeIds: string[]): Rides {
+export function toRides(
+  rows: Ride[],
+  members: { userId: string; companions: number | null }[],
+): Rides {
+  const activeIds = members.map((m) => m.userId);
   const active = rows.filter((r) => activeIds.includes(r.userId));
   return {
     cars: active
@@ -38,6 +42,9 @@ export function toRides(rows: Ride[], activeIds: string[]): Rides {
         riders: active.filter((r) => r.driverId === car.userId).map((r) => r.userId),
       })),
     own: active.filter((r) => r.kind === 'own').map((r) => r.userId),
+    companions: Object.fromEntries(
+      members.flatMap((m) => (m.companions ? [[m.userId, m.companions]] : [])),
+    ),
   };
 }
 
@@ -62,10 +69,16 @@ export async function lockCar(tx: Tx, tripId: string, driverId: string) {
   return car;
 }
 
-/** How many active members other than `except` sit in the car; the caller has it locked. */
-export async function countRiders(tx: Tx, tripId: string, driverId: string, except?: string) {
+/**
+ * The seats that active members other than `except` take in the car, each with who comes with
+ * them; the caller has it locked.
+ */
+export async function seatsTaken(tx: Tx, tripId: string, driverId: string, except?: string) {
   const [row] = await tx
-    .select({ n: count() })
+    .select({
+      // Postgres answers a sum as text.
+      n: sql`coalesce(sum(1 + coalesce(${tripMembers.companions}, 0)), 0)`.mapWith(Number),
+    })
     .from(tripRides)
     .innerJoin(
       tripMembers,

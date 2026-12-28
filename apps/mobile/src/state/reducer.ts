@@ -119,8 +119,10 @@ export type Action =
   | { type: 'dropRide'; kind: MyRide['kind'] };
 
 /** The rides without this member: their car (with its riders), their seat, or their "on my own". */
-function withoutRide({ cars, own }: Rides, userId: string): Rides {
+function withoutRide(rides: Rides, userId: string): Rides {
+  const { cars, own } = rides;
   return {
+    ...rides,
     cars: cars
       .filter((c) => c.driverId !== userId)
       .map((c) =>

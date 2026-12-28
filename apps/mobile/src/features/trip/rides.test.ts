@@ -40,7 +40,7 @@ function see(
   own: string[] = [],
   { ended = false, names = undefined as string[] | undefined } = {},
 ) {
-  const data = trip({ cars, own }, names);
+  const data = trip({ cars, own, companions: {} }, names);
   const view = deriveTrip(data, 'me');
   const rides = deriveRides(data, view, 'me')!;
   return {
@@ -73,7 +73,7 @@ describe('deriveRides', () => {
   });
 
   it('counts only members who are in the trip', () => {
-    const data = trip({ cars: [car('dana')], own: [] }, ['dana', 'me']);
+    const data = trip({ cars: [car('dana')], own: [], companions: {} }, ['dana', 'me']);
     data.members.push(member('gone', 'removed'), member('waiting', 'pending'));
     expect(deriveRides(data, deriveTrip(data, 'me'), 'me')!.noRide).toEqual(['me']);
   });
@@ -129,7 +129,7 @@ describe('ridesStatus', () => {
 describe('ridesShareText', () => {
   it('sends what the card shows, with my name instead of "me"', () => {
     const cars = [{ ...car('dana', ['gil']), place: 'חיפה', leavesAt: '06:30' }, car('me')];
-    const data = trip({ cars, own: ['ben'] }, ['dana', 'gil', 'me', 'ben', 'noa']);
+    const data = trip({ cars, own: ['ben'], companions: {} }, ['dana', 'gil', 'me', 'ben', 'noa']);
     data.members[2]!.displayName = 'רון';
     const view = deriveTrip(data, 'me');
     const text = ridesShareText('כנרת', deriveRides(data, view, 'me')!, view, 'https://x.y/j/a');

@@ -10,6 +10,7 @@ export * from './links';
 export * from './money';
 export * from './packing';
 export * from './profile';
+export * from './rides';
 export * from './scrub';
 export * from './shopping';
 export * from './templates';
