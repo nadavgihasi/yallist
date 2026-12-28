@@ -1,0 +1,27 @@
+import { he } from '@/i18n/he';
+
+import type { Action } from './reducer';
+
+/** What to say when the API didn't take `action`: `status` says why, if it answered. */
+export function refusalText(action: Action, status: number | undefined): string {
+  if (action.type === 'setRide') {
+    const { kind } = action.ride;
+    if (kind === 'seat' && status === 409) return he.rides.errors.full;
+    if (kind === 'seat' && status === 404) return he.rides.errors.gone;
+    if (kind === 'car' && status === 409) return he.rides.errors.seatsTaken;
+  }
+  const conflict = status === 409;
+  return !conflict
+    ? he.errors.failed
+    : action.type === 'setClaim' || action.type === 'addToRun'
+      ? he.errors.claimTaken
+      : action.type === 'addCategory' || action.type === 'editCategory'
+        ? he.errors.categoryExists
+        : action.type === 'editItem'
+          ? he.errors.itemEditRefused
+          : action.type === 'setInCart' ||
+              action.type === 'cancelRun' ||
+              (action.type === 'addItem' && action.runId)
+            ? he.errors.runOver
+            : he.errors.failed;
+}

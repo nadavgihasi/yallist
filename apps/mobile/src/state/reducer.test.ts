@@ -1,7 +1,7 @@
 import type { Item } from '@yallist/domain';
 import { describe, expect, it } from 'vitest';
 
-import { applyAction } from './reducer';
+import { applyAction, type Action } from './reducer';
 import type { TripData, TripMember } from './types';
 
 const member = (userId: string, role: TripMember['role'] = 'member'): TripMember => ({
@@ -482,5 +482,109 @@ describe('editExpense', () => {
       'me',
     );
     expect(equal.expenses[0]).not.toHaveProperty('weights');
+  });
+});
+
+describe('rides', () => {
+  const car = (driverId: string, riders: string[] = [], seats = 3) => ({ driverId, seats, riders });
+  const withRides = (cars: ReturnType<typeof car>[], own: string[] = []) =>
+    trip({ rides: { cars, own } });
+  const rides = (t: TripData, action: Action) => applyAction(t, action, 'me').rides;
+  const offer = (seats = 3, place: string | null = null, leavesAt: string | null = null) =>
+    ({ type: 'setRide', ride: { kind: 'car', seats, place, leavesAt } }) as const;
+  const sit = (driverId: string) =>
+    ({ type: 'setRide', ride: { kind: 'seat', driverId } }) as const;
+  const own = { type: 'setRide', ride: { kind: 'own' } } as const;
+
+  it('adds my car last, in place of my seat or "on my own"', () => {
+    const t = withRides([car('ron', ['me'])]);
+    expect(rides(t, offer(2, 'תל אביב', '09:00'))).toEqual({
+      cars: [car('ron'), { ...car('me', [], 2), place: 'תל אביב', leavesAt: '09:00' }],
+      own: [],
+    });
+    expect(rides(withRides([], ['me', 'ron']), offer())).toEqual({
+      cars: [car('me')],
+      own: ['ron'],
+    });
+  });
+
+  it('changes my car in place, keeping its riders', () => {
+    const t = trip({
+      rides: {
+        cars: [{ ...car('me', ['noa']), place: 'חיפה', leavesAt: '08:00' }, car('ron')],
+        own: [],
+      },
+    });
+    expect(rides(t, offer(4))).toEqual({ cars: [car('me', ['noa'], 4), car('ron')], own: [] });
+  });
+
+  it('takes a seat last in the car, leaving the one I had', () => {
+    const t = withRides([car('ron', ['me', 'noa']), car('dana', ['gil'])], ['tal']);
+    expect(rides(t, sit('dana'))).toEqual({
+      cars: [car('ron', ['noa']), car('dana', ['gil', 'me'])],
+      own: ['tal'],
+    });
+    expect(rides(withRides([car('ron')], ['me']), sit('ron'))).toEqual({
+      cars: [car('ron', ['me'])],
+      own: [],
+    });
+  });
+
+  it.each([
+    ['there is no such car', withRides([car('ron')]), 'dana'],
+    ['it is full', withRides([car('ron', ['noa'], 1)], ['me']), 'ron'],
+    ['I drive', withRides([car('me'), car('ron')]), 'ron'],
+    ['I am already in it', withRides([car('ron', ['me', 'noa'])]), 'ron'],
+  ])('keeps the rides when %s', (_, t, driverId) => {
+    expect(rides(t, sit(driverId))).toEqual(t.rides);
+  });
+
+  it('marks me as coming on my own, unless I drive', () => {
+    expect(rides(withRides([car('ron', ['me'])]), own)).toEqual({
+      cars: [car('ron')],
+      own: ['me'],
+    });
+    const driving = withRides([car('me', ['noa'])]);
+    expect(rides(driving, own)).toEqual(driving.rides);
+  });
+
+  it('drops my ride only of the kind I saw, with the riders of a car', () => {
+    const driving = withRides([car('me', ['noa']), car('ron')]);
+    expect(rides(driving, { type: 'dropRide', kind: 'seat' })).toEqual(driving.rides);
+    expect(rides(driving, { type: 'dropRide', kind: 'own' })).toEqual(driving.rides);
+    expect(rides(driving, { type: 'dropRide', kind: 'car' })).toEqual({
+      cars: [car('ron')],
+      own: [],
+    });
+    const seated = withRides([car('ron', ['me'])]);
+    expect(rides(seated, { type: 'dropRide', kind: 'car' })).toEqual(seated.rides);
+    expect(rides(seated, { type: 'dropRide', kind: 'seat' })).toEqual({
+      cars: [car('ron')],
+      own: [],
+    });
+    expect(rides(withRides([], ['me']), { type: 'dropRide', kind: 'own' })).toEqual({
+      cars: [],
+      own: [],
+    });
+  });
+
+  it("drops a removed member's car, seat and word", () => {
+    const t = withRides([car('ron', ['noa']), car('dana', ['ron'])], ['ron']);
+    expect(rides(t, { type: 'removeMember', userId: 'ron' })).toEqual({
+      cars: [car('dana')],
+      own: [],
+    });
+    expect(rides(t, { type: 'declineMember', userId: 'ron' })).toEqual(t.rides);
+  });
+
+  it('leaves a trip without rides, from an older API, as it is', () => {
+    const t = trip();
+    delete (t as Partial<TripData>).rides;
+    for (const action of [offer(), sit('ron'), own]) {
+      expect(applyAction(t, action, 'me')).toBe(t);
+    }
+    expect(applyAction(t, { type: 'dropRide', kind: 'car' }, 'me')).toBe(t);
+    const removed = applyAction(t, { type: 'removeMember', userId: 'ron' }, 'me');
+    expect(removed).not.toHaveProperty('rides');
   });
 });

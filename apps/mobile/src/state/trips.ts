@@ -11,6 +11,7 @@ import { isOwnEvent, REALTIME_HOST, watch } from '@/lib/realtime';
 import { activityKey } from './moneyHistory';
 import { uploadReceipt } from './receipts';
 import { applyAction, type Action, type NewItemInput } from './reducer';
+import { refusalText } from './refusal';
 import { useMe } from './store';
 import type { TripData } from './types';
 
@@ -329,6 +330,10 @@ async function send(tripId: string, action: Action): Promise<unknown> {
       return parseResponse(
         trip.runs[':runId'].cancel.$post({ param: { ...param, runId: action.runId } }),
       );
+    case 'setRide':
+      return parseResponse(trip.rides.mine.$put({ param, json: action.ride }));
+    case 'dropRide':
+      return parseResponse(trip.rides.mine.$delete({ param, query: { kind: action.kind } }));
   }
 }
 
@@ -372,21 +377,7 @@ export function useTripAction(tripId: string) {
     onError: (error, action, context) => {
       if (context?.before) queryClient.setQueryData(key, context.before);
       answers.get(action)?.onError(error);
-      const conflict = statusOf(error) === 409;
-      const message = !conflict
-        ? he.errors.failed
-        : action.type === 'setClaim' || action.type === 'addToRun'
-          ? he.errors.claimTaken
-          : action.type === 'addCategory' || action.type === 'editCategory'
-            ? he.errors.categoryExists
-            : action.type === 'editItem'
-              ? he.errors.itemEditRefused
-              : action.type === 'setInCart' ||
-                  action.type === 'cancelRun' ||
-                  (action.type === 'addItem' && action.runId)
-                ? he.errors.runOver
-                : he.errors.failed;
-      showToast(message, 'error');
+      showToast(refusalText(action, statusOf(error)), 'error');
     },
     // Refetch after the last queued change only; an earlier refetch would undo later ones.
     // Returning the refetch keeps the change pending until the screen shows the server's state.

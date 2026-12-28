@@ -1,8 +1,7 @@
 import type { ComponentRef, Ref } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { Icon } from '@/components/Icon';
-import { formatShort } from '@/lib/dates';
+import { Icon, type IconName } from '@/components/Icon';
 import { testId } from '@/lib/testId';
 import { colors, fonts, radius } from '@/theme';
 
@@ -106,17 +105,23 @@ export function AmountField({
 }
 
 /**
- * What a DateField shows: its label over the date, a calendar on the end. The whole tile is the
- * tap target; `active` is the hover/pressed look, `focused` the keyboard focus ring.
+ * What a DateField or TimeField shows: its label over the value, an icon on the end. The whole
+ * tile is the tap target; `active` is the hover/pressed look, `focused` the keyboard focus ring.
  */
 export function DateTile({
   label,
-  value,
+  text,
+  icon = 'calendar',
+  muted,
   active,
   focused,
 }: {
   label: string;
-  value: string;
+  /** The value, already formatted. */
+  text: string;
+  icon?: IconName;
+  /** Nothing is chosen: `text` says so, quietly. */
+  muted?: boolean;
   active?: boolean;
   focused?: boolean;
 }) {
@@ -124,13 +129,9 @@ export function DateTile({
     <>
       <View style={styles.dateTexts}>
         <Text style={styles.dateLabel}>{label}</Text>
-        <Text style={styles.dateValue}>{formatShort(value)}</Text>
+        <Text style={[styles.dateValue, muted && styles.dateUnset]}>{text}</Text>
       </View>
-      <Icon
-        name="calendar"
-        size={20}
-        color={active || focused ? colors.primary : colors.inkMuted}
-      />
+      <Icon name={icon} size={20} color={active || focused ? colors.primary : colors.inkMuted} />
     </>
   );
 }
@@ -184,6 +185,7 @@ const styles = StyleSheet.create({
   dateTexts: { flex: 1, gap: 2 },
   dateLabel: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkMuted },
   dateValue: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
+  dateUnset: { fontFamily: fonts.regular, color: colors.inkMuted },
   error: fieldStyles.error,
   currency: { fontFamily: fonts.extraBold, fontSize: 30, color: colors.inkMuted },
   amountInput: {

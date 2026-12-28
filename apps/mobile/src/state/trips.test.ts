@@ -15,7 +15,7 @@ import {
 const mocks = vi.hoisted(
   (): {
     client?: unknown;
-    requests: { method: string; path: string; body: unknown }[];
+    requests: { method: string; path: string; query?: string; body: unknown }[];
     respond: () => Promise<Response>;
     uploadReceipt: (...args: unknown[]) => Promise<boolean>;
   } => ({
@@ -42,9 +42,11 @@ vi.mock('./store', () => ({ useMe: () => ({ userId: 'me' }) }));
 vi.mock('@/lib/api', async () => {
   const { hc } = await import('hono/client');
   const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : input);
     mocks.requests.push({
       method: init?.method ?? 'GET',
-      path: new URL(input instanceof Request ? input.url : input).pathname,
+      path: url.pathname,
+      ...(url.search && { query: url.search }),
       body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
     });
     return mocks.respond();
@@ -138,5 +140,25 @@ describe('a new expense or payment', () => {
       receipt: 'photo.jpg',
     });
     expect(mocks.uploadReceipt).toHaveBeenCalledTimes(times * 2);
+  });
+});
+
+describe('rides', () => {
+  const ride = { kind: 'car' as const, seats: 2, place: 'תל אביב', leavesAt: null };
+
+  it.each([
+    [
+      { type: 'setRide' as const, ride },
+      { method: 'PUT', body: ride, query: undefined },
+    ],
+    [
+      { type: 'dropRide' as const, kind: 'seat' as const },
+      { method: 'DELETE', body: undefined, query: '?kind=seat' },
+    ],
+  ])('sends %o to my ride', async (action, { method, body, query }) => {
+    await run(change(), action);
+    expect(mocks.requests).toEqual([
+      { method, path: '/trips/t1/rides/mine', body, ...(query && { query }) },
+    ]);
   });
 });

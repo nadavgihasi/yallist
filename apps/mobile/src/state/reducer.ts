@@ -9,6 +9,7 @@ import {
   type ItemKind,
   type LatLng,
   type ListKind,
+  type Rides,
 } from '@yallist/domain';
 
 import type { TripData } from './types';
@@ -52,6 +53,12 @@ export type ExpenseChanges = Partial<
     weights: Record<string, number>;
   }
 >;
+
+/** How I get to the trip, as `PUT /rides/mine` takes it: my car (whole), a seat, or on my own. */
+export type MyRide =
+  | { kind: 'car'; seats: number; place: string | null; leavesAt: string | null }
+  | { kind: 'seat'; driverId: string }
+  | { kind: 'own' };
 
 /** A change to a trip, sent to the API by `useTripAction`. */
 export type Action =
@@ -106,7 +113,55 @@ export type Action =
       parts?: ExpensePart[];
       receipt?: string;
     }
-  | { type: 'cancelRun'; runId: string };
+  | { type: 'cancelRun'; runId: string }
+  | { type: 'setRide'; ride: MyRide }
+  // `kind`: what I see myself as; a ride of another kind stays.
+  | { type: 'dropRide'; kind: MyRide['kind'] };
+
+/** The rides without this member: their car (with its riders), their seat, or their "on my own". */
+function withoutRide({ cars, own }: Rides, userId: string): Rides {
+  return {
+    cars: cars
+      .filter((c) => c.driverId !== userId)
+      .map((c) =>
+        c.riders.includes(userId) ? { ...c, riders: c.riders.filter((r) => r !== userId) } : c,
+      ),
+    own: own.filter((id) => id !== userId),
+  };
+}
+
+/** `rides` after my change, or as it was where the API would refuse it or change nothing. */
+function setRide(rides: Rides, ride: MyRide, me: string): Rides {
+  const mine = rides.cars.find((c) => c.driverId === me);
+  if (ride.kind === 'car') {
+    const { seats, place, leavesAt } = ride;
+    const car = {
+      driverId: me,
+      seats,
+      riders: mine?.riders ?? [],
+      ...(place && { place }),
+      ...(leavesAt && { leavesAt }),
+    };
+    // Editing keeps the car's place in the list; a new one goes last.
+    if (mine) return { ...rides, cars: rides.cars.map((c) => (c === mine ? car : c)) };
+    const rest = withoutRide(rides, me);
+    return { ...rest, cars: [...rest.cars, car] };
+  }
+  if (mine) return rides;
+  if (ride.kind === 'own') {
+    const rest = withoutRide(rides, me);
+    return { ...rest, own: [...rest.own, me] };
+  }
+  const theirs = rides.cars.find((c) => c.driverId === ride.driverId);
+  if (!theirs || theirs.riders.includes(me) || theirs.riders.length >= theirs.seats) return rides;
+  const rest = withoutRide(rides, me);
+  return {
+    ...rest,
+    cars: rest.cars.map((c) =>
+      c.driverId === ride.driverId ? { ...c, riders: [...c.riders, me] } : c,
+    ),
+  };
+}
 
 /**
  * The trip as it will be once the API accepts `action`, shown right away (optimistic update).
@@ -114,6 +169,8 @@ export type Action =
  * instead.
  */
 export function applyAction(data: TripData, action: Action, me: string): TripData {
+  // An API from before rides, still serving during a deploy, sends none.
+  const rides = data.rides as Rides | undefined;
   switch (action.type) {
     case 'setClaim': {
       const item = data.items.find((i) => i.id === action.itemId);
@@ -256,6 +313,7 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
         // missing again.
         claims: data.claims.filter((c) => type !== 'removeMember' || c.userId !== userId),
         runs: data.runs.filter((r) => type !== 'removeMember' || r.shopperId !== userId),
+        ...(rides && type === 'removeMember' && { rides: withoutRide(rides, userId) }),
       };
     }
     case 'setRole':
@@ -310,6 +368,18 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
         claims: data.claims.filter((c) => c.runId !== action.runId),
         runs: data.runs.filter((r) => r.id !== action.runId),
       };
+    case 'setRide':
+      return rides ? { ...data, rides: setRide(rides, action.ride, me) } : data;
+    case 'dropRide': {
+      if (!rides) return data;
+      const mine =
+        action.kind === 'car'
+          ? rides.cars.some((c) => c.driverId === me)
+          : action.kind === 'seat'
+            ? rides.cars.some((c) => c.riders.includes(me))
+            : rides.own.includes(me);
+      return mine ? { ...data, rides: withoutRide(rides, me) } : data;
+    }
     default:
       return data;
   }

@@ -31,6 +31,13 @@ const ICONS = {
     'M8 2v4',
     'M3 10h18',
   ],
+  /** Lucide car, with two wheels in CIRCLES. */
+  car: [
+    'M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2',
+    'M9 17h6',
+  ],
+  /** A part that opens in place; turned upside down once open. */
+  chevronDown: ['M6 9l6 6 6-6'],
   /** Countdowns. Clocks never flip. */
   clock: ['M12 7v5l3 2'],
   /** Upload-style share: a box with an arrow out of it. */
@@ -115,6 +122,10 @@ const ICONS = {
 } as const;
 
 const CIRCLES: Partial<Record<IconName, { cx: number; cy: number; r: number }[]>> = {
+  car: [
+    { cx: 7, cy: 17, r: 2 },
+    { cx: 17, cy: 17, r: 2 },
+  ],
   userPlus: [{ cx: 9, cy: 7.5, r: 3.5 }],
   clock: [{ cx: 12, cy: 12, r: 9 }],
   info: [{ cx: 12, cy: 12, r: 9 }],

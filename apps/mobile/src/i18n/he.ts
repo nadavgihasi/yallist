@@ -862,6 +862,53 @@ export const he = {
     /** Opening the invite link to a trip you're already in, on the way to it. */
     alreadyIn: 'כבר יש לך מקום בטיול הזה',
   },
+  /** Who goes with whom: cars, seats in them, and who has no ride. */
+  rides: {
+    /** The sheet where a driver offers a car, edits it or deletes it. */
+    sheet: {
+      newTitle: 'יש לי רכב',
+      editTitle: 'הרכב שלי',
+      seats: 'כמה מקומות פנויים?',
+      seatsHint: 'בלי המקום שלך',
+      moreSeats: 'מקום אחד יותר',
+      fewerSeats: 'מקום אחד פחות',
+      seatsCount: (n: number) => (n === 1 ? 'מקום פנוי אחד' : `${n} מקומות פנויים`),
+      atMin: (k: number) =>
+        k === 1 ? 'מקום אחד כבר תפוס, אז אי אפשר פחות' : `${k} מקומות כבר תפוסים, אז אי אפשר פחות`,
+      place: 'מאיפה יוצאים?',
+      optional: 'לא חובה',
+      placePlaceholder: 'למשל: תל אביב',
+      time: (date: string) => `שעת יציאה · ${date}`,
+      /** The time field, said aloud. */
+      timeValue: (time: string | undefined) => `שעת יציאה: ${time ? ltr(time) : 'לא נבחרה'}`,
+      clearTime: 'בלי שעה',
+      leavesSeat: (name: string) => `המקום שלך ברכב של ${isolate(name)} יתפנה.`,
+      add: 'הוספת הרכב',
+      save: 'שמירת השינויים',
+      delete: 'מחיקת הרכב',
+      confirmTitle: 'למחוק את הרכב?',
+      confirmText: (n: number) =>
+        n === 0
+          ? 'אפשר להציע רכב שוב בכל רגע.'
+          : n === 1
+            ? 'אדם אחד יחזור להיות בלי הסעה.'
+            : `${n} אנשים יחזרו להיות בלי הסעה.`,
+      confirmDelete: 'כן, למחוק',
+      cancel: 'ביטול',
+    },
+    toasts: {
+      joined: (name: string) => `יש לך מקום ברכב של ${isolate(name)}`,
+      left: 'המקום התפנה',
+      added: 'הרכב שלך ברשימה',
+      saved: 'הרכב עודכן',
+      deleted: 'הרכב נמחק',
+    },
+    errors: {
+      full: 'הרכב התמלא',
+      gone: 'הרכב כבר לא ברשימה',
+      seatsTaken: 'בינתיים נתפסו עוד מקומות, בדקו שוב',
+    },
+  },
   /** The trip, once, right after joining it (JoinedPrompt). */
   joined: {
     title: 'ברוכים הבאים לטיול!',

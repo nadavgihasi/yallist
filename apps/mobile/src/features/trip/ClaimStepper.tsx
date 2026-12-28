@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { he } from '@/i18n/he';
+import { testId } from '@/lib/testId';
 import { colors, type } from '@/theme';
 
 /** "+ 2 −" stepper for my share of a qty item. */
@@ -15,14 +16,14 @@ export function ClaimStepper({
   onChange: (quantity: number) => void;
 }) {
   return (
-    <View style={styles.stepper}>
+    <View style={stepperStyles.stepper}>
       <StepButton
         icon="plus"
         label={he.trip.plusOne}
         disabled={!canAdd}
         onPress={() => onChange(mine + 1)}
       />
-      <Text style={styles.count}>{mine}</Text>
+      <Text style={stepperStyles.count}>{mine}</Text>
       <StepButton
         icon="minus"
         label={he.trip.minusOne}
@@ -33,16 +34,18 @@ export function ClaimStepper({
   );
 }
 
-function StepButton({
+export function StepButton({
   icon,
   label,
   disabled,
   onPress,
+  testID,
 }: {
   icon: 'plus' | 'minus';
   label: string;
   disabled: boolean;
   onPress: () => void;
+  testID?: string;
 }) {
   return (
     <Pressable
@@ -50,14 +53,15 @@ function StepButton({
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.step, disabled && { opacity: 0.3 }]}
+      {...testId(testID)}
+      style={[stepperStyles.step, disabled && { opacity: 0.3 }]}
     >
       <Icon name={icon} size={20} color={colors.primaryStrong} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+export const stepperStyles = StyleSheet.create({
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
