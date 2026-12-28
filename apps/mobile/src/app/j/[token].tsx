@@ -100,6 +100,14 @@ export default function Join() {
     setBusy(false);
   };
   const taken = takenName(invite.data?.members.map((m) => m.name) ?? [], name);
+  // The question pushes the button off a small screen: bring both into view, once, and only when
+  // a double tap is over, or its second tap would land on the button and join.
+  const asking = asked && !!taken;
+  useEffect(() => {
+    if (!asking) return;
+    const timer = setTimeout(() => page.current?.scrollToEnd({ animated: !reduced }), 600);
+    return () => clearTimeout(timer);
+  }, [asking, reduced]);
   const joinAsGuest = () => {
     const trimmed = name.trim();
     if (!trimmed) return;
@@ -240,15 +248,7 @@ export default function Join() {
             />
           </View>
           {asked && taken && (
-            // The question pushes the button off a small screen: bring both into view, but only
-            // once a double tap is over, or its second tap would land on the button and join.
-            <View
-              accessibilityLiveRegion="polite"
-              onLayout={() =>
-                setTimeout(() => page.current?.scrollToEnd({ animated: !reduced }), 600)
-              }
-              {...testId('join-same-name')}
-            >
+            <View accessibilityLiveRegion="polite" {...testId('join-same-name')}>
               <Callout title={he.join.sameNameTitle(taken)} text={he.join.sameNameText} />
             </View>
           )}
