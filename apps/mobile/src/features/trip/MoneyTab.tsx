@@ -659,9 +659,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
+    alignContent: 'center',
     columnGap: space[3],
     rowGap: space[1],
     minHeight: 56,
+    paddingVertical: space[1],
   },
   owedPerson: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[3] },
   // At the row's end also when it is on a line of its own.

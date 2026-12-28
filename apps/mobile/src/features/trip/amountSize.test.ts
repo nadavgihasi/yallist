@@ -25,8 +25,13 @@ describe('amountSize', () => {
     expect(amountSize(formatShekel(100000000), 600, 56)).toBe(56);
   });
 
+  it('fits a trip of over a million in half a card on a 320 px screen', () => {
+    // Every digit at the widest there is.
+    expect(amountSize('₪8,888,888.88', 110, 22) * 8.14).toBeLessThanOrEqual(110);
+  });
+
   it('never gets too small to read', () => {
-    expect(amountSize(formatShekel(100000000), 20, 56)).toBe(14);
+    expect(amountSize(formatShekel(100000000), 20, 56)).toBe(12);
   });
 });
 

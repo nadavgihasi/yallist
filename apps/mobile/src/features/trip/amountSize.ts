@@ -16,7 +16,7 @@ export function amountWidth(text: string, fontSize: number, font = BOLD): number
 
 /** The largest font size, up to `max`, at which an amount fits `width`. */
 export function amountSize(text: string, width: number, max: number): number {
-  return Math.max(14, Math.min(max, Math.floor(width / amountWidth(text, 1))));
+  return Math.max(12, Math.min(max, Math.floor(width / amountWidth(text, 1))));
 }
 
 /** The room he.balances.paidAndShare needs to take two lines: what was paid, then the share. */
