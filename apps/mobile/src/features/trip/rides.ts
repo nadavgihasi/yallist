@@ -49,21 +49,18 @@ export function ridesStatus(rides: RidesView, view: TripView, ended: boolean): s
   return state === 'own' ? `${words.onOwn} · ${group}` : `${group} · ${words.free(free)}`;
 }
 
-/** The rides as a message for the group, in the card's order, without people who left the trip. */
+/** The rides as a message for the group, in the card's order. Everyone is named, me included. */
 export function ridesShareText(
   tripName: string,
   rides: RidesView,
   view: TripView,
   link: string,
 ): string {
-  const active = new Set(view.active.map((m) => m.userId));
-  const cars = rides.cars
-    .filter((c) => active.has(c.driverId))
-    .map((c) => ({
-      driver: view.displayNameOf(c.driverId),
-      free: Math.max(0, c.seats - c.riders.filter((id) => active.has(id)).length),
-      place: c.place,
-      leavesAt: c.leavesAt,
-    }));
+  const cars = rides.cars.map(({ driverId, seats, riders, place, leavesAt }) => ({
+    driver: view.displayNameOf(driverId),
+    free: Math.max(0, seats - riders.length),
+    place,
+    leavesAt,
+  }));
   return ridesMessage(tripName, cars, rides.noRide.map(view.displayNameOf), link);
 }

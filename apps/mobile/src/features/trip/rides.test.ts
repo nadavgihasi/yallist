@@ -127,12 +127,25 @@ describe('ridesStatus', () => {
 });
 
 describe('ridesShareText', () => {
-  it('uses names, not "me", and leaves out people who left the trip', () => {
-    const data = trip({ cars: [car('gone', ['noa']), car('me', ['left', 'dana'], 2)], own: [] });
-    data.members.push(member('gone', 'removed'), member('left', 'removed'));
+  it('sends what the card shows, with my name instead of "me"', () => {
+    const cars = [{ ...car('dana', ['gil']), place: 'חיפה', leavesAt: '06:30' }, car('me')];
+    const data = trip({ cars, own: ['ben'] }, ['dana', 'gil', 'me', 'ben', 'noa']);
+    data.members[2]!.displayName = 'רון';
     const view = deriveTrip(data, 'me');
     const text = ridesShareText('כנרת', deriveRides(data, view, 'me')!, view, 'https://x.y/j/a');
-    expect(text).toContain('הרכב של me: יש מקום פנוי אחד');
-    expect(text).not.toMatch(/gone|left/);
+    expect(text.replace(/[\u200f\u2066\u2068\u2069]/g, '')).toBe(
+      [
+        'מי נוסע עם מי לכנרת:',
+        '',
+        '🚗 הרכב של dana: יש 2 מקומות פנויים',
+        'יציאה: חיפה, בשעה 06:30',
+        '',
+        '🚗 הרכב של רון: יש 3 מקומות פנויים',
+        '',
+        'בלי הסעה: noa',
+        '',
+        'בוחרים מקום כאן: https://x.y/j/a',
+      ].join('\n'),
+    );
   });
 });

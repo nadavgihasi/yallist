@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { he } from '@/i18n/he';
 
+import { isolate } from './bidi';
 import {
   inviteMessage,
   missingMessage,
@@ -47,7 +48,7 @@ describe('ridesMessage', () => {
 
   it('lists each car, who has no ride, and where to take a seat', () => {
     const cars = [
-      { driver: 'Maya', free: 3, place: 'Haifa', leavesAt: '06:30' },
+      { driver: 'Maya', free: 3, place: '5 Herzl St', leavesAt: '06:30' },
       { driver: 'רון', free: 1, place: 'תל אביב' },
       { driver: 'נועה', free: 0, leavesAt: '09:00' },
       { driver: 'גיל', free: 2 },
@@ -57,10 +58,10 @@ describe('ridesMessage', () => {
         'מי נוסע עם מי לקמפינג בכנרת:',
         '',
         '🚗 הרכב של Maya: יש 3 מקומות פנויים',
-        `יציאה: Haifa, בשעה ${LRI}06:30${PDI}`,
+        `יציאה: ${isolate('5 Herzl St')}, בשעה ${LRI}06:30${PDI}`,
         '',
         '🚗 הרכב של רון: יש מקום פנוי אחד',
-        'יציאה: תל אביב',
+        `יציאה: ${isolate('תל אביב')}`,
         '',
         '🚗 הרכב של נועה: מלא',
         `יציאה בשעה ${LRI}09:00${PDI}`,

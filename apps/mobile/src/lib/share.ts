@@ -2,7 +2,7 @@ import { formatShekel } from '@yallist/domain';
 
 import { andMore, he, joinNames } from '@/i18n/he';
 
-import { ltr } from './bidi';
+import { isolate, ltr } from './bidi';
 import { parseDate } from './dates';
 
 const MAX_NAMES = 5;
@@ -71,6 +71,7 @@ export function summaryMessage(
 /**
  * The WhatsApp message for who goes with whom: each car and its free seats, then who has no ride
  * and the trip's link, to take a seat or offer a car. Names go in bare, as in `settleMessage`.
+ * A place doesn't: "5 Herzl St" would show its number at the wrong end.
  */
 export function ridesMessage(
   tripName: string,
@@ -82,7 +83,7 @@ export function ridesMessage(
   const url = ltr(link);
   const departure = (place?: string, leavesAt?: string) => {
     const time = leavesAt && ltr(leavesAt);
-    if (place) return [words.ridesFrom(place, time)];
+    if (place) return [words.ridesFrom(isolate(place), time)];
     return time ? [words.ridesAt(time)] : [];
   };
   const names =
