@@ -97,6 +97,13 @@ describe('tripTotals', () => {
     expect(people.at(-1)).toEqual({ id: 'gone', paidAgorot: 1000, shareAgorot: 1000 });
   });
 
+  it('keeps someone who paid but shares nothing', () => {
+    expect(tripTotals(['me', 'dana'], [expense('gift', 'dana', 500, ['me'])]).people).toEqual([
+      { id: 'me', paidAgorot: 0, shareAgorot: 500 },
+      { id: 'dana', paidAgorot: 500, shareAgorot: 0 },
+    ]);
+  });
+
   it('puts active members first, in their order', () => {
     const early = [expense('ice', 'gone', 1000, ['gone', 'me']), ...expenses];
     expect(tripTotals(['ron', 'me'], early).people.map((p) => p.id)).toEqual([

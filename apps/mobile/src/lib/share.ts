@@ -59,7 +59,7 @@ export function summaryMessage(
   totalAgorot: number,
   people: { name: string; paidAgorot: number; shareAgorot: number }[],
 ): string {
-  // The right-to-left mark keeps the name first also after an English one.
+  // The right-to-left mark keeps the name first also when it's in English.
   const lines = people.map(
     (p) =>
       `\u200f${he.share.summaryPerson(p.name, formatShekel(p.paidAgorot), formatShekel(p.shareAgorot))}`,
