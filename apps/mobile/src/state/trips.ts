@@ -130,8 +130,10 @@ export function useExitTrip(tripId: string) {
     onSuccess: () => leave(he.leaveTrip.left),
     onError: () => {
       showToast(he.errors.failed, 'error');
-      // A change queued before this one left the refetch to it.
-      void queryClient.invalidateQueries({ queryKey: key });
+      // A change queued before this one left its refetches to it.
+      for (const queryKey of [key, tripsKey, activityKey(tripId)]) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
     },
   });
 }
@@ -407,6 +409,8 @@ export const useFinishWaiting = (tripId: string) =>
   useMutationState({
     filters: {
       mutationKey: tripKey(tripId),
-      predicate: (m) => m.state.isPaused && (m.state.variables as Action).type === 'finishRun',
+      // Leaving waits under the same key, and has no variables.
+      predicate: (m) =>
+        m.state.isPaused && (m.state.variables as Action | undefined)?.type === 'finishRun',
     },
   }).length > 0;

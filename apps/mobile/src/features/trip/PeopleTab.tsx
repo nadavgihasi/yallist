@@ -321,11 +321,14 @@ export function PeopleTab({
               {...testId('trip-leave-confirm')}
               onPress={() => exit.mutate()}
             />
-            <PillButton
-              label={he.profile.cancel}
-              variant="quiet"
-              onPress={() => setConfirming(undefined)}
-            />
+            {/* Once sent it can't be called back, even while it waits for earlier changes. */}
+            {!exit.isPending && (
+              <PillButton
+                label={he.profile.cancel}
+                variant="quiet"
+                onPress={() => setConfirming(undefined)}
+              />
+            )}
           </View>
         </Card>
       ) : (

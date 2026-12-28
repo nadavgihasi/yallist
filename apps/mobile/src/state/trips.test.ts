@@ -1,8 +1,14 @@
-import { QueryClient, type MutationOptions } from '@tanstack/react-query';
+import { QueryClient, type MutationFilters, type MutationOptions } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Not hooks here: `useMutation` is mocked, so they are plain calls.
-import { useExitTrip as exitTrip, useTripAction as tripAction, tripKey } from './trips';
+import {
+  useExitTrip as exitTrip,
+  useFinishWaiting as finishWaiting,
+  useTripAction as tripAction,
+  tripKey,
+  tripsKey,
+} from './trips';
 
 // The hooks run outside React: `useMutation` hands back its options (as `mutate` too, which is
 // all `useTripAction` returns), and a real mutation cache runs them.
@@ -17,6 +23,8 @@ const mocks = vi.hoisted(
 vi.mock('@tanstack/react-query', async (original) => ({
   ...(await original<typeof import('@tanstack/react-query')>()),
   useMutation: (options: object) => ({ options, mutate: options }),
+  useMutationState: ({ filters }: { filters: MutationFilters }) =>
+    (mocks.client as QueryClient).getMutationCache().findAll(filters),
   useQueryClient: () => mocks.client,
 }));
 vi.mock('expo-router', () => ({ router: { dismissTo: () => {} } }));
@@ -76,6 +84,8 @@ describe('leaving a trip', () => {
       });
     const promoted = run(change(), promote);
     const left = run(exit(), undefined);
+    // The shopping screens look through the waiting changes, and leaving isn't a finished run.
+    expect(finishWaiting('t1')).toBe(false);
     await vi.waitFor(() => expect(mocks.requests).not.toHaveLength(0));
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(mocks.requests).toEqual([promotion]);
@@ -85,10 +95,11 @@ describe('leaving a trip', () => {
     expect(mocks.requests[1]).toMatchObject({ method: 'POST', path: '/trips/t1/leave' });
   });
 
-  it('refetches the trip when refused', async () => {
-    client.setQueryData(tripKey('t1'), {});
+  it('refetches the trip, the home list and the money history when refused', async () => {
+    const keys = [tripKey('t1'), tripsKey, ['activity']];
+    for (const key of keys) client.setQueryData(key, {});
     mocks.respond = () => Promise.resolve(Response.json({}, { status: 409 }));
     await expect(run(exit(), undefined)).rejects.toThrow();
-    expect(client.getQueryState(tripKey('t1'))?.isInvalidated).toBe(true);
+    for (const key of keys) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
   });
 });
