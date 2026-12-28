@@ -32,9 +32,10 @@ import { pinOffset, tabsMinHeight } from '@/features/trip/pin';
 import { ReadinessHero } from '@/features/trip/ReadinessHero';
 import { clearReveal, pendingReveal, revealOffset, revealTarget } from '@/features/trip/reveal';
 import { RevealProvider, type ViewNode } from '@/features/trip/RevealTarget';
+import { deriveRides } from '@/features/trip/rides';
 import { RidesCard } from '@/features/trip/RidesCard';
 import { AlbumPill, MeetupRow } from '@/features/trip/TripLinks';
-import { he, participants, peopleNames } from '@/i18n/he';
+import { he, headcount, peopleNames } from '@/i18n/he';
 import { countdown, formatRange } from '@/lib/dates';
 import { statusOf } from '@/lib/api';
 import { testId } from '@/lib/testId';
@@ -260,6 +261,7 @@ export default function TripScreen() {
   }
 
   const view = deriveTrip(data, me.userId);
+  const rides = deriveRides(data, view, me.userId);
   const { trip } = data;
   const organizer = view.memberById.get(me.userId)?.role === 'organizer';
   const ended = countdown(trip.startsOn, trip.endsOn, now).phase === 'after';
@@ -308,10 +310,11 @@ export default function TripScreen() {
   );
 
   // Phone and tablet: under the hero. Desktop: under it in the side panel.
-  const rides = (
+  const ridesCard = (
     <RidesCard
       data={data}
       view={view}
+      rides={rides}
       me={me.userId}
       now={now}
       open={ridesOpen}
@@ -503,8 +506,11 @@ export default function TripScreen() {
                   </View>
                 )}
               </View>
-              <Text style={styles.caption}>
-                {[formatRange(trip.startsOn, trip.endsOn), participants(view.activeIds.length)]
+              <Text style={styles.caption} {...testId('trip-caption')}>
+                {[
+                  formatRange(trip.startsOn, trip.endsOn),
+                  headcount(view.activeIds.length, rides?.extra ?? 0),
+                ]
                   .filter(Boolean)
                   .join(' · ')}
               </Text>
@@ -534,7 +540,7 @@ export default function TripScreen() {
           />
         )}
         {!desktop && !compact && hero}
-        {!desktop && !compact && rides}
+        {!desktop && !compact && ridesCard}
         <View
           style={desktop ? styles.columns : { minHeight }}
           onLayout={(e) => (tabsY.current = e.nativeEvent.layout.y)}
@@ -566,7 +572,7 @@ export default function TripScreen() {
                 />
               )}
               {tab === 'people' && (
-                <PeopleTab data={data} view={view} me={me.userId} onInvite={invite} />
+                <PeopleTab data={data} view={view} rides={rides} me={me.userId} onInvite={invite} />
               )}
               {tab === 'money' && (
                 <MoneyTab
@@ -583,7 +589,7 @@ export default function TripScreen() {
             // Not sticky with the cars open: a panel taller than the window would hide its end.
             <View style={[styles.side, !ridesOpen && sticky]}>
               {hero}
-              {rides}
+              {ridesCard}
               {/* Beside the expenses too: that view has no balance of its own. */}
               {view.totalSpent > 0 && (tab !== 'money' || moneyView === 'expenses') && (
                 <Card gap={space[1]}>

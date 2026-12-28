@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bagLine, firstNames, he, missingNames, removeWarning } from './he';
+import { bagLine, firstNames, he, headcount, missingNames, removeWarning } from './he';
 
 const RLI = '⁧';
 const PDI = '⁩';
@@ -61,5 +61,17 @@ describe('bagLine', () => {
   it('says both on one line', () => {
     expect(bagLine(5, 3)).toBe('5 סומנו מהתיק · עוד 3 בתיק שלך');
     expect(bagLine(1, 1)).toBe('פריט אחד סומן מהתיק · עוד אחד בתיק שלך');
+  });
+});
+
+describe('headcount', () => {
+  it('counts participants while nobody comes along', () => {
+    expect(headcount(1, 0)).toBe('משתתף אחד');
+    expect(headcount(2, 0)).toBe('2 משתתפים');
+  });
+
+  it('counts people once someone does', () => {
+    expect(headcount(1, 3)).toBe('4 אנשים');
+    expect(headcount(2, 1)).toBe('3 אנשים');
   });
 });

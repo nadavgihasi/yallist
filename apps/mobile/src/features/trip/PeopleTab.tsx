@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { Card, ListGroup } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { showToast } from '@/components/Toast';
-import { he, participants, removeWarning } from '@/i18n/he';
+import { he, headcount, removeWarning } from '@/i18n/he';
+import { ltr, startsLtr } from '@/lib/bidi';
 import { formatRange } from '@/lib/dates';
 import { testId } from '@/lib/testId';
 import type { Action } from '@/state/reducer';
@@ -16,6 +17,7 @@ import type { TripData, TripMember } from '@/state/types';
 import { colors, space, type } from '@/theme';
 
 import { toAvatar, type TripView } from './derive';
+import { namedAloud, type RidesView } from './rides';
 import { AlbumSection, MeetupSection } from './TripLinks';
 
 /** A confirm pressed sooner than this after its question appeared is a double tap, not an answer. */
@@ -24,11 +26,13 @@ const READ_MS = 500;
 export function PeopleTab({
   data,
   view,
+  rides,
   me,
   onInvite,
 }: {
   data: TripData;
   view: TripView;
+  rides: RidesView | undefined;
   me: string;
   /** Opens the invite sheet. */
   onInvite: () => void;
@@ -106,12 +110,29 @@ export function PeopleTab({
     );
   };
 
-  const name = (m: TripMember) => (
-    <View style={[styles.nameRow, styles.wrapping]}>
-      <Text style={[styles.name, styles.shrink]}>{view.nameOf(m.userId)}</Text>
-      {m.role === 'organizer' && <Text style={styles.badge}>{he.people.organizer}</Text>}
-    </View>
-  );
+  /** A member's name, "+n" for who comes with them, and the organizer badge. */
+  const name = (m: TripMember, n = 0) => {
+    const who = view.nameOf(m.userId);
+    // One element for a screen reader; on the web only an image's label hides the "+n" inside.
+    const aloud =
+      n === 0
+        ? {}
+        : Platform.OS === 'web'
+          ? ({ role: 'img', 'aria-label': namedAloud(who, n) } as object)
+          : { accessible: true, accessibilityLabel: namedAloud(who, n) };
+    return (
+      <View style={[styles.nameRow, styles.wrapping]}>
+        {/* The count is its own text, so a long name never takes or reorders it. */}
+        <View style={styles.who} {...aloud}>
+          <Text style={[styles.name, styles.shrink, startsLtr(who) ? styles.ltr : styles.rtl]}>
+            {who}
+          </Text>
+          {n > 0 && <Text style={styles.name}>{ltr(`+${n}`)}</Text>}
+        </View>
+        {m.role === 'organizer' && <Text style={styles.badge}>{he.people.organizer}</Text>}
+      </View>
+    );
+  };
 
   return (
     <View style={styles.wrap}>
@@ -184,7 +205,7 @@ export function PeopleTab({
         </ListGroup>
       )}
 
-      <ListGroup title={participants(view.activeIds.length)}>
+      <ListGroup title={headcount(view.activeIds.length, rides?.extra ?? 0)}>
         {view.active.map((m) => {
           const who = view.displayNameOf(m.userId);
           const manageable = organizer && m.userId !== me;
@@ -200,7 +221,7 @@ export function PeopleTab({
               <View style={styles.person}>
                 <Avatar person={toAvatar(m)} size={44} />
                 <View style={styles.personBody}>
-                  {name(m)}
+                  {name(m, rides?.companions?.[m.userId])}
                   <Text style={styles.chipText}>{taken(m.userId)}</Text>
                 </View>
                 {manageable && (
@@ -380,7 +401,16 @@ const styles = StyleSheet.create({
   person: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: space.touch },
   personBody: { flex: 1, gap: space[1] },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  who: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: space[1],
+    flexShrink: 1,
+    minWidth: 0,
+  },
   name: { ...type.itemTitle, color: colors.ink },
+  ltr: { writingDirection: 'ltr' },
+  rtl: { writingDirection: 'rtl' },
   badge: {
     ...type.caption,
     flexShrink: 0,

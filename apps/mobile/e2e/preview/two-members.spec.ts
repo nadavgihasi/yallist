@@ -268,6 +268,8 @@ test('a seat in a car reaches the driver, and deleting the car frees it', async 
   await noa.locator('#rides-toggle').click();
   await noa.locator('#rides-companions-add').click();
   await expect(noa.locator('[id^="rides-noroom-"]')).toBeVisible();
+  // The trip now counts people, over AppSync Events for Dana.
+  await expect(dana.locator('#trip-caption')).toContainText('3 אנשים', { timeout: 10_000 });
   await dana.locator('#rides-toggle').click();
   await dana.locator('#rides-edit').click();
   await dana.locator('#car-seats-plus').click();

@@ -1232,6 +1232,11 @@ export function participants(n: number): string {
   return n === 1 ? 'משתתף אחד' : `${n} משתתפים`;
 }
 
+/** "משתתפים" are those with the app; "אנשים" counts who comes with them too. */
+export function headcount(members: number, extra: number): string {
+  return extra > 0 ? `${members + extra} אנשים` : participants(members);
+}
+
 /** `העברה אחת פתוחה` / `2 העברות פתוחות` */
 export function openTransfers(n: number): string {
   return n === 1 ? 'העברה אחת פתוחה' : `${n} העברות פתוחות`;

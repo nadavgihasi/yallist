@@ -44,7 +44,22 @@ export function deriveRides(data: TripData, view: TripView, me: string) {
   const need = seatsNeeded(companions, me);
   const waiting = noRide.reduce((sum, id) => sum + seatsNeeded(companions, id), 0);
   const fits = freeIn.some((n) => n >= need);
-  return { cars, own, myCar, state, noRide, free, companions, mine, need, waiting, fits } as const;
+  // Active members only: a change not yet refetched, or an old cache, may hold someone else's.
+  const extra = view.activeIds.reduce((sum, id) => sum + (companions?.[id] ?? 0), 0);
+  return {
+    cars,
+    own,
+    myCar,
+    state,
+    noRide,
+    free,
+    companions,
+    mine,
+    need,
+    waiting,
+    fits,
+    extra,
+  } as const;
 }
 
 export type RidesView = NonNullable<ReturnType<typeof deriveRides>>;

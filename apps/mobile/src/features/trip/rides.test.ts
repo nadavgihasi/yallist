@@ -78,6 +78,18 @@ describe('deriveRides', () => {
     expect(deriveRides(data, deriveTrip(data, 'me'), 'me')!.noRide).toEqual(['me']);
   });
 
+  it('adds up who comes with the members who are in the trip', () => {
+    const companions = { dana: 2, me: 1, gone: 3, waiting: 4 };
+    const data = trip({ cars: [], own: [], companions }, ['dana', 'me', 'noa']);
+    data.members.push(member('gone', 'removed'), member('waiting', 'pending'));
+    expect(deriveRides(data, deriveTrip(data, 'me'), 'me')!.extra).toBe(3);
+  });
+
+  it('adds nobody for an API that sends no companions', () => {
+    const data = trip({ cars: [], own: [] } as unknown as Rides);
+    expect(deriveRides(data, deriveTrip(data, 'me'), 'me')!.extra).toBe(0);
+  });
+
   it('is nothing when the API sends no rides', () => {
     const data = trip(undefined);
     expect(deriveRides(data, deriveTrip(data, 'me'), 'me')).toBeUndefined();

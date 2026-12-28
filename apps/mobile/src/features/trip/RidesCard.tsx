@@ -22,7 +22,6 @@ import { avatarSize, colors, radius, space, type } from '@/theme';
 import { CompanionsRow } from './CompanionsRow';
 import type { TripView } from './derive';
 import {
-  deriveRides,
   freeSeats,
   named,
   namedAloud,
@@ -39,6 +38,7 @@ import {
 export function RidesCard({
   data,
   view,
+  rides,
   me,
   now,
   open,
@@ -46,6 +46,7 @@ export function RidesCard({
 }: {
   data: TripData;
   view: TripView;
+  rides: RidesView | undefined;
   me: string;
   now: string;
   open: boolean;
@@ -56,7 +57,6 @@ export function RidesCard({
   const ended = countdown(data.trip.startsOn, data.trip.endsOn, now).phase === 'after';
   // Once touched, the stepper stays at 0 too, so it doesn't vanish under the finger.
   const [stepper, setStepper] = useState(false);
-  const rides = deriveRides(data, view, me);
   if (!rides || !ridesShown(rides, view, ended)) return null;
 
   const { cars, state, fits } = rides;
