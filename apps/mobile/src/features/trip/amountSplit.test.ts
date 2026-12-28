@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { he } from '@/i18n/he';
 
-import { amountSplit, amountsOf, byAmounts } from './amountSplit';
+import { amountSplit, amountsOf, byAmounts, sharesOf } from './amountSplit';
 
 const order = ['a', 'b', 'c', 'd'];
 const names: Record<string, string> = { a: 'דנה', b: 'רון', c: 'יעל', d: 'עומר' };
@@ -91,5 +91,29 @@ describe('amountsOf', () => {
       c: '45',
       d: '45',
     });
+  });
+});
+
+describe('sharesOf', () => {
+  it.each([2, 3, 5])('keeps all %i people of a split by amounts', (count) => {
+    const ids = ['a', 'b', 'c', 'd', 'e'].slice(0, count);
+    const amounts = Object.fromEntries(ids.map((id) => [id, '10']));
+    const { shares, parts } = amountSplit(count * 1000, amounts, ids, nameOf);
+    expect(shares).toHaveLength(1);
+    expect(sharesOf({ amountAgorot: count * 1000, shares, parts }).sort()).toEqual(ids);
+  });
+
+  it('takes everyone who pays something for a run with a shared part', () => {
+    // Dana pays only towards the part; Omer nothing at all.
+    const alcohol = { label: 'אלכוהול', amountAgorot: 12000, shares: ['a', 'b'] };
+    const run = { amountAgorot: 30000, shares: ['b', 'c'], parts: [alcohol] };
+    expect(sharesOf(run).sort()).toEqual(['a', 'b', 'c']);
+  });
+
+  it('keeps who shares a split without parts', () => {
+    expect(sharesOf({ amountAgorot: 30000, shares: ['b', 'd'], weights: { b: 2 } })).toEqual([
+      'b',
+      'd',
+    ]);
   });
 });

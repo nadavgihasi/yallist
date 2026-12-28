@@ -19,7 +19,7 @@ import type { TripData } from '@/state/types';
 import { colors, fonts, space, type } from '@/theme';
 
 import { AmountList } from './AmountList';
-import { amountSplit, amountsOf } from './amountSplit';
+import { amountSplit, amountsOf, sharesOf } from './amountSplit';
 import { useCloseSheet } from './closeSheet';
 import { deriveTrip } from './derive';
 import { expenseChanges, type ExpenseValues } from './expenseChanges';
@@ -54,7 +54,8 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
   const [last] = useState(() =>
     expense ? undefined : lastSplit(data.expenses, me, view.activeIds),
   );
-  const [shares, setShares] = useShares(view, expense?.shares ?? last);
+  const [startShares] = useState(() => (expense ? sharesOf(expense) : last));
+  const [shares, setShares] = useShares(view, startShares);
   const [day, setDay] = useState(() => (expense ? spentDay(expense) : today()));
   const [otherDay, setOtherDay] = useState(() => day !== today() && day !== addDays(today(), -1));
   const [amounts, setAmounts] = useState<Record<string, string>>(() =>
@@ -79,6 +80,11 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
     ...Object.keys(amounts).filter((id) => !view.activeIds.includes(id)),
   ];
   const split = amountSplit(agorot, amounts, amountIds, view.nameOf);
+  // Likewise a chip for anyone who shared it, kept when unticked.
+  const shareIds = [
+    ...view.activeIds,
+    ...(startShares ?? []).filter((id) => !view.activeIds.includes(id)),
+  ];
   // Weights for who shares it only: someone unticked takes none.
   const usedWeights =
     mode === 'weights'
@@ -291,6 +297,7 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
           )}
           <SharePicker
             view={view}
+            ids={shareIds}
             shares={shares}
             onChange={setShares}
             amount={mode === 'equal' ? agorot : undefined}

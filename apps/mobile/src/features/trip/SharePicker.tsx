@@ -17,6 +17,7 @@ export function SharePicker({
   amount,
   showHint = true,
   label = he.item.splitBetween,
+  ids = view.activeIds,
 }: {
   view: TripView;
   shares: string[];
@@ -24,6 +25,8 @@ export function SharePicker({
   amount: number | undefined;
   showHint?: boolean;
   label?: string;
+  /** Who gets a chip: the trip's members, unless someone who left still shares it. */
+  ids?: readonly string[];
 }) {
   const perPerson = perPersonText(amount, shares.length);
   const toggle = (id: string) =>
@@ -32,7 +35,7 @@ export function SharePicker({
     <View style={styles.wrap}>
       <Text style={fieldStyles.label}>{label}</Text>
       <View style={styles.chips} accessibilityLabel={label}>
-        {view.activeIds.map((id) => (
+        {ids.map((id) => (
           <PersonChip
             key={id}
             person={view.avatarOf(id)}
