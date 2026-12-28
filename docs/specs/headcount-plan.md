@@ -54,7 +54,7 @@ Companions({ idPrefix, live, rides: RidesView, view, act: (action: Action) => vo
 
 ## Slice 3: `feat(app): ask who comes with you right after joining`
 
-**`features/trip/rides.ts`**: `welcome(joined: boolean, dismissed: boolean | undefined, missing: number, canSet: boolean): { card: boolean; ridesControl: boolean }`. `joined` is `!!params.joined`, `missing` is `view.missingIn('bring') + view.missingIn('buy')`. `card` is `joined && dismissed === false && (canSet || missing > 0)`. `ridesControl` is `!joined || dismissed === true`. In a finished trip or without `companions`, `canSetCompanions` already hides the rides control.
+**`features/trip/rides.ts`**: `welcome(joined: boolean, dismissed: boolean | undefined, missing: number, canSet: boolean): { card: boolean; ridesControl: boolean }`. `joined` is `!!params.joined`, `missing` is `view.glance.missing.length`. `card` is `joined && dismissed === false && (canSet || missing > 0)`. `ridesControl` is `!joined || dismissed === true`. In a finished trip or without `companions`, `canSetCompanions` already hides the rides control.
 
 **`trips/[tripId]/index.tsx`**: ``const [joinedDone, dismissJoined] = useDismissed(`joined/${tripId}`)``, the same key, before the early returns. `{shown.card && <JoinedPrompt …/>}`. `RidesCard` gets `control={shown.ridesControl}`, which only hides its `Companions`.
 

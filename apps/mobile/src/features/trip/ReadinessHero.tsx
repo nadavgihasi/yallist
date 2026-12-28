@@ -44,6 +44,7 @@ export function ReadinessHero({
   const missing = [...view.glance.missing]
     .sort((a, b) => (a.list === b.list ? 0 : a.list === 'bring' ? -1 : 1))
     .map((i) => i.name);
+  const onlyPersonal = view.items.length > 0 && shared.length === 0;
   const solo = view.active.length === 1;
   // The first few and `ועוד 11`, not every name over three lines.
   const mineNames = firstNames(mine.map((i) => i.name));
@@ -73,7 +74,6 @@ export function ReadinessHero({
       />
     );
   } else {
-    const onlyPersonal = view.items.length > 0 && shared.length === 0;
     action = (
       <Text style={styles.line}>{onlyPersonal ? he.trip.onlyPersonal : he.trip.allCovered}</Text>
     );
@@ -108,7 +108,8 @@ export function ReadinessHero({
       )}
       <View style={styles.actions}>
         {action}
-        {phase !== 'after' && (
+        {/* With nothing shared, the message would say that all is covered. */}
+        {phase !== 'after' && !onlyPersonal && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={he.hero.share}

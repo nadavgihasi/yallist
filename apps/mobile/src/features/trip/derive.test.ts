@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { initial, notIn } from './derive';
+import type { TripData } from '@/state/types';
+
+import { deriveTrip, initial, notIn } from './derive';
 
 describe('initial', () => {
   it('keeps an emoji whole', () => {
@@ -27,5 +29,35 @@ describe('notIn', () => {
     const view = { activeIds: ['me', 'dana'] };
     expect(notIn(view, ['dana', 'gone', 'me', 'gone'])).toEqual(['gone']);
     expect(notIn(view, ['me'])).toEqual([]);
+  });
+});
+
+describe('deriveTrip', () => {
+  const item = (id: string, kind: string, position: number) => ({
+    id,
+    kind,
+    position,
+    list: 'bring',
+    quantityNeeded: 1,
+  });
+  const view = (claimed: string[]) =>
+    deriveTrip(
+      {
+        trip: { id: 't' },
+        members: [{ userId: 'me', status: 'active', displayName: 'דנה', companions: 0 }],
+        items: [item('tent', 'single', 0), item('bag', 'each', 1)],
+        claims: claimed.map((itemId) => ({ itemId, userId: 'me', quantity: 1, runId: null })),
+        expenses: [],
+        payments: [],
+        runs: [],
+      } as unknown as TripData,
+      'me',
+    );
+
+  it("leaves what everyone brings for themselves out of the trip's readiness", () => {
+    const { glance } = view([]);
+    expect(glance.missing.map((i) => i.id)).toEqual(['tent']);
+    expect(view(['bag']).glance).toEqual(glance);
+    expect(view(['tent']).glance.missing).toEqual([]);
   });
 });
