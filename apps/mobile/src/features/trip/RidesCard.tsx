@@ -1,4 +1,4 @@
-import type { Car } from '@yallist/domain';
+import { seatsTaken, type Car } from '@yallist/domain';
 import { router } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -19,7 +19,14 @@ import type { TripData } from '@/state/types';
 import { avatarSize, colors, radius, space, type } from '@/theme';
 
 import type { TripView } from './derive';
-import { deriveRides, ridesShareText, ridesShown, ridesStatus, type RidesView } from './rides';
+import {
+  deriveRides,
+  freeSeats,
+  ridesShareText,
+  ridesShown,
+  ridesStatus,
+  type RidesView,
+} from './rides';
 
 /**
  * Who goes with whom: one row with where I stand, which opens on the cars, their free seats and
@@ -149,9 +156,10 @@ function CarTile({
   const drives = driverId === me;
   const label = he.rides.carLabel(
     drives ? undefined : driver,
+    rides.companions?.[driverId] ?? 0,
     place,
     leavesAt,
-    riders.length,
+    seatsTaken(car, rides.companions),
     seats,
   );
   // On the web the tile is a group with the label; natively the driver's row reads it, as a
@@ -182,7 +190,7 @@ function CarTile({
     );
   } else if (rides.state !== 'driving') {
     const mine = riders.includes(me);
-    const full = !mine && riders.length >= seats;
+    const full = !mine && freeSeats(car, rides.companions) === 0;
     const moving = rides.state === 'seated';
     const join = () =>
       send({ type: 'setRide', ride: { kind: 'seat', driverId } }, () =>
@@ -196,13 +204,13 @@ function CarTile({
         label={
           mine ? he.rides.cancelSeat : full ? he.rides.full : moving ? he.rides.move : he.rides.join
         }
-        accessibilityLabel={(mine
-          ? he.rides.cancelSeatLabel
-          : full
-            ? he.rides.fullLabel
-            : moving
-              ? he.rides.moveLabel
-              : he.rides.joinLabel)(driver)}
+        accessibilityLabel={
+          mine
+            ? he.rides.cancelSeatLabel(driver)
+            : full
+              ? he.rides.fullLabel(driver)
+              : (moving ? he.rides.moveLabel : he.rides.joinLabel)(driver, rides.need)
+        }
         variant={mine ? 'card' : 'soft'}
         size="sm"
         disabled={full}

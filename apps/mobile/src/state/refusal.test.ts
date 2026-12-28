@@ -39,6 +39,15 @@ describe('refusalText', () => {
     expect(refusalText(claim, status)).toBe(he.errors.failed);
   });
 
+  it('speaks of room, not a full car, when others come with me', () => {
+    const add: Action = { type: 'setCompanions', count: 2 };
+    expect(refusalText(add, 409)).toBe(he.rides.errors.noRoom);
+    expect(refusalText(add, 404)).toBe(he.errors.failed);
+    expect(refusalText(seat, 409, 2)).toBe(he.rides.errors.noRoom);
+    expect(refusalText(seat, 409, 0)).toBe(he.rides.errors.full);
+    expect(refusalText(seat, 404, 2)).toBe(he.rides.errors.gone);
+  });
+
   it('says what happened to a car', () => {
     expect(refusalText(seat, 409)).toBe(he.rides.errors.full);
     expect(refusalText(seat, 404)).toBe(he.rides.errors.gone);

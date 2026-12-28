@@ -266,6 +266,7 @@ export const he = {
       time ? `יציאה: ${place}, בשעה ${time}` : `יציאה: ${place}`,
     ridesAt: (time: string) => `יציאה בשעה ${time}`,
     ridesFull: 'כל הרכבים מלאים. יש עוד רכב?',
+    ridesNoneFit: 'אין רכב עם מספיק מקומות ביחד. יש עוד רכב?',
     ridesTakeSeat: (link: string) => `בוחרים מקום כאן: ${link}`,
     ridesOfferCar: (link: string) => `מציעים מקומות כאן: ${link}`,
     ridesDetails: (link: string) => `כל הפרטים כאן: ${link}`,
@@ -894,6 +895,9 @@ export const he = {
     join: 'אני בפנים',
     move: 'מעבר לכאן',
     cancelSeat: 'ביטול המקום',
+    cancelSeats: 'ביטול המקומות',
+    /** In place of the button, where there are seats but too few. */
+    noRoom: (need: number) => `אין כאן מקום ל־${need}`,
     full: 'מלא',
     edit: 'עריכה',
     onOwn: 'אגיע לבד',
@@ -904,31 +908,50 @@ export const he = {
     missing: (n: number) => (n === 1 ? 'חסר טרמפ אחד' : `חסרים ${n} טרמפים`),
     free: (n: number) => (n === 0 ? 'אין מקום פנוי' : n === 1 ? 'מקום פנוי אחד' : `${n} פנויים`),
     myCar: 'הרכב שלך',
-    taken: (k: number, n: number) => (k === n ? 'מלא' : `${k} מתוך ${n} תפוסים`),
+    taken: (k: number, n: number) => (k >= n ? 'מלא' : `${k} מתוך ${n} תפוסים`),
     inCarOf: (name: string) => `ברכב של ${isolate(name)}`,
+    // The count first: a cut line loses the name's end, not the number.
+    inCarSeats: (need: number, name: string) => `${need} מקומות ברכב של ${isolate(name)}`,
     riders: (names: string) => `ברכב: ${names}`,
     cars: (n: number) => (n === 1 ? 'רכב אחד' : `${n} רכבים`),
     noRide: (names: string) => `בלי הסעה: ${names}`,
     ownWay: (names: string) => `מגיעים לבד: ${names}`,
     deleteFirst: 'כדי לנסוע עם מישהו אחר, מוחקים קודם את הרכב שלך.',
-    /** A car, said aloud. `driver` left out: it's mine. */
+    /** Who comes with a member without the app. */
+    companions: {
+      add: 'יש איתי עוד מישהו',
+      addLabel: 'יש איתי עוד מישהו בלי האפליקציה',
+      title: 'באים איתי',
+      hint: 'בלי האפליקציה',
+      more: 'להוסיף אדם שבא איתי',
+      fewer: 'להוריד אדם שבא איתי',
+      count: (n: number) => `באים איתי: ${n}`,
+      carFull: (driver: string) => `ברכב של ${isolate(driver)} אין עוד מקום`,
+      notOnSeats: 'לא על חשבון המקומות שהצעת ברכב',
+    },
+    /** A car, said aloud. `driver` left out: it's mine. `more`: who comes with the driver. */
     carLabel: (
       driver: string | undefined,
+      more: number,
       place: string | undefined,
       time: string | undefined,
       taken: number,
       seats: number,
     ) =>
       [
-        driver === undefined ? 'הרכב שלך' : `הרכב של ${isolate(driver)}`,
+        driver === undefined
+          ? `הרכב שלך${more ? `, איתך עוד ${more}` : ''}`
+          : `הרכב של ${isolate(driver)}${more ? ` ${andMore(more)}` : ''}`,
         place && `יציאה מ${isolate(place)}`,
         time && `בשעה ${ltr(time)}`,
         `${taken} מתוך ${seats} מקומות תפוסים`,
       ]
         .filter(Boolean)
         .join(', '),
-    joinLabel: (driver: string) => `הצטרפות לרכב של ${isolate(driver)}`,
-    moveLabel: (driver: string) => `מעבר לרכב של ${isolate(driver)}`,
+    joinLabel: (driver: string, need: number) =>
+      `הצטרפות לרכב של ${isolate(driver)}${need > 1 ? `, ${need} מקומות` : ''}`,
+    moveLabel: (driver: string, need: number) =>
+      `מעבר לרכב של ${isolate(driver)}${need > 1 ? `, ${need} מקומות` : ''}`,
     cancelSeatLabel: (driver: string) => `ביטול המקום ברכב של ${isolate(driver)}`,
     fullLabel: (driver: string) => `הרכב של ${isolate(driver)} מלא`,
     editLabel: 'עריכת הרכב שלך',
@@ -938,6 +961,7 @@ export const he = {
       editTitle: 'הרכב שלי',
       seats: 'כמה מקומות פנויים?',
       seatsHint: 'בלי המקום שלך',
+      seatsHintWith: 'בלי המקום שלך ושל מי שאיתך',
       moreSeats: 'מקום אחד יותר',
       fewerSeats: 'מקום אחד פחות',
       seatsCount: (n: number) => (n === 1 ? 'מקום פנוי אחד' : `${n} מקומות פנויים`),
@@ -951,6 +975,7 @@ export const he = {
       timeValue: (time: string | undefined) => `שעת יציאה: ${time ? ltr(time) : 'לא נבחרה'}`,
       clearTime: 'בלי שעה',
       leavesSeat: (name: string) => `המקום שלך ברכב של ${isolate(name)} יתפנה.`,
+      leavesSeats: (name: string) => `המקומות שלכם ברכב של ${isolate(name)} יתפנו.`,
       add: 'הוספת הרכב',
       save: 'שמירת השינויים',
       delete: 'מחיקת הרכב',
@@ -967,12 +992,15 @@ export const he = {
     toasts: {
       joined: (name: string) => `יש לך מקום ברכב של ${isolate(name)}`,
       left: 'המקום התפנה',
+      joinedMany: (name: string) => `יש לכם מקום ברכב של ${isolate(name)}`,
+      leftMany: 'המקומות התפנו',
       added: 'הרכב שלך ברשימה',
       saved: 'הרכב עודכן',
       deleted: 'הרכב נמחק',
     },
     errors: {
       full: 'הרכב התמלא',
+      noRoom: 'אין מספיק מקום ברכב',
       gone: 'הרכב כבר לא ברשימה',
       seatsTaken: 'בינתיים נתפסו עוד מקומות, בדקו שוב',
     },

@@ -2,11 +2,17 @@ import { he } from '@/i18n/he';
 
 import type { Action } from './reducer';
 
-/** What to say when the API didn't take `action`: `status` says why, if it answered. */
-export function refusalText(action: Action, status: number | undefined): string {
+/**
+ * What to say when the API didn't take `action`: `status` says why, if it answered. `companions`:
+ * how many came with me before it, for whom a car may have room for one but not all.
+ */
+export function refusalText(action: Action, status: number | undefined, companions = 0): string {
+  if (action.type === 'setCompanions' && status === 409) return he.rides.errors.noRoom;
   if (action.type === 'setRide') {
     const { kind } = action.ride;
-    if (kind === 'seat' && status === 409) return he.rides.errors.full;
+    if (kind === 'seat' && status === 409) {
+      return companions > 0 ? he.rides.errors.noRoom : he.rides.errors.full;
+    }
     if (kind === 'seat' && status === 404) return he.rides.errors.gone;
     if (kind === 'car' && status === 409) return he.rides.errors.seatsTaken;
   }

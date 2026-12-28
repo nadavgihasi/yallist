@@ -1,6 +1,8 @@
 import {
   claimCap,
   purchasedCount,
+  seatsNeeded,
+  seatsTaken,
   withQuantity,
   type Claim,
   type CoverId,
@@ -116,7 +118,9 @@ export type Action =
   | { type: 'cancelRun'; runId: string }
   | { type: 'setRide'; ride: MyRide }
   // `kind`: what I see myself as; a ride of another kind stays.
-  | { type: 'dropRide'; kind: MyRide['kind'] };
+  | { type: 'dropRide'; kind: MyRide['kind'] }
+  // How many come with me: the number, never a step, so sending it twice changes nothing.
+  | { type: 'setCompanions'; count: number };
 
 /** The rides without this member: their car (with its riders), their seat, or their "on my own". */
 function withoutRide(rides: Rides, userId: string): Rides {
@@ -155,7 +159,9 @@ function setRide(rides: Rides, ride: MyRide, me: string): Rides {
     return { ...rest, own: [...rest.own, me] };
   }
   const theirs = rides.cars.find((c) => c.driverId === ride.driverId);
-  if (!theirs || theirs.riders.includes(me) || theirs.riders.length >= theirs.seats) return rides;
+  if (!theirs || theirs.riders.includes(me)) return rides;
+  const taken = seatsTaken(theirs, rides.companions) + seatsNeeded(rides.companions, me);
+  if (taken > theirs.seats) return rides;
   const rest = withoutRide(rides, me);
   return {
     ...rest,
@@ -163,6 +169,19 @@ function setRide(rides: Rides, ride: MyRide, me: string): Rides {
       c.driverId === ride.driverId ? { ...c, riders: [...c.riders, me] } : c,
     ),
   };
+}
+
+/** `rides` with `count` people coming with `userId`, or as it was where there's no room. */
+function setCompanions(rides: Rides, count: number, userId: string): Rides {
+  // An API from before them keeps none.
+  if (!rides.companions) return rides;
+  const car = rides.cars.find((c) => c.riders.includes(userId));
+  const raises = count > (rides.companions[userId] ?? 0);
+  if (car && raises && seatsTaken(car, rides.companions, userId) + 1 + count > car.seats) {
+    return rides;
+  }
+  const { [userId]: _, ...others } = rides.companions;
+  return { ...rides, companions: count ? { ...others, [userId]: count } : others };
 }
 
 /**
@@ -315,7 +334,10 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
         // missing again.
         claims: data.claims.filter((c) => type !== 'removeMember' || c.userId !== userId),
         runs: data.runs.filter((r) => type !== 'removeMember' || r.shopperId !== userId),
-        ...(rides && type === 'removeMember' && { rides: withoutRide(rides, userId) }),
+        ...(rides &&
+          type === 'removeMember' && {
+            rides: withoutRide(setCompanions(rides, 0, userId), userId),
+          }),
       };
     }
     case 'setRole':
@@ -372,6 +394,8 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
       };
     case 'setRide':
       return rides ? { ...data, rides: setRide(rides, action.ride, me) } : data;
+    case 'setCompanions':
+      return rides ? { ...data, rides: setCompanions(rides, action.count, me) } : data;
     case 'dropRide': {
       if (!rides) return data;
       const mine =

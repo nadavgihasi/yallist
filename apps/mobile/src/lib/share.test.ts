@@ -43,17 +43,18 @@ describe('missingMessage', () => {
 });
 
 describe('ridesMessage', () => {
+  const alone = (name: string) => ({ name, companions: 0 });
   const url = `${LRI}${link}${PDI}`;
   const lines = (...text: string[]) => text.map((l) => (l ? `${RLM}${l}` : '')).join('\n');
 
   it('lists each car, who has no ride, and where to take a seat', () => {
     const cars = [
-      { driver: 'Maya', free: 3, place: '5 Herzl St', leavesAt: '06:30' },
-      { driver: 'רון', free: 1, place: 'תל אביב' },
-      { driver: 'נועה', free: 0, leavesAt: '09:00' },
-      { driver: 'גיל', free: 2 },
+      { driver: 'Maya', companions: 0, free: 3, place: '5 Herzl St', leavesAt: '06:30' },
+      { driver: 'רון', companions: 0, free: 1, place: 'תל אביב' },
+      { driver: 'נועה', companions: 0, free: 0, leavesAt: '09:00' },
+      { driver: 'גיל', companions: 0, free: 2 },
     ];
-    expect(ridesMessage(trip.name, cars, ['Alex', 'דנה'], link)).toBe(
+    expect(ridesMessage(trip.name, cars, [alone('Alex'), alone('דנה')], link)).toBe(
       lines(
         'מי נוסע עם מי לקמפינג בכנרת:',
         '',
@@ -78,8 +79,8 @@ describe('ridesMessage', () => {
   it('asks for another car when all are full, naming up to five people', () => {
     const text = ridesMessage(
       trip.name,
-      [{ driver: 'רון', free: 0 }],
-      ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז'],
+      [{ driver: 'רון', companions: 0, free: 0 }],
+      ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז'].map(alone),
       link,
     );
     expect(text.split('\n').slice(4)).toEqual([
@@ -91,12 +92,40 @@ describe('ridesMessage', () => {
   });
 
   it('says so when everyone has a way to get there', () => {
-    const text = ridesMessage(trip.name, [{ driver: 'רון', free: 1 }], [], link);
+    const text = ridesMessage(trip.name, [{ driver: 'רון', companions: 0, free: 1 }], [], link);
     expect(text.split('\n').slice(4)).toEqual([
       `${RLM}כולם מסודרים 🎉`,
       '',
       `${RLM}כל הפרטים כאן: ${url}`,
     ]);
+  });
+
+  const car = (free: number, companions = 0) => ({ driver: 'Maya', companions, free });
+  const two = (name: string) => ({ name, companions: 1 });
+
+  it('counts who comes with each, and the seats of those left out of the names', () => {
+    const text = ridesMessage(
+      trip.name,
+      [car(2, 2)],
+      [alone('אבי'), two('Maya'), ...['ג', 'ד', 'ה'].map(alone), two('ו'), alone('ז')],
+      link,
+    );
+    expect(text.split('\n')[2]).toBe(`${RLM}🚗 הרכב של Maya ${LRI}+2${PDI}: יש 2 מקומות פנויים`);
+    expect(text).toContain(`בלי הסעה: אבי, Maya ${LRI}+1${PDI}, ג, ד, ה ועוד 3`);
+  });
+
+  it.each([
+    ['some car has room for some party', [car(0), car(2)], ['בוחרים מקום כאן']],
+    [
+      'the free seats fit nobody',
+      [car(1), car(1)],
+      ['אין רכב עם מספיק מקומות ביחד. יש עוד רכב?', 'מציעים מקומות כאן'],
+    ],
+    ['no seat is free', [car(0)], ['כל הרכבים מלאים. יש עוד רכב?', 'מציעים מקומות כאן']],
+  ])('ends by what can be done when %s', (_, cars, ending) => {
+    const text = ridesMessage(trip.name, cars, [two('א'), two('ב')], link);
+    const last = text.split('\n').filter(Boolean).slice(-ending.length);
+    last.forEach((line, i) => expect(line).toContain(ending[i]));
   });
 });
 

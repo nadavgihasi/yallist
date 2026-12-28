@@ -161,4 +161,11 @@ describe('rides', () => {
       { method, path: '/trips/t1/rides/mine', body, ...(query && { query }) },
     ]);
   });
+
+  it('sends how many come with me', async () => {
+    await run(change(), { type: 'setCompanions', count: 2 });
+    expect(mocks.requests).toEqual([
+      { method: 'PUT', path: '/trips/t1/rides/companions', body: { count: 2 } },
+    ]);
+  });
 });

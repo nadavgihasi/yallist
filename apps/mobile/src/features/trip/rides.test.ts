@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { TripData, TripMember } from '@/state/types';
 
 import { deriveTrip } from './derive';
-import { deriveRides, ridesShareText, ridesShown, ridesStatus } from './rides';
+import { deriveRides, named, namedAloud, ridesShareText, ridesShown, ridesStatus } from './rides';
 
 const member = (userId: string, status: TripMember['status'] = 'active'): TripMember => ({
   userId,
@@ -38,9 +38,9 @@ function trip(rides: Rides | undefined, names = ['dana', 'me', 'noa']): TripData
 function see(
   cars: Car[],
   own: string[] = [],
-  { ended = false, names = undefined as string[] | undefined } = {},
+  { ended = false, names = undefined as string[] | undefined, companions = {} } = {},
 ) {
-  const data = trip({ cars, own, companions: {} }, names);
+  const data = trip({ cars, own, companions }, names);
   const view = deriveTrip(data, 'me');
   const rides = deriveRides(data, view, 'me')!;
   return {
@@ -123,6 +123,65 @@ describe('ridesStatus', () => {
     ['came alone, two cars', [car('dana'), car('noa')], ['me'], '2 רכבים'],
   ])('after the trip, when I %s', (_, cars, own, status) => {
     expect(see(cars, own, { ended: true }).status).toBe(status);
+  });
+});
+
+describe('with companions', () => {
+  const names = ['dana', 'me', 'noa', 'gil'];
+
+  it('counts seats: taken, free, waiting and mine', () => {
+    const got = see([car('dana', ['noa'], 4)], [], {
+      names,
+      companions: { noa: 1, me: 2, gil: 1, dana: 3 },
+    });
+    expect(got).toMatchObject({ free: 2, mine: 2, need: 3, waiting: 5, fits: false });
+    expect(see([car('dana', [], 3)], [], { companions: { me: 2 } }).fits).toBe(true);
+    // Not split between cars.
+    expect(see([car('dana', [], 2), car('noa', [], 2)], [], { companions: { me: 2 } }).fits).toBe(
+      false,
+    );
+  });
+
+  it('has no free seat, not fewer, in a car taken past its seats', () => {
+    const cars = [car('dana', ['noa'], 2), car('gil', [], 2)];
+    expect(see(cars, [], { names, companions: { noa: 4 } }).free).toBe(2);
+    expect(see([car('me', ['noa'], 2)], [], { companions: { noa: 4 } }).status).toBe(
+      'הרכב שלך · מלא',
+    );
+  });
+
+  it('knows nothing of them from an older API', () => {
+    const data = trip({ cars: [car('dana', ['noa'])], own: [] } as unknown as Rides);
+    const got = deriveRides(data, deriveTrip(data, 'me'), 'me')!;
+    expect(got).toMatchObject({ companions: undefined, mine: 0, need: 1, waiting: 1, free: 2 });
+  });
+
+  it.each<[string, Car[], string[], Rides['companions'], string]>([
+    ['undecided, with two', [car('dana', ['noa'], 4)], [], { me: 2 }, 'חסרים 3 טרמפים · 3 פנויים'],
+    ['on my own, all sorted', [car('dana', ['noa'])], ['me'], { me: 2 }, 'אגיע לבד · כולם מסודרים'],
+    ['seated, alone', [car('dana', ['me'])], [], { noa: 2 }, `ברכב של ${name('dana')}`],
+    ['seated, with two', [car('dana', ['me'])], [], { me: 2 }, `3 מקומות ברכב של ${name('dana')}`],
+    [
+      'driving, some taken',
+      [car('me', ['noa'])],
+      [],
+      { noa: 1, me: 2 },
+      'הרכב שלך · 2 מתוך 3 תפוסים',
+    ],
+    ['driving, full', [car('me', ['noa'])], [], { noa: 2 }, 'הרכב שלך · מלא'],
+  ])('says %s', (_, cars, own, companions, status) => {
+    expect(see(cars, own, { companions }).status).toBe(status);
+  });
+
+  it('does not count seats in the line about a ride that is over', () => {
+    const got = see([car('dana', ['me'])], [], { ended: true, companions: { me: 2 } });
+    expect(got.status).toBe(`ברכב של ${name('dana')}`);
+  });
+
+  it('writes and says who comes with a name', () => {
+    expect(named('נועה')).toBe(name('נועה'));
+    expect(named('Noa', 2)).toBe(`${name('Noa')} \u2066+2\u2069`);
+    expect(namedAloud('Noa', 2)).toBe(`${name('Noa')} ועוד 2`);
   });
 });
 

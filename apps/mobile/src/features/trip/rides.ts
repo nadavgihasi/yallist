@@ -1,19 +1,35 @@
-import type { Car, Rides } from '@yallist/domain';
+import { seatsNeeded, seatsTaken, type Car, type Rides } from '@yallist/domain';
 
-import { he } from '@/i18n/he';
+import { andMore, he } from '@/i18n/he';
+import { isolate, ltr } from '@/lib/bidi';
 import { ridesMessage } from '@/lib/share';
 import type { TripData } from '@/state/types';
 
 import type { TripView } from './derive';
 
+/** A name as the card writes it: `נועה +2` when others come with them. */
+export const named = (name: string, n = 0) =>
+  n ? `${isolate(name)} ${ltr(`+${n}`)}` : isolate(name);
+
+/** The same, as a screen reader should say it: `נועה ועוד 2`. */
+export const namedAloud = (name: string, n = 0) =>
+  n ? `${isolate(name)} ${andMore(n)}` : isolate(name);
+
+/** The seats still to take in `car`: none, not fewer, when an older API overfilled it. */
+export const freeSeats = (car: Car, companions: Rides['companions'] | undefined) =>
+  Math.max(0, car.seats - seatsTaken(car, companions));
+
 /**
  * The trip's rides as I see them: the cars, the one I drive or sit in, who has no ride (me first),
- * who comes on their own, and the free seats. Undefined from an API that sends no rides.
+ * who comes on their own, and the free seats. A member needs a seat for themselves and for each
+ * who comes with them. Undefined from an API that sends no rides.
  */
 export function deriveRides(data: TripData, view: TripView, me: string) {
   const rides = data.rides as Rides | undefined;
   if (!rides) return undefined;
   const { cars, own } = rides;
+  // Undefined from an API from before them.
+  const companions = rides.companions as Rides['companions'] | undefined;
   const driving = cars.find((c) => c.driverId === me);
   const myCar: Car | undefined = driving ?? cars.find((c) => c.riders.includes(me));
   const state = driving ? 'driving' : myCar ? 'seated' : own.includes(me) ? 'own' : 'none';
@@ -22,8 +38,13 @@ export function deriveRides(data: TripData, view: TripView, me: string) {
     .map((m) => m.userId)
     .filter((id) => !sorted.has(id))
     .sort((a, b) => Number(b === me) - Number(a === me));
-  const free = cars.reduce((sum, c) => sum + Math.max(0, c.seats - c.riders.length), 0);
-  return { cars, own, myCar, state, noRide, free } as const;
+  const freeIn = cars.map((c) => freeSeats(c, companions));
+  const free = freeIn.reduce((sum, n) => sum + n, 0);
+  const mine = companions?.[me] ?? 0;
+  const need = seatsNeeded(companions, me);
+  const waiting = noRide.reduce((sum, id) => sum + seatsNeeded(companions, id), 0);
+  const fits = freeIn.some((n) => n >= need);
+  return { cars, own, myCar, state, noRide, free, companions, mine, need, waiting, fits } as const;
 }
 
 export type RidesView = NonNullable<ReturnType<typeof deriveRides>>;
@@ -34,18 +55,22 @@ export const ridesShown = (rides: RidesView, view: TripView, ended: boolean) =>
 
 /** The card's one line: my ride if I have one, otherwise how the group stands. */
 export function ridesStatus(rides: RidesView, view: TripView, ended: boolean): string {
-  const { cars, myCar, state, noRide, free } = rides;
+  const { cars, myCar, state, noRide, free, need, waiting, companions } = rides;
   const words = he.rides;
   if (cars.length === 0) return words.empty;
-  if (state === 'seated') return words.inCarOf(view.displayNameOf(myCar!.driverId));
+  if (state === 'seated') {
+    const driver = view.displayNameOf(myCar!.driverId);
+    return need > 1 && !ended ? words.inCarSeats(need, driver) : words.inCarOf(driver);
+  }
   if (state === 'driving') {
     if (ended) return words.myCar;
-    const { seats, riders } = myCar!;
-    const count = riders.length === 0 ? words.free(seats) : words.taken(riders.length, seats);
+    const { seats } = myCar!;
+    const taken = seatsTaken(myCar!, companions);
+    const count = taken === 0 ? words.free(seats) : words.taken(taken, seats);
     return `${words.myCar} · ${count}`;
   }
   if (ended) return words.cars(cars.length);
-  const group = noRide.length === 0 ? words.allSorted : words.missing(noRide.length);
+  const group = noRide.length === 0 ? words.allSorted : words.missing(waiting);
   return state === 'own' ? `${words.onOwn} · ${group}` : `${group} · ${words.free(free)}`;
 }
 
@@ -56,11 +81,17 @@ export function ridesShareText(
   view: TripView,
   link: string,
 ): string {
-  const cars = rides.cars.map(({ driverId, seats, riders, place, leavesAt }) => ({
-    driver: view.displayNameOf(driverId),
-    free: Math.max(0, seats - riders.length),
-    place,
-    leavesAt,
+  const { companions } = rides;
+  const cars = rides.cars.map((car) => ({
+    driver: view.displayNameOf(car.driverId),
+    companions: companions?.[car.driverId] ?? 0,
+    free: freeSeats(car, companions),
+    place: car.place,
+    leavesAt: car.leavesAt,
   }));
-  return ridesMessage(tripName, cars, rides.noRide.map(view.displayNameOf), link);
+  const noRide = rides.noRide.map((id) => ({
+    name: view.displayNameOf(id),
+    companions: companions?.[id] ?? 0,
+  }));
+  return ridesMessage(tripName, cars, noRide, link);
 }

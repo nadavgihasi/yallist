@@ -332,6 +332,8 @@ async function send(tripId: string, action: Action): Promise<unknown> {
       );
     case 'setRide':
       return parseResponse(trip.rides.mine.$put({ param, json: action.ride }));
+    case 'setCompanions':
+      return parseResponse(trip.rides.companions.$put({ param, json: { count: action.count } }));
     case 'dropRide':
       return parseResponse(trip.rides.mine.$delete({ param, query: { kind: action.kind } }));
   }
@@ -377,7 +379,9 @@ export function useTripAction(tripId: string) {
     onError: (error, action, context) => {
       if (context?.before) queryClient.setQueryData(key, context.before);
       answers.get(action)?.onError(error);
-      showToast(refusalText(action, statusOf(error)), 'error');
+      // An API from before rides, or before companions, sends no number.
+      const companions = context?.before?.rides?.companions?.[me];
+      showToast(refusalText(action, statusOf(error), companions), 'error');
     },
     // Refetch after the last queued change only; an earlier refetch would undo later ones.
     // Returning the refetch keeps the change pending until the screen shows the server's state.

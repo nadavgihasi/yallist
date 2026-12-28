@@ -601,4 +601,58 @@ describe('rides', () => {
     const removed = applyAction(t, { type: 'removeMember', userId: 'ron' }, 'me');
     expect(removed).not.toHaveProperty('rides');
   });
+
+  const add = (count: number) => ({ type: 'setCompanions', count }) as const;
+  const bringing = (
+    cars: ReturnType<typeof car>[],
+    companions: Record<string, number>,
+    own: string[] = [],
+  ) => trip({ rides: { cars, own, companions } });
+  const after = (t: TripData, action: Action) => rides(t, action).companions;
+
+  it('sets how many come with me, with 0 as none', () => {
+    const t = bringing([], { noa: 1 });
+    expect(after(t, add(2))).toEqual({ noa: 1, me: 2 });
+    expect(after(bringing([], { noa: 1, me: 2 }), add(0))).toEqual({ noa: 1 });
+  });
+
+  it('adds nobody past the seats of the car I sit in, and still lets them go', () => {
+    const t = bringing([car('ron', ['me', 'noa'], 4)], { noa: 1 });
+    expect(after(t, add(1))).toEqual({ noa: 1, me: 1 });
+    expect(after(t, add(2))).toEqual({ noa: 1 });
+    const over = bringing([car('ron', ['me'], 2)], { me: 4 });
+    expect(after(over, add(3))).toEqual({ me: 3 });
+    expect(after(over, add(5))).toEqual({ me: 4 });
+    // A driver's take none of the seats.
+    expect(after(bringing([car('me', ['noa'], 1)], {}), add(5))).toEqual({ me: 5 });
+  });
+
+  it('takes a seat only where all who come with me fit', () => {
+    const t = bringing([car('ron', ['noa'])], { me: 1, noa: 1 });
+    expect(rides(t, sit('ron'))).toEqual(t.rides);
+    const room = bringing([car('ron', ['noa'])], { me: 1 });
+    expect(rides(room, sit('ron')).cars).toEqual([car('ron', ['noa', 'me'])]);
+  });
+
+  it.each<[string, Action]>([
+    ['offering a car', offer()],
+    ['taking a seat', sit('dana')],
+    ['coming alone', own],
+    ['dropping my seat', { type: 'dropRide', kind: 'seat' }],
+  ])('keeps every number on %s', (_, action) => {
+    const t = bringing([car('ron', ['me']), car('dana')], { me: 1, ron: 2 });
+    expect(after(t, action)).toEqual({ me: 1, ron: 2 });
+  });
+
+  it("drops a removed member's number", () => {
+    const t = bringing([car('ron', ['noa'])], { ron: 2, noa: 1 });
+    expect(after(t, { type: 'removeMember', userId: 'ron' })).toEqual({ noa: 1 });
+  });
+
+  it('keeps no number for an API from before them', () => {
+    const t = trip({ rides: { cars: [car('ron')], own: [] } as unknown as TripData['rides'] });
+    expect(applyAction(t, add(2), 'me').rides).toEqual(t.rides);
+    expect(rides(t, sit('ron'))).not.toHaveProperty('companions');
+    expect(rides(t, sit('ron')).cars).toEqual([car('ron', ['me'])]);
+  });
 });

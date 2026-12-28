@@ -1,4 +1,4 @@
-import { CAR_PLACE_MAX, CAR_SEATS_MAX, type Rides } from '@yallist/domain';
+import { CAR_PLACE_MAX, CAR_SEATS_MAX, seatsNeeded, seatsTaken, type Rides } from '@yallist/domain';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -22,7 +22,7 @@ import { awaitAnswer, useTrip, useTripAction } from '@/state/trips';
 import type { TripData } from '@/state/types';
 import { colors, fonts, space, type } from '@/theme';
 
-/** Seats a new car starts with: a regular car, without the driver. */
+/** Seats a new car starts with: a regular car, without the driver or who comes with them. */
 const DEFAULT_SEATS = 3;
 
 /** Offers my car, or edits or deletes it when I already drive. */
@@ -58,13 +58,16 @@ function Form({
   const car = rides.cars.find((c) => c.driverId === me);
   // As the form first showed it: a refetch replaces `rides`, and Save compares with this.
   const [opened] = useState(car);
-  const [picked, setSeats] = useState(opened?.seats ?? DEFAULT_SEATS);
+  // Who comes with me sits in the car too, and takes none of the seats offered.
+  const companions = seatsNeeded(rides.companions, me) - 1;
+  const [picked, setSeats] = useState(opened?.seats ?? Math.max(1, DEFAULT_SEATS - companions));
   const [place, setPlace] = useState(opened?.place ?? '');
   const [leavesAt, setLeavesAt] = useState(opened?.leavesAt);
   const [confirming, setConfirming] = useState(false);
   // Read live: someone may get in while the form is open.
-  const taken = car?.riders.length ?? 0;
-  const min = Math.max(1, taken);
+  const taken = car ? seatsTaken(car, rides.companions) : 0;
+  // An older API may have overfilled the car past what can be offered.
+  const min = Math.min(CAR_SEATS_MAX, Math.max(1, taken));
   const seats = Math.max(picked, min);
   const seatedWith = opened ? undefined : rides.cars.find((c) => c.riders.includes(me));
 
@@ -149,7 +152,10 @@ function Form({
       <View style={styles.field}>
         <Text style={fieldStyles.label}>
           {he.rides.sheet.seats}
-          <Text style={styles.hint}> {he.rides.sheet.seatsHint}</Text>
+          <Text style={styles.hint}>
+            {' '}
+            {companions ? he.rides.sheet.seatsHintWith : he.rides.sheet.seatsHint}
+          </Text>
         </Text>
         <View style={[stepperStyles.stepper, styles.stepper]}>
           <StepButton
@@ -213,7 +219,9 @@ function Form({
       </View>
       {seatedWith && (
         <Text style={styles.caption}>
-          {he.rides.sheet.leavesSeat(view.displayNameOf(seatedWith.driverId))}
+          {(companions ? he.rides.sheet.leavesSeats : he.rides.sheet.leavesSeat)(
+            view.displayNameOf(seatedWith.driverId),
+          )}
         </Text>
       )}
     </Sheet>

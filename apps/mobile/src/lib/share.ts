@@ -71,12 +71,19 @@ export function summaryMessage(
 /**
  * The WhatsApp message for who goes with whom: each car and its free seats, then who has no ride
  * and the trip's link, to take a seat or offer a car. Names go in bare, as in `settleMessage`.
- * A place doesn't: "5 Herzl St" would show its number at the wrong end.
+ * A place doesn't: "5 Herzl St" would show its number at the wrong end. `companions`: how many
+ * come with each without the app, who count as seats.
  */
 export function ridesMessage(
   tripName: string,
-  cars: { driver: string; free: number; place?: string; leavesAt?: string }[],
-  noRide: string[],
+  cars: {
+    driver: string;
+    companions: number;
+    free: number;
+    place?: string;
+    leavesAt?: string;
+  }[],
+  noRide: { name: string; companions: number }[],
   link: string,
 ): string {
   const words = he.share;
@@ -86,21 +93,27 @@ export function ridesMessage(
     if (place) return [words.ridesFrom(isolate(place), time)];
     return time ? [words.ridesAt(time)] : [];
   };
+  const withCount = (name: string, n: number) => (n ? `${name} ${ltr(`+${n}`)}` : name);
+  const all = noRide.map((p) => withCount(p.name, p.companions));
+  const left = noRide.slice(MAX_NAMES).reduce((sum, p) => sum + 1 + p.companions, 0);
   const names =
     noRide.length > MAX_NAMES
-      ? `${noRide.slice(0, MAX_NAMES).join(', ')} ${andMore(noRide.length - MAX_NAMES)}`
-      : joinNames(noRide);
+      ? `${all.slice(0, MAX_NAMES).join(', ')} ${andMore(left)}`
+      : joinNames(all);
+  const someoneFits = noRide.some((p) => cars.some((c) => c.free > p.companions));
   let ending: string[];
   if (noRide.length === 0) ending = [`${he.rides.allSorted} 🎉`, '', words.ridesDetails(url)];
-  else if (cars.some((c) => c.free > 0))
-    ending = [he.rides.noRide(names), '', words.ridesTakeSeat(url)];
-  else ending = [he.rides.noRide(names), words.ridesFull, '', words.ridesOfferCar(url)];
+  else if (someoneFits) ending = [he.rides.noRide(names), '', words.ridesTakeSeat(url)];
+  else {
+    const why = cars.some((c) => c.free > 0) ? words.ridesNoneFit : words.ridesFull;
+    ending = [he.rides.noRide(names), why, '', words.ridesOfferCar(url)];
+  }
   return (
     [
       words.rides(tripName),
       '',
       ...cars.flatMap((c) => [
-        words.ridesCar(c.driver, c.free),
+        words.ridesCar(withCount(c.driver, c.companions), c.free),
         ...departure(c.place, c.leavesAt),
         '',
       ]),
