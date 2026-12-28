@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { TripData, TripMember } from '@/state/types';
 
 import { deriveTrip } from './derive';
-import { deriveRides, ridesShown, ridesStatus } from './rides';
+import { deriveRides, ridesShareText, ridesShown, ridesStatus } from './rides';
 
 const member = (userId: string, status: TripMember['status'] = 'active'): TripMember => ({
   userId,
@@ -123,5 +123,16 @@ describe('ridesStatus', () => {
     ['came alone, two cars', [car('dana'), car('noa')], ['me'], '2 רכבים'],
   ])('after the trip, when I %s', (_, cars, own, status) => {
     expect(see(cars, own, { ended: true }).status).toBe(status);
+  });
+});
+
+describe('ridesShareText', () => {
+  it('uses names, not "me", and leaves out people who left the trip', () => {
+    const data = trip({ cars: [car('gone', ['noa']), car('me', ['left', 'dana'], 2)], own: [] });
+    data.members.push(member('gone', 'removed'), member('left', 'removed'));
+    const view = deriveTrip(data, 'me');
+    const text = ridesShareText('כנרת', deriveRides(data, view, 'me')!, view, 'https://x.y/j/a');
+    expect(text).toContain('הרכב של me: יש מקום פנוי אחד');
+    expect(text).not.toMatch(/gone|left/);
   });
 });

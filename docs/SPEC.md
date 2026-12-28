@@ -124,6 +124,7 @@ Implement these as pure TypeScript functions in `@yallist/domain` (`packages/dom
 - A car never has more riders than seats: the last seat goes to one person, and a driver can't offer fewer seats than are taken.
 - When a car is deleted, or its driver leaves or is removed, its riders are back to having no ride. Whoever comes back to a trip starts with none.
 - After the trip the app only shows who went; the API doesn't refuse changes.
+- Until then any member can send the rides to WhatsApp: the cars and their free seats, who has no ride, and the invite link.
 
 **Filters on the list tabs:** `הכול` / `חסר` / `אצלי`, each with a count.
 

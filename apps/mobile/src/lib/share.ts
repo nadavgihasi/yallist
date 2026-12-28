@@ -1,6 +1,6 @@
 import { formatShekel } from '@yallist/domain';
 
-import { andMore, he } from '@/i18n/he';
+import { andMore, he, joinNames } from '@/i18n/he';
 
 import { ltr } from './bidi';
 import { parseDate } from './dates';
@@ -66,6 +66,49 @@ export function summaryMessage(
   );
   const total = he.share.summaryTotal(formatShekel(totalAgorot));
   return [he.share.summary(tripName), total, '', ...lines].join('\n');
+}
+
+/**
+ * The WhatsApp message for who goes with whom: each car and its free seats, then who has no ride
+ * and the trip's link, to take a seat or offer a car. Names go in bare, as in `settleMessage`.
+ */
+export function ridesMessage(
+  tripName: string,
+  cars: { driver: string; free: number; place?: string; leavesAt?: string }[],
+  noRide: string[],
+  link: string,
+): string {
+  const words = he.share;
+  const url = ltr(link);
+  const departure = (place?: string, leavesAt?: string) => {
+    const time = leavesAt && ltr(leavesAt);
+    if (place) return [words.ridesFrom(place, time)];
+    return time ? [words.ridesAt(time)] : [];
+  };
+  const names =
+    noRide.length > MAX_NAMES
+      ? `${noRide.slice(0, MAX_NAMES).join(', ')} ${andMore(noRide.length - MAX_NAMES)}`
+      : joinNames(noRide);
+  let ending: string[];
+  if (noRide.length === 0) ending = [`${he.rides.allSorted} 🎉`, '', words.ridesDetails(url)];
+  else if (cars.some((c) => c.free > 0))
+    ending = [he.rides.noRide(names), '', words.ridesTakeSeat(url)];
+  else ending = [he.rides.noRide(names), words.ridesFull, '', words.ridesOfferCar(url)];
+  return (
+    [
+      words.rides(tripName),
+      '',
+      ...cars.flatMap((c) => [
+        words.ridesCar(c.driver, c.free),
+        ...departure(c.place, c.leavesAt),
+        '',
+      ]),
+      ...ending,
+    ]
+      // The right-to-left mark keeps the order also where a line has English in it.
+      .map((line) => (line ? `\u200f${line}` : ''))
+      .join('\n')
+  );
 }
 
 /**

@@ -6,6 +6,7 @@ import {
   inviteMessage,
   missingMessage,
   openWhatsApp,
+  ridesMessage,
   settleMessage,
   summaryMessage,
 } from './share';
@@ -37,6 +38,64 @@ describe('missingMessage', () => {
 
   it('celebrates once nothing is missing', () => {
     expect(missingMessage(trip, [], link)).toBe(`הכול מכוסה לקמפינג בכנרת 🎉 ${LRI}${link}${PDI}`);
+  });
+});
+
+describe('ridesMessage', () => {
+  const url = `${LRI}${link}${PDI}`;
+  const lines = (...text: string[]) => text.map((l) => (l ? `${RLM}${l}` : '')).join('\n');
+
+  it('lists each car, who has no ride, and where to take a seat', () => {
+    const cars = [
+      { driver: 'Maya', free: 3, place: 'Haifa', leavesAt: '06:30' },
+      { driver: 'רון', free: 1, place: 'תל אביב' },
+      { driver: 'נועה', free: 0, leavesAt: '09:00' },
+      { driver: 'גיל', free: 2 },
+    ];
+    expect(ridesMessage(trip.name, cars, ['Alex', 'דנה'], link)).toBe(
+      lines(
+        'מי נוסע עם מי לקמפינג בכנרת:',
+        '',
+        '🚗 הרכב של Maya: יש 3 מקומות פנויים',
+        `יציאה: Haifa, בשעה ${LRI}06:30${PDI}`,
+        '',
+        '🚗 הרכב של רון: יש מקום פנוי אחד',
+        'יציאה: תל אביב',
+        '',
+        '🚗 הרכב של נועה: מלא',
+        `יציאה בשעה ${LRI}09:00${PDI}`,
+        '',
+        '🚗 הרכב של גיל: יש 2 מקומות פנויים',
+        '',
+        'בלי הסעה: Alex ודנה',
+        '',
+        `בוחרים מקום כאן: ${url}`,
+      ),
+    );
+  });
+
+  it('asks for another car when all are full, naming up to five people', () => {
+    const text = ridesMessage(
+      trip.name,
+      [{ driver: 'רון', free: 0 }],
+      ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז'],
+      link,
+    );
+    expect(text.split('\n').slice(4)).toEqual([
+      `${RLM}בלי הסעה: א, ב, ג, ד, ה ועוד 2`,
+      `${RLM}כל הרכבים מלאים. יש עוד רכב?`,
+      '',
+      `${RLM}מציעים מקומות כאן: ${url}`,
+    ]);
+  });
+
+  it('says so when everyone has a way to get there', () => {
+    const text = ridesMessage(trip.name, [{ driver: 'רון', free: 1 }], [], link);
+    expect(text.split('\n').slice(4)).toEqual([
+      `${RLM}כולם מסודרים 🎉`,
+      '',
+      `${RLM}כל הפרטים כאן: ${url}`,
+    ]);
   });
 });
 

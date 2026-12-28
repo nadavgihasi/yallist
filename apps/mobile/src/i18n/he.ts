@@ -251,6 +251,20 @@ export const he = {
     summaryTotal: (amount: string) => `סה״כ ${amount}`,
     summaryPerson: (name: string, paid: string, share: string) =>
       `${name}: הוצאות ${paid}, חלק ${share}`,
+    /** The rides: a title, each car, then who still has no ride and where to sort it out. */
+    rides: (trip: string) => `מי נוסע עם מי ל${trip}:`,
+    /** Words before the number: a digit right after an English name and a colon jumps. */
+    ridesCar: (driver: string, free: number) =>
+      `🚗 הרכב של ${driver}: ${
+        free === 0 ? 'מלא' : free === 1 ? 'יש מקום פנוי אחד' : `יש ${free} מקומות פנויים`
+      }`,
+    ridesFrom: (place: string, time?: string) =>
+      time ? `יציאה: ${place}, בשעה ${time}` : `יציאה: ${place}`,
+    ridesAt: (time: string) => `יציאה בשעה ${time}`,
+    ridesFull: 'כל הרכבים מלאים. יש עוד רכב?',
+    ridesTakeSeat: (link: string) => `בוחרים מקום כאן: ${link}`,
+    ridesOfferCar: (link: string) => `מציעים מקומות כאן: ${link}`,
+    ridesDetails: (link: string) => `כל הפרטים כאן: ${link}`,
   },
   /** The invite sheet: every "invite friends" button opens it. */
   invite: {
@@ -876,6 +890,8 @@ export const he = {
     onOwn: 'אגיע לבד',
     wantRide: 'בעצם רוצה טרמפ',
     allSorted: 'כולם מסודרים',
+    share: 'שליחת ההסעות בוואטסאפ',
+    shareLabel: 'שליחת ההסעות בוואטסאפ: הרכבים, המקומות הפנויים ומי בלי הסעה',
     missing: (n: number) => (n === 1 ? 'חסר טרמפ אחד' : `חסרים ${n} טרמפים`),
     free: (n: number) => (n === 0 ? 'אין מקום פנוי' : n === 1 ? 'מקום פנוי אחד' : `${n} פנויים`),
     myCar: 'הרכב שלך',

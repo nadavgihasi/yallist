@@ -1,6 +1,7 @@
 import type { Car, Rides } from '@yallist/domain';
 
 import { he } from '@/i18n/he';
+import { ridesMessage } from '@/lib/share';
 import type { TripData } from '@/state/types';
 
 import type { TripView } from './derive';
@@ -46,4 +47,23 @@ export function ridesStatus(rides: RidesView, view: TripView, ended: boolean): s
   if (ended) return words.cars(cars.length);
   const group = noRide.length === 0 ? words.allSorted : words.missing(noRide.length);
   return state === 'own' ? `${words.onOwn} · ${group}` : `${group} · ${words.free(free)}`;
+}
+
+/** The rides as a message for the group, in the card's order, without people who left the trip. */
+export function ridesShareText(
+  tripName: string,
+  rides: RidesView,
+  view: TripView,
+  link: string,
+): string {
+  const active = new Set(view.active.map((m) => m.userId));
+  const cars = rides.cars
+    .filter((c) => active.has(c.driverId))
+    .map((c) => ({
+      driver: view.displayNameOf(c.driverId),
+      free: Math.max(0, c.seats - c.riders.filter((id) => active.has(id)).length),
+      place: c.place,
+      leavesAt: c.leavesAt,
+    }));
+  return ridesMessage(tripName, cars, rides.noRide.map(view.displayNameOf), link);
 }

@@ -225,7 +225,11 @@ rides: {
 - Seat circles wrap; the tile button drops to its own line at the end if needed.
 - Footer buttons share a row, wrapping if they don't fit.
 
-## 12. Notes for the build
+## 12. Sending the rides to the group
+
+The last thing in the open card's footer, for every member until the trip ends: `PillButton` `quiet` `sm`, start-aligned, share icon 16, "שליחת ההסעות בוואטסאפ", testID `rides-share`. It opens WhatsApp with each car (driver, free seats, place, time), who has no ride (up to 5 names) and the invite link; `ridesMessage` in `lib/share.ts` has the wording. The last line asks for what is missing: taking a seat, offering another car when all are full, or neither. Riders and people on their own aren't listed, to keep it short; the card shows them.
+
+## 13. Notes for the build
 
 - The trip payload changes shape: update `CACHE_SHAPE`.
 - Nothing from the "left out" list: no way back, people without phones, seating others, stops, maps, approvals, notifications, cargo, fuel.

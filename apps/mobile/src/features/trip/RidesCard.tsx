@@ -10,14 +10,16 @@ import { showToast } from '@/components/Toast';
 import { he, joinNames } from '@/i18n/he';
 import { isolate, ltr } from '@/lib/bidi';
 import { countdown } from '@/lib/dates';
+import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
+import { tripInviteUrl } from '@/lib/tripInviteUrl';
 import type { Action } from '@/state/reducer';
 import { awaitAnswer, useTripAction } from '@/state/trips';
 import type { TripData } from '@/state/types';
 import { avatarSize, colors, radius, space, type } from '@/theme';
 
 import type { TripView } from './derive';
-import { deriveRides, ridesShown, ridesStatus, type RidesView } from './rides';
+import { deriveRides, ridesShareText, ridesShown, ridesStatus, type RidesView } from './rides';
 
 /**
  * Who goes with whom: one row with where I stand, which opens on the cars, their free seats and
@@ -115,7 +117,9 @@ export function RidesCard({
                 onEdit={offer}
               />
             ))}
-            {!ended && <Footer rides={rides} view={view} me={me} act={act} onOffer={offer} />}
+            {!ended && (
+              <Footer data={data} rides={rides} view={view} me={me} act={act} onOffer={offer} />
+            )}
           </>
         )}
       </Card>
@@ -278,12 +282,14 @@ function CarTile({
 
 /** Who still has no ride and who comes alone, then what I can do about mine. */
 function Footer({
+  data,
   rides,
   view,
   me,
   act,
   onOffer,
 }: {
+  data: TripData;
   rides: RidesView;
   view: TripView;
   me: string;
@@ -341,6 +347,20 @@ function Footer({
       {state === 'driving' && cars.length > 1 && (
         <Text style={styles.status}>{he.rides.deleteFirst}</Text>
       )}
+      <PillButton
+        label={he.rides.share}
+        accessibilityLabel={he.rides.shareLabel}
+        variant="quiet"
+        size="sm"
+        icon={<Icon name="share" size={16} color={colors.ink} />}
+        style={styles.share}
+        onPress={() =>
+          shareToWhatsApp(
+            ridesShareText(data.trip.name, rides, view, tripInviteUrl(data.inviteToken)),
+          )
+        }
+        {...testId('rides-share')}
+      />
     </>
   );
 }
@@ -409,4 +429,5 @@ const styles = StyleSheet.create({
   action: { marginStart: 'auto' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   button: { flexGrow: 1 },
+  share: { alignSelf: 'flex-start' },
 });
