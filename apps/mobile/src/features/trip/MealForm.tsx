@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
 import { Sheet } from '@/components/Sheet';
 import { he } from '@/i18n/he';
+import { startsLtr } from '@/lib/bidi';
 import { formatTiny } from '@/lib/dates';
 import { testId } from '@/lib/testId';
 import { colors, space, type } from '@/theme';
@@ -17,6 +18,9 @@ import type { TripView } from './derive';
 import { tripDays, type Dates } from './meals';
 
 type Fields = Omit<Meal, 'id'>;
+
+/** A long English name shows from its start; the field stays right to left for the rest. */
+const webLtr = Platform.OS === 'web' ? { dir: 'ltr', style: { textAlign: 'right' } as const } : {};
 
 /** A new meal, or with `onDelete` one that exists: what, when and who cooks. */
 export function MealForm({
@@ -127,6 +131,7 @@ export function MealForm({
           maxLength={MEAL_NAME_MAX}
           returnKeyType="done"
           onSubmitEditing={save}
+          {...(startsLtr(name) && webLtr)}
           {...testId('meal-name')}
         />
         {!text && (
@@ -208,6 +213,7 @@ function DayPicker({
       <ScrollView
         ref={row}
         horizontal
+        style={styles.dayRow}
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.days}
@@ -244,7 +250,9 @@ function DayPicker({
 const styles = StyleSheet.create({
   field: { gap: space[2] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  days: { gap: space[2] },
+  // To the sheet's edges, so a day that doesn't fit peeks in.
+  dayRow: { marginHorizontal: -space[5] },
+  days: { gap: space[2], paddingHorizontal: space[5] },
   track: { backgroundColor: colors.ground },
   confirm: { gap: space[2] },
   confirmTitle: { ...type.itemTitle, color: colors.ink },

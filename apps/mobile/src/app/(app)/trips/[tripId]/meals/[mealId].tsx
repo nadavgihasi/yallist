@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Meal } from '@yallist/domain';
 
 import { showToast } from '@/components/Toast';
@@ -30,10 +30,15 @@ export default function MealSheet() {
     ? !meals || countdown(data.trip.startsOn, data.trip.endsOn, now).phase === 'after'
     : query.isError;
   const gone = !!meals && !meal;
+  // A meal that never was (an old link) wasn't deleted just now.
+  const seen = useRef(false);
+  useEffect(() => {
+    if (meal) seen.current = true;
+  }, [meal]);
   // `close` runs once: deleting it here closes the sheet first, and says so itself.
   useEffect(() => {
     if (shut) close();
-    else if (gone) close(() => showToast(he.meals.deleted));
+    else if (gone) close(() => seen.current && showToast(he.meals.deleted));
   }, [shut, gone, close]);
   if (!data || !meal || shut) return null;
   return <Edit data={data} meal={meal} close={close} />;

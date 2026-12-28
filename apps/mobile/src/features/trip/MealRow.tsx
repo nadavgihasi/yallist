@@ -7,7 +7,7 @@ import { AvatarStack } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
 import { he, peopleNames } from '@/i18n/he';
-import { isolate, rtl } from '@/lib/bidi';
+import { isolate } from '@/lib/bidi';
 import { formatShort } from '@/lib/dates';
 import { testId } from '@/lib/testId';
 import { useReducedMotion } from '@/lib/useReducedMotion';
@@ -54,7 +54,7 @@ export function MealRow({
   const texts = (
     <View style={styles.texts}>
       <Text style={styles.caption}>{dated ? `${formatShort(day)} · ${when}` : when}</Text>
-      <Text style={styles.name}>{rtl(name)}</Text>
+      <Text style={styles.name}>{isolate(name)}</Text>
     </View>
   );
 
@@ -147,22 +147,15 @@ const styles = StyleSheet.create({
   name: { ...type.itemTitle, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
   ask: { ...type.caption, fontFamily: type.itemTitle.fontFamily, color: colors.brandStrong },
-  // The button goes under names too long to sit beside it, rather than breaking them mid-word.
-  cooks: {
+  cooks: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: space.touch },
+  // Names that don't fit beside the avatars go under them, rather than break mid-word.
+  who: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: space[2],
-    minHeight: space.touch,
+    columnGap: space[2],
   },
-  who: {
-    flexGrow: 1,
-    flexShrink: 1,
-    maxWidth: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[2],
-  },
-  names: { flexShrink: 1, minWidth: 0 },
+  names: { flexShrink: 1, maxWidth: '100%' },
 });

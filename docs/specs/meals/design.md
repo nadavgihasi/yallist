@@ -40,6 +40,7 @@ A full page like `shop/index`, `column`, gap space[4]. Header: round back 44 (`h
   Label `הוספת ארוחת {בוקר|צהריים|ערב}, יום …`; testID `meal-slot-<day>-<slot>`. No נשנוש chip. So an empty day is ~110px.
 - During the trip the page opens scrolled to today. Past days stay, with no chips.
 - Meals outside the dates: a last card `מחוץ לתאריכים`; the slot line reads `שישי, 2.1 · ארוחת ערב`; no chips.
+- Ended: only days that had meals.
 - One day: one card. Long trips (10+ days): the same cards, nothing collapses.
 - `FloatingAction` `ארוחה חדשה` (label `הוספת ארוחה`, `meals-add`), with `FLOATING_CLEARANCE` below the list.
 - No meals yet: the day cards and their chips are the empty state; above them one `caption` `inkMuted`:

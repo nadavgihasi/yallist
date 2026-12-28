@@ -143,6 +143,8 @@ function Menu({ data, meals }: { data: TripData; meals: Meal[] }) {
               {meals.length === 0 && <Text style={styles.caption}>{he.meals.first}</Text>}
               {tripDays(trip).map((day) => {
                 const planned = meals.filter((m) => m.day === day);
+                // Once it's over there's nothing to plan on an empty day.
+                if (ended && planned.length === 0) return null;
                 const open = day < now ? [] : emptySlots(meals, day);
                 const title = he.meals.day(formatRange(day, day));
                 return (
@@ -216,8 +218,9 @@ function useShowRow(tripId: string, data: TripData, now: string) {
     },
     [targets],
   );
-  const [flashing, setFlashing] = useState<string>();
-  const reveals = useMemo(() => ({ register, flashing }), [register, flashing]);
+  // An object, so saving the same meal again shows it again.
+  const [flash, setFlash] = useState<{ key: string }>();
+  const reveals = useMemo(() => ({ register, flashing: flash?.key }), [register, flash]);
 
   const scrollTo = useCallback(
     (key: string, animated: boolean, offset: (y: number, height: number) => number) => {
@@ -254,22 +257,22 @@ function useShowRow(tripId: string, data: TripData, now: string) {
     const target = reveal && revealTarget(reveal, data);
     if (target?.tab !== 'meals') return;
     clearReveal();
-    setFlashing(target.key);
+    setFlash({ key: target.key });
   }, [focused, data, tripId]);
   /* eslint-enable react-hooks/set-state-in-effect */
   useEffect(() => {
-    if (!flashing) return;
+    if (!flash) return;
     const frame = requestAnimationFrame(() =>
-      scrollTo(flashing, !reduced, (rowY, rowHeight) =>
+      scrollTo(flash.key, !reduced, (rowY, rowHeight) =>
         revealOffset({ rowY, rowHeight, viewport: viewport.current, coveredTop: 0 }),
       ),
     );
-    const done = setTimeout(() => setFlashing(undefined), FLASH_MS);
+    const done = setTimeout(() => setFlash(undefined), FLASH_MS);
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(done);
     };
-  }, [flashing, reduced, scrollTo]);
+  }, [flash, reduced, scrollTo]);
   return { scrollRef, reveals, onViewport };
 }
 
