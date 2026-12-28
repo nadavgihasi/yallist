@@ -7,24 +7,24 @@ Built. The top of the trip shows when it is and where people meet, with Waze one
 - Phone and tablet: 128px high (was 80). Desktop stays 220. The buttons at the top are unchanged. The cover itself can't be tapped.
 - A row at the bottom, inset `space[3]`, space-between:
   - Start: `Countdown` inline, the `onCover` pill with a `colors.hairline` border. `הסתיים` once the trip ended. It leaves `ReadinessHero`.
-  - End: the album, a 28px pill (`primaryTint`, `primaryStrong`, image icon 16, `type.buttonSm`) inside a 44px `Pressable`: `אלבום`. Violet says it can be tapped; the white countdown can't. On desktop it sits beside "שינוי תמונה". It behaves as the album button does today.
+  - End: the album, a 28px pill (`primaryTint`, `primaryStrong`, image icon 16, `type.buttonSm`) inside a 44px `Pressable`: `אלבום`. Violet says it can be tapped; the white countdown can't. On desktop it sits beside "כיסוי". It behaves as the album button does today.
 
 128 and not 144, and the album on the cover and not in a row of its own, so the tabs don't move far down.
 
 ## 2. The place
 
-Below the dates, `marginTop` `space[1]`: a `surface` row, `minHeight` 60, padding `space[2]`, start padding `space[3]`, gap `space[2]`. Pin 20 `inkMuted`, the text in `type.itemTitle` up to 2 lines, and `PillButton` `soft` `sm`, which keeps its width.
+Below the dates, `marginTop` `space[1]`: a `surface` row, `minHeight` 60, padding `space[2]`, start padding `space[3]`, gap `space[2]`. Pin 20 `inkMuted`, `נקודת מפגש` in `type.caption` `inkMuted` over the text below in `type.itemTitle` up to 2 lines, and `PillButton` `soft` `sm`, which keeps its width.
 
-| State                      | Text                 | Button                           |
-| -------------------------- | -------------------- | -------------------------------- |
-| A named place              | `נפגשים: {place}`    | `Waze`                           |
-| A point or link, no name   | `נפגשים: מיקום במפה` | `Waze`                           |
-| A pasted link, not of Waze | as above             | `מפה`, opens that link           |
-| Ended                      | the place            | none                             |
-| No place, organizer        | none                 | `הוספת נקודת מפגש` (`card` `sm`) |
-| No place, member or ended  | nothing at all       | none                             |
+| State                      | Text           | Button                           |
+| -------------------------- | -------------- | -------------------------------- |
+| A named place              | the place      | `Waze`                           |
+| A point or link, no name   | `מיקום במפה`   | `Waze`                           |
+| A pasted link, not of Waze | as above       | `מפה`, opens that link           |
+| Ended                      | the place      | none                             |
+| No place, organizer        | none           | `הוספת נקודת מפגש` (`card` `sm`) |
+| No place, member or ended  | nothing at all | none                             |
 
-- The place is isolated (`isolate`), so an English one keeps its order. `נפגשים:` stays: a bare name reads as the destination.
+- The place has a line of its own in its own direction (`startsLtr`), so a long English one is cut at its end. The caption stays: a bare name reads as the destination.
 - Tapping the place opens the manage tab, for everyone. That tab is unchanged: Waze, Maps and editing are there.
 - The add button opens the meetup sheet.
 - The money tab on a phone and the pinned bar are unchanged.

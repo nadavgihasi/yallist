@@ -770,8 +770,6 @@ export const he = {
   /** The meetup place and the photo album: sections of the ניהול tab and their sheets. */
   links: {
     meetup: 'נקודת מפגש',
-    /** The meetup point at the top of the trip. */
-    meetupAt: (place: string) => `נפגשים: ${place}`,
     /** A pasted map link or a point on the map stands in for the place's name. */
     mapLink: 'מיקום במפה',
     waze: 'פתיחה ב־Waze',

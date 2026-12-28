@@ -9,7 +9,7 @@ import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { showToast } from '@/components/Toast';
 import { he } from '@/i18n/he';
-import { isolate } from '@/lib/bidi';
+import { startsLtr } from '@/lib/bidi';
 import { testId } from '@/lib/testId';
 import type { TripData } from '@/state/types';
 import { colors, radius, size, space, surface, type } from '@/theme';
@@ -232,9 +232,12 @@ export function MeetupRow({
         style={({ pressed }) => [styles.place, pressed && styles.pressed]}
       >
         <Icon name="pin" size={20} color={colors.inkMuted} />
-        <Text style={styles.placeText} numberOfLines={2}>
-          {he.links.meetupAt(isolate(name))}
-        </Text>
+        <View style={styles.placeTexts}>
+          <Text style={styles.text}>{he.links.meetup}</Text>
+          <Text style={[styles.placeText, startsLtr(name) && styles.ltr]} numberOfLines={2}>
+            {name}
+          </Text>
+        </View>
       </Pressable>
       {!ended && (
         <PillButton
@@ -296,7 +299,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[2],
   },
-  placeText: { ...type.itemTitle, color: colors.ink, flex: 1 },
+  placeTexts: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
+  placeText: { ...type.itemTitle, color: colors.ink, writingDirection: 'rtl' },
+  // Not aligned right: the browser would then push the "…" out of the box.
+  ltr: { writingDirection: 'ltr' },
   albumTarget: { minHeight: size.buttonSm, justifyContent: 'center' },
   albumPill: {
     flexDirection: 'row',
