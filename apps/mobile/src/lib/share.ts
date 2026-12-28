@@ -51,6 +51,24 @@ export function settleMessage(
 }
 
 /**
+ * The WhatsApp message for what the trip cost: the total, then what each person paid and their
+ * share of it. Names go in bare, as in `settleMessage`.
+ */
+export function summaryMessage(
+  tripName: string,
+  totalAgorot: number,
+  people: { name: string; paidAgorot: number; shareAgorot: number }[],
+): string {
+  // The right-to-left mark keeps the name first also after an English one.
+  const lines = people.map(
+    (p) =>
+      `\u200f${he.share.summaryPerson(p.name, formatShekel(p.paidAgorot), formatShekel(p.shareAgorot))}`,
+  );
+  const total = he.share.summaryTotal(formatShekel(totalAgorot));
+  return [he.share.summary(tripName), total, '', ...lines].join('\n');
+}
+
+/**
  * Opens WhatsApp with `text` ready to send: on web in a new tab, since following the link the way
  * expo-linking does would replace the app's own page; on native, in the WhatsApp app. Rejects
  * where native can't open it, so the caller can fall back to the share sheet.

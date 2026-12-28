@@ -246,6 +246,11 @@ export const he = {
     /** The amount first: after an English name, one at the end of the line jumps to the middle. */
     transfer: (amount: string, from: string, to: string) => `${amount} מ${from} ל${to}`,
     phone: (me: string, phone: string) => `העברה ל${me} בביט או בפייבוקס: ${phone}`,
+    /** What the trip cost: its title, the total, then a line per person. */
+    summary: (trip: string) => `סיכום ההוצאות של ${trip}:`,
+    summaryTotal: (amount: string) => `סה״כ ${amount}`,
+    summaryPerson: (name: string, paid: string, share: string) =>
+      `${name}: הוצאות ${paid}, חלק ${share}`,
   },
   /** The invite sheet: every "invite friends" button opens it. */
   invite: {
@@ -574,6 +579,7 @@ export const he = {
   /** Each person's balance (התחשבנות) and what it's made of. */
   balances: {
     title: 'היתרה של כל אחד',
+    shareSummary: 'שליחת הסיכום בוואטסאפ',
     hint: 'כולל התשלומים שנרשמו. לוחצים על מישהו כדי לראות ממה זה מורכב.',
     /** Above the amount, without gendered forms: what's left to do with it. */
     gets: 'לקבל',

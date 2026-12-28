@@ -346,7 +346,7 @@ export function MoneyTab({
         </ListGroup>
       )}
 
-      {data.expenses.length > 0 && <BalanceList data={data} view={view} me={me} />}
+      {data.expenses.length > 0 && <BalanceList data={data} view={view} me={me} saving={saving} />}
       <HistoryLink tripId={data.trip.id} />
     </View>
   );

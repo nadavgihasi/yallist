@@ -1,7 +1,9 @@
 import { balances, type Expense, type Payment } from '@yallist/domain';
 import { describe, expect, it } from 'vitest';
 
-import { balanceBreakdown } from './balanceDetail';
+import { he } from '@/i18n/he';
+
+import { balanceBreakdown, summaryShareText, tripTotals } from './balanceDetail';
 
 const expense = (id: string, paidBy: string, amountAgorot: number, shares: string[]): Expense => ({
   id,
@@ -51,5 +53,81 @@ describe('balanceBreakdown', () => {
 
   it('skips an expense nobody can be charged for', () => {
     expect(balanceBreakdown('ron', expenses, payments).paid).toEqual([]);
+  });
+});
+
+describe('tripTotals', () => {
+  // Parts, weights and agorot left over; `gone` left and is square, so the balances hide them.
+  const expenses: Expense[] = [
+    {
+      ...expense('super', 'me', 10000, ['me', 'dana', 'ron']),
+      parts: [{ label: 'wine', amountAgorot: 1001, shares: ['dana', 'ron'] }],
+      weights: { ron: 2 },
+    },
+    expense('ice', 'gone', 1000, ['gone']),
+    expense('fuel', 'dana', 100, ['me', 'dana', 'ron']),
+    // Can't be split: neither paid nor shared.
+    expense('broken', 'ron', 5000, []),
+    {
+      ...expense('over', 'stranger', 100, ['me']),
+      parts: [{ label: 'beer', amountAgorot: 200, shares: ['me'] }],
+    },
+  ];
+  const active = ['me', 'dana', 'ron', 'idle'];
+  const sum = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
+
+  it('adds up, paid and shares alike, to the total', () => {
+    const { totalAgorot, people } = tripTotals(active, expenses);
+    expect(totalAgorot).toBe(11100);
+    expect(sum(people.map((p) => p.paidAgorot))).toBe(totalAgorot);
+    expect(sum(people.map((p) => p.shareAgorot))).toBe(totalAgorot);
+  });
+
+  it('agrees with what each balance is made of', () => {
+    for (const p of tripTotals(active, expenses).people) {
+      const parts = balanceBreakdown(p.id, expenses, []);
+      expect([p.paidAgorot, p.shareAgorot]).toEqual([parts.paidTotal, parts.owedTotal]);
+    }
+  });
+
+  it('keeps a former member who is square, and leaves out whoever is in nothing', () => {
+    expect(balances(active, expenses, []).get('gone') ?? 0).toBe(0);
+    const { people } = tripTotals(active, expenses);
+    expect(people.map((p) => p.id)).toEqual(['me', 'dana', 'ron', 'gone']);
+    expect(people.at(-1)).toEqual({ id: 'gone', paidAgorot: 1000, shareAgorot: 1000 });
+  });
+
+  it('puts active members first, in their order', () => {
+    const early = [expense('ice', 'gone', 1000, ['gone', 'me']), ...expenses];
+    expect(tripTotals(['ron', 'me'], early).people.map((p) => p.id)).toEqual([
+      'ron',
+      'me',
+      'gone',
+      'dana',
+    ]);
+  });
+});
+
+describe('summaryShareText', () => {
+  const names: Record<string, string> = { me: 'נועה', ron: 'רון' };
+  const view = {
+    activeIds: ['me', 'ron'],
+    displayNameOf: (id: string) => names[id] ?? he.unknownPerson,
+  };
+
+  it('names everyone as the group knows them, me too', () => {
+    const lines = summaryShareText(
+      'כנרת',
+      [expense('super', 'me', 3000, ['me', 'ron', 'gone'])],
+      view,
+    ).split('\n');
+    expect(lines).toEqual([
+      'סיכום ההוצאות של כנרת:',
+      'סה״כ ₪30',
+      '',
+      '\u200fנועה: הוצאות ₪30, חלק ₪10',
+      '\u200fרון: הוצאות ₪0, חלק ₪10',
+      `\u200f${he.unknownPerson}: הוצאות ₪0, חלק ₪10`,
+    ]);
   });
 });

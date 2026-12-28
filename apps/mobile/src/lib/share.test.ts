@@ -2,7 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { he } from '@/i18n/he';
 
-import { inviteMessage, missingMessage, openWhatsApp, settleMessage } from './share';
+import {
+  inviteMessage,
+  missingMessage,
+  openWhatsApp,
+  settleMessage,
+  summaryMessage,
+} from './share';
 
 const LRI = '⁦';
 const PDI = '⁩';
@@ -109,5 +115,29 @@ describe('settleMessage', () => {
     expect(lines.slice(2, 4).every((l) => l.startsWith(RLM))).toBe(true);
     const marks = /[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g;
     expect(lines.join('\n').match(marks)).toEqual([RLM, RLM]);
+  });
+});
+
+describe('summaryMessage', () => {
+  const people = [
+    { name: 'נועה', paidAgorot: 120000, shareAgorot: 63050 },
+    { name: 'Dana', paidAgorot: 0, shareAgorot: 56950 },
+  ];
+
+  it('titles the message with the trip, then the total and a line per person', () => {
+    expect(summaryMessage(trip.name, 120000, people)).toBe(
+      [
+        'סיכום ההוצאות של קמפינג בכנרת:',
+        'סה״כ ₪1,200',
+        '',
+        `${RLM}נועה: הוצאות ₪1,200, חלק ₪630.50`,
+        `${RLM}Dana: הוצאות ₪0, חלק ₪569.50`,
+      ].join('\n'),
+    );
+  });
+
+  it('marks each person’s line right to left, and nothing else', () => {
+    const marks = /[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g;
+    expect(summaryMessage(trip.name, 120000, people).match(marks)).toEqual([RLM, RLM]);
   });
 });

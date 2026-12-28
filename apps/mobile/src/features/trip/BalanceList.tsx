@@ -5,12 +5,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { ListGroup } from '@/components/ListGroup';
+import { PillButton } from '@/components/PillButton';
 import { he } from '@/i18n/he';
+import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
 import type { TripData } from '@/state/types';
 import { colors, radius, space, type } from '@/theme';
 
-import { balanceBreakdown } from './balanceDetail';
+import { balanceBreakdown, summaryShareText } from './balanceDetail';
 import type { TripView } from './derive';
 
 /** Owed money is teal, owing orange, settled muted; each also says it in words. */
@@ -22,9 +24,21 @@ export function balanceState(balance: number) {
 
 /**
  * Everyone's balance, with what they paid and their share; mine stands out. Former members show
- * while they still have one. Each row opens what the balance is made of.
+ * while they still have one. Each row opens what the balance is made of. Under them, what the
+ * trip cost can be sent to the group.
  */
-export function BalanceList({ data, view, me }: { data: TripData; view: TripView; me: string }) {
+export function BalanceList({
+  data,
+  view,
+  me,
+  saving,
+}: {
+  data: TripData;
+  view: TripView;
+  me: string;
+  /** A money change is being sent: the summary waits for it, as settling's share does. */
+  saving: boolean;
+}) {
   const ids = [
     ...view.activeIds,
     ...data.members
@@ -87,6 +101,16 @@ export function BalanceList({ data, view, me }: { data: TripData; view: TripView
         );
       })}
       <Text style={styles.hint}>{he.balances.hint}</Text>
+      <PillButton
+        label={he.balances.shareSummary}
+        variant="quiet"
+        size="sm"
+        style={styles.share}
+        icon={<Icon name="share" size={16} color={colors.ink} />}
+        disabled={saving}
+        onPress={() => shareToWhatsApp(summaryShareText(data.trip.name, data.expenses, view))}
+        {...testId('balances-share')}
+      />
     </ListGroup>
   );
 }
@@ -109,4 +133,5 @@ const styles = StyleSheet.create({
   amount: { ...type.itemTitle, fontVariant: ['tabular-nums'] },
   state: { ...type.caption, fontSize: 13, lineHeight: 18 },
   hint: { ...type.caption, color: colors.inkMuted },
+  share: { alignSelf: 'flex-start' },
 });

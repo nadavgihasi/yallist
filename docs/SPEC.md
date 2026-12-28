@@ -166,7 +166,7 @@ Treat the invite link as a bearer capability and the database as the enforcement
 
 ## 7. Integrations
 
-- **WhatsApp share:** `https://wa.me/?text=<encoded message + link>`. Default message: `מצטרפים לקמפינג בכנרת? כאן רואים מה כל אחד מביא ומה עוד חסר:` (trip name substituted). Also "העתקת קישור" and a QR code. The settle-up view sends who owes whom the same way, with no link.
+- **WhatsApp share:** `https://wa.me/?text=<encoded message + link>`. Default message: `מצטרפים לקמפינג בכנרת? כאן רואים מה כל אחד מביא ומה עוד חסר:` (trip name substituted). Also "העתקת קישור" and a QR code. The settle-up view sends who owes whom the same way, with no link, and what the trip cost, per person (paid and share).
 - **Bit / PayBox:** no public peer-to-peer API is assumed. Show the amount and the receiver's `payment_phone`, offer "copy amount", and an "תשלום ב-Bit" button that opens the app if a supported deep link exists (verify before shipping; otherwise hide the button and keep copy + mark-as-paid).
 - **Sign in with Google / Apple:** the mockup buttons have dashed placeholder squares. Use each provider's official button assets and branding rules.
 
