@@ -11,7 +11,7 @@ export interface CarSplit {
   payer: string;
   /** The driver and the riders. */
   shares: string[];
-  /** Who comes with them; undefined when nobody does. */
+  /** Who comes with whom in the whole trip, so someone ticked later weighs right too. */
   people: People | undefined;
 }
 
@@ -32,7 +32,7 @@ export function carSplit(
   const shares = [driverId, ...car.riders].filter((id) => view.activeIds.includes(id));
   if (!shares.includes(me)) return undefined;
   const companions = (rides!.companions as Rides['companions'] | undefined) ?? {};
-  const weights = weightsByPeople(shares, companions);
+  const weights = weightsByPeople(view.activeIds, companions);
   const extra = Object.fromEntries(Object.keys(weights).map((id) => [id, companions[id]!]));
   const people = Object.keys(weights).length > 0 ? { extra, weights } : undefined;
   return { payer: driverId, shares, people };
@@ -51,6 +51,8 @@ export function isCarShares(
 ): boolean {
   const active = data.members.filter((m) => m.status === 'active').map((m) => m.userId);
   if (active.every((id) => shares.includes(id))) return false;
+  // One person is no car to split: an expense of mine alone says as much as any other.
+  if (shares.length < 2) return false;
   return !!data.rides?.cars.some((car) =>
     sameShares(
       shares,

@@ -52,7 +52,14 @@ describe('carSplit', () => {
 
   it('weighs by who comes with each, though the trip does not split by people', () => {
     const people = split(trip(rides({ dana: 2, noa: 3, gone: 1 })))!.people;
-    expect(people).toEqual({ extra: { dana: 2 }, weights: { dana: 3 } });
+    // Noa isn't in the car, but weighs right if she is ticked.
+    expect(people).toEqual({ extra: { dana: 2, noa: 3 }, weights: { dana: 3, noa: 4 } });
+  });
+
+  it('opens equally when only someone outside the car brings people', () => {
+    const { shares, people } = split(trip(rides({ noa: 3 })))!;
+    expect(splitNow({}, shares, people)).toMatchObject({ mode: 'equal', used: {} });
+    expect(splitNow({}, [...shares, 'noa'], people).used).toEqual({ noa: 4 });
   });
 
   it('splits ₪100 with a driver who brings 2 and one rider into 75 and 25', () => {
@@ -84,5 +91,7 @@ describe('isCarShares', () => {
     expect(isCarShares(['me', 'dana', 'noa'], data)).toBe(false);
     expect(isCarShares(['me', 'noa'], data)).toBe(false);
     expect(isCarShares(['me', 'dana'], trip(undefined))).toBe(false);
+    const alone = trip({ ...rides(), cars: [{ driverId: 'me', seats: 4, riders: [] }] });
+    expect(isCarShares(['me'], alone)).toBe(false);
   });
 });
