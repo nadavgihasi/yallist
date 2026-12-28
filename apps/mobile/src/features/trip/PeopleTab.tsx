@@ -439,7 +439,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   name: { ...type.itemTitle, color: colors.ink },
-  ltr: { writingDirection: 'ltr' },
+  // Without the alignment, the browser moves a wrapped English name away from its avatar. Only on
+  // the web: a phone set to right-to-left may swap left and right itself.
+  ltr: { writingDirection: 'ltr', ...(Platform.OS === 'web' && { textAlign: 'right' as const }) },
   rtl: { writingDirection: 'rtl' },
   badge: {
     ...type.caption,
