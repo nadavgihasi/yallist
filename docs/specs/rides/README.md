@@ -1,6 +1,6 @@
 # Rides: who goes with whom ("מי נוסע עם מי?")
 
-The first part: offering a car and taking a seat. The API is built; the app isn't yet. The build plan is [plan.md](plan.md).
+The first part: offering a car and taking a seat. Built, as [plan.md](plan.md) says.
 
 Changed since this design, and the plan wins: no "עוד N רכבים" cap, the card doesn't open itself after adding a car, nothing fades or turns, riders' names are shown in full, and every toast waits for the API.
 

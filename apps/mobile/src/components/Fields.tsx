@@ -184,7 +184,8 @@ const styles = StyleSheet.create({
   },
   dateTexts: { flex: 1, gap: 2 },
   dateLabel: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkMuted },
-  dateValue: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
+  // At the start edge also when it's only digits (a time), which the web would set left to right.
+  dateValue: { alignSelf: 'flex-start', fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
   dateUnset: { fontFamily: fonts.regular, color: colors.inkMuted },
   error: fieldStyles.error,
   currency: { fontFamily: fonts.extraBold, fontSize: 30, color: colors.inkMuted },

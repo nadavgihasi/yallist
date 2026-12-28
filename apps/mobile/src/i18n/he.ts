@@ -864,6 +864,49 @@ export const he = {
   },
   /** Who goes with whom: cars, seats in them, and who has no ride. */
   rides: {
+    title: 'מי נוסע עם מי?',
+    empty: 'באים עם רכב? מציעים מקומות',
+    offer: 'יש לי רכב',
+    choose: 'בחירה',
+    join: 'אני בפנים',
+    move: 'מעבר לכאן',
+    cancelSeat: 'ביטול המקום',
+    full: 'מלא',
+    edit: 'עריכה',
+    onOwn: 'אגיע לבד',
+    wantRide: 'בעצם רוצה טרמפ',
+    allSorted: 'כולם מסודרים',
+    missing: (n: number) => (n === 1 ? 'חסר טרמפ אחד' : `חסרים ${n} טרמפים`),
+    free: (n: number) => (n === 0 ? 'אין מקום פנוי' : n === 1 ? 'מקום פנוי אחד' : `${n} פנויים`),
+    myCar: 'הרכב שלך',
+    taken: (k: number, n: number) => (k === n ? 'מלא' : `${k} מתוך ${n} תפוסים`),
+    inCarOf: (name: string) => `ברכב של ${isolate(name)}`,
+    riders: (names: string) => `ברכב: ${names}`,
+    cars: (n: number) => (n === 1 ? 'רכב אחד' : `${n} רכבים`),
+    noRide: (names: string) => `בלי הסעה: ${names}`,
+    ownWay: (names: string) => `מגיעים לבד: ${names}`,
+    deleteFirst: 'כדי לנסוע עם מישהו אחר, מוחקים קודם את הרכב שלך.',
+    /** A car, said aloud. `driver` left out: it's mine. */
+    carLabel: (
+      driver: string | undefined,
+      place: string | undefined,
+      time: string | undefined,
+      taken: number,
+      seats: number,
+    ) =>
+      [
+        driver === undefined ? 'הרכב שלך' : `הרכב של ${isolate(driver)}`,
+        place && `יציאה מ${isolate(place)}`,
+        time && `בשעה ${ltr(time)}`,
+        `${taken} מתוך ${seats} מקומות תפוסים`,
+      ]
+        .filter(Boolean)
+        .join(', '),
+    joinLabel: (driver: string) => `הצטרפות לרכב של ${isolate(driver)}`,
+    moveLabel: (driver: string) => `מעבר לרכב של ${isolate(driver)}`,
+    cancelSeatLabel: (driver: string) => `ביטול המקום ברכב של ${isolate(driver)}`,
+    fullLabel: (driver: string) => `הרכב של ${isolate(driver)} מלא`,
+    editLabel: 'עריכת הרכב שלך',
     /** The sheet where a driver offers a car, edits it or deletes it. */
     sheet: {
       newTitle: 'יש לי רכב',

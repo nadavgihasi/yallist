@@ -31,6 +31,7 @@ import { pinOffset, tabsMinHeight } from '@/features/trip/pin';
 import { ReadinessHero } from '@/features/trip/ReadinessHero';
 import { clearReveal, pendingReveal, revealOffset, revealTarget } from '@/features/trip/reveal';
 import { RevealProvider, type ViewNode } from '@/features/trip/RevealTarget';
+import { RidesCard } from '@/features/trip/RidesCard';
 import { TripLinksBar } from '@/features/trip/TripLinks';
 import { he, participants, peopleNames } from '@/i18n/he';
 import { countdown, formatRange } from '@/lib/dates';
@@ -93,6 +94,8 @@ export default function TripScreen() {
   };
   // Lifted from ListTab, so the hero's "missing" button can open a list already filtered.
   const [filter, setFilter] = useState<ListFilter>('all');
+  // Here, so the rides card stays open across tab switches.
+  const [ridesOpen, setRidesOpen] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   // Phone and tablet: how far down the tabs are, and whether they're pinned to the top.
   const tabsY = useRef(0);
@@ -302,6 +305,18 @@ export default function TripScreen() {
     />
   );
 
+  // Phone and tablet: under the hero. Desktop: under it in the side panel.
+  const rides = (
+    <RidesCard
+      data={data}
+      view={view}
+      me={me.userId}
+      now={now}
+      open={ridesOpen}
+      onToggle={() => setRidesOpen((was) => !was)}
+    />
+  );
+
   // Settling up with someone to settle with: the floating button records a payment.
   const payNext =
     tab === 'money' &&
@@ -503,6 +518,7 @@ export default function TripScreen() {
           />
         )}
         {!desktop && !compact && hero}
+        {!desktop && !compact && rides}
         <View
           style={desktop ? styles.columns : { minHeight }}
           onLayout={(e) => (tabsY.current = e.nativeEvent.layout.y)}
@@ -548,8 +564,10 @@ export default function TripScreen() {
             </RevealProvider>
           </View>
           {desktop && (
-            <View style={[styles.side, sticky]}>
+            // Not sticky with the cars open: a panel taller than the window would hide its end.
+            <View style={[styles.side, !ridesOpen && sticky]}>
               {hero}
+              {rides}
               {/* Beside the expenses too: that view has no balance of its own. */}
               {view.totalSpent > 0 && (tab !== 'money' || moneyView === 'expenses') && (
                 <Card gap={space[1]}>

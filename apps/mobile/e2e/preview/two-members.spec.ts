@@ -248,3 +248,33 @@ test('anyone records a payment, it counts at once, and the payer can delete it',
   // She owes Dana again: her pay row is back in the top card.
   await expect(noa.getByText('להעביר לDana')).toBeVisible();
 });
+
+test('a seat in a car reaches the driver, and deleting the car frees it', async ({
+  page: dana,
+  noa,
+}) => {
+  test.skip(!REALTIME_HOST, 'E2E_REALTIME_HOST (the preview stage output `realtime`) not set');
+  await join(dana, noa);
+  await dana.locator('#rides-offer').click();
+  // One seat: from the three a new car starts with.
+  await dana.locator('#car-seats-minus').click();
+  await dana.locator('#car-seats-minus').click();
+  await dana.locator('#car-save').click();
+  await expect(dana.locator('#rides-status')).toHaveText('הרכב שלך · מקום פנוי אחד');
+
+  await noa.locator('#rides-toggle').click();
+  await noa.locator('[id^="rides-join-"]').click();
+  await expect(noa.locator('[id^="rides-leave-"]')).toBeVisible();
+
+  // Over AppSync Events: no reload.
+  await expect(dana.locator('#rides-status')).toHaveText('הרכב שלך · מלא', { timeout: 10_000 });
+
+  await dana.locator('#rides-toggle').click();
+  await dana.locator('#rides-edit').click();
+  await dana.locator('#car-delete').click();
+  await dana.locator('#car-delete-confirm').click();
+  await expect(noa.locator('#rides-status')).toHaveText('באים עם רכב? מציעים מקומות', {
+    timeout: 10_000,
+  });
+  await expect(noa.locator('[id^="rides-leave-"]')).toHaveCount(0);
+});
