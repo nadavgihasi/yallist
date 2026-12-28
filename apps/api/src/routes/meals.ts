@@ -40,7 +40,8 @@ const editMeal = z.object({
 });
 
 const tripParam = z.object({ tripId: z.uuid() });
-const mealParam = z.object({ tripId: z.uuid(), mealId: z.uuid() });
+// Lower case, as ids are stored: `mealWasDeleted` compares them as text.
+const mealParam = z.object({ tripId: z.uuid(), mealId: z.uuid().toLowerCase() });
 
 /**
  * The caller and whoever they put in the kitchen, all active and locked, so removing one of them

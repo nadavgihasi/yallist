@@ -99,7 +99,8 @@ describe.skipIf(!DATABASE_URL).each([
     expect(sent.map((r) => r.status)).toEqual([201, 201]);
     expect(await t.meals(a)).toHaveLength(1);
     expect((await t.add(b, { id })).status).toBe(409);
-    expect((await t.remove(b, id)).status).toBe(204);
+    // However the id was written.
+    expect((await t.remove(b, id.toUpperCase())).status).toBe(204);
     expect((await t.remove(b, id)).status).toBe(204);
     expect((await t.add(a, { id })).status).toBe(410);
     expect(await t.meals(a)).toEqual([]);
