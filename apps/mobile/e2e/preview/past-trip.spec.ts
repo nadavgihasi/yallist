@@ -26,6 +26,9 @@ test('home shows a past trip without crashing', async ({ page }) => {
   );
   await page.locator('#trip-rename-save').click();
   expect((await saved).ok()).toBe(true);
+  // Over: the cover says so, and nothing asks for a meetup point any more.
+  await expect(page.locator('#trip-countdown')).toContainText('הסתיים');
+  await expect(page.locator('#trip-bar-add-meetup')).toHaveCount(0);
   // Home through the app, as a person goes back to it. Its trip list is the in-memory one the save
   // just refreshed; a reload could restore the persisted list from before the save.
   // The last one: scrolled down to the edit button, the page has a pinned bar with its own back

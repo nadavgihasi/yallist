@@ -1,17 +1,18 @@
-import { meetupLinks, parseMapLink } from '@yallist/domain';
+import { meetupLinks, meetupTarget, parseMapLink } from '@yallist/domain';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { showToast } from '@/components/Toast';
 import { he } from '@/i18n/he';
+import { isolate } from '@/lib/bidi';
 import { testId } from '@/lib/testId';
 import type { TripData } from '@/state/types';
-import { colors, space, type } from '@/theme';
+import { colors, radius, size, space, surface, type } from '@/theme';
 
 type Trip = TripData['trip'];
 
@@ -23,6 +24,13 @@ function open(url: string) {
   if (Platform.OS === 'web') return void window.open(url, '_blank', 'noopener');
   Linking.openURL(url).catch(() => showToast(he.errors.failed, 'error'));
 }
+
+const openMeetup = (tripId: string) =>
+  router.push({ pathname: '/trips/[tripId]/meetup', params: { tripId } });
+
+/** A pasted link says nothing to read: it shows as "a place on the map", as a picked point does. */
+const placeName = ({ meetupText }: Trip) =>
+  meetupText && !parseMapLink(meetupText) ? meetupText : he.links.mapLink;
 
 /**
  * A section of the ניהול tab (at its top, so members find it): its title, what's set (`children`) and, for organizers, a button
@@ -106,8 +114,6 @@ function Section({
 export function MeetupSection({ trip, organizer }: { trip: Trip; organizer: boolean }) {
   const { meetupText, meetupPoint } = trip;
   const links = meetupLinks(meetupText, meetupPoint);
-  // A pasted link says nothing to read: it shows as "a place on the map", as a picked point does.
-  const placeName = meetupText && !parseMapLink(meetupText) ? meetupText : he.links.mapLink;
   return (
     <Section
       title={he.links.meetup}
@@ -122,7 +128,7 @@ export function MeetupSection({ trip, organizer }: { trip: Trip; organizer: bool
       id="trip-meetup"
     >
       <Text style={styles.text} {...testId('trip-meetup-text')}>
-        {placeName}
+        {placeName(trip)}
       </Text>
       {links &&
         ('link' in links ? (
@@ -184,51 +190,123 @@ export function AlbumSection({ trip, organizer }: { trip: Trip; organizer: boole
 }
 
 /**
- * The meetup point and the album at the top of the trip, for every member, once set: the place
- * opens the ניהול tab (`onMeetup`), where its Waze and Maps buttons are; the album opens itself.
- * Nothing when neither is set.
+ * Where the group meets, at the top of the trip, with the way there one tap away. The place opens
+ * the ניהול tab (`onOpen`). Unset, only an organizer of a trip still ahead is asked to add one.
  */
-export function TripLinksBar({ trip, onMeetup }: { trip: Trip; onMeetup: () => void }) {
-  const { meetupText, meetupPoint, albumUrl } = trip;
-  const meetup = meetupLinks(meetupText, meetupPoint) !== undefined;
-  if (!meetup && !albumUrl) return null;
-  const place = meetupText && !parseMapLink(meetupText) ? meetupText : he.links.mapLink;
+export function MeetupRow({
+  trip,
+  organizer,
+  ended,
+  onOpen,
+}: {
+  trip: Trip;
+  organizer: boolean;
+  ended: boolean;
+  onOpen: () => void;
+}) {
+  const target = meetupTarget(trip.meetupText, trip.meetupPoint);
+  if (!target) {
+    if (!organizer || ended) return null;
+    return (
+      <PillButton
+        label={he.links.addMeetup}
+        variant="card"
+        size="sm"
+        icon={<Icon name="plus" size={16} color={colors.ink} />}
+        {...testId('trip-bar-add-meetup')}
+        onPress={() => openMeetup(trip.id)}
+        style={styles.addMeetup}
+      />
+    );
+  }
+  const name = placeName(trip);
+  const waze = target.app === 'waze';
   return (
-    // One line, the place cut short if need be: the list starts right under it.
-    <View style={styles.bar}>
-      {meetup && (
+    // Two targets side by side: one inside the other can't be reached by screen readers.
+    <View style={styles.meetup}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={he.links.meetupRowLabel(name)}
+        {...testId('trip-bar-meetup')}
+        onPress={onOpen}
+        style={({ pressed }) => [styles.place, pressed && styles.pressed]}
+      >
+        <Icon name="pin" size={20} color={colors.inkMuted} />
+        <Text style={styles.placeText} numberOfLines={2}>
+          {he.links.meetupAt(isolate(name))}
+        </Text>
+      </Pressable>
+      {!ended && (
         <PillButton
-          label={he.links.meetupAt(place)}
+          label={waze ? he.links.wazeShort : he.links.mapShort}
+          accessibilityLabel={waze ? he.links.navigateWaze : he.links.openOnMap}
           variant="soft"
           size="sm"
-          icon={<Icon name="pin" size={16} color={colors.primaryStrong} />}
-          {...testId('trip-bar-meetup')}
-          onPress={onMeetup}
-          lines={1}
-          style={styles.shrink}
-        />
-      )}
-      {albumUrl && (
-        <PillButton
-          label={he.links.albumLabel}
-          variant="soft"
-          size="sm"
-          icon={<Icon name="image" size={16} color={colors.primaryStrong} />}
-          {...testId('trip-bar-album')}
-          onPress={() => open(albumUrl)}
+          {...testId(waze ? 'trip-bar-waze' : 'trip-bar-map')}
+          onPress={() => open(target.url)}
         />
       )}
     </View>
   );
 }
 
+/** The album on the trip's cover, once set: a small violet pill in a full-size target. */
+export function AlbumPill({ trip }: { trip: Trip }) {
+  const { albumUrl } = trip;
+  if (!albumUrl) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={he.links.album}
+      {...testId('trip-bar-album')}
+      onPress={() => open(albumUrl)}
+      style={({ pressed }) => [styles.albumTarget, pressed && styles.pressed]}
+    >
+      <View style={styles.albumPill}>
+        <Icon name="image" size={16} color={colors.primaryStrong} />
+        <Text style={styles.albumText}>{he.links.albumShort}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  shrink: { flexShrink: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   texts: { flex: 1, gap: 2 },
   title: { ...type.itemTitle, color: colors.ink },
   text: { ...type.caption, color: colors.inkMuted },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  bar: { flexDirection: 'row', gap: space[2] },
   grow: { flexGrow: 1 },
+  addMeetup: { alignSelf: 'flex-start', marginTop: space[1] },
+  meetup: {
+    ...surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    minHeight: 60,
+    marginTop: space[1],
+    padding: space[2],
+    paddingStart: space[3],
+  },
+  place: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: size.buttonSm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+  },
+  placeText: { ...type.itemTitle, color: colors.ink, flex: 1 },
+  albumTarget: { minHeight: size.buttonSm, justifyContent: 'center' },
+  albumPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[1],
+    minHeight: 28,
+    paddingHorizontal: space[3],
+    borderRadius: radius.pill,
+    backgroundColor: colors.primaryTint,
+  },
+  albumText: { ...type.buttonSm, color: colors.primaryStrong },
+  pressed: { opacity: 0.75 },
 });

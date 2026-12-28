@@ -229,6 +229,8 @@ export const he = {
     packedOf: (packed: number, claims: number) => `ארזו ${packed} מתוך ${claims}`,
   },
   hero: {
+    /** Beside the ring when nothing is mine. */
+    covered: (done: number, total: number) => `${done} מתוך ${total} מכוסים`,
     /** `חסרים 13: אוהלים, קפה, קרח…` */
     missing: (count: string, names: string[], more: boolean) =>
       `${count}: ${names.map(rtl).join(', ')}${more ? '…' : ''}`,
@@ -774,6 +776,13 @@ export const he = {
     maps: 'פתיחה במפות',
     openLink: 'פתיחת המיקום',
     album: 'פתיחת האלבום',
+    /** The short labels at the top of the trip, and what they're read as. */
+    wazeShort: 'Waze',
+    mapShort: 'מפה',
+    albumShort: 'אלבום',
+    navigateWaze: 'ניווט ב־Waze',
+    openOnMap: 'פתיחת המיקום במפה',
+    meetupRowLabel: (place: string) => `נקודת מפגש: ${place}. פתיחה בלשונית ניהול`,
     edit: 'עריכה',
     add: 'הוספה',
     meetupEmpty: 'איפה כולם נפגשים, עם ניווט ב־Waze או במפות',

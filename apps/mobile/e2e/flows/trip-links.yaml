@@ -11,11 +11,19 @@ tags: [trips]
 ---
 - runFlow: ../common/sign-in.yaml
 - runFlow: ../common/new-trip.yaml
+# The top of a new trip: how long until it, and for its organizer a button to add a meetup point.
+- assertVisible:
+    id: trip-countdown
+- assertVisible:
+    id: trip-bar-add-meetup
 - tapOn:
     id: trip-tab-people
 # Nothing set yet: organizers get a button to add each.
 - assertNotVisible:
     id: trip-meetup-waze
+- scrollUntilVisible:
+    element:
+      id: trip-meetup-add
 - tapOn:
     id: trip-meetup-add
 - tapOn:
@@ -62,6 +70,8 @@ tags: [trips]
 - tapOn: E2E trip
 - assertVisible:
     id: trip-bar-album
+- assertVisible:
+    id: trip-bar-waze
 - tapOn:
     id: trip-bar-meetup
 - assertVisible:

@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvatarStack } from '@/components/Avatar';
 import { SegmentedControl } from '@/components/Controls';
+import { Countdown } from '@/components/Countdown';
 import { Cover } from '@/components/Cover';
 import { StateScreen } from '@/components/EmptyState';
 import { FLOATING_CLEARANCE, FloatingAction } from '@/components/FloatingAction';
@@ -32,7 +33,7 @@ import { ReadinessHero } from '@/features/trip/ReadinessHero';
 import { clearReveal, pendingReveal, revealOffset, revealTarget } from '@/features/trip/reveal';
 import { RevealProvider, type ViewNode } from '@/features/trip/RevealTarget';
 import { RidesCard } from '@/features/trip/RidesCard';
-import { TripLinksBar } from '@/features/trip/TripLinks';
+import { AlbumPill, MeetupRow } from '@/features/trip/TripLinks';
 import { he, participants, peopleNames } from '@/i18n/he';
 import { countdown, formatRange } from '@/lib/dates';
 import { statusOf } from '@/lib/api';
@@ -261,6 +262,7 @@ export default function TripScreen() {
   const view = deriveTrip(data, me.userId);
   const { trip } = data;
   const organizer = view.memberById.get(me.userId)?.role === 'organizer';
+  const ended = countdown(trip.startsOn, trip.endsOn, now).phase === 'after';
   const count = (l: 'bring' | 'buy') => view.items.filter((i) => i.list === l).length;
   const tabs = [
     { value: 'bring' as const, label: he.trip.tabCount(he.trip.tabs.bring, count('bring')) },
@@ -377,7 +379,6 @@ export default function TripScreen() {
         icon={<Icon name="image" size={16} color={colors.ink} />}
         {...testId('trip-cover-edit')}
         onPress={editCover}
-        style={styles.coverEdit}
       />
     ) : (
       // In the cover's row with back and invite: round like back, so all three fit at 320px.
@@ -457,9 +458,7 @@ export default function TripScreen() {
               testID={`trip-hero-cover-${trip.cover}`}
               horizon
             >
-              {desktop ? (
-                coverEdit
-              ) : (
+              {!desktop && (
                 // Phone and tablet: back and invite on the cover, not a row of their own above it.
                 <View style={styles.coverBar}>
                   {back}
@@ -469,6 +468,21 @@ export default function TripScreen() {
                   </View>
                 </View>
               )}
+              <View style={[styles.coverRow, desktop && styles.coverRowDesktop]}>
+                {/* Its own box: the pill's `alignSelf` would otherwise lift it to the row's top. */}
+                <View>
+                  <Countdown
+                    startsOn={trip.startsOn}
+                    endsOn={trip.endsOn}
+                    now={now}
+                    testID="trip-countdown"
+                  />
+                </View>
+                <View style={styles.coverActions}>
+                  <AlbumPill trip={trip} />
+                  {desktop && coverEdit}
+                </View>
+              </View>
             </Cover>
             <View style={styles.titles}>
               <View style={styles.titleRow}>
@@ -494,9 +508,11 @@ export default function TripScreen() {
                   .filter(Boolean)
                   .join(' · ')}
               </Text>
-              <TripLinksBar
+              <MeetupRow
                 trip={trip}
-                onMeetup={() => {
+                organizer={organizer}
+                ended={ended}
+                onOpen={() => {
                   pickTab('people');
                   focusList();
                 }}
@@ -622,7 +638,7 @@ function TripSkeleton({ top }: { top: number }) {
   return (
     <View style={styles.screen}>
       <Skeleton style={[styles.page, styles.column, { paddingTop: top }]}>
-        <Skeleton.Card cover={120}>
+        <Skeleton.Card cover={128}>
           <Skeleton.Line width="60%" height={28} />
           <Skeleton.Line width="40%" />
         </Skeleton.Card>
@@ -632,7 +648,7 @@ function TripSkeleton({ top }: { top: number }) {
               <Skeleton.Line width="45%" height={24} />
               <Skeleton.Line width="70%" />
             </View>
-            <Skeleton.Circle size={size.ring.hero} />
+            <Skeleton.Circle size={size.ring.card} />
           </View>
         </Skeleton.Card>
         <Skeleton.Card>
@@ -679,10 +695,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Phone and tablet: a band under back and invite. Desktop: taller, under its own top bar.
-  cover: { height: 80, borderRadius: radius.card },
+  // Phone and tablet: back and invite at its top. Desktop: taller, under its own top bar.
+  cover: { height: 128, borderRadius: radius.card },
   coverDesktop: { height: 220 },
-  coverEdit: { position: 'absolute', bottom: space[3], end: space[3] },
+  // The countdown and the album along the cover's bottom. Lower on phone and tablet, so the 28px
+  // pills in their 44px row sit 12px from the edge.
+  coverRow: {
+    position: 'absolute',
+    bottom: space[1],
+    start: space[3],
+    end: space[3],
+    minHeight: size.buttonSm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space[2],
+  },
+  coverRowDesktop: { bottom: space[3] },
   coverBar: {
     flexDirection: 'row',
     alignItems: 'center',

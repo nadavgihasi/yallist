@@ -86,9 +86,7 @@ export default function ComponentsPreview() {
             {[0, 3, 8, 16].map((done) => (
               <ProgressRing key={done} done={done} total={16} />
             ))}
-            <ProgressRing done={3} total={16} size="hero" />
           </View>
-          <Countdown startsOn={PHASES[0]![0]} endsOn={PHASES[0]![1]} now={NOW} variant="hero" />
           <View style={styles.row}>
             <Pill label="חסרים 13" />
             <Pill label="אצלך 2" tone="brand" />

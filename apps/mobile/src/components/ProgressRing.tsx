@@ -15,17 +15,9 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
  * Orange ring on a `line` track, filling clockwise from 12 o'clock (clocks don't mirror in RTL),
  * with "3/16" inside; a check once everything is covered. Animates when the count changes.
  */
-export function ProgressRing({
-  done,
-  total,
-  size = 'card',
-}: {
-  done: number;
-  total: number;
-  size?: 'hero' | 'card';
-}) {
-  const d = sizes.ring[size];
-  const stroke = size === 'hero' ? 8 : 6;
+export function ProgressRing({ done, total }: { done: number; total: number }) {
+  const d = sizes.ring.card;
+  const stroke = 6;
   const r = (d - stroke) / 2;
   const length = 2 * Math.PI * r;
   const fraction = total > 0 ? Math.min(done / total, 1) : 0;
@@ -76,11 +68,7 @@ export function ProgressRing({
       {full ? (
         <Icon name="check" size={d * 0.4} color={colors.onPrimary} strokeWidth={3} />
       ) : (
-        <Text
-          style={[styles.count, { fontSize: size === 'hero' ? 18 : count.length > 4 ? 12 : 15 }]}
-        >
-          {ltr(count)}
-        </Text>
+        <Text style={[styles.count, { fontSize: count.length > 4 ? 12 : 15 }]}>{ltr(count)}</Text>
       )}
     </View>
   );

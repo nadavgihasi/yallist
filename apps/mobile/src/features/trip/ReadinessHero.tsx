@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Countdown } from '@/components/Countdown';
 import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
 import { ProgressRing } from '@/components/ProgressRing';
@@ -16,9 +15,9 @@ import { colors, radius, size, space, type } from '@/theme';
 import type { TripView } from './derive';
 
 /**
- * The top of a trip: how long until it, how ready it is, what's mine, and one way to act: open
- * what's missing (or invite, while you're alone), or send the missing list to WhatsApp. Who's in
- * is under the trip's name.
+ * The top of a trip: how ready it is, what's mine, and one way to act: open what's missing (or
+ * invite, while you're alone), or send the missing list to WhatsApp. Who's in is beside the
+ * trip's name, and the countdown on its cover.
  */
 export function ReadinessHero({
   data,
@@ -79,28 +78,31 @@ export function ReadinessHero({
 
   return (
     <Card gap={space[3]}>
-      <View style={styles.top}>
-        <View style={styles.texts}>
-          <Countdown startsOn={trip.startsOn} endsOn={trip.endsOn} now={now} variant="hero" />
-          {view.mine.length > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={he.hero.mineLabel(mineNames)}
-              {...testId('trip-hero-mine')}
-              onPress={onMine}
-              style={({ pressed }) => pressed && styles.pressed}
-            >
-              <Text style={styles.mine} numberOfLines={2}>
-                {he.home.mine}
-                {mineNames}
+      {view.items.length > 0 && (
+        <View style={styles.top}>
+          <View style={styles.texts}>
+            {view.mine.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={he.hero.mineLabel(mineNames)}
+                {...testId('trip-hero-mine')}
+                onPress={onMine}
+                style={({ pressed }) => pressed && styles.pressed}
+              >
+                <Text style={styles.mine} numberOfLines={2}>
+                  {he.home.mine}
+                  {mineNames}
+                </Text>
+              </Pressable>
+            ) : (
+              <Text style={styles.covered}>
+                {he.hero.covered(view.doneCount, view.items.length)}
               </Text>
-            </Pressable>
-          )}
+            )}
+          </View>
+          <ProgressRing done={view.doneCount} total={view.items.length} />
         </View>
-        {view.items.length > 0 && (
-          <ProgressRing done={view.doneCount} total={view.items.length} size="hero" />
-        )}
-      </View>
+      )}
       <View style={styles.actions}>
         {action}
         {phase !== 'after' && (
@@ -158,7 +160,8 @@ function Cta({
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
-  texts: { flex: 1, gap: space[2] },
+  texts: { flex: 1 },
+  covered: { ...type.caption, color: colors.inkMuted },
   mine: { ...type.caption, fontFamily: type.itemTitle.fontFamily, color: colors.brandStrong },
   actions: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   line: { ...type.itemTitle, color: colors.ink, flex: 1 },

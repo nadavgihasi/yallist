@@ -47,7 +47,7 @@ Four roles, each with one job:
 
 ## Type
 
-Rubik covers Latin and Hebrew in one family. Use 800 for titles, numbers and stats, 700 for item titles, labels and buttons, and 400 for reading. `big-number` (56/60) is for a screen's one key number, such as the money total; `stat` (28/32) for countdowns and counts. Titles get slightly tight tracking (`-0.01em`). Numbers that change use tabular digits. Load it with `@expo-google-fonts/rubik`, one file per weight. In React Native each weight is its own family, so the app's styles set `fontFamily` and never `fontWeight`, which makes web synthesize bold and Android fall back to the system font.
+Rubik covers Latin and Hebrew in one family. Use 800 for titles, numbers and stats, 700 for item titles, labels and buttons, and 400 for reading. `big-number` (56/60) is for a screen's one key number, such as the money total; `stat` (28/32) for counts. Titles get slightly tight tracking (`-0.01em`). Numbers that change use tabular digits. Load it with `@expo-google-fonts/rubik`, one file per weight. In React Native each weight is its own family, so the app's styles set `fontFamily` and never `fontWeight`, which makes web synthesize bold and Android fall back to the system font.
 
 ## Layout
 
@@ -176,11 +176,11 @@ Every control has a `primary` focus ring on web, and chips in a group are announ
 ### Status and progress
 
 - **`StatusRing`**: the 28px check at the start of a list row. Dashed `ink-muted` when nobody has it, a solid `ink-muted` ring when someone does, a filled `brand` circle with a white check when it's done (the states are in [HANDOFF.md](HANDOFF.md)).
-- **`ProgressRing`**: an orange ring on a `line` track, `size-ring-hero` on the trip hero and `size-ring-card` on a trip card, with “3/16” inside in `stat`. It fills clockwise from 12 o'clock in both directions, because clocks don't mirror, and shows a check once everything is covered.
+- **`ProgressRing`**: an orange ring on a `line` track, `size-ring-card` on the trip hero and on a trip card, with “3/16” inside in `stat`. It fills clockwise from 12 o'clock in both directions, because clocks don't mirror, and shows a check once everything is covered.
 - **`Progress`**: the same as a bar.
-- **`Pill`**: a badge, not a button: a count or a state (“חסרים 13”, “אצלך 2”, “עוד 14 ימים”) in tabular digits. `neutral` is `surface`/`ink`, `primary` is `primary-tint`/`primary-strong`, and `brand` is `brand-strong` on `card` with a `hairline`, because the orange needs white under it.
+- **`Pill`**: a badge, not a button: a count or a state (“חסרים 13”, “אצלך 2”, “עוד 14 ימים”) in tabular digits. `neutral` is `surface`/`ink`, `primary` is `primary-tint`/`primary-strong`, and `brand` is `brand-strong` on `card` with a `hairline`, because the orange needs white under it. `onCover` is `ink` on `card`, with a `hairline` too.
 - **`Stat`**: a `stat` value over its `caption` label. A row of them sits in a plain card.
-- **`Countdown`**: how long until the trip, or which day of it, as a `stat` on the hero or a pill on a cover.
+- **`Countdown`**: how long until the trip, or which day of it, as a pill on a cover: a trip card's, and the start of the trip banner's bottom row (`הסתיים` once it ended).
 
 ### Containers and overlays
 
@@ -197,7 +197,7 @@ Every control has a `primary` focus ring on web, and chips in a group are announ
 
 ### Trips and items
 
-- **`Cover`**: a trip's cover scene, cropped around the scene's focal point so a thin band still shows its subject. There are 20 scenes (`COVER_IDS`), flat layered illustrations in the style of the `illo-*` palette. Upcoming trip cards and the trip screen's banner show the cover; `CoverPicker` is the grid of thumbnails, five a row, with the picked one outlined in `primary`.
+- **`Cover`**: a trip's cover scene, cropped around the scene's focal point so a thin band still shows its subject. There are 20 scenes (`COVER_IDS`), flat layered illustrations in the style of the `illo-*` palette. Upcoming trip cards and the trip screen's banner show the cover. The banner is 128px high on phone and tablet and 220 on desktop, can't be tapped, and has the countdown and the album along its bottom: the album is a 28px `primary-tint` pill in a 44px target, violet because it can be tapped, beside the white countdown that can't. `CoverPicker` is the grid of thumbnails, five a row, with the picked one outlined in `primary`.
 - **`TripTile`**: the rounded icon tile (`radius-icon`) for a trip's template, in an illustration color: tent on `illo-tent`, mountain on `illo-hill`, and so on. Past trips and templates use it.
 - **`TemplateTile`**: a template to start from, with its tile, name and item count. Selected is `primary-tint` outlined in `primary`.
 - **`ItemIcon`**: an item's thin line icon, chosen by its name, in `ink-muted` or its category's accent. It has no background, so the name leads. People can turn item icons off in their profile.

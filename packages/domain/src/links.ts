@@ -86,3 +86,19 @@ export function meetupLinks(
     maps: `https://www.google.com/maps/search/?api=1&query=${query}`,
   };
 }
+
+const WAZE_LINK = /^https:\/\/(?:(?:www|ul)\.)?waze\.com(?:[/?#]|$)/i;
+
+/**
+ * Where the one button at the top of the trip goes: Waze, or the map a pasted link is of when it
+ * isn't Waze's.
+ */
+export function meetupTarget(
+  place: string | undefined,
+  point?: LatLng,
+): { app: 'waze' | 'map'; url: string } | undefined {
+  const links = meetupLinks(place, point);
+  if (!links) return undefined;
+  if (!('link' in links)) return { app: 'waze', url: links.waze };
+  return { app: WAZE_LINK.test(links.link) ? 'waze' : 'map', url: links.link };
+}

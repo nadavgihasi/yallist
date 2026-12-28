@@ -122,8 +122,8 @@ export const size = {
   avatar: 44,
   buttonSm: 44,
   buttonLg: 56,
-  /** `ProgressRing` on the trip hero and on cards; `status` is the row check (`StatusRing`). */
-  ring: { hero: 72, card: 56, status: 28 },
+  /** `ProgressRing`; `status` is the row check (`StatusRing`). */
+  ring: { card: 56, status: 28 },
   /** A 4:3 crop of a scene, or a state spot. */
   spot: { width: 160, height: 120 },
 } as const;

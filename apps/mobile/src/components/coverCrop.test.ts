@@ -11,8 +11,8 @@ const band = (viewBox: string) => {
 
 describe('crop', () => {
   it('keeps the horizon above the tent in the trip header, not just the ground', () => {
-    // The trip header at phone width: 358×120.
-    const { top, bottom } = band(crop(camp, 358, 120, HORIZON));
+    // The trip header at phone width: 358×128.
+    const { top, bottom } = band(crop(camp, 358, 128, HORIZON));
     expect(top).toBeLessThan(140);
     expect(bottom).toBeGreaterThanOrEqual(264);
   });
@@ -23,8 +23,8 @@ describe('crop', () => {
   });
 
   it('stays inside the scene', () => {
-    expect(band(crop({ x: 84, y: 290 }, 358, 120, HORIZON)).bottom).toBe(300);
-    expect(band(crop({ x: 84, y: 10 }, 358, 120, HORIZON)).top).toBe(0);
+    expect(band(crop({ x: 84, y: 290 }, 358, 128, HORIZON)).bottom).toBe(300);
+    expect(band(crop({ x: 84, y: 10 }, 358, 128, HORIZON)).top).toBe(0);
   });
 
   it('centers a narrow box on the focal point across', () => {

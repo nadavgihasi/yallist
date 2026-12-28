@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { isLatLng, isMeetupPlace, meetupLinks, parseAlbumUrl, parseMapLink } from './links';
+import {
+  isLatLng,
+  isMeetupPlace,
+  meetupLinks,
+  meetupTarget,
+  parseAlbumUrl,
+  parseMapLink,
+} from './links';
 
 describe('meetupLinks', () => {
   it('searches a place in Waze and in Google Maps', () => {
@@ -35,6 +42,45 @@ describe('meetupLinks', () => {
   it('has nothing to open without a place or a point', () => {
     expect(meetupLinks(undefined)).toBeUndefined();
     expect(meetupLinks('  ')).toBeUndefined();
+  });
+});
+
+describe('meetupTarget', () => {
+  const point = { lat: 31.46, lng: 35.39 };
+  const atPoint = 'https://waze.com/ul?ll=31.46,35.39&navigate=yes';
+
+  it('navigates to a name or a point in Waze', () => {
+    expect(meetupTarget('Ein Gedi')).toEqual({
+      app: 'waze',
+      url: 'https://waze.com/ul?q=Ein%20Gedi&navigate=yes',
+    });
+    expect(meetupTarget(undefined, point)).toEqual({ app: 'waze', url: atPoint });
+  });
+
+  it.each([
+    'https://waze.com/ul/hsv8wr',
+    'https://www.waze.com/ul/hsv8wr',
+    'https://ul.waze.com/ul?place=abc',
+    'https://UL.Waze.com/ul?place=abc',
+  ])('opens a Waze link as Waze: %s', (url) =>
+    expect(meetupTarget(url)).toEqual({ app: 'waze', url }),
+  );
+
+  it('opens another map link as a map', () => {
+    const url = 'https://maps.app.goo.gl/AbC123';
+    expect(meetupTarget(url)).toEqual({ app: 'map', url });
+  });
+
+  it('prefers a point to a pasted link', () => {
+    expect(meetupTarget('https://maps.app.goo.gl/AbC123', point)).toEqual({
+      app: 'waze',
+      url: atPoint,
+    });
+  });
+
+  it('has nowhere to go without a place or a point', () => {
+    expect(meetupTarget(undefined)).toBeUndefined();
+    expect(meetupTarget('  ')).toBeUndefined();
   });
 });
 

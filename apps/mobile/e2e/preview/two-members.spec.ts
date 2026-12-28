@@ -103,6 +103,8 @@ test('join through an invite link; the hero then points at what is missing', asy
   noa,
 }) => {
   await join(dana, noa);
+  // Only organizers are asked to add a meetup point.
+  await expect(noa.locator('#trip-bar-add-meetup')).toHaveCount(0);
   // Not alone any more: the hero's call to action opens the missing list.
   await dana.locator('#trip-hero-missing').click();
   await expect(dana.getByText('Tent', { exact: true }).filter({ visible: true })).toBeVisible();
