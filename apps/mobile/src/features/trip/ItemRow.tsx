@@ -17,6 +17,7 @@ import { PillButton } from '@/components/PillButton';
 import { StatusRing, type RingState } from '@/components/StatusRing';
 import { he } from '@/i18n/he';
 import { isolate } from '@/lib/bidi';
+import { isPending } from '@/state/reducer';
 import { testId } from '@/lib/testId';
 import { colors, space, type } from '@/theme';
 
@@ -45,6 +46,7 @@ export function ItemRow({
   onClaim,
   onPack,
   accent,
+  showMeal = true,
 }: {
   item: Item;
   claims: readonly Claim[];
@@ -59,7 +61,12 @@ export function ItemRow({
   onPack: (packed: boolean) => void;
   /** Its category card's accent, for the item's icon. */
   accent?: string;
+  /** Says which meal it's an ingredient of: not on the meal's own sheet. */
+  showMeal?: boolean;
 }) {
+  // Shown before the API made it: to read only, as there's no id to send yet.
+  const pending = isPending(item.id);
+  const meal = showMeal ? view.mealOf(item.mealId) : undefined;
   const status = view.status(item);
   const line = bagLine(
     item,
@@ -84,7 +91,9 @@ export function ItemRow({
   let action = null;
   // In my bag, a per-person item is mine by itself: what's left is packing it (the ring).
   const fromBag = item.kind === 'each' && !!myClaim && inMyBag(item, bag);
-  if (item.kind === 'each' && !bought) {
+  if (pending) {
+    // Nothing to do with it yet.
+  } else if (item.kind === 'each' && !bought) {
     action = fromBag ? null : (
       <PillButton
         label={he.trip.have}
@@ -140,7 +149,7 @@ export function ItemRow({
   return (
     <View style={styles.row}>
       {/* My claim on a bring item: the ring packs it. Bought items are packed from my bag. */}
-      {myClaim && item.list === 'bring' ? (
+      {!pending && myClaim && item.list === 'bring' ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={myClaim.packed ? he.trip.unpack : he.trip.pack}
@@ -151,7 +160,7 @@ export function ItemRow({
         >
           <StatusRing state={myClaim.packed ? 'done' : ring} label={he.status.packed} />
         </Pressable>
-      ) : ringQuantity !== undefined ? (
+      ) : !pending && ringQuantity !== undefined ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={he.trip.ringClaim(claimLabel(item), item.name)}
@@ -165,7 +174,7 @@ export function ItemRow({
         <StatusRing state={ring} label={line.label} />
       )}
       <ItemIcon name={item.name} list={item.list} color={accent} />
-      <Pressable style={styles.main} onPress={onOpen} accessibilityRole="button">
+      <Pressable style={styles.main} onPress={onOpen} disabled={pending} accessibilityRole="button">
         <Text style={styles.name}>
           {item.name}
           {/* Isolated, so an English word or number ending the name doesn't pull it across, and
@@ -183,10 +192,26 @@ export function ItemRow({
           {!!line.detail && <Text style={styles.detail}> · {line.detail}</Text>}
           {!!packed && <Text style={styles.detail}> · {packed}</Text>}
         </Text>
-        {!!note && (
-          <Text style={styles.note} numberOfLines={1} {...testId('item-note')}>
-            {note}
-          </Text>
+        {meal ? (
+          // One line with the note, so it costs no height where there's one already.
+          <View style={styles.meal}>
+            <Icon name="utensils" size={14} color={colors.inkMuted} />
+            <Text style={[styles.note, styles.mealText]} numberOfLines={1}>
+              <Text
+                accessibilityLabel={he.meals.ingredients.onItem(meal.name)}
+                {...testId('item-meal')}
+              >
+                {isolate(meal.name)}
+              </Text>
+              {!!note && <Text {...testId('item-note')}> · {note}</Text>}
+            </Text>
+          </View>
+        ) : (
+          !!note && (
+            <Text style={styles.note} numberOfLines={1} {...testId('item-note')}>
+              {note}
+            </Text>
+          )
         )}
       </Pressable>
       {action}
@@ -245,4 +270,6 @@ const styles = StyleSheet.create({
   mine: { fontFamily: type.itemTitle.fontFamily },
   detail: { fontFamily: type.caption.fontFamily, color: colors.inkMuted },
   note: { ...type.caption, color: colors.inkMuted },
+  meal: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
+  mealText: { flex: 1, minWidth: 0 },
 });

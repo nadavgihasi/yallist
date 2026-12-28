@@ -31,6 +31,7 @@ export function MealForm({
   onSave,
   onDelete,
   onClose,
+  hasItems = false,
 }: {
   dates: Dates;
   view: TripView;
@@ -40,6 +41,8 @@ export function MealForm({
   onSave: (fields: Fields) => void;
   onDelete?: () => void;
   onClose: () => void;
+  /** Items are its ingredients: deleting it says they stay. */
+  hasItems?: boolean;
 }) {
   const [opened] = useState(initial);
   const [name, setName] = useState(opened.name);
@@ -77,6 +80,7 @@ export function MealForm({
             <Text style={styles.confirmTitle} accessibilityRole="alert">
               {he.meals.sheet.confirmTitle}
             </Text>
+            {hasItems && <Text style={styles.stays}>{he.meals.ingredients.staysOnLists}</Text>}
             <View style={styles.confirmButtons}>
               <PillButton
                 label={he.meals.sheet.confirmDelete}
@@ -256,5 +260,6 @@ const styles = StyleSheet.create({
   track: { backgroundColor: colors.ground },
   confirm: { gap: space[2] },
   confirmTitle: { ...type.itemTitle, color: colors.ink },
+  stays: { ...type.caption, color: colors.inkMuted },
   confirmButtons: { flexDirection: 'row', gap: space[2], flexWrap: 'wrap' },
 });

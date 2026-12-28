@@ -4,9 +4,10 @@ import {
   type Item,
   type ItemKind,
   type ListKind,
+  type Meal,
 } from '@yallist/domain';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CatalogPicker } from '@/components/CatalogPicker';
 import { ChipGroup, FilterChip } from '@/components/Chips';
@@ -16,6 +17,7 @@ import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
 import { Sheet } from '@/components/Sheet';
 import { he } from '@/i18n/he';
+import { formatTiny } from '@/lib/dates';
 import { testId } from '@/lib/testId';
 import type { NewItemInput } from '@/state/reducer';
 import { useTrip } from '@/state/trips';
@@ -84,6 +86,11 @@ export function ItemForm({
   // The list, how many or the category set by hand: a catalog name typed in full then doesn't
   // override them.
   const [chosen, setChosen] = useState(false);
+  // The meal as the form opened, to send only a change of it.
+  const [openedMeal] = useState(
+    () => data?.meals?.find((m) => m.takesItems && m.id === item?.mealId)?.id ?? null,
+  );
+  const [meal, setMeal] = useState(openedMeal);
   // Added though the list has it: the duplicate warning was answered.
   const [anyway, setAnyway] = useState(false);
   // The buy list counts by amount and unit (`2 ק״ג`) instead of the bring list's kinds.
@@ -123,8 +130,14 @@ export function ItemForm({
   const draftSave = toSave(shown, data.categories);
   const save = {
     ...draftSave,
-    item: { ...draftSave.item, ...amountFields(item, list, byAmount, displayQty ?? null) },
+    item: {
+      ...draftSave.item,
+      ...amountFields(item, list, byAmount, displayQty ?? null),
+      ...(meal !== openedMeal && { mealId: meal }),
+    },
   };
+  // A new item gets its meal on the meal's sheet.
+  const meals = item ? (data.meals ?? []).filter((m) => m.takesItems) : [];
   // A new item the list already has (by any of its names) warns before it goes in twice. Not while
   // saving: the item shows on the list at once, and would warn about itself.
   const duplicate =
@@ -367,6 +380,8 @@ export function ItemForm({
         )}
       </View>
 
+      {meals.length > 0 && <MealPicker meals={meals} value={meal} onChange={setMeal} />}
+
       {!item && (
         // The whole row toggles; the switch stays the one control screen readers and Tab reach
         // (`tabIndex`: on web, `focusable={false}` still leaves the row a tab stop).
@@ -385,8 +400,79 @@ export function ItemForm({
   );
 }
 
+/** One row of meals to scroll through, which opens on the item's. */
+function MealPicker({
+  meals,
+  value,
+  onChange,
+}: {
+  meals: Meal[];
+  value: string | null;
+  onChange: (mealId: string | null) => void;
+}) {
+  const row = useRef<ComponentRef<typeof ScrollView>>(null);
+  const chip = useRef<ComponentRef<typeof View>>(null);
+  const [first] = useState(value);
+  // On the web only the row scrolls: `scrollIntoView` would move the sheet too.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !chip.current) return;
+    const node = chip.current as unknown as HTMLElement;
+    const scroller = row.current?.getScrollableNode() as unknown as HTMLElement;
+    const at = node.getBoundingClientRect();
+    const view = scroller.getBoundingClientRect();
+    scroller.scrollLeft += at.left + at.width / 2 - (view.left + view.width / 2);
+  }, []);
+  return (
+    <View style={styles.field}>
+      <Text style={fieldStyles.label}>{he.meals.ingredients.which}</Text>
+      <ScrollView
+        ref={row}
+        horizontal
+        style={styles.mealRow}
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.meals}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={he.meals.ingredients.which}
+      >
+        <FilterChip
+          label={he.meals.ingredients.none}
+          selected={!meals.some((m) => m.id === value)}
+          onPress={() => onChange(null)}
+          testID="item-form-meal-none"
+        />
+        {meals.map((m) => (
+          <View
+            key={m.id}
+            ref={m.id === first ? chip : undefined}
+            onLayout={
+              m.id === first && Platform.OS !== 'web'
+                ? (e) =>
+                    row.current?.scrollTo({
+                      x: Math.max(0, e.nativeEvent.layout.x - 24),
+                      animated: false,
+                    })
+                : undefined
+            }
+          >
+            <FilterChip
+              label={he.meals.ingredients.chip(m.name, formatTiny(m.day))}
+              selected={m.id === value}
+              onPress={() => onChange(m.id)}
+              testID={`item-form-meal-${m.id}`}
+            />
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   field: { gap: 10 },
+  // To the sheet's edges, so a meal that doesn't fit peeks in.
+  mealRow: { marginHorizontal: -20 },
+  meals: { gap: 8, paddingHorizontal: 20 },
   duplicate: { gap: 6 },
   duplicateActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   match: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6 },

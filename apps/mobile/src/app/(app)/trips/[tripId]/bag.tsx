@@ -16,6 +16,7 @@ import { useMe } from '@/state/store';
 import { useTrip } from '@/state/trips';
 import type { TripData } from '@/state/types';
 import { space } from '@/theme';
+import { isPending } from '@/state/reducer';
 
 /** "What's on you?": pick which common items in my bag, that nobody brings yet, I'll bring. */
 export default function TakeFromBag() {
@@ -31,7 +32,11 @@ function TakeFromBagBody({ data, bag }: { data: TripData; bag: readonly BagItem[
   const tripId = data.trip.id;
   const close = useCloseSheet(tripId);
   const take = useTakeFromBag(tripId);
-  const offers = bagSuggestions(deriveTrip(data, me).items, data.claims, bag);
+  const offers = bagSuggestions(
+    deriveTrip(data, me).items.filter((i) => !isPending(i.id)),
+    data.claims,
+    bag,
+  );
   // Every one starts checked; ones someone takes meanwhile drop out.
   const [unpicked, setUnpicked] = useState<ReadonlySet<string>>(new Set());
   const picked = offers.filter((o) => !unpicked.has(o.item.id));

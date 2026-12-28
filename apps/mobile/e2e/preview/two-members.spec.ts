@@ -277,6 +277,19 @@ test('a meal reaches the others, who can cook it, and leaves with them on the pa
   await expect(noa.locator('[id^="meal-cook-"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(dana.locator('[id^="meal-who-"]')).toBeVisible({ timeout: 10_000 });
 
+  // An ingredient typed on the meal reaches the other member, on the meal and its sheet.
+  await dana.locator('[id^="meal-ingredients-"]').click();
+  await dana.locator('#ingredient-input').fill('תפוחי אדמה');
+  await dana.locator('#ingredient-input').press('Enter');
+  await expect(dana.locator('#ingredient-input')).toBeFocused();
+  await dana.locator('#sheet-close').click();
+  await expect(noa.locator('[id^="meal-ingredients-"]')).toContainText('מצרך אחד · חסר', {
+    timeout: 10_000,
+  });
+  await noa.locator('[id^="meal-ingredients-"]').click();
+  await expect(noa.getByText('תפוחי אדמה').last()).toBeVisible();
+  await noa.locator('#sheet-close').click();
+
   // Deleted while Noa has it open: her sheet closes with it.
   await noa.locator('[id^="meal-row-"]').click();
   await expect(noa.locator('#meal-save')).toBeVisible();

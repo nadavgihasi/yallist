@@ -80,6 +80,7 @@ function Edit({
         })
       }
       onDelete={remove}
+      hasItems={!!meal.takesItems && data.items.some((i) => i.mealId === meal.id)}
       onClose={close}
     />
   );

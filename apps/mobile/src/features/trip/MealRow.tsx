@@ -15,6 +15,7 @@ import type { Action } from '@/state/reducer';
 import { colors, motion, space, type } from '@/theme';
 
 import type { TripView } from './derive';
+import { MealIngredients } from './MealIngredients';
 
 /** Starts a line right to left even when its first name is in English. */
 const RLM = '\u200F';
@@ -108,6 +109,7 @@ export function MealRow({
           )}
         </View>
       )}
+      <MealIngredients tripId={tripId} meal={meal} view={view} ended={ended} />
     </View>
   );
 }

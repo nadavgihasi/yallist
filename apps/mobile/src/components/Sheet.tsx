@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -45,14 +46,17 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   const dialog = useBreakpoint() !== 'phone';
 
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !e.isComposing && onClose();
-    // Capture: react-native-web's TextInput stops keydown from bubbling, so a sheet whose field
-    // has focus (add item autofocuses one) would otherwise ignore Escape.
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
+  // Only the sheet on top: Escape would close the ones under it too.
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'web') return;
+      const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !e.isComposing && onClose();
+      // Capture: react-native-web's TextInput stops keydown from bubbling, so a sheet whose field
+      // has focus (add item autofocuses one) would otherwise ignore Escape.
+      window.addEventListener('keydown', onKey, true);
+      return () => window.removeEventListener('keydown', onKey, true);
+    }, [onClose]),
+  );
 
   return (
     <View style={styles.root}>

@@ -14,6 +14,7 @@ import {
 
 import type { AvatarPerson } from '@/components/Avatar';
 import { he } from '@/i18n/he';
+import { isPending } from '@/state/reducer';
 import type { TripData, TripMember } from '@/state/types';
 
 export function initial(name: string): string {
@@ -39,6 +40,9 @@ export function deriveTrip(data: TripData, me: string) {
   };
 
   const items = [...data.items].sort((a, b) => a.position - b.position);
+  // Meals items can be ingredients of: none with an API from before that.
+  const meals = (data.meals ?? []).filter((m) => m.takesItems);
+  const mealOf = (mealId: string | undefined) => meals.find((m) => m.id === mealId);
   const done = (i: Item) => isDone(i, data.claims, data.expenses, activeIds);
   const glance = tripGlance(items, data.claims, data.expenses, activeIds, me);
   const missingIn = (list: ListKind) => items.filter((i) => i.list === list && !done(i)).length;
@@ -63,6 +67,8 @@ export function deriveTrip(data: TripData, me: string) {
     avatarOf,
     items,
     done,
+    meals,
+    mealOf,
     /** The trip's readiness: what the group shares, what of it is missing, and what's mine. */
     glance,
     /** Everything missing in one list, personal items too, as its own filter counts. */
@@ -72,7 +78,9 @@ export function deriveTrip(data: TripData, me: string) {
     shopperOf,
     runClaims,
     /** What a run may claim now: shared buy items nobody has, not bought yet. */
-    runEligible: items.filter((i) => isRunEligible(i, data.claims, data.expenses, me)),
+    runEligible: items.filter(
+      (i) => !isPending(i.id) && isRunEligible(i, data.claims, data.expenses, me),
+    ),
     status: (item: Item) => itemStatus(item, data.claims, data.expenses, activeIds, me),
     /** Who may edit or delete an expense, as the API allows: who added it, who paid, organizers. */
     mayChange: (e: Pick<Expense, 'createdBy' | 'paidBy'>) =>

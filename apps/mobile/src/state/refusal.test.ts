@@ -89,4 +89,17 @@ describe('refusalText', () => {
       expect(refusalText(add, status)).toBe(he.errors.failed);
     }
   });
+
+  it('says only that typed ingredients failed: a deleted meal refuses nothing', () => {
+    const action: Action = {
+      type: 'addIngredients',
+      mealId: 'm1',
+      items: [],
+      id: 'a1',
+      at: '2026-11-01T10:00:00Z',
+    };
+    for (const status of [undefined, 400, 404, 409]) {
+      expect(refusalText(action, status)).toBe(he.errors.failed);
+    }
+  });
 });

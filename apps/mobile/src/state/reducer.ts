@@ -1,4 +1,5 @@
 import {
+  bulkKey,
   claimCap,
   MEAL_SLOTS,
   isRunEligible,
@@ -6,6 +7,7 @@ import {
   seatsNeeded,
   seatsTaken,
   withQuantity,
+  type BulkItem,
   type Claim,
   type CoverId,
   type Expense,
@@ -31,6 +33,8 @@ export interface NewItemInput {
   categoryId: string | null;
   /** A buy item's amount (`2 ק״ג`); null: none. Left out, it stays as it is. */
   displayQty?: string | null;
+  /** The meal it's an ingredient of; null: none. Left out, it stays as it is. */
+  mealId?: string | null;
 }
 
 export interface NewExpenseInput {
@@ -79,6 +83,9 @@ export type Action =
   // `runId`: added in the store, so it joins my shopping run too.
   | { type: 'addItem'; item: NewItemInput; claim: number; newCategory?: string; runId?: string }
   | { type: 'deleteItem'; itemId: string }
+  // Typed on a meal's sheet. `id` and `at` are the app's own, for the rows shown until the API
+  // answers (`isPending`).
+  | { type: 'addIngredients'; mealId: string; items: BulkItem[]; id: string; at: string }
   | { type: 'editItem'; itemId: string; changes: NewItemInput; newCategory?: string }
   // `color`: an accent index (`Category.color`); null or absent: by its place on the list.
   | { type: 'addCategory'; list: ListKind; name: string; color?: number | null }
@@ -209,6 +216,53 @@ const inOrder = (meals: Meal[]) =>
     (a, b) => a.day.localeCompare(b.day) || MEAL_SLOTS.indexOf(a.slot) - MEAL_SLOTS.indexOf(b.slot),
   );
 
+/** Marks the id of an item shown before the API made it: nothing may be sent about it. */
+const PENDING = 'pending:';
+export const isPending = (itemId: string) => itemId.startsWith(PENDING);
+
+/**
+ * The trip after `items/bulk` with a meal, as the API does it: what a list lacks is added at its
+ * end, what it has on no meal becomes this one's, and the rest stays as it is.
+ */
+function addIngredients(
+  data: TripData,
+  action: Extract<Action, { type: 'addIngredients' }>,
+  me: string,
+): TripData {
+  // A meal deleted meanwhile: the items go in all the same, on none.
+  const meals = data.meals as Meal[] | undefined;
+  const mealId = meals?.some((m) => m.id === action.mealId) ? action.mealId : undefined;
+  const items = [...data.items];
+  action.items.forEach((entry, n) => {
+    const key = bulkKey(entry.list, entry.name);
+    const held = items.filter((i) => bulkKey(i.list, i.name) === key);
+    if (held.length > 0) {
+      const free = held.findLast((i) => !meals?.some((m) => m.id === i.mealId));
+      if (free && mealId) items[items.indexOf(free)] = { ...free, mealId };
+      return;
+    }
+    const name = entry.category?.trim().toLowerCase();
+    const category = data.categories.find(
+      (c) => c.list === entry.list && c.name.trim().toLowerCase() === name,
+    );
+    const positions = items.filter((i) => i.list === entry.list).map((i) => i.position);
+    items.push({
+      id: `${PENDING}${action.id}:${n}`,
+      list: entry.list,
+      name: entry.name,
+      kind: entry.kind,
+      quantityNeeded: entry.quantityNeeded,
+      position: Math.max(-1, ...positions) + 1,
+      ...(category && { categoryId: category.id }),
+      ...(entry.displayQty && { displayQty: entry.displayQty }),
+      ...(mealId && { mealId }),
+      createdBy: me,
+      createdAt: action.at,
+    });
+  });
+  return { ...data, items };
+}
+
 /** `cooks` with who joins and without who leaves; joining wins, as in the API. */
 const withCooks = (cooks: string[], { add, remove }: CookChanges) => [
   ...new Set([...cooks.filter((id) => !remove.includes(id)), ...add]),
@@ -229,7 +283,7 @@ function withoutUnbought(claims: Claim[], unbought: (c: Claim) => boolean): Clai
 /**
  * The trip as it will be once the API accepts `action`, shown right away (optimistic update).
  * Changes that need a server-made id (new items, categories, expenses, payments) wait for the API
- * instead.
+ * instead; a meal's ingredients show at once, under ids of the app's own (`isPending`).
  */
 export function applyAction(data: TripData, action: Action, me: string): TripData {
   // An API from before rides, still serving during a deploy, sends none.
@@ -237,6 +291,8 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
   // The same for an API from before meals.
   const meals = data.meals as Meal[] | undefined;
   switch (action.type) {
+    case 'addIngredients':
+      return addIngredients(data, action, me);
     case 'setClaim': {
       const item = data.items.find((i) => i.id === action.itemId);
       if (!item) return data;
@@ -291,6 +347,7 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
                   changes.displayQty === undefined
                     ? i.displayQty
                     : (changes.displayQty ?? undefined),
+                mealId: changes.mealId === undefined ? i.mealId : (changes.mealId ?? undefined),
               }
             : i,
         ),
@@ -463,7 +520,14 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
       return rides ? { ...data, rides: setCompanions(rides, action.count, me) } : data;
     case 'addMeal':
       return meals && !meals.some((m) => m.id === action.meal.id)
-        ? { ...data, meals: inOrder([...meals, action.meal]) }
+        ? {
+            ...data,
+            // It takes items as the others do, so ingredients can go on a meal made offline.
+            meals: inOrder([
+              ...meals,
+              { ...action.meal, takesItems: meals.every((m) => m.takesItems) },
+            ]),
+          }
         : data;
     case 'editMeal':
       return meals

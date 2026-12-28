@@ -92,6 +92,24 @@ describe('setRole', () => {
   });
 });
 
+describe('typed ingredients', () => {
+  it("are sent together to items/bulk, without the app's own id", async () => {
+    const items = [
+      {
+        list: 'buy' as const,
+        name: 'בצל',
+        kind: 'single' as const,
+        quantityNeeded: 1,
+        category: null,
+      },
+    ];
+    await run(change(), { type: 'addIngredients', mealId: 'm1', items, id: 'a1', at: 'now' });
+    expect(mocks.requests).toEqual([
+      { method: 'POST', path: '/trips/t1/items/bulk', body: { items, mealId: 'm1' } },
+    ]);
+  });
+});
+
 describe('leaving a trip', () => {
   it('waits for the changes made before it', async () => {
     let answer = () => {};

@@ -6,9 +6,9 @@ import {
   shekelInput,
   type Expense,
 } from '@yallist/domain';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AmountField, Input, fieldStyles } from '@/components/Fields';
 import { Icon } from '@/components/Icon';
@@ -32,7 +32,12 @@ import type { TripData } from '@/state/types';
 import { colors, fonts } from '@/theme';
 
 export default function ItemSheet() {
-  const { tripId, itemId } = useLocalSearchParams<{ tripId: string; itemId: string }>();
+  const { tripId, itemId, fromMeal } = useLocalSearchParams<{
+    tripId: string;
+    itemId: string;
+    /** Opened over this meal's ingredients. */
+    fromMeal?: string;
+  }>();
   const query = useTripQuery(tripId);
   const data = query.data;
   const item = data?.items.find((i) => i.id === itemId);
@@ -68,6 +73,7 @@ export default function ItemSheet() {
       item={item}
       onClose={close}
       onEdit={() => setEditing(true)}
+      fromMeal={fromMeal}
     />
   );
 }
@@ -82,17 +88,28 @@ function ItemSheetBody({
   item,
   onClose,
   onEdit,
+  fromMeal,
 }: {
   tripId: string;
   data: TripData;
   item: TripData['items'][number];
   onClose: (then?: () => void) => void;
   onEdit: () => void;
+  fromMeal?: string;
 }) {
   const me = useMe().userId;
   const act = useTripAction(tripId);
   const view = deriveTrip(data, me);
   const expense = linkedExpense(item.id, data.expenses);
+  const meal = view.mealOf(item.mealId);
+  const openMeal = () => {
+    if (!meal) return;
+    if (fromMeal === meal.id) return onClose();
+    router.push({
+      pathname: '/trips/[tripId]/meals/[mealId]/ingredients',
+      params: { tripId, mealId: meal.id },
+    });
+  };
   const status = view.status(item);
   const line = statusLine(item, status, data.claims, view, me);
   const mine = view.myQuantity(item.id);
@@ -263,6 +280,21 @@ function ItemSheetBody({
       </View>
       {!!line.detail && <Text style={styles.detail}>{line.detail}</Text>}
 
+      {meal && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={openMeal}
+          style={({ pressed }) => [styles.meal, pressed && styles.pressed]}
+          {...testId('item-meal-open')}
+        >
+          <Icon name="utensils" size={18} color={colors.inkMuted} />
+          <Text style={styles.mealText}>
+            {he.meals.ingredients.forMeal(meal.name, he.meals.slotNames[meal.slot])}
+          </Text>
+          <Icon name="chevronEnd" size={16} color={colors.inkMuted} />
+        </Pressable>
+      )}
+
       {canAssign(item) && !bought && (
         <AssignPicker
           item={item}
@@ -339,6 +371,9 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: fonts.bold, fontSize: 15 },
   detail: { fontFamily: fonts.regular, fontSize: 14, color: colors.inkMuted, marginTop: -8 },
   field: { gap: 8 },
+  meal: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  pressed: { opacity: 0.75 },
+  mealText: { flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
   note: {
     minHeight: 72,
     paddingVertical: 14,

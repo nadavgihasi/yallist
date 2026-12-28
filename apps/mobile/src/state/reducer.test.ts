@@ -1,7 +1,7 @@
 import type { Item, Meal } from '@yallist/domain';
 import { describe, expect, it } from 'vitest';
 
-import { applyAction, type Action } from './reducer';
+import { applyAction, isPending, type Action } from './reducer';
 import type { TripData, TripMember } from './types';
 
 const member = (userId: string, role: TripMember['role'] = 'member'): TripMember => ({
@@ -770,6 +770,76 @@ describe('meals', () => {
     expect(edit(moved)).toEqual(['2026-11-29', '2026-11-29']);
     expect(edit({ endsOn: '2026-11-15' })).toEqual(['2026-11-13', '2026-11-13']);
     expect(edit({ name: 'אחר' })).toEqual(['2026-11-13', '2026-11-13']);
+  });
+
+  it('takes items on a meal just added, unless the API doesn’t', () => {
+    const add: Action = { type: 'addMeal', meal: meal('eggs', '2026-11-13', 'breakfast') };
+    expect(applyAction(t, add, 'me').meals[0]!.takesItems).toBe(false);
+    const takes = trip({ meals: [{ ...lunch, takesItems: true }] });
+    expect(applyAction(takes, add, 'me').meals[0]!.takesItems).toBe(true);
+  });
+
+  it('keeps the meal of an edited item unless the change names one', () => {
+    const data = trip({ meals: [lunch], items: [{ ...trip().items[0]!, mealId: 'lunch' }] });
+    const { id, list, name, kind, quantityNeeded } = data.items[0]!;
+    const edit = (mealId?: string | null) =>
+      applyAction(
+        data,
+        {
+          type: 'editItem',
+          itemId: id,
+          changes: {
+            list,
+            name,
+            kind,
+            quantityNeeded,
+            categoryId: null,
+            ...(mealId !== undefined && { mealId }),
+          },
+        },
+        'me',
+      ).items[0]!.mealId;
+    expect(edit()).toBe('lunch');
+    expect(edit('dinner')).toBe('dinner');
+    expect(edit(null)).toBeUndefined();
+  });
+
+  it('shows typed ingredients at once, and links what a list has on no meal', () => {
+    const onion = { ...trip().items[0]!, id: 'onion', list: 'buy' as const, name: 'בצל' };
+    const salt = { ...onion, id: 'salt', name: 'מלח', position: 1, mealId: 'dinner' };
+    const data = trip({
+      meals: [lunch, dinner],
+      items: [onion, salt],
+      categories: [{ id: 'veg', list: 'buy', name: 'ירקות', position: 0 }],
+    });
+    const line = (name: string) => ({
+      list: 'buy' as const,
+      name,
+      kind: 'single' as const,
+      quantityNeeded: 1,
+      category: 'ירקות',
+    });
+    const action: Action = {
+      type: 'addIngredients',
+      mealId: 'lunch',
+      items: ['בצל', 'מלח', 'שום'].map(line),
+      id: 'a1',
+      at: '2026-11-01T10:00:00.000Z',
+    };
+    const next = applyAction(data, action, 'me');
+    expect(next.items.map((i) => [i.name, i.mealId])).toEqual([
+      ['בצל', 'lunch'],
+      ['מלח', 'dinner'],
+      ['שום', 'lunch'],
+    ]);
+    expect(next.items[2]).toMatchObject({ categoryId: 'veg', position: 2, createdBy: 'me' });
+    expect(isPending(next.items[2]!.id)).toBe(true);
+    expect(isPending(next.items[0]!.id)).toBe(false);
+    // Nothing is added twice.
+    expect(applyAction(next, action, 'me').items).toEqual(next.items);
+    // Deleted meanwhile: they go in all the same, on no meal.
+    const gone = applyAction(data, { ...action, mealId: 'gone' }, 'me');
+    expect(gone.items.map((i) => i.mealId)).toEqual([undefined, 'dinner', undefined]);
   });
 
   it('changes nothing with an API from before meals', () => {

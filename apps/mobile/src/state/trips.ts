@@ -189,6 +189,10 @@ async function send(tripId: string, action: Action): Promise<unknown> {
       }
       return action.claim > 0 && claim(item.id, action.claim);
     }
+    case 'addIngredients': {
+      const { items, mealId } = action;
+      return parseResponse(trip.items.bulk.$post({ param, json: { items, mealId } }));
+    }
     case 'deleteItem':
       return parseResponse(
         trip.items[':itemId'].$delete({ param: { ...param, itemId: action.itemId } }),
