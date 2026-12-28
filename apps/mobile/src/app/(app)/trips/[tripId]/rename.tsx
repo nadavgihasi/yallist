@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
 import { Sheet } from '@/components/Sheet';
 import { useCloseSheet } from '@/features/trip/closeSheet';
+import { changedFields } from '@/features/trip/tripChanges';
 import { he } from '@/i18n/he';
 import { endAfterMovingStart } from '@/lib/dates';
 import { testId } from '@/lib/testId';
@@ -17,8 +18,8 @@ import type { TripData } from '@/state/types';
 import { colors, space } from '@/theme';
 
 /**
- * Edits the trip's name and dates (organizers): saves the trimmed name and closes the sheet,
- * nothing if unchanged. Moving the start keeps the end after it. Where the group meets is its
+ * Edits the trip's name and dates (organizers): saves what was changed, the name trimmed, and
+ * closes the sheet. Moving the start keeps the end after it. Where the group meets is its
  * own section of the ניהול tab.
  */
 export default function EditTrip() {
@@ -32,16 +33,17 @@ export default function EditTrip() {
 function Form({ trip }: { trip: TripData['trip'] }) {
   const close = useCloseSheet(trip.id);
   const act = useTripAction(trip.id);
-  const [name, setName] = useState(trip.name);
-  const [startsOn, setStartsOn] = useState(trip.startsOn);
-  const [endsOn, setEndsOn] = useState(trip.endsOn);
+  // As the form first showed it: a refetch replaces `trip`, and Save compares with this.
+  const [opened] = useState(trip);
+  const [name, setName] = useState(opened.name);
+  const [startsOn, setStartsOn] = useState(opened.startsOn);
+  const [endsOn, setEndsOn] = useState(opened.endsOn);
 
-  const trimmed = name.trim();
-  const ready = trimmed.length > 0;
-  const changed = trimmed !== trip.name || startsOn !== trip.startsOn || endsOn !== trip.endsOn;
+  const ready = name.trim().length > 0;
+  const changes = changedFields(opened, { name, startsOn, endsOn });
   const save = () => {
     if (!ready) return;
-    close(() => changed && act({ type: 'editTrip', name: trimmed, startsOn, endsOn }));
+    close(() => Object.keys(changes).length > 0 && act({ type: 'editTrip', ...changes }));
   };
 
   return (

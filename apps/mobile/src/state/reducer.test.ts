@@ -330,6 +330,12 @@ describe('trip', () => {
     });
   });
 
+  it('leaves the fields an edit does not carry', () => {
+    const before = trip();
+    const edited = applyAction(before, { type: 'editTrip', name: 'דרום' }, 'me').trip;
+    expect(edited).toStrictEqual({ ...before.trip, name: 'דרום' });
+  });
+
   it('sets and clears the meetup place and its point at once', () => {
     const meetupPoint = { lat: 31.46, lng: 35.39 };
     const set = applyAction(

@@ -27,16 +27,20 @@ export default function TripMeetup() {
 function Form({ trip }: { trip: TripData['trip'] }) {
   const close = useCloseSheet(trip.id);
   const act = useTripAction(trip.id);
-  const [meetup, setMeetup] = useState(trip.meetupText ?? '');
-  const [point, setPoint] = useState<LatLng | undefined>(trip.meetupPoint);
+  // As the form first showed it: a refetch replaces `trip`, and Save compares with this.
+  const [opened] = useState(trip);
+  const [meetup, setMeetup] = useState(opened.meetupText ?? '');
+  const [point, setPoint] = useState<LatLng | undefined>(opened.meetupPoint);
 
   const meetupText = meetup.trim() || null;
   const meetupPoint = point ?? null;
   const bad = meetupText !== null && !isMeetupPlace(meetupText);
+  // The name and the point describe one place, so a change to either saves both: one person's
+  // name must not end up on another's point.
   const changed =
-    meetupText !== (trip.meetupText ?? null) ||
-    meetupPoint?.lat !== trip.meetupPoint?.lat ||
-    meetupPoint?.lng !== trip.meetupPoint?.lng;
+    meetupText !== (opened.meetupText ?? null) ||
+    meetupPoint?.lat !== opened.meetupPoint?.lat ||
+    meetupPoint?.lng !== opened.meetupPoint?.lng;
   const save = () => {
     if (bad) return;
     close(() => changed && act({ type: 'setMeetup', meetupText, meetupPoint }));

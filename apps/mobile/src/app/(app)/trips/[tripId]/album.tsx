@@ -23,11 +23,13 @@ export default function TripAlbum() {
 function Form({ trip }: { trip: TripData['trip'] }) {
   const close = useCloseSheet(trip.id);
   const act = useTripAction(trip.id);
-  const [album, setAlbum] = useState(trip.albumUrl ?? '');
+  // As the form first showed it: a refetch replaces `trip`, and Save compares with this.
+  const [opened] = useState(trip);
+  const [album, setAlbum] = useState(opened.albumUrl ?? '');
 
   const albumUrl = album.trim() || null;
   const bad = albumUrl !== null && !parseAlbumUrl(albumUrl);
-  const changed = albumUrl !== (trip.albumUrl ?? null);
+  const changed = albumUrl !== (opened.albumUrl ?? null);
   const save = () => {
     if (bad) return;
     close(() => changed && act({ type: 'setAlbum', albumUrl }));

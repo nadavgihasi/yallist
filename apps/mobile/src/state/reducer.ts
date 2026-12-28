@@ -13,6 +13,8 @@ import {
 
 import type { TripData } from './types';
 
+import type { TripFields } from '@/features/trip/tripChanges';
+
 export interface NewItemInput {
   list: ListKind;
   name: string;
@@ -81,7 +83,8 @@ export type Action =
   /** Organizers make an active member an organizer, or another organizer a regular member. */
   | { type: 'setRole'; userId: string; role: 'organizer' | 'member' }
   | { type: 'setCover'; cover: CoverId }
-  | { type: 'editTrip'; name: string; startsOn: string; endsOn: string }
+  // Only the fields the person changed: the rest may have changed on the server meanwhile.
+  | ({ type: 'editTrip' } & Partial<TripFields>)
   /** Null clears it. */
   | { type: 'setMeetup'; meetupText: string | null; meetupPoint: LatLng | null }
   | { type: 'setAlbum'; albumUrl: string | null }
