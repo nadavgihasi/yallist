@@ -5,6 +5,7 @@ export * from './catalog';
 export * from './catalog-glyphs';
 export * from './coverage';
 export * from './covers';
+export * from './limits';
 export * from './links';
 export * from './money';
 export * from './packing';

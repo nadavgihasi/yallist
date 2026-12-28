@@ -11,6 +11,7 @@ import {
   isMeetupPlace,
   MEETUP_MAX,
   parseAlbumUrl,
+  TRIP_NAME_MAX,
 } from '@yallist/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -42,7 +43,7 @@ const newInviteToken = () => randomBytes(16).toString('base64url');
 
 const date = z.iso.date();
 const tripFields = {
-  name: z.string().trim().min(1).max(80),
+  name: z.string().trim().min(1).max(TRIP_NAME_MAX),
   startsOn: date,
   endsOn: date,
   requireApproval: z.boolean(),

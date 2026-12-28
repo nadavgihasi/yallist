@@ -1,4 +1,9 @@
-import { AVATAR_COLORS, formatIsraeliMobile, parseIsraeliMobile } from '@yallist/domain';
+import {
+  AVATAR_COLORS,
+  formatIsraeliMobile,
+  parseIsraeliMobile,
+  PERSON_NAME_MAX,
+} from '@yallist/domain';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import {
@@ -183,7 +188,7 @@ function Settings({ profile, bp }: { profile: Profile; bp: Breakpoint }) {
           onChangeText={setName}
           // Enter blurs the field, so this also saves on submit (once).
           onBlur={saveName}
-          maxLength={50}
+          maxLength={PERSON_NAME_MAX}
           returnKeyType="done"
         />
       </Card>

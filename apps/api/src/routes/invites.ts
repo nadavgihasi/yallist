@@ -1,4 +1,4 @@
-import { activeMemberIds, isDone } from '@yallist/domain';
+import { activeMemberIds, isDone, PERSON_NAME_MAX } from '@yallist/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -66,7 +66,10 @@ export const inviteRoutes = (auth: Auth, db: Db, notify: Publish) =>
       '/:token/join',
       requireUser(auth),
       validate('param', tokenParam),
-      validate('json', z.object({ displayName: z.string().trim().min(1).max(50).optional() })),
+      validate(
+        'json',
+        z.object({ displayName: z.string().trim().min(1).max(PERSON_NAME_MAX).optional() }),
+      ),
       async (c) => {
         const { token } = c.req.valid('param');
         const { displayName } = c.req.valid('json');

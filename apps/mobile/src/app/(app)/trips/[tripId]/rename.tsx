@@ -1,3 +1,4 @@
+import { TRIP_NAME_MAX } from '@yallist/domain';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -61,7 +62,7 @@ export default function EditTrip() {
           value={name}
           onChangeText={setName}
           placeholder={he.renameTrip.placeholder}
-          maxLength={80}
+          maxLength={TRIP_NAME_MAX}
           autoFocus
           returnKeyType="done"
           onSubmitEditing={save}

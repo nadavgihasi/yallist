@@ -1,4 +1,11 @@
-import { COVER_IDS, TEMPLATES, type CoverId, type TemplateId } from '@yallist/domain';
+import {
+  COVER_IDS,
+  PERSON_NAME_MAX,
+  TEMPLATES,
+  TRIP_NAME_MAX,
+  type CoverId,
+  type TemplateId,
+} from '@yallist/domain';
 import { testClient } from 'hono/testing';
 import type { Sql } from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -186,6 +193,25 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
       const res = await patch(organizer, { name: 'דרום' });
       expect(res.status).toBe(200);
       expect(await res.json()).toMatchObject({ name: 'דרום', endsOn: '2026-11-07' });
+    });
+
+    it('takes a trip name up to the limit, when creating and when renaming', async () => {
+      const organizer = await guest('organizer');
+      const longest = 'x'.repeat(TRIP_NAME_MAX);
+      const create = (name: string) =>
+        client.trips.$post(
+          { json: { name, startsOn: '2026-11-05', endsOn: '2026-11-07', template: 'camp' } },
+          as(organizer),
+        );
+      expect((await create(`${longest}x`)).status).toBe(400);
+      const created = await create(longest);
+      expect(created.status).toBe(201);
+      const tripId = (await created.json()).trip.id;
+
+      const rename = (name: string) =>
+        client.trips[':tripId'].$patch({ param: { tripId }, json: { name } }, as(organizer));
+      expect((await rename(`${longest}x`)).status).toBe(400);
+      expect((await rename(longest)).status).toBe(200);
     });
 
     it("covers a trip with its template's cover unless one is picked", async () => {
@@ -409,6 +435,18 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
       const members = await (await detail(member, data.trip.id)).json();
       expect(members.members).toHaveLength(2);
       expect(await activityTypes(data.trip.id)).toEqual(['trip_created', 'member_joined']);
+    });
+
+    it('takes a joining name up to the limit', async () => {
+      const data = await createTrip(await guest('organizer'));
+      const member = await guest('member');
+      const joinAs = (displayName: string) =>
+        client.invites[':token'].join.$post(
+          { param: { token: data.inviteToken }, json: { displayName } },
+          as(member),
+        );
+      expect((await joinAs('x'.repeat(PERSON_NAME_MAX + 1))).status).toBe(400);
+      expect((await joinAs('x'.repeat(PERSON_NAME_MAX))).status).toBe(200);
     });
 
     it('rejects a rotated token, and only organizers rotate', async () => {

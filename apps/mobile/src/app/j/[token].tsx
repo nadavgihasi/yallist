@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { PERSON_NAME_MAX } from '@yallist/domain';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -243,6 +244,7 @@ export default function Join() {
               }}
               onSubmitEditing={joinAsGuest}
               placeholder={he.login.namePlaceholder}
+              maxLength={PERSON_NAME_MAX}
               returnKeyType="go"
               {...testId('join-name')}
             />

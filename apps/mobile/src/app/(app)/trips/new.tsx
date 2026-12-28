@@ -1,4 +1,4 @@
-import { coverFor, type CoverId, type TemplateId } from '@yallist/domain';
+import { coverFor, TRIP_NAME_MAX, type CoverId, type TemplateId } from '@yallist/domain';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -143,6 +143,7 @@ export default function NewTrip() {
                 value={name}
                 onChangeText={setName}
                 placeholder={he.newTrip.namePlaceholder}
+                maxLength={TRIP_NAME_MAX}
                 {...testId('new-trip-name')}
               />
               <View style={styles.field}>

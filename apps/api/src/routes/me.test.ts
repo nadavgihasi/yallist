@@ -1,3 +1,4 @@
+import { PERSON_NAME_MAX } from '@yallist/domain';
 import type { Sql } from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -88,6 +89,20 @@ describe.skipIf(!DATABASE_URL)('GET and PATCH /me', () => {
     expect(await cleared.json()).toMatchObject({ paymentPhone: null, displayName: 'דנה כהן' });
   });
 
+  it('accepts a display name as long as the limit', async () => {
+    const guest = await signInAsGuest(app, 'דנה');
+    const displayName = 'x'.repeat(PERSON_NAME_MAX);
+    const res = await patch(guest.headers, { displayName });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ displayName });
+  });
+
+  it('cuts a longer guest name to the limit at sign-in', async () => {
+    const guest = await signInAsGuest(app, 'x'.repeat(PERSON_NAME_MAX + 1));
+    const res = await app.request('/me', { headers: guest.headers });
+    expect(await res.json()).toMatchObject({ displayName: 'x'.repeat(PERSON_NAME_MAX) });
+  });
+
   it('keeps trip names as they were when joined', async () => {
     const guest = await signInAsGuest(app, 'old');
     const [trip] = await sql<{ id: string }[]>`
@@ -104,7 +119,7 @@ describe.skipIf(!DATABASE_URL)('GET and PATCH /me', () => {
 
   it.each([
     { displayName: '   ' },
-    { displayName: 'x'.repeat(51) },
+    { displayName: 'x'.repeat(PERSON_NAME_MAX + 1) },
     { avatarColor: '#000000' },
     { paymentPhone: '03-1234567' },
     { paymentPhone: 501234567 },
