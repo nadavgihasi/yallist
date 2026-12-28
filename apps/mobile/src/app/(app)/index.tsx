@@ -161,17 +161,14 @@ function FirstHome({ side }: { side: boolean }) {
   );
 }
 
-/** A `TripCard` while trips load: cover band, then the title and pills beside the ring. */
+/** A `TripCard` while trips load: cover band, then the title, the dates and the line at a glance. */
 function TripCardSkeleton() {
   return (
     <Skeleton.Card cover={88}>
-      <View style={styles.skeletonRow}>
-        <View style={styles.skeletonLines}>
-          <Skeleton.Line width="70%" height={20} />
-          <Skeleton.Line width="45%" />
-          <Skeleton.Line width="55%" height={28} />
-        </View>
-        <Skeleton.Circle size={size.ring.card} />
+      <View style={styles.skeletonLines}>
+        <Skeleton.Line width="70%" height={20} />
+        <Skeleton.Line width="45%" />
+        <Skeleton.Line width="55%" />
       </View>
     </Skeleton.Card>
   );
@@ -221,8 +218,7 @@ const styles = StyleSheet.create({
   // Two equal columns at any width; a lone last tile would stretch, but there are four.
   halfTile: { flexBasis: '40%', flexGrow: 1 },
   fullTile: { width: '100%' },
-  skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
-  skeletonLines: { flex: 1, gap: space[3] },
+  skeletonLines: { gap: space[3] },
   firstStack: { gap: space[4] },
   firstSide: { flexDirection: 'row', gap: space[4], alignItems: 'flex-start' },
   half: { flex: 1 },

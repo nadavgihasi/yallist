@@ -19,7 +19,6 @@ import { Logo } from '@/components/Logo';
 import { Pill } from '@/components/Pill';
 import { PillButton } from '@/components/PillButton';
 import { Progress } from '@/components/Progress';
-import { ProgressRing } from '@/components/ProgressRing';
 import { Stat } from '@/components/Stat';
 import { StatusRing } from '@/components/StatusRing';
 import { TripTile } from '@/components/TripTile';
@@ -82,11 +81,6 @@ export default function ComponentsPreview() {
         </Cover>
 
         <Card>
-          <View style={styles.row}>
-            {[0, 3, 8, 16].map((done) => (
-              <ProgressRing key={done} done={done} total={16} />
-            ))}
-          </View>
           <View style={styles.row}>
             <Pill label="חסרים 13" />
             <Pill label="אצלך 2" tone="brand" />

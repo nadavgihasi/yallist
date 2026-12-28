@@ -53,7 +53,7 @@ Rubik covers Latin and Hebrew in one family. Use 800 for titles, numbers and sta
 
 - **One column, at most `content-max` (448px)**, centered on web. The screen is a stack of cards on `surface` with `space-4` between them.
 - **Cards** use `card` on `surface`, `radius-card`, `space-5` padding, a 1px `hairline` outline, and no shadow.
-- **One floating primary action per screen**, bottom-centered, `space-6` from the edge, with `shadow-float`. Only what floats has a shadow (this button and the toast).
+- **One floating primary action per screen**, bottom-centered, `space-6` from the edge, with `shadow-float`. Only what floats has a shadow (this button and the toast). On a trip it waits until the tabs are above it: on a small phone it would cover them, or a card's own button.
 - **RTL is the default.** Lay out with start/end, never left/right (`paddingStart`, `marginInlineStart`). The page title sits at the start (right) and the avatar at the end.
 - **Touch targets** are at least 44px (`size-avatar`, `size-button-sm`).
 - **Wide screens** (tablet ≥ 600, desktop ≥ 1024) keep the same cards. Single-column screens cap at `content-max`; home becomes a grid, the trip screen and the profile get a sticky side column, and sheets become centered dialogs.
@@ -176,8 +176,8 @@ Every control has a `primary` focus ring on web, and chips in a group are announ
 ### Status and progress
 
 - **`StatusRing`**: the 28px check at the start of a list row. Dashed `ink-muted` when nobody has it, a solid `ink-muted` ring when someone does, a filled `brand` circle with a white check when it's done (the states are in [HANDOFF.md](HANDOFF.md)).
-- **`ProgressRing`**: an orange ring on a `line` track, `size-ring-card` on the trip hero and on a trip card, with “3/16” inside in `stat`. It fills clockwise from 12 o'clock in both directions, because clocks don't mirror, and shows a check once everything is covered.
-- **`Progress`**: the same as a bar.
+- **The line at a glance**: “חסרים 21 · אצלך 3”, how ready a trip is, in words and not a ring. On the trip hero each half is a button that opens its list, `ink` for what's missing and `brand-strong` for what's mine; on a trip card the whole card is the link. The first missing names follow, as many as there is room for, and “ועוד 11” is never cut. Every state is in [glance-design.md](../specs/glance-design.md).
+- **`Progress`**: an orange bar on a `line` track.
 - **`Pill`**: a badge, not a button: a count or a state (“חסרים 13”, “אצלך 2”, “עוד 14 ימים”) in tabular digits. `neutral` is `surface`/`ink`, `primary` is `primary-tint`/`primary-strong`, and `brand` is `brand-strong` on `card` with a `hairline`, because the orange needs white under it. `onCover` is `ink` on `card`, with a `hairline` too.
 - **`Stat`**: a `stat` value over its `caption` label. A row of them sits in a plain card.
 - **`Countdown`**: how long until the trip, or which day of it, as a pill on a cover: a trip card's, and the start of the trip banner's bottom row (`הסתיים` once it ended).

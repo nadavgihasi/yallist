@@ -29,7 +29,7 @@ import { ListTab } from '@/features/trip/ListTab';
 import { MoneyTab } from '@/features/trip/MoneyTab';
 import { bringPart, moneyPart, myItems, partOf } from '@/features/trip/parts';
 import { PeopleTab } from '@/features/trip/PeopleTab';
-import { pinOffset, tabsMinHeight } from '@/features/trip/pin';
+import { addClearsTabs, pinOffset, tabsMinHeight } from '@/features/trip/pin';
 import { ReadinessHero } from '@/features/trip/ReadinessHero';
 import { clearReveal, pendingReveal, revealOffset, revealTarget } from '@/features/trip/reveal';
 import { RevealProvider, type ViewNode } from '@/features/trip/RevealTarget';
@@ -125,6 +125,20 @@ export default function TripScreen() {
   // Phone and tablet: room under the tabs for a short tab, so switching to it while pinned
   // stays pinned instead of jumping the page back down.
   const [viewport, setViewport] = useState(0);
+  // Phone and tablet: the floating button waits until the tabs are above it, or on a small phone it
+  // would cover them, or a button of the cards over them.
+  const [addFits, setAddFits] = useState(false);
+  const scrollY = useRef(0);
+  const viewportNow = useRef(0);
+  const placeAdd = () =>
+    setAddFits(
+      addClearsTabs({
+        tabsY: tabsY.current,
+        scrollY: scrollY.current,
+        viewport: viewportNow.current,
+        insetBottom: insets.bottom,
+      }),
+    );
   const reduced = useReducedMotion();
   // Where each row is that a sheet may ask to show (`features/trip/reveal.ts`), and which flashes.
   const targets = useRef(new Map<string, ViewNode>()).current;
@@ -288,10 +302,8 @@ export default function TripScreen() {
       view={view}
       me={me.userId}
       now={now}
-      onMissing={() => {
-        const { missing } = view.glance;
-        const bring = missing.filter((i) => i.list === 'bring').length;
-        if (bring >= missing.length - bring) setTab('bring', 'shared');
+      onMissing={(l) => {
+        if (l === 'bring') setTab('bring', 'shared');
         else setTab('buy');
         setFilter('missing');
         focusList();
@@ -415,7 +427,11 @@ export default function TripScreen() {
     <View style={styles.screen}>
       <ScrollView
         ref={scrollRef}
-        onLayout={(e) => setViewport(e.nativeEvent.layout.height)}
+        onLayout={(e) => {
+          viewportNow.current = e.nativeEvent.layout.height;
+          setViewport(viewportNow.current);
+          placeAdd();
+        }}
         // The hero scrolls away under a bar with the name and the tabs (phone and tablet).
         onScroll={
           desktop
@@ -426,6 +442,8 @@ export default function TripScreen() {
                   e.nativeEvent.contentOffset.y >=
                     pinOffset(tabsY.current, insets.top, BAR_ABOVE_TABS);
                 if (next !== pinned) setPinned(next);
+                scrollY.current = e.nativeEvent.contentOffset.y;
+                placeAdd();
               }
         }
         scrollEventThrottle={16}
@@ -556,7 +574,10 @@ export default function TripScreen() {
         {!desktop && !compact && ridesCard}
         <View
           style={desktop ? styles.columns : { minHeight }}
-          onLayout={(e) => (tabsY.current = e.nativeEvent.layout.y)}
+          onLayout={(e) => {
+            tabsY.current = e.nativeEvent.layout.y;
+            placeAdd();
+          }}
         >
           <View style={[styles.main, desktop && styles.mainDesktop]}>
             <View ref={tabsRef} collapsable={false}>
@@ -645,7 +666,7 @@ export default function TripScreen() {
           </View>
         </View>
       )}
-      {add && (
+      {add && (desktop || addFits) && (
         <FloatingAction
           label={
             payNext ? he.trip.fabShort.payment : he.trip.fabShort[tab as 'bring' | 'buy' | 'money']
@@ -676,7 +697,6 @@ function TripSkeleton({ top }: { top: number }) {
               <Skeleton.Line width="45%" height={24} />
               <Skeleton.Line width="70%" />
             </View>
-            <Skeleton.Circle size={size.ring.card} />
           </View>
         </Skeleton.Card>
         <Skeleton.Card>

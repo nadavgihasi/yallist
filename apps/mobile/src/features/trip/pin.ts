@@ -21,3 +21,15 @@ export const tabsMinHeight = (p: {
   clearance: number;
 }) =>
   Math.max(0, p.viewport - p.insetTop - p.barAboveTabs - p.gapBelow - p.clearance - p.insetBottom);
+
+/** The tabs' height, and how much of the bottom the floating button takes, with room around it. */
+const TABS = 56;
+const FLOATING = 88;
+
+/** Whether the floating button, at the bottom of the view, is clear of the tabs above it. */
+export const addClearsTabs = (p: {
+  tabsY: number;
+  scrollY: number;
+  viewport: number;
+  insetBottom: number;
+}) => p.tabsY > 0 && p.tabsY + TABS - p.scrollY <= p.viewport - p.insetBottom - FLOATING;

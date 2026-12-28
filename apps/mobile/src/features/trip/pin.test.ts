@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { pinOffset, tabsMinHeight } from './pin';
+import { addClearsTabs, pinOffset, tabsMinHeight } from './pin';
 
 describe('pinOffset', () => {
   it('is where the tabs reach the pinned bar, never above the top', () => {
@@ -34,5 +34,21 @@ describe('tabsMinHeight', () => {
         clearance: 120,
       }),
     ).toBe(0);
+  });
+});
+
+describe('addClearsTabs', () => {
+  const at = { tabsY: 555, scrollY: 0, viewport: 640, insetBottom: 0 };
+
+  it('waits on a small phone until the tabs scroll above the floating button', () => {
+    expect(addClearsTabs(at)).toBe(false);
+    expect(addClearsTabs({ ...at, scrollY: 58 })).toBe(false);
+    expect(addClearsTabs({ ...at, scrollY: 59 })).toBe(true);
+    expect(addClearsTabs({ ...at, scrollY: 59, insetBottom: 24 })).toBe(false);
+  });
+
+  it('shows at once where there is room, and not before the page is laid out', () => {
+    expect(addClearsTabs({ ...at, viewport: 844 })).toBe(true);
+    expect(addClearsTabs({ ...at, tabsY: 0, viewport: 0 })).toBe(false);
   });
 });

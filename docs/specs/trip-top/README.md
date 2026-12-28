@@ -31,7 +31,7 @@ Below the dates, `marginTop` `space[1]`: a `surface` row, `minHeight` 60, paddin
 
 ## 3. The hero without its countdown
 
-`ProgressRing` `size="card"`. Its top row is hidden when there are no items and nothing is mine. With items but none mine it says `{done} מתוך {total} מכוסים` (caption, `inkMuted`).
+Later replaced by the line at a glance, with no ring: [glance-design.md](../glance-design.md).
 
 ## 4. New trip
 

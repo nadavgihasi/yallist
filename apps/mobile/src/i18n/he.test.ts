@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bagLine, firstNames, he, headcount, missingNames, peopleCount, removeWarning } from './he';
+import { bagLine, fitNames, headcount, missingNames, peopleCount, removeWarning } from './he';
 
 const RLI = '⁧';
 const PDI = '⁩';
@@ -13,10 +13,6 @@ describe('item names in a sentence', () => {
   it('isolates each name in the home card list', () => {
     expect(missingNames(names, 2)).toBe(isolated);
     expect(missingNames(names, 5)).toBe(`${isolated} ועוד 3`);
-  });
-
-  it('isolates each name in the hero call to action', () => {
-    expect(he.hero.missing('חסרים 2', names, false)).toBe(`חסרים 2: ${isolated}`);
   });
 });
 
@@ -36,18 +32,17 @@ describe('removeWarning', () => {
   });
 });
 
-describe('firstNames', () => {
-  it('names all of a short list, each isolated', () => {
-    expect(firstNames([])).toBe('');
-    expect(firstNames(['אוהל'])).toBe(`${RLI}אוהל${PDI}`);
-    expect(firstNames(['אוהל', 'קפה'])).toBe(`${RLI}אוהל${PDI}, ${RLI}קפה${PDI}`);
+describe('fitNames', () => {
+  it('names up to three', () => {
+    expect(fitNames([], 24)).toEqual([]);
+    expect(fitNames(['אוהל', 'קפה', 'קרח', 'גז'], 24)).toEqual(['אוהל', 'קפה', 'קרח']);
   });
 
-  it('names the first three of a long list, then how many more', () => {
-    const many = Array.from({ length: 14 }, (_, i) => `פריט ${i + 1}`);
-    const first = [1, 2, 3].map((i) => `${RLI}פריט ${i}${PDI}`).join(', ');
-    expect(firstNames(many)).toBe(`${first} ועוד 11`);
-    expect(firstNames(['א', 'ב', 'ג', 'ד'], 2)).toBe(`${RLI}א${PDI}, ${RLI}ב${PDI} ועוד 2`);
+  it('drops names from the end until they fit, and always keeps one', () => {
+    // 'אוהל, קפה' is 9 characters.
+    expect(fitNames(['אוהל', 'קפה', 'קרח'], 9)).toEqual(['אוהל', 'קפה']);
+    expect(fitNames(['אוהל', 'קפה', 'קרח'], 8)).toEqual(['אוהל']);
+    expect(fitNames(['שולחן מתקפל גדול', 'קפה'], 12)).toEqual(['שולחן מתקפל גדול']);
   });
 });
 

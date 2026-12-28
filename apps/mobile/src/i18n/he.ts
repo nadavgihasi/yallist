@@ -97,7 +97,8 @@ export const he = {
     iOwe: (amount: string) => `עליך להעביר ${amount}`,
     newTrip: 'טיול חדש',
     past: 'טיולים שהיו',
-    mine: 'אצלך: ',
+    /** A past trip's check, read out. */
+    pastSettled: 'אין העברות פתוחות',
     noItems: 'עוד אין פריטים',
     startFrom: 'מתחילים מ…',
     oneTap: 'לחיצה אחת, רשימה מלאה',
@@ -172,7 +173,6 @@ export const he = {
     allCovered: 'הכול מכוסה',
     /** Nothing in the trip is shared, so there's nothing to cover. */
     onlyPersonal: 'כל אחד מביא לעצמו',
-    coveredOf: (done: number, total: number) => `${done} מתוך ${total} כבר מכוסים`,
     claimBring: 'אני אביא',
     claimBuy: 'אני אקנה',
     release: 'ביטול',
@@ -233,15 +233,18 @@ export const he = {
     packedOf: (packed: number, claims: number) => `ארזו ${packed} מתוך ${claims}`,
   },
   hero: {
-    /** Beside the ring when nothing is mine. */
-    covered: (done: number, total: number) => `${done} מתוך ${total} מכוסים`,
-    /** `חסרים 13: אוהלים, קפה, קרח…` */
-    missing: (count: string, names: string[], more: boolean) =>
-      `${count}: ${names.map(rtl).join(', ')}${more ? '…' : ''}`,
-    solo: 'לבד פה בינתיים · הזמנת חברים',
+    /** Before the missing names, when both lists miss something. */
+    list: { bring: 'להביא:', buy: 'לקנות:' },
+    /** The same rows, read out. */
+    missingIn: {
+      bring: (names: string) => `חסר להביא: ${names}`,
+      buy: (names: string) => `חסר לקנות: ${names}`,
+    },
+    /** The two counts, read out: `חסרים 21, פתיחת מה שחסר`. */
+    openMissing: (count: string) => `${count}, פתיחת מה שחסר`,
+    openMine: (count: string) => `${count}, פתיחת מה שאצלך`,
+    invite: 'הזמנת חברים',
     share: 'שליחת מה שחסר בוואטסאפ',
-    /** The capped `אצלך:` line opens the list on `אצלי`. */
-    mineLabel: (names: string) => `אצלך: ${names}. הצגת כל מה שאצלך`,
   },
   share: {
     missing: (trip: string, dates: string, names: string, link: string) =>
@@ -1296,9 +1299,14 @@ export function missingNames(names: string[], missing: number): string {
   return more > 0 ? `${list} ${andMore(more)}` : list;
 }
 
-/** `אוהל, קפה, קרח`, then `אוהל, קפה, קרח ועוד 11` past `max`. */
-export function firstNames(names: string[], max = 3): string {
-  return missingNames(names.slice(0, max), names.length);
+/**
+ * The names there is room for: up to three, fewer while they're over `maxChars` together, but
+ * always one, so what's left out can be counted after them instead of being cut off.
+ */
+export function fitNames(names: string[], maxChars: number): string[] {
+  let shown = names.slice(0, 3);
+  while (shown.length > 1 && shown.join(', ').length > maxChars) shown = shown.slice(0, -1);
+  return shown;
 }
 
 /** `דנה, אבי ונועה`, then `דנה, אבי ועוד 2` past three. */
