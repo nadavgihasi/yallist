@@ -21,6 +21,7 @@ import { colors, fonts, space, type } from '@/theme';
 
 import { AmountList } from './AmountList';
 import { amountSplit, amountsOf, sharesOf } from './amountSplit';
+import { carSplit, sameShares } from './carSplit';
 import { useCloseSheet } from './closeSheet';
 import { deriveTrip } from './derive';
 import { expenseChanges, type ExpenseValues } from './expenseChanges';
@@ -49,22 +50,37 @@ const SPLIT_MODES: readonly SplitMode[] = ['equal', 'weights', 'parts'];
 /**
  * Adds an expense, or with `expense` fixes one in place: the same fields, prefilled. An edited
  * expense keeps its receipt and the items it covers, so neither is offered here; one split in
- * parts (a shopping run's too) opens with what each person pays.
+ * parts (a shopping run's too) opens with what each person pays. A new one with `carId` is filled
+ * in for the people in that driver's car.
  */
-export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expense }) {
+export function ExpenseForm({
+  data,
+  expense,
+  carId,
+}: {
+  data: TripData;
+  expense?: Expense;
+  carId?: string;
+}) {
   const me = useMe().userId;
   const act = useTripAction(data.trip.id);
   const view = deriveTrip(data, me);
+  // The car as it is now, or as last seen once it's gone: the form doesn't empty under my hands.
+  const liveCar = expense || !carId ? undefined : carSplit(data, view, carId, me);
+  const [seenCar, setSeenCar] = useState(liveCar);
+  if (liveCar && JSON.stringify(liveCar) !== JSON.stringify(seenCar)) setSeenCar(liveCar);
+  const car = liveCar ?? seenCar;
   const [amount, setAmount] = useState(expense ? shekelInput(expense.amountAgorot) : '');
-  const [what, setWhat] = useState(expense?.description ?? '');
+  const [what, setWhat] = useState(expense?.description ?? (car ? he.addExpense.fuel : ''));
   const [itemId, setItemId] = useState<string>();
-  const [payer, setPayer] = useState(expense?.paidBy ?? me);
+  const [pickedPayer, setPayer] = useState(expense?.paidBy);
+  const payer = pickedPayer ?? car?.payer ?? me;
   // A new expense starts from how I split the last one, when it left someone out. Until I change
   // it, it follows the trip, which may open from the saved copy, without who has joined since.
-  const last = expense ? undefined : lastSplit(data.expenses, me, data.members);
+  const last = expense || car ? undefined : lastSplit(data.expenses, me, data.members, data.rides);
   const [startShares] = useState(() => expense && sharesOf(expense));
   const [picked, setShares] = useState(startShares);
-  const shares = picked ?? last ?? view.activeIds;
+  const shares = picked ?? car?.shares ?? last ?? view.activeIds;
   const [day, setDay] = useState(() => (expense ? spentDay(expense) : today()));
   const [otherDay, setOtherDay] = useState(() => day !== today() && day !== addDays(today(), -1));
   const [amounts, setAmounts] = useState<Record<string, string>>(() =>
@@ -80,7 +96,7 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
       : {},
   );
   const trip = peopleSplit(data, view);
-  const people = expense ? undefined : trip;
+  const people = expense ? undefined : car ? car.people : trip;
   const { mode, weights, used: usedWeights, byPeople, canReset } = splitNow(choice, shares, people);
   // A saved expense doesn't follow the numbers, so where they'd matter it says so.
   const savedAsIs = !!expense && bringsPeople(shares, trip);
@@ -99,14 +115,18 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
     ...Object.keys(amounts).filter((id) => !view.activeIds.includes(id)),
   ];
   const split = amountSplit(agorot, amounts, amountIds, view.nameOf);
-  // Likewise a chip for anyone who shared it, kept when unticked.
+  // Likewise a chip for anyone who shared it, or was in the car, kept when unticked.
   const shareIds = [
     ...view.activeIds,
-    ...(startShares ?? []).filter((id) => !view.activeIds.includes(id)),
+    ...(startShares ?? car?.shares ?? []).filter((id) => !view.activeIds.includes(id)),
   ];
   // While the split is still the last expense's: how many members it leaves out.
   const asLast = last?.length === shares.length && last.every((id) => shares.includes(id));
   const leftOut = asLast ? view.activeIds.length - shares.length : 0;
+  const carNote =
+    car && sameShares(shares, car.shares)
+      ? he.addExpense.carSplit(car.payer === me ? undefined : view.displayNameOf(car.payer))
+      : undefined;
   // By amount, who shares it is whoever has an amount; the chips are for the other modes.
   const usedShares = byAmount ? split.shares : shares;
   const usedParts = byAmount ? split.parts : [];
@@ -324,7 +344,8 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
               setChoice(keepMode(choice, shares, next, people));
             }}
             amount={mode === 'equal' ? agorot : undefined}
-            note={leftOut > 0 ? he.addExpense.lastSplit(leftOut) : undefined}
+            note={carNote ?? (leftOut > 0 ? he.addExpense.lastSplit(leftOut) : undefined)}
+            noteId={carNote ? 'expense-split-car' : undefined}
             showHint={false}
           />
           {tried && shares.length === 0 && (

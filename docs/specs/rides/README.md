@@ -232,4 +232,4 @@ The last thing in the open card's footer, for every member until the trip ends: 
 ## 13. Notes for the build
 
 - The trip payload changes shape: update `CACHE_SHAPE`.
-- Nothing from the "left out" list: no way back, people without phones, seating others, stops, maps, approvals, notifications, cargo, fuel.
+- Nothing from the "left out" list: no way back, people without phones, seating others, stops, maps, approvals, notifications, cargo, fuel (splitting a car's fuel came later: [fuel.md](fuel.md)).

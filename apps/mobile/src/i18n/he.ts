@@ -579,6 +579,11 @@ export const he = {
     /** The split picker starts from the last expense I added, which left some people out. */
     lastSplit: (leftOut: number) =>
       `כמו בהוצאה הקודמת שלך · ${leftOut === 1 ? 'משתתף אחד' : `${leftOut} משתתפים`} לא\u00a0בחלוקה`,
+    /** What an expense opened from a car on the rides card is for. */
+    fuel: 'דלק',
+    /** The split picker starts from a car's people; no name for my own car. */
+    carSplit: (driver?: string) =>
+      driver === undefined ? 'מסומנים מי שברכב שלך' : `מסומנים מי שברכב של ${isolate(driver)}`,
     /** Tapping save with a field still empty says which. */
     needAmount: 'רושמים כמה זה עלה',
     needWhat: 'רושמים על מה',
@@ -918,6 +923,10 @@ export const he = {
     noRoom: (need: number) => `אין כאן מקום ל־${need}`,
     full: 'מלא',
     edit: 'עריכה',
+    fuel: 'חלוקת דלק',
+    /** No name for my own car. */
+    fuelLabel: (driver?: string) =>
+      driver === undefined ? 'חלוקת דלק ברכב שלך' : `חלוקת דלק ברכב של ${isolate(driver)}`,
     onOwn: 'אגיע לבד',
     wantRide: 'בעצם רוצה טרמפ',
     allSorted: 'כולם מסודרים',

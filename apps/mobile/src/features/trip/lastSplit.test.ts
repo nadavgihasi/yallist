@@ -59,6 +59,34 @@ describe('lastSplit', () => {
     expect(lastSplit(expenses, 'me', members)).toEqual(['me', 'dana']);
   });
 
+  const carOf = (driverId: string, ...riders: string[]) => ({
+    cars: [{ driverId, seats: 4, riders }],
+    own: [],
+    companions: {},
+  });
+
+  it("passes over an expense shared by exactly a car's people", () => {
+    const expenses = [
+      expense('me', '2026-11-17T10:00:00Z', ['me', 'noa']),
+      expense('me', '2026-11-18T10:00:00Z', ['me', 'dana', 'ron']),
+    ];
+    const rides = carOf('dana', 'me', 'ron');
+    expect(lastSplit(expenses, 'me', active, rides)).toEqual(['me', 'noa']);
+    // With no other to go by, a new expense is between everyone.
+    expect(lastSplit(expenses.slice(1), 'me', active, rides)).toBeUndefined();
+    // Once the car changes, it can't be told apart any more.
+    expect(lastSplit(expenses, 'me', active, carOf('dana', 'me'))).toEqual(['me', 'dana', 'ron']);
+  });
+
+  it('keeps a split between the whole trip, though one car holds it', () => {
+    const expenses = [
+      expense('me', '2026-11-17T10:00:00Z', ['me', 'noa']),
+      expense('me', '2026-11-18T10:00:00Z', ['me', 'dana', 'ron', 'noa']),
+    ];
+    const rides = carOf('dana', 'me', 'ron', 'noa');
+    expect(lastSplit(expenses, 'me', active, rides)).toBeUndefined();
+  });
+
   it('leaves out who has left, and is nothing without an expense of mine', () => {
     const expenses = [expense('me', '2026-11-18T10:00:00Z', ['me', 'gone'])];
     expect(lastSplit(expenses, 'me', active)).toEqual(['me']);

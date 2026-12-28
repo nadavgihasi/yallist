@@ -151,6 +151,12 @@ export function RidesCard({
                 ended={ended}
                 act={act}
                 onEdit={offer}
+                onFuel={() =>
+                  router.push({
+                    pathname: '/trips/[tripId]/expenses/new',
+                    params: { tripId: data.trip.id, car: car.driverId },
+                  })
+                }
               />
             ))}
             {!ended && (
@@ -171,6 +177,7 @@ function CarTile({
   ended,
   act,
   onEdit,
+  onFuel,
 }: {
   car: Car;
   rides: RidesView;
@@ -179,6 +186,7 @@ function CarTile({
   ended: boolean;
   act: (action: Action) => void;
   onEdit: () => void;
+  onFuel: () => void;
 }) {
   const { driverId, seats, riders, place, leavesAt } = car;
   const { companions, need, mine: myCompanions } = rides;
@@ -344,6 +352,20 @@ function CarTile({
       )}
       {riders.length > 0 && (
         <Names line={he.rides.riders} ids={riders} view={view} companions={companions} />
+      )}
+      {/* For the people in the car, once someone rides along. It stays after the trip, which is
+          when people settle. */}
+      {riders.length > 0 && (drives || riders.includes(me)) && (
+        <PillButton
+          label={he.rides.fuel}
+          accessibilityLabel={he.rides.fuelLabel(drives ? undefined : driver)}
+          variant="card"
+          size="sm"
+          icon={<Icon name="receipt" size={16} color={colors.ink} />}
+          onPress={onFuel}
+          style={styles.fuel}
+          {...testId(`rides-fuel-${driverId}`)}
+        />
       )}
     </View>
   );
@@ -549,4 +571,5 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   button: { flexGrow: 1 },
   share: { alignSelf: 'flex-start' },
+  fuel: { alignSelf: 'flex-start' },
 });

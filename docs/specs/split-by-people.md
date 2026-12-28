@@ -4,7 +4,7 @@ Builds on [headcount](headcount.md): the same number, `rides.companions`. A sett
 
 ## 1. What it does
 
-- **The switch** is in the manage tab, stored as a nullable `trips.split_by_people` (null is off). Organizers change it, also after the trip ends. The others see a line about it only while it is on.
+- **The switch** is in the manage tab, stored as a nullable `trips.split_by_people` (null is off). Organizers change it, also after the trip ends. The others see a line about it only while it is on. A car's fuel is split by people whatever it says ([fuel](rides/fuel.md)).
 - **A new expense** starts with each ticked person weighing 1 plus who comes with them: 1 to 8, inside `MAX_WEIGHT`. If a ticked person brings someone, the form opens on "לפי משקל"; otherwise on "שווה", as today.
 - **My last split** still decides who is ticked, never the weights.
 - **Unticking** someone takes their companions out too. Ticking again brings the weight back. Ticking the first person who brings someone moves an untouched form to "לפי משקל"; unticking the last one doesn't move it back.

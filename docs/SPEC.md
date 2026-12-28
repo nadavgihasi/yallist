@@ -125,6 +125,7 @@ Implement these as pure TypeScript functions in `@yallist/domain` (`packages/dom
 - The seats taken in a car are never more than the seats offered: the last seat goes to one party, joining or adding a person is refused when there's no room, and a driver can't lower the seats below those taken.
 - When a car is deleted, or its driver leaves or is removed, its riders are back to having no ride. Whoever comes back to a trip starts with none.
 - After the trip the app only shows who went; the API doesn't refuse changes.
+- From a car with a rider, its driver and riders can open a new expense filled in for them: "דלק", paid by the driver, shared by the car's people, weighted by who comes with each whether or not the trip splits by people. It stays after the trip, and nothing ties the expense to the car ([fuel.md](specs/rides/fuel.md)).
 - Until then any member can send the rides to WhatsApp: the cars and their free seats, who has no ride, and the invite link.
 
 **Filters on the list tabs:** `הכול` / `חסר` / `אצלי`, each with a count.

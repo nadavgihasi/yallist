@@ -4,8 +4,9 @@ import { ExpenseForm } from '@/features/trip/ExpenseForm';
 import { useTrip } from '@/state/trips';
 
 export default function AddExpense() {
-  const { tripId } = useLocalSearchParams<{ tripId: string }>();
+  // `car` is the driver of the car whose costs this splits.
+  const { tripId, car } = useLocalSearchParams<{ tripId: string; car?: string }>();
   const data = useTrip(tripId);
   if (!data) return null;
-  return <ExpenseForm data={data} />;
+  return <ExpenseForm data={data} carId={car} />;
 }

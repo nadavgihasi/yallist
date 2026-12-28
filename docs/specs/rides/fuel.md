@@ -1,13 +1,13 @@
 # Fuel: split a car's costs between the people in it
 
-Builds on [rides](README.md) and [splitting by people](../split-by-people.md). It opens the usual expense form, filled in for one car. Not built yet.
+Builds on [rides](README.md) and [splitting by people](../split-by-people.md). It opens the usual expense form, filled in for one car (`features/trip/carSplit.ts`).
 
 ## 1. What it does
 
 - **Where:** a button on a car's tile on the rides card, for the people in that car only (the driver and the riders), once there is at least one rider. A driver with only people of their own would owe it all to themselves. It stays after the trip ends: that is when people settle.
 - **The form opens with** the description "דלק", the driver as the payer, and the car's people ticked. Everything stays editable, and nothing is saved until the amount is typed and saved.
 - **The weights** are 1 plus who comes with each one, the driver's too. This holds also when the trip doesn't split by people: in a car, a seat is what costs. With nobody bringing anyone, the split is equal.
-- **What I haven't touched follows the car** while the form is open, as in any new expense. If the car is deleted meanwhile, the form keeps the last people it had.
+- **What I haven't touched follows the car** while the form is open, as in any new expense. If the car is deleted meanwhile, the form keeps the last people it had. A driver who left the trip stays ticked and the payer among them, on view to be changed: the API takes neither from a former member.
 - **It is an ordinary expense.** Nothing ties it to the car, so a car that changes later doesn't change it, and two people can each add one.
 - **My next expense doesn't start from it.** `lastSplit` skips an expense shared by exactly the people of a car, unless they are the whole trip. Once the car changes it can't be told apart any more, and counts again; that is accepted.
 
@@ -41,7 +41,7 @@ Builds on [rides](README.md) and [splitting by people](../split-by-people.md). I
 - An API without rides: no card, so no button. One without companions: an equal split.
 - No API, data or cache change.
 
-## 4. Plan
+## 4. Plan (as built)
 
 - `features/trip/carSplit.ts` (new, pure): `carSplit(data, view, driverId, me)` gives `{ payer, shares, people }` or undefined. `people` is the `People` of `peopleSplit.ts`, made from the car's companions whatever the trip's setting. `isCarShares(shares, data)` for `lastSplit`.
 - `expenses/new.tsx` reads `car` from the route and passes it to `ExpenseForm`. The form takes its first description, payer, shares and `people` from it, in place of `lastSplit` and `peopleSplit`. The payer follows the car's driver, so it needs no state of its own until picked.
