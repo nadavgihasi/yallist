@@ -64,12 +64,12 @@ export function PayRow({
           <Text style={styles.name} numberOfLines={1}>
             {name}
           </Text>
+          <Text style={styles.amount}>{formatShekel(amountAgorot)}</Text>
           {/* Without a number, the sentence that says so wraps rather than losing its end. */}
           <Text style={styles.caption} numberOfLines={phone ? 1 : undefined}>
             {phone ? formatIsraeliMobile(phone) : he.settle.noPhone(name)}
           </Text>
         </View>
-        <Text style={styles.amount}>{formatShekel(amountAgorot)}</Text>
       </View>
 
       <View style={styles.actions}>

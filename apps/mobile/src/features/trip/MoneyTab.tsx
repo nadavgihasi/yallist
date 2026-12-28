@@ -2,7 +2,7 @@ import { useIsMutating } from '@tanstack/react-query';
 import { formatShekel } from '@yallist/domain';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Callout } from '@/components/Callout';
@@ -23,15 +23,19 @@ import { awaitAnswer, tripKey, useTripAction } from '@/state/trips';
 import type { TripData } from '@/state/types';
 import { colors, radius, space, type } from '@/theme';
 
+import { amountWidth } from './amountSize';
 import { balanceState, BalanceList } from './BalanceList';
 import type { TripView } from './derive';
 import { dayLabel, expenseDays, expenseEffect, type ExpenseEffect } from './expenseDays';
+import { FitAmount } from './FitAmount';
 import { MONEY_PARTS, type MoneyPart } from './parts';
 import { PayRow } from './PayRow';
 import { expenseKey } from './reveal';
 import { RevealTarget } from './RevealTarget';
 import { sharedText } from './runSplit';
 import { settleShareText } from './settle';
+
+const OWED_AVATAR = 36;
 
 /**
  * The money tab, in two views (`part`): the expenses, and settling up (my number, who pays
@@ -51,6 +55,7 @@ export function MoneyTab({
   onPart: (part: MoneyPart) => void;
 }) {
   const act = useTripAction(data.trip.id);
+  const { fontScale } = useWindowDimensions();
   // Transfers come from the API: until it answers, a second tap would pay twice.
   const saving = useIsMutating({ mutationKey: tripKey(data.trip.id) }) > 0;
   // `saving` only takes hold after a render: two taps in one frame (a double tap, or a tap on
@@ -167,16 +172,14 @@ export function MoneyTab({
             <>
               <Text style={styles.heroTitle}>{title}</Text>
               {/* Owing in orange, owed in teal: the same colours as the balances below. */}
-              <Text
+              <FitAmount
+                agorot={amount}
+                fontSize={type.bigNumber.fontSize}
                 style={[
                   styles.heroAmount,
-                  fitText(formatShekel(amount), 9, type.bigNumber.fontSize),
                   { color: myOpen.length > 0 ? colors.brandStrong : colors.owed },
                 ]}
-                numberOfLines={1}
-              >
-                {formatShekel(amount)}
-              </Text>
+              />
             </>
           )}
           {myOpen.length > 0 ? (
@@ -198,14 +201,29 @@ export function MoneyTab({
               <View style={styles.owedRows}>
                 {toMe.map((t, i) => (
                   <View key={t.from} style={[styles.owedRow, i > 0 && styles.rowRule]}>
-                    <Avatar person={view.avatarOf(t.from)} size={36} ring={false} />
-                    {/* The bare name: a Hebrew letter before an English one would make the line
-                        right to left, and cut off the name's start. */}
-                    <View style={styles.owedWho}>
-                      <Text style={styles.owedName} numberOfLines={1}>
-                        {view.displayNameOf(t.from)}
-                      </Text>
-                      <Text style={styles.amount}>{formatShekel(t.amountAgorot)}</Text>
+                    {/* As wide as the amount at least: when that leaves no room for the button,
+                        the button wraps. */}
+                    <View
+                      style={[
+                        styles.owedPerson,
+                        {
+                          minWidth:
+                            OWED_AVATAR +
+                            space[3] +
+                            fontScale *
+                              amountWidth(formatShekel(t.amountAgorot), type.itemTitle.fontSize),
+                        },
+                      ]}
+                    >
+                      <Avatar person={view.avatarOf(t.from)} size={OWED_AVATAR} ring={false} />
+                      {/* The bare name: a Hebrew letter before an English one would make the line
+                          right to left, and cut off the name's start. */}
+                      <View style={styles.owedWho}>
+                        <Text style={styles.owedName} numberOfLines={1}>
+                          {view.displayNameOf(t.from)}
+                        </Text>
+                        <Text style={styles.amount}>{formatShekel(t.amountAgorot)}</Text>
+                      </View>
                     </View>
                     <PillButton
                       label={he.money.received}
@@ -215,6 +233,7 @@ export function MoneyTab({
                       )}
                       variant="soft"
                       size="sm"
+                      style={styles.owedButton}
                       icon={<Icon name="check" size={16} color={colors.primaryStrong} />}
                       disabled={saving}
                       onPress={() => record(t.from, me, t.amountAgorot)}
@@ -414,22 +433,16 @@ function Expenses({
         <View style={styles.totals}>
           <View style={styles.total}>
             <Text style={styles.heroText}>{he.money.wholeTrip}</Text>
-            <Text
-              style={[styles.stat, fitText(formatShekel(view.totalSpent), 9, 22)]}
-              numberOfLines={1}
-            >
-              {formatShekel(view.totalSpent)}
-            </Text>
+            <FitAmount
+              agorot={view.totalSpent}
+              fontSize={styles.stat.fontSize}
+              style={styles.stat}
+            />
           </View>
           <View style={styles.totalsRule} />
           <View style={styles.total}>
             <Text style={styles.heroText}>{he.money.myShare}</Text>
-            <Text
-              style={[styles.stat, fitText(formatShekel(view.myShare), 9, 22)]}
-              numberOfLines={1}
-            >
-              {formatShekel(view.myShare)}
-            </Text>
+            <FitAmount agorot={view.myShare} fontSize={styles.stat.fontSize} style={styles.stat} />
           </View>
         </View>
         {balance !== 0 && (
@@ -611,16 +624,6 @@ function ReceiptButton({
   );
 }
 
-/**
- * A big amount that stays on one line at phone width: past `chars` characters it shrinks in
- * proportion. `adjustsFontSizeToFit` would do this natively but does nothing on web.
- */
-function fitText(text: string, chars: number, fontSize: number) {
-  if (text.length <= chars) return undefined;
-  const size = Math.max(14, Math.floor((fontSize * chars) / text.length));
-  return { fontSize: size, lineHeight: Math.round(size * 1.15) };
-}
-
 const styles = StyleSheet.create({
   historyLink: { alignSelf: 'center' },
   wrap: { gap: space[4] },
@@ -652,7 +655,17 @@ const styles = StyleSheet.create({
   },
   toggleText: { ...type.itemTitle, color: colors.ink },
   owedRows: { marginTop: space[3] },
-  owedRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 56 },
+  owedRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: space[3],
+    rowGap: space[1],
+    minHeight: 56,
+  },
+  owedPerson: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  // At the row's end also when it is on a line of its own.
+  owedButton: { marginStart: 'auto' },
   rowRule: { borderTopWidth: 1, borderTopColor: colors.hairline },
   why: { ...type.caption, fontSize: 13, lineHeight: 18, color: colors.inkMuted },
   logPayment: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: space.touch },

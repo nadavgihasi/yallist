@@ -1,6 +1,6 @@
 import { formatShekel } from '@yallist/domain';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
@@ -12,6 +12,7 @@ import { testId } from '@/lib/testId';
 import type { TripData } from '@/state/types';
 import { colors, radius, space, type } from '@/theme';
 
+import { paidAndShareWidth } from './amountSize';
 import { balanceBreakdown, summaryShareText } from './balanceDetail';
 import type { TripView } from './derive';
 
@@ -39,6 +40,7 @@ export function BalanceList({
   /** A money change is being sent: the summary waits for it, as settling's share does. */
   saving: boolean;
 }) {
+  const { fontScale } = useWindowDimensions();
   const ids = [
     ...view.activeIds,
     ...data.members
@@ -52,6 +54,8 @@ export function BalanceList({
         const parts = balanceBreakdown(id, data.expenses, data.payments);
         const state = balanceState(balance);
         const amount = formatShekel(Math.abs(balance));
+        const paid = formatShekel(parts.paidTotal);
+        const share = formatShekel(parts.owedTotal);
         return (
           <Pressable
             key={id}
@@ -71,26 +75,32 @@ export function BalanceList({
             {...testId(`balance-${id}`)}
           >
             <Avatar person={view.avatarOf(id)} size={40} ring={false} />
-            <View style={styles.who}>
-              <Text style={styles.name} numberOfLines={1}>
-                {view.nameOf(id)}
-              </Text>
-              <Text style={styles.caption} numberOfLines={2}>
-                {he.balances.paidAndShare(
-                  formatShekel(parts.paidTotal),
-                  formatShekel(parts.owedTotal),
+            {/* When what they paid and their share need the whole width, the balance wraps to a
+                line of its own. */}
+            <View style={styles.texts}>
+              <View
+                style={[
+                  styles.who,
+                  { minWidth: fontScale * paidAndShareWidth(paid, share, type.caption.fontSize) },
+                ]}
+              >
+                <Text style={styles.name} numberOfLines={1}>
+                  {view.nameOf(id)}
+                </Text>
+                <Text style={styles.caption} numberOfLines={2}>
+                  {he.balances.paidAndShare(paid, share)}
+                </Text>
+              </View>
+              <View style={styles.end}>
+                {/* What's left to do, then how much: ״להעביר ₪551.03״ reads in order. */}
+                <Text style={[styles.state, { color: state.color }]}>{state.label}</Text>
+                {balance === 0 ? (
+                  // Square: the done check, as on a packed item, instead of ₪0.
+                  <Icon name="check" size={20} color={colors.brand} strokeWidth={3} />
+                ) : (
+                  <Text style={[styles.amount, { color: state.color }]}>{amount}</Text>
                 )}
-              </Text>
-            </View>
-            <View style={styles.end}>
-              {/* What's left to do, then how much: ״להעביר ₪551.03״ reads in order. */}
-              <Text style={[styles.state, { color: state.color }]}>{state.label}</Text>
-              {balance === 0 ? (
-                // Square: the done check, as on a packed item, instead of ₪0.
-                <Icon name="check" size={20} color={colors.brand} strokeWidth={3} />
-              ) : (
-                <Text style={[styles.amount, { color: state.color }]}>{amount}</Text>
-              )}
+              </View>
             </View>
             <Icon
               name="chevronEnd"
@@ -121,15 +131,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[3],
     minHeight: 56,
+    paddingVertical: space[1],
     paddingHorizontal: space[2],
     marginHorizontal: -space[2],
     borderRadius: radius.input,
   },
   mine: { backgroundColor: colors.primaryTint },
+  texts: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: space[2],
+  },
   who: { flex: 1, gap: 2 },
   name: { ...type.itemTitle, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
-  end: { alignItems: 'flex-end' },
+  end: { alignItems: 'flex-end', marginStart: 'auto' },
   amount: { ...type.itemTitle, fontVariant: ['tabular-nums'] },
   state: { ...type.caption, fontSize: 13, lineHeight: 18 },
   hint: { ...type.caption, color: colors.inkMuted },
