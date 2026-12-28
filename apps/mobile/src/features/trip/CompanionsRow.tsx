@@ -27,17 +27,20 @@ export function CompanionsRow({
   onChange: (count: number) => void;
 }) {
   const plus = useRef<ComponentRef<typeof View>>(null);
-  // The button goes as the stepper comes: focus follows to where the next tap is.
+  const why = useRef<ComponentRef<typeof View>>(null);
+  // The button goes as the stepper comes: focus follows to where the next tap is, or in a full
+  // car, where both step buttons are off, to the note that says so.
   const asked = useRef(false);
   const words = he.rides.companions;
   const open = stepper || count > 0;
 
   useEffect(() => {
-    if (!open || !asked.current || !plus.current) return;
+    const target = canAdd ? plus.current : why.current;
+    if (!open || !asked.current || !target) return;
     asked.current = false;
-    if (Platform.OS === 'web') plus.current.focus();
-    else AccessibilityInfo.sendAccessibilityEvent(plus.current, 'focus');
-  }, [open]);
+    if (Platform.OS === 'web') target.focus();
+    else AccessibilityInfo.sendAccessibilityEvent(target, 'focus');
+  }, [open, canAdd]);
 
   if (!open) {
     return (
@@ -90,7 +93,11 @@ export function CompanionsRow({
           />
         </View>
       </View>
-      {note && <Text style={styles.caption}>{note}</Text>}
+      {note && (
+        <View ref={why} accessible tabIndex={-1}>
+          <Text style={styles.caption}>{note}</Text>
+        </View>
+      )}
     </View>
   );
 }

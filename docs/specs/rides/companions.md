@@ -15,7 +15,7 @@ Adds to [the rides design](README.md): a member says how many people without the
 
 One place: a block in `RidesCard`, **right under the header**, above the cars, so it is read before the first "אני בפנים". It shows when the card is open, or has no cars (there is nothing to open). A collapsed card with cars doesn't change.
 
-- **`N = 0`:** a text button, `plus` 16 + "יש איתי עוד מישהו" (`buttonSm`, `primaryStrong`, no fill, start-aligned, 44 high). It echoes "יש לי רכב", and costs someone who comes alone one quiet line. A tap sets `N = 1`, shows the stepper and focuses its plus.
+- **`N = 0`:** a text button, `plus` 16 + "יש איתי עוד מישהו" (`buttonSm`, `primaryStrong`, no fill, start-aligned, 44 high). It echoes "יש לי רכב", and costs someone who comes alone one quiet line. A tap sets `N = 1`, shows the stepper and focuses its plus; in a full car it stays 0 and focuses the note that says why.
 - **`N ≥ 1`:** a row: "באים איתי" (`itemTitle`, `ink`) over "בלי האפליקציה" (`caption`, `inkMuted`), and at the end the stepper: `StepButton` + `stepperStyles` from `ClaimStepper.tsx`, as in `car.tsx` (44 high, `primaryTint`, plus at the start).
 - Range 0–7; a disabled button is at opacity .3. Back at 0, the stepper stays until the trip screen is left, so the control doesn't vanish under the finger.
 - Under the row, `caption` `inkMuted`, at most one of:
