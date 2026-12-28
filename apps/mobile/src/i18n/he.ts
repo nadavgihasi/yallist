@@ -1296,7 +1296,9 @@ export function openTransfers(n: number): string {
 export function missingNames(names: string[], missing: number): string {
   const more = missing - names.length;
   const list = names.map(rtl).join(', ');
-  return more > 0 ? `${list} ${andMore(more)}` : list;
+  // The mark: on web a line takes its direction from its first letter, and a list that starts with
+  // an English name would run left to right.
+  return `\u200F${more > 0 ? `${list} ${andMore(more)}` : list}`;
 }
 
 /**

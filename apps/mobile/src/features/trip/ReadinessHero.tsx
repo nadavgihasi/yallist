@@ -10,6 +10,7 @@ import {
 import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
 import { andMore, fitNames, he, missingCount, missingNames, openTransfers } from '@/i18n/he';
+import { rtl } from '@/lib/bidi';
 import { countdown } from '@/lib/dates';
 import { missingMessage } from '@/lib/share';
 import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
@@ -235,7 +236,8 @@ function NamesRow({
           <Text style={styles.listLabel}>{he.hero.list[list]}</Text>
           <View style={styles.namesLine}>
             <Text style={[styles.nameText, styles.shrink]} numberOfLines={1}>
-              {missingNames(shown, shown.length)}
+              {/* One name keeps its own direction, so an English one is cut at its end. */}
+              {shown.length === 1 ? rtl(shown[0]!) : missingNames(shown, shown.length)}
             </Text>
             {/* Apart from the names, so a long one is cut and the count never is. */}
             {more > 0 && <Text style={[styles.nameText, styles.whole]}>{andMore(more)}</Text>}
@@ -296,7 +298,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[3],
     borderRadius: radius.input,
   },
-  divided: { borderTopWidth: 1, borderTopColor: colors.card },
+  divided: {
+    borderTopWidth: 1,
+    borderTopColor: colors.card,
+    borderTopStartRadius: 0,
+    borderTopEndRadius: 0,
+  },
   listLabel: {
     ...type.caption,
     fontFamily: type.itemTitle.fontFamily,
