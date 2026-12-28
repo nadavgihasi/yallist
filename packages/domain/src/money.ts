@@ -26,6 +26,19 @@ export function splitEqually(amount: number, participants: readonly string[]): M
 /** The most shares of an expense one person can take: an expense's weights run 1 to this. */
 export const MAX_WEIGHT = 10;
 
+/** 1 plus who comes with each of `ids`, at most MAX_WEIGHT. Like stored weights, without the 1s. */
+export function weightsByPeople(
+  ids: readonly string[],
+  companions: Readonly<Record<string, number>>,
+): Record<string, number> {
+  const result: Record<string, number> = {};
+  for (const id of ids) {
+    const weight = Math.min(1 + (companions[id] ?? 0), MAX_WEIGHT);
+    if (weight > 1) result[id] = weight;
+  }
+  return result;
+}
+
 /**
  * Split `amount` agorot by `weights` (1 for anyone not in it): each person's share rounded down,
  * then what that leaves one agora at a time in `splitEqually`'s order (sorted user id). With

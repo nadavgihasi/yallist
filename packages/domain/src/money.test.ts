@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import {
   balances,
   formatShekel,
+  MAX_WEIGHT,
   owedShares,
   parseShekel,
   shekelInput,
   splitByWeight,
   splitEqually,
   suggestTransfers,
+  weightsByPeople,
 } from './money';
 import type { Expense, ExpensePart, Payment } from './types';
 
@@ -446,5 +448,41 @@ describe('owedShares with weights', () => {
         ['c', 5500],
       ]),
     );
+  });
+});
+
+describe('weightsByPeople', () => {
+  const owedBy = (amountAgorot: number, ids: string[], companions: Record<string, number>) =>
+    Object.fromEntries(
+      owedShares({ amountAgorot, shares: ids, weights: weightsByPeople(ids, companions) }),
+    );
+
+  it('splits ₪100 by how many people each one brings, to the agora', () => {
+    expect(owedBy(10000, ['a', 'b'], { a: 3 })).toEqual({ a: 8000, b: 2000 });
+    expect(owedBy(10000, ['a', 'b', 'c'], { a: 3 })).toEqual({ a: 6667, b: 1667, c: 1666 });
+  });
+
+  it('gives the spare agorot by user id, not to the heaviest', () => {
+    expect(owedBy(10000, ['a', 'b', 'c'], { c: 3 })).toEqual({ a: 1667, b: 1667, c: 6666 });
+  });
+
+  it('leaves out anyone who brings nobody, or is not asked about', () => {
+    expect(weightsByPeople(['a', 'b'], {})).toEqual({});
+    expect(weightsByPeople(['a'], { b: 2 })).toEqual({});
+  });
+
+  it('is 1 plus who comes along, never over MAX_WEIGHT', () => {
+    expect(weightsByPeople(['a'], { a: 7 })).toEqual({ a: 8 });
+    expect(weightsByPeople(['a'], { a: 50 })).toEqual({ a: MAX_WEIGHT });
+  });
+
+  it('weighs what the parts leave', () => {
+    const owed = owedShares({
+      amountAgorot: 10000,
+      shares: ['a', 'b'],
+      weights: weightsByPeople(['a', 'b'], { a: 3 }),
+      parts: [{ label: 'יין', amountAgorot: 4000, shares: ['a', 'b'] }],
+    });
+    expect(Object.fromEntries(owed)).toEqual({ a: 6800, b: 3200 });
   });
 });
