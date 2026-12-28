@@ -218,15 +218,18 @@ function CarTile({
       <View style={styles.driver} {...summary}>
         <Avatar person={view.avatarOf(driverId)} size={avatarSize.md} />
         <View style={styles.texts}>
-          <Text style={styles.title} numberOfLines={2}>
+          <Text style={[styles.title, styles.rtl]} numberOfLines={2}>
             {isolate(view.nameOf(driverId))}
           </Text>
           {(place || leavesAt) && (
             <View style={styles.details}>
               {place && (
                 <View style={styles.detail}>
-                  <Icon name="pin" size={14} color={colors.inkMuted} />
-                  <Text style={[styles.status, styles.shrink]} numberOfLines={2}>
+                  {/* In a View, which doesn't shrink when the place wraps; on the web an svg does. */}
+                  <View>
+                    <Icon name="pin" size={14} color={colors.inkMuted} />
+                  </View>
+                  <Text style={[styles.status, styles.rtl, styles.shrink]} numberOfLines={2}>
                     {isolate(place)}
                   </Text>
                 </View>
@@ -241,23 +244,31 @@ function CarTile({
           )}
         </View>
       </View>
-      <View style={styles.seats}>
-        {/* The label and the riders line say it; the circles only draw it. */}
-        <View
-          style={styles.circles}
-          importantForAccessibility="no-hide-descendants"
-          aria-hidden={true}
-        >
-          {Array.from({ length: seats }, (_, i) =>
-            riders[i] ? (
-              <Avatar key={i} person={view.avatarOf(riders[i])} size={avatarSize.xs} ring={false} />
-            ) : (
-              <View key={i} style={styles.freeSeat} />
-            ),
-          )}
+      {(!ended || riders.length > 0) && (
+        <View style={styles.seats}>
+          {/* The label and the riders line say it; the circles only draw it. */}
+          <View
+            style={styles.circles}
+            importantForAccessibility="no-hide-descendants"
+            aria-hidden={true}
+          >
+            {/* After the trip nobody can take a free seat, so only the taken ones are drawn. */}
+            {Array.from({ length: ended ? riders.length : seats }, (_, i) =>
+              riders[i] ? (
+                <Avatar
+                  key={i}
+                  person={view.avatarOf(riders[i])}
+                  size={avatarSize.xs}
+                  ring={false}
+                />
+              ) : (
+                <View key={i} style={styles.freeSeat} />
+              ),
+            )}
+          </View>
+          {button}
         </View>
-        {button}
-      </View>
+      )}
       {riders.length > 0 && (
         <Text style={styles.status}>{he.rides.riders(names(riders, view))}</Text>
       )}
@@ -370,6 +381,8 @@ const styles = StyleSheet.create({
   details: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[3] },
   detail: { flexDirection: 'row', alignItems: 'center', gap: space[1], flexShrink: 1 },
   shrink: { flexShrink: 1 },
+  // Names and places typed in English still line up on the start (right) side, by the avatar.
+  rtl: { writingDirection: 'rtl' },
   seats: {
     flexDirection: 'row',
     flexWrap: 'wrap',

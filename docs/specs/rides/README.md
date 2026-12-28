@@ -2,7 +2,7 @@
 
 The first part: offering a car and taking a seat. Built, as [plan.md](plan.md) says.
 
-Changed since this design, and the plan wins: no "עוד N רכבים" cap, the card doesn't open itself after adding a car, nothing fades or turns, riders' names are shown in full, and every toast waits for the API.
+Changed since this design, and the plan wins: no "עוד N רכבים" cap, the card doesn't open itself after adding a car, nothing fades or turns, riders' names are shown in full, and every toast waits for the API. English names and places line up on the right, beside the avatar and the pin. After the trip only taken seats are drawn.
 
 No new colors or dependencies. Two new paths in `components/Icon.tsx`, both Lucide: `car` and `chevronDown`.
 
