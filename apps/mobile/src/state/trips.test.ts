@@ -17,7 +17,12 @@ const mocks = vi.hoisted(
     client?: unknown;
     requests: { method: string; path: string; body: unknown }[];
     respond: () => Promise<Response>;
-  } => ({ requests: [], respond: () => Promise.resolve(Response.json({})) }),
+    uploadReceipt: (...args: unknown[]) => Promise<boolean>;
+  } => ({
+    requests: [],
+    respond: () => Promise.resolve(Response.json({})),
+    uploadReceipt: vi.fn(() => Promise.resolve(true)),
+  }),
 );
 
 vi.mock('@tanstack/react-query', async (original) => ({
@@ -32,7 +37,7 @@ vi.mock('react', () => ({ useCallback: (f: unknown) => f, useEffect: () => {} })
 vi.mock('@/components/Toast', () => ({ showToast: () => {} }));
 vi.mock('@/lib/realtime', () => ({}));
 vi.mock('./moneyHistory', () => ({ activityKey: () => ['activity'] }));
-vi.mock('./receipts', () => ({}));
+vi.mock('./receipts', () => ({ uploadReceipt: mocks.uploadReceipt }));
 vi.mock('./store', () => ({ useMe: () => ({ userId: 'me' }) }));
 vi.mock('@/lib/api', async () => {
   const { hc } = await import('hono/client');
@@ -52,6 +57,7 @@ beforeEach(() => {
   client = new QueryClient();
   mocks.client = client;
   mocks.requests = [];
+  vi.mocked(mocks.uploadReceipt).mockClear();
   mocks.respond = () => Promise.resolve(Response.json({}));
 });
 
@@ -101,5 +107,36 @@ describe('leaving a trip', () => {
     mocks.respond = () => Promise.resolve(Response.json({}, { status: 409 }));
     await expect(run(exit(), undefined)).rejects.toThrow();
     for (const key of keys) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  });
+});
+
+describe('a new expense or payment', () => {
+  const expense = { id: 'e1', description: 'קרח', amountAgorot: 900, paidBy: 'me', shares: ['me'] };
+  const payment = { id: 'p1', toUser: 'u2', amountAgorot: 500 };
+
+  it.each([
+    ['expenses', { type: 'addExpense' as const, expense }, expense],
+    ['payments', { type: 'recordPayment' as const, ...payment }, payment],
+  ])('is sent to %s with the id of its action, however often', async (path, action, body) => {
+    await run(change(), action);
+    await run(change(), action);
+    const request = { method: 'POST', path: `/trips/t1/${path}`, body };
+    expect(mocks.requests).toEqual([request, request]);
+  });
+
+  it.each([
+    [false, 1],
+    [true, 0],
+  ])('with a receipt already there (%s) uploads it %i times', async (hasReceipt, times) => {
+    mocks.respond = () => Promise.resolve(Response.json({ id: 'e1', hasReceipt }));
+    await run(change(), { type: 'addExpense', expense, receipt: 'photo.jpg' });
+    await run(change(), {
+      type: 'finishRun',
+      runId: 'r1',
+      amountAgorot: 900,
+      shares: ['me'],
+      receipt: 'photo.jpg',
+    });
+    expect(mocks.uploadReceipt).toHaveBeenCalledTimes(times * 2);
   });
 });

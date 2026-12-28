@@ -12,6 +12,7 @@ import { deriveTrip } from '@/features/trip/derive';
 import { PersonPicker } from '@/features/trip/PersonPicker';
 import { typedAmount } from '@/features/trip/typedAmount';
 import { he } from '@/i18n/he';
+import { newId } from '@/lib/newId';
 import { testId } from '@/lib/testId';
 import { useMe } from '@/state/store';
 import { useTrip, useTripAction } from '@/state/trips';
@@ -66,7 +67,8 @@ function Form({ data }: { data: TripData }) {
       return;
     }
     close(() => {
-      act({ type: 'recordPayment', fromUser: from, toUser: to, amountAgorot: agorot });
+      const payment = { id: newId(), fromUser: from, toUser: to, amountAgorot: agorot };
+      act({ type: 'recordPayment', ...payment });
       showToast(he.money.recordedToast(formatShekel(agorot)), 'success');
     });
   };

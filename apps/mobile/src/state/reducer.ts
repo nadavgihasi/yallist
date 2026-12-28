@@ -27,6 +27,8 @@ export interface NewItemInput {
 }
 
 export interface NewExpenseInput {
+  /** Made with the action (`newId`): the API adds it once, however often it is sent. */
+  id: string;
   description: string;
   amountAgorot: number;
   paidBy: string;
@@ -77,7 +79,8 @@ export type Action =
   | { type: 'deleteExpense'; expenseId: string }
   | { type: 'deleteReceipt'; expenseId: string }
   /** Anyone records that `fromUser` (default: me) paid `toUser`; it counts at once. */
-  | { type: 'recordPayment'; toUser: string; amountAgorot: number; fromUser?: string }
+  // `id`: as an expense's.
+  | { type: 'recordPayment'; id: string; toUser: string; amountAgorot: number; fromUser?: string }
   | { type: 'deletePayment'; paymentId: string }
   | { type: 'approveMember' | 'declineMember' | 'removeMember'; userId: string }
   /** Organizers make an active member an organizer, or another organizer a regular member. */

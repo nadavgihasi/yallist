@@ -23,6 +23,7 @@ import { PillButton } from '@/components/PillButton';
 import { TemplateTile } from '@/components/TemplateTile';
 import { he } from '@/i18n/he';
 import { addDays, endAfterMovingStart, formatRange, today } from '@/lib/dates';
+import { keptId } from '@/lib/keptId';
 import { oneAtATime } from '@/lib/oneAtATime';
 import { testId } from '@/lib/testId';
 import { useCreateTrip } from '@/state/trips';
@@ -53,6 +54,7 @@ const sticky = (Platform.OS === 'web' ? { position: 'sticky', top: 24 } : {}) as
 export default function NewTrip() {
   const createTrip = useCreateTrip();
   const [once] = useState(oneAtATime);
+  const [idFor] = useState(keptId);
   const insets = useSafeAreaInsets();
   const bp = useBreakpoint();
   // Tablet: a centered column with an inline button. Desktop: cover preview beside the form.
@@ -79,24 +81,25 @@ export default function NewTrip() {
   };
   const createLabel = createTrip.isPending ? he.newTrip.creating : he.newTrip.create;
 
-  // Never done after a success: the screen is leaving, and another tap would make a second trip.
+  // Never done after a success: the screen is leaving, and another tap has nothing to add.
   const create = () =>
-    once((done) =>
+    once((done) => {
+      const fields = {
+        name: shownName,
+        startsOn,
+        endsOn: endsOn < startsOn ? startsOn : endsOn,
+        template,
+        cover,
+      };
       createTrip.mutate(
-        {
-          name: shownName,
-          startsOn,
-          endsOn: endsOn < startsOn ? startsOn : endsOn,
-          template,
-          cover,
-        },
+        { id: idFor(fields), ...fields },
         {
           onSuccess: ({ trip }) =>
             router.replace({ pathname: '/trips/[tripId]', params: { tripId: trip.id } }),
           onError: done,
         },
-      ),
-    );
+      );
+    });
 
   return (
     <View style={styles.screen}>

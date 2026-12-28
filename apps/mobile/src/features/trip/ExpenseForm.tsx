@@ -12,6 +12,7 @@ import { Sheet } from '@/components/Sheet';
 import { showToast } from '@/components/Toast';
 import { he } from '@/i18n/he';
 import { addDays, spentDay, today } from '@/lib/dates';
+import { newId } from '@/lib/newId';
 import { testId } from '@/lib/testId';
 import { useMe } from '@/state/store';
 import { useTripAction } from '@/state/trips';
@@ -149,7 +150,8 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
         ...(usedParts.length > 0 && { parts: usedParts }),
         ...(Object.keys(usedWeights).length > 0 && { weights: usedWeights }),
       };
-      act({ type: 'addExpense', expense: { ...fields, ...uneven, itemId }, receipt });
+      const added = { id: newId(), ...fields, ...uneven, itemId };
+      act({ type: 'addExpense', expense: added, receipt });
       // Once the API answers, the money tab scrolls to it and marks it.
       requestReveal(data.trip.id, {
         kind: 'expense',

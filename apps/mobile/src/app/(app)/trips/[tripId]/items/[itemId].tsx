@@ -23,6 +23,7 @@ import { deriveTrip } from '@/features/trip/derive';
 import { quantityText, statusLine, TONE_COLOR } from '@/features/trip/labels';
 import { SharePicker, useShares } from '@/features/trip/SharePicker';
 import { he } from '@/i18n/he';
+import { newId } from '@/lib/newId';
 import { testId } from '@/lib/testId';
 import { useMe } from '@/state/store';
 import { useTripAction, useTripQuery } from '@/state/trips';
@@ -153,6 +154,7 @@ function ItemSheetBody({
       act({
         type: 'addExpense',
         expense: {
+          id: newId(),
           itemId: item.id,
           description: item.name,
           amountAgorot: amount,

@@ -231,7 +231,8 @@ async function send(tripId: string, action: Action): Promise<unknown> {
     case 'addExpense': {
       const expense = await parseResponse(trip.expenses.$post({ param, json: action.expense }));
       // Not awaited: the expense is saved either way; the money tab shows progress and retry.
-      if (action.receipt) {
+      // A repeat may find the receipt already there.
+      if (action.receipt && !expense.hasReceipt) {
         void uploadReceipt(tripId, expense.id, action.receipt).then(
           (ok) => ok || showToast(he.receipt.failedToast, 'error'),
         );
@@ -256,9 +257,9 @@ async function send(tripId: string, action: Action): Promise<unknown> {
         }),
       );
     case 'recordPayment': {
-      const { toUser, amountAgorot, fromUser } = action;
+      const { id, toUser, amountAgorot, fromUser } = action;
       return parseResponse(
-        trip.payments.$post({ param, json: { toUser, amountAgorot, fromUser } }),
+        trip.payments.$post({ param, json: { id, toUser, amountAgorot, fromUser } }),
       );
     }
     case 'deletePayment':
@@ -317,7 +318,7 @@ async function send(tripId: string, action: Action): Promise<unknown> {
           json: { amountAgorot, shares, ...(parts?.length && { parts }) },
         }),
       );
-      if (receipt) {
+      if (receipt && !expense.hasReceipt) {
         void uploadReceipt(tripId, expense.id, receipt).then(
           (ok) => ok || showToast(he.receipt.failedToast, 'error'),
         );

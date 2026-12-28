@@ -14,6 +14,7 @@ import { PillButton } from '@/components/PillButton';
 import { showToast } from '@/components/Toast';
 import { he, joinNames } from '@/i18n/he';
 import { formatMoment, today } from '@/lib/dates';
+import { newId } from '@/lib/newId';
 import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
 import { useReceiptUpload } from '@/state/receipts';
@@ -85,7 +86,8 @@ export function MoneyTab({
   const record = (fromUser: string, toUser: string, amountAgorot: number) => {
     if (recording.current) return;
     recording.current = true;
-    const action: Action = { type: 'recordPayment', fromUser, toUser, amountAgorot };
+    const sent = { id: newId(), fromUser, toUser, amountAgorot };
+    const action: Action = { type: 'recordPayment', ...sent };
     awaitAnswer(action, {
       onSaved: (payment) => {
         const id = (payment as { id?: string } | undefined)?.id;
