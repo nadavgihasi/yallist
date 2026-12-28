@@ -197,10 +197,14 @@ export function MoneyTab({
                 {toMe.map((t, i) => (
                   <View key={t.from} style={[styles.owedRow, i > 0 && styles.rowRule]}>
                     <Avatar person={view.avatarOf(t.from)} size={36} ring={false} />
-                    <Text style={styles.owedName} numberOfLines={1}>
-                      {he.balances.paymentFrom(view.displayNameOf(t.from))}
-                    </Text>
-                    <Text style={styles.amount}>{formatShekel(t.amountAgorot)}</Text>
+                    {/* The bare name: a Hebrew letter before an English one would make the line
+                        right to left, and cut off the name's start. */}
+                    <View style={styles.owedWho}>
+                      <Text style={styles.owedName} numberOfLines={1}>
+                        {view.displayNameOf(t.from)}
+                      </Text>
+                      <Text style={styles.amount}>{formatShekel(t.amountAgorot)}</Text>
+                    </View>
                     <PillButton
                       label={he.money.received}
                       accessibilityLabel={he.money.receivedFrom(
@@ -656,7 +660,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  owedName: { ...type.itemTitle, color: colors.ink, flex: 1 },
+  owedWho: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
+  owedName: { ...type.itemTitle, color: colors.ink, maxWidth: '100%' },
   paid: { color: colors.inkMuted },
   divider: { height: 1, backgroundColor: colors.hairline, marginVertical: space[1] },
   subhead: { ...type.label, color: colors.inkMuted },

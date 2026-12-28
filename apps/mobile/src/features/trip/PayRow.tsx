@@ -59,8 +59,10 @@ export function PayRow({
       <View style={styles.head}>
         <Avatar person={view.avatarOf(to)} size={40} ring={false} />
         <View style={styles.who}>
+          {/* The card's title says I pay them. A Hebrew letter before an English name would cut
+              off the name's start. */}
           <Text style={styles.name} numberOfLines={1}>
-            {he.settle.to(name)}
+            {name}
           </Text>
           {/* Without a number, the sentence that says so wraps rather than losing its end. */}
           <Text style={styles.caption} numberOfLines={phone ? 1 : undefined}>
@@ -160,8 +162,9 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  who: { flex: 1, gap: 2 },
-  name: { ...type.itemTitle, color: colors.ink },
+  // Content-wide texts, so an English name stays on the start side.
+  who: { flex: 1, minWidth: 0, gap: 2, alignItems: 'flex-start' },
+  name: { ...type.itemTitle, color: colors.ink, maxWidth: '100%' },
   caption: { ...type.caption, color: colors.inkMuted },
   amount: { ...type.itemTitle, color: colors.brandStrong },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },

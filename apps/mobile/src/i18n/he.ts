@@ -418,7 +418,6 @@ export const he = {
   },
   /** Settling one debt (MoneyTab's pay rows): pay it in Bit or PayBox, then mark it. */
   settle: {
-    to: (name: string) => `ל${name}`,
     copyAmount: 'העתקת הסכום',
     copyPhone: 'העתקת המספר',
     copied: 'הועתק',
