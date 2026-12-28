@@ -59,6 +59,7 @@ export const USER_KEYED = [
   ['expense_shares', 'expense_id'],
   ['expense_part_shares', 'part_id'],
   ['trip_rides', 'trip_id'],
+  ['meal_cooks', 'meal_id'],
 ] as const;
 
 /** Every column that references a profile (dal/profiles.test.ts checks it against the schema). */
@@ -84,6 +85,8 @@ export const USER_COLUMNS = [
   // The car before its riders: someone taking a seat meanwhile holds the car's row, so this waits.
   ['trip_rides', 'user_id'],
   ['trip_rides', 'driver_id'],
+  ['trip_meals', 'created_by'],
+  ['meal_cooks', 'user_id'],
 ] as const;
 
 /** The user's trips, as their home screen lists them: none, and the account can be deleted. */

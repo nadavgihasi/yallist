@@ -61,6 +61,9 @@ describe.skipIf(!DATABASE_URL)('deleting a trip', () => {
             (select id from expenses where trip_id = ${tripId}))) as part_shares,
         (select count(*) from shopping_runs where trip_id = ${tripId}) as shopping_runs,
         (select count(*) from trip_rides where trip_id = ${tripId}) as rides,
+        (select count(*) from trip_meals where trip_id = ${tripId}) as meals,
+        (select count(*) from meal_cooks where meal_id in
+          (select id from trip_meals where trip_id = ${tripId})) as cooks,
         (select count(*) from payments where trip_id = ${tripId}) as payments,
         (select count(*) from activity where trip_id = ${tripId}) as activity`;
     return Object.fromEntries(Object.entries(counts!).map(([k, v]) => [k, Number(v)]));
@@ -131,6 +134,13 @@ describe.skipIf(!DATABASE_URL)('deleting a trip', () => {
       as(a!),
     );
     await mine.$put({ param, json: { kind: 'seat', driverId: a!.id } }, as(b!));
+    await trip(tripId).meals.$post(
+      {
+        param,
+        json: { day: '2026-11-05', slot: 'dinner', name: 'על האש', cooks: [a!.id, b!.id] },
+      },
+      as(b!),
+    );
 
     await trip(tripId).payments.$post(
       { param, json: { toUser: a!.id, amountAgorot: 500 } },

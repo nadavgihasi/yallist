@@ -9,3 +9,6 @@ export const COMPANIONS_MAX = 7;
 
 /** The longest display name of a person: a profile's, a guest's or a joining member's. */
 export const PERSON_NAME_MAX = 50;
+
+/** A meal's name, like `פויקה`. */
+export const MEAL_NAME_MAX = 60;

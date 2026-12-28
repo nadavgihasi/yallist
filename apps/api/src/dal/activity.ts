@@ -11,7 +11,7 @@ export async function logActivity(
   type: string,
   payload: Record<string, unknown> = {},
   /**
-   * A payment's two sides, or in `toUser` who a ride's entry is about: user ids go in columns,
+   * A payment's two sides, or in `toUser` who a ride's or a cook's entry is about: user ids go in columns,
    * never in the payload.
    */
   people: { fromUser?: string; toUser?: string } = {},
@@ -91,6 +91,22 @@ export function activityAbout(
       ),
     )
     .orderBy(asc(activity.createdAt), asc(activity.id));
+}
+
+/** Whether the trip had this meal, and someone deleted it. */
+export async function mealWasDeleted(tx: Executor, tripId: string, mealId: string) {
+  const [row] = await tx
+    .select({ id: activity.id })
+    .from(activity)
+    .where(
+      and(
+        eq(activity.tripId, tripId),
+        eq(activity.type, 'meal_deleted'),
+        sql`${activity.payload}->>'mealId' = ${mealId}`,
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
 }
 
 const REASON_OF = {

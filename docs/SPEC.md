@@ -74,6 +74,10 @@ Write these as migrations. Column names are suggestions; keep the semantics.
 
 **trip_rides** — PK (`trip_id`, `user_id`), `kind` (`car|seat|own`), `seats` (1–8, a car's, without the driver), `place`, `leaves_at` (`HH:MM` on the first day; a car's, both nullable), `driver_id` (a seat's: whose car), `since`, `updated_at`. How a member gets to the trip; no row while they haven't said.
 
+**trip_meals** — `id`, `trip_id`, `day` (a date), `slot` (`breakfast|lunch|dinner|snack`, checked in the API only), `name`, `created_by`, `created_at`, `updated_at` (written by every change to the meal or its cooks, so they conflict). Moving the whole trip moves its meals. Rules in [specs/meals](specs/meals/README.md).
+
+**meal_cooks** — PK (`meal_id`, `user_id`), `since`. Who cooks; leaving the trip drops them.
+
 **activity** — `id`, `trip_id`, `actor` (nullable for system events), `type`, `payload` jsonb, `from_user`, `to_user` (nullable; a payment entry's payer and receiver, or in `to_user` the other person in a ride's entry), `created_at`. Written by the API in the same transaction as the change (`logActivity`), never by clients directly.
 
 **template_items** — no longer used: new trips are seeded from `@yallist/domain` TEMPLATES (Appendix A). The table is dead and will be dropped.

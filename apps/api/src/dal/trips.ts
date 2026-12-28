@@ -27,6 +27,7 @@ import { toCategory, toExpense, toItem, toPayment, toTrip } from '../trip-data';
 import { bagClaims, bagMarks, bagRowsFor } from './bag';
 import { listCategories } from './categories';
 import { deleteParts, toWeights } from './expenses';
+import { deleteMeals, listCooks, listMeals, toMeals } from './meals';
 import { listRides, toRides } from './rides';
 
 export async function insertTrip(tx: Executor, values: typeof trips.$inferInsert) {
@@ -37,6 +38,15 @@ export async function insertTrip(tx: Executor, values: typeof trips.$inferInsert
 /** The trip of this id, if any, locked: what a create sent again looks for. */
 export async function findTrip(tx: Tx, tripId: string) {
   const [trip] = await tx.select().from(trips).where(eq(trips.id, tripId)).for('update');
+  return trip;
+}
+
+/** Not locked, unlike `findTrip`: for a write to something in the trip, which mustn't touch its row. */
+export async function tripDates(tx: Executor, tripId: string) {
+  const [trip] = await tx
+    .select({ startsOn: trips.startsOn, endsOn: trips.endsOn })
+    .from(trips)
+    .where(eq(trips.id, tripId));
   return trip;
 }
 
@@ -98,6 +108,7 @@ export async function deleteTrip(tx: Executor, tripId: string) {
   await tx.delete(items).where(eq(items.tripId, tripId));
   await tx.delete(tripCategories).where(eq(tripCategories.tripId, tripId));
   await tx.delete(activity).where(eq(activity.tripId, tripId));
+  await deleteMeals(tx, tripId);
   await tx.delete(tripRides).where(eq(tripRides.tripId, tripId));
   await tx.delete(tripMembers).where(eq(tripMembers.tripId, tripId));
   await tx.delete(trips).where(eq(trips.id, tripId));
@@ -132,6 +143,8 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
     partRows,
     partShareRows,
     rideRows,
+    mealRows,
+    cookRows,
   ] = await Promise.all([
     tx.select().from(trips).where(inArray(trips.id, tripIds)),
     tx
@@ -212,6 +225,8 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
       .innerJoin(expenses, eq(expenses.id, expenseParts.expenseId))
       .where(inArray(expenses.tripId, tripIds)),
     listRides(tx, tripIds),
+    listMeals(tx, tripIds),
+    listCooks(tx, tripIds),
   ]);
 
   // Per-person bring items count as had by whoever has them in their bag (dal/bag.ts).
@@ -302,6 +317,11 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
     rides: toRides(
       rideRows.filter((r) => r.tripId === trip.id),
       memberRows.filter((m) => m.tripId === trip.id && m.status === 'active'),
+    ),
+    meals: toMeals(
+      mealRows.filter((m) => m.tripId === trip.id),
+      cookRows,
+      memberRows.filter((m) => m.tripId === trip.id && m.status === 'active').map((m) => m.userId),
     ),
   }));
 }

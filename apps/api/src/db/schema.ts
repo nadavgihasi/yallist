@@ -4,6 +4,7 @@ import {
   COMPANIONS_MAX,
   COVER_IDS,
   MAX_WEIGHT,
+  MEAL_SLOTS,
   type ItemKind,
   type ListKind,
   type MemberRole,
@@ -551,6 +552,43 @@ export const tripRides = pgTable(
   ],
 );
 
+/**
+ * A meal of the trip. `day` is a date and not a day's number, so changing how long the trip is
+ * doesn't move meals; moving the whole trip does (shiftMeals). `slot` has no CHECK: the API checks
+ * it, and another one then needs no change to the table, which DSQL couldn't make.
+ */
+export const tripMeals = pgTable(
+  'trip_meals',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id),
+    day: date('day').notNull(),
+    slot: text('slot', { enum: MEAL_SLOTS }).notNull(),
+    name: text('name').notNull(),
+    createdBy: userRef('created_by').notNull(),
+    createdAt: createdAt(),
+    /** Written on every change to the meal or its cooks, which is what serializes them (lockMeal). */
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('trip_meals_trip_idx').on(t.tripId)],
+);
+
+/** Who cooks a meal: nobody, one member or several. */
+export const mealCooks = pgTable(
+  'meal_cooks',
+  {
+    mealId: uuid('meal_id')
+      .notNull()
+      .references(() => tripMeals.id),
+    userId: userRef('user_id').notNull(),
+    /** The order they joined in. */
+    since: timestamp('since', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.mealId, t.userId] })],
+);
+
 /** Written by the API in the same transaction as the change it records; money history reads it. */
 export const activity = pgTable(
   'activity',
@@ -565,7 +603,7 @@ export const activity = pgTable(
     payload: jsonb('payload').notNull().default({}),
     /**
      * A payment row's payer and receiver; on a ride's row, `toUser` is the driver whose seat was
-     * taken or left, or the rider who lost theirs. In columns so that merging users moves them;
+     * taken or left, or the rider who lost theirs; on a cook's row, the cook. In columns so that merging users moves them;
      * null on other rows, and on payments logged before these existed.
      */
     fromUser: userRef('from_user'),

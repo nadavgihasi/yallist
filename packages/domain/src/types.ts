@@ -124,6 +124,21 @@ export interface Payment {
   createdAt: string;
 }
 
+/** The times of a day a meal can be at, in the day's order. */
+export const MEAL_SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
+export type MealSlot = (typeof MEAL_SLOTS)[number];
+
+/** A meal the group plans to eat together. */
+export interface Meal {
+  id: string;
+  /** `YYYY-MM-DD`. Outside the trip's dates if they changed since, other than by moving it. */
+  day: string;
+  slot: MealSlot;
+  name: string;
+  /** The active members who cook it, first come first. */
+  cooks: string[];
+}
+
 /** A member's car on the way to the trip. */
 export interface Car {
   driverId: string;

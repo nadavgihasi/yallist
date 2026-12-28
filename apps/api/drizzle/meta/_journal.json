@@ -218,6 +218,13 @@
       "when": 1798490004377,
       "tag": "0030_third_cerise",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798493904926,
+      "tag": "0031_simple_the_hood",
+      "breakpoints": true
     }
   ]
 }

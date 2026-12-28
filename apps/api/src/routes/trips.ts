@@ -22,6 +22,7 @@ import { requireUser, type Auth } from '../auth';
 import { logActivity } from '../dal/activity';
 import { deleteMemberClaims } from '../dal/claims';
 import { seedItems } from '../dal/items';
+import { dropCooking, shiftMeals } from '../dal/meals';
 import {
   activeTripIds,
   countActiveOrganizers,
@@ -82,6 +83,7 @@ const createTrip = z
     meetupText: meetupText.optional(),
   })
   .refine(datesInOrder, datesMessage);
+const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
 const updateTrip = z
   .object({
     ...tripFields,
@@ -236,6 +238,11 @@ export const tripRoutes = (auth: Auth, db: Db, photos: ReceiptStore) =>
         await requireMember(tx, tripId, c.var.user.id, { organizer: true, lock: true });
         if (!datesInOrder({ ...current, ...changes })) throw fail(400, datesMessage.message);
         const updated = await setTrip(tx, tripId, changes);
+        // The whole trip moved: its meals move along. Otherwise each keeps its date.
+        const moved = daysBetween(current.startsOn, updated.startsOn);
+        if (moved !== 0 && moved === daysBetween(current.endsOn, updated.endsOn)) {
+          await shiftMeals(tx, tripId, moved);
+        }
         const { splitByPeople } = changes;
         await logActivity(tx, tripId, c.var.user.id, 'trip_updated', {
           fields: Object.keys(c.req.valid('json')),
@@ -316,6 +323,7 @@ export const tripRoutes = (auth: Auth, db: Db, photos: ReceiptStore) =>
         await cancelMemberRuns(tx, tripId, userId);
         await deleteMemberClaims(tx, tripId, userId);
         await dropRide(tx, tripId, userId, c.var.user.id);
+        await dropCooking(tx, tripId, userId);
         await logActivity(tx, tripId, c.var.user.id, 'member_removed', { userId });
       });
       return c.json({ userId, status: 'removed' as const });
@@ -335,6 +343,7 @@ export const tripRoutes = (auth: Auth, db: Db, photos: ReceiptStore) =>
         await cancelMemberRuns(tx, tripId, me);
         await deleteMemberClaims(tx, tripId, me);
         await dropRide(tx, tripId, me, me);
+        await dropCooking(tx, tripId, me);
         await logActivity(tx, tripId, me, 'member_left');
       });
       return c.json({ userId: me, status: 'removed' as const });
