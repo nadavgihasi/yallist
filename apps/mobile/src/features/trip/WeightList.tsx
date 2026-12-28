@@ -1,5 +1,5 @@
 import { formatShekel, MAX_WEIGHT } from '@yallist/domain';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
@@ -33,6 +33,8 @@ export function WeightList({
   owed: ReadonlyMap<string, number>;
   onChange: (weights: Record<string, number>) => void;
 }) {
+  // As on the rides card: a narrow phone gives the picture's room to the name.
+  const narrow = useWindowDimensions().width < 360;
   const weightOf = (id: string) => weights[id] ?? 1;
   const set = (id: string, weight: number) => {
     const { [id]: _old, ...rest } = weights;
@@ -47,7 +49,7 @@ export function WeightList({
         const n = extra?.[id] ?? 0;
         return (
           <View key={id} style={styles.row}>
-            <Avatar person={view.avatarOf(id)} size={40} ring={false} />
+            {!narrow && <Avatar person={view.avatarOf(id)} size={40} ring={false} />}
             <View style={styles.who}>
               {/* The count is its own text, so a long name never takes or reorders it. */}
               <View style={styles.nameRow} {...(n > 0 && aloud(namedAloud(view.nameOf(id), n)))}>
@@ -160,7 +162,13 @@ const styles = StyleSheet.create({
   ltr: { writingDirection: 'ltr', ...(Platform.OS === 'web' && { textAlign: 'right' as const }) },
   rtl: { writingDirection: 'rtl' },
   count: { flexShrink: 0 },
-  amount: { ...type.caption, color: colors.inkMuted, fontVariant: ['tabular-nums'] },
+  // Hugs its text, so a left-to-right amount starts under the name, not at the row's far end.
+  amount: {
+    ...type.caption,
+    color: colors.inkMuted,
+    fontVariant: ['tabular-nums'],
+    alignSelf: 'flex-start',
+  },
   amountMore: { fontFamily: type.itemTitle.fontFamily, color: colors.primaryStrong },
   stepper: {
     flexDirection: 'row',

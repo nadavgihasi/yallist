@@ -243,7 +243,10 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
                 owed={split.restOwed}
                 onChange={(next) => setChoice(stepWeights(next, people))}
               />
-              {restLine !== undefined && <Text style={styles.text}>{restLine}</Text>}
+              {/* Without parts, the summary above says the same. */}
+              {parts.length > 0 && restLine !== undefined && (
+                <Text style={styles.text}>{restLine}</Text>
+              )}
             </>
           )}
           <RunParts

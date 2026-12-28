@@ -41,7 +41,7 @@ Builds on [headcount](headcount.md): the same number, `rides.companions`. A sett
 
 **Amounts per person** that don't divide evenly are rounded the way each screen does today.
 
-**Narrow phones and screen readers.** Names are cut, "+3" never is. A row or chip reads "רועי ועוד 3" and a stepper "המשקל של רועי: 4", with polite updates. After the way back is used, the focus moves to the line that replaces it.
+**Narrow phones and screen readers.** Names are cut, "+3" never is. Under 360px the weight rows have no picture, so more of the name shows. A row or chip reads "רועי ועוד 3" and a stepper "המשקל של רועי: 4", with polite updates. After the way back is used, the focus moves to the line that replaces it.
 
 **New testIDs:** `people-split`, `people-split-switch`, `people-split-note`, `expense-split-why`, `expense-weights-reset`, `weight-extra-${id}`, `item-split-why`, `shop-finish-mode`.
 

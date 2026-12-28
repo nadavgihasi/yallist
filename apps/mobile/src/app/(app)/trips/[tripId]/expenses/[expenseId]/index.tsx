@@ -155,13 +155,15 @@ function Detail({
           return (
             <View key={userId} style={[styles.line, mine && styles.mineLine]}>
               <Avatar person={view.avatarOf(userId)} size={28} ring={false} />
-              <Text style={[styles.name, mine && styles.mineText]} numberOfLines={1}>
-                {mine ? he.expense.mine : view.displayNameOf(userId)}
-                {/* By weight: how many shares they took. */}
+              <View style={styles.who}>
+                <Text style={[styles.name, mine && styles.mineText]} numberOfLines={1}>
+                  {mine ? he.expense.mine : view.displayNameOf(userId)}
+                </Text>
+                {/* By weight: how many shares they took. Its own text, so a long name never cuts it. */}
                 {(expense.weights?.[userId] ?? 1) > 1 && (
-                  <Text style={styles.weight}> {ltr(`×${expense.weights![userId]}`)}</Text>
+                  <Text style={styles.weight}>{ltr(`×${expense.weights![userId]}`)}</Text>
                 )}
-              </Text>
+              </View>
               <Text style={[styles.amount, mine && styles.mineText]}>{formatShekel(owed)}</Text>
             </View>
           );
@@ -267,7 +269,7 @@ function Receipt({ tripId, expense }: { tripId: string; expense: Expense }) {
 const styles = StyleSheet.create({
   top: { gap: space[1] },
   big: { ...type.stat, color: colors.ink },
-  weight: { ...type.caption, color: colors.inkMuted },
+  weight: { ...type.caption, color: colors.inkMuted, flexShrink: 0 },
   facts: { gap: space[3] },
   fact: {
     flexDirection: 'row',
@@ -289,7 +291,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.input,
   },
   mineLine: { backgroundColor: colors.primaryTint },
-  name: { ...type.body, color: colors.ink, flex: 1 },
+  who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[1] },
+  name: { ...type.body, color: colors.ink, flexShrink: 1, minWidth: 0 },
   amount: { ...type.itemTitle, color: colors.ink },
   mineText: { fontFamily: type.itemTitle.fontFamily, color: colors.primaryStrong },
   // Names typed in English still line up on the start (right) side.
