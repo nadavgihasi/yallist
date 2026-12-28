@@ -21,6 +21,7 @@ import { useCloseSheet } from '@/features/trip/closeSheet';
 import { ItemForm } from '@/features/trip/ItemForm';
 import { deriveTrip } from '@/features/trip/derive';
 import { quantityText, statusLine, TONE_COLOR } from '@/features/trip/labels';
+import { bringsPeople, peopleSplit, splitNow } from '@/features/trip/peopleSplit';
 import { SharePicker, useShares } from '@/features/trip/SharePicker';
 import { he } from '@/i18n/he';
 import { newId } from '@/lib/newId';
@@ -99,6 +100,17 @@ function ItemSheetBody({
   const [price, setPrice] = useState(expense ? shekelInput(expense.amountAgorot) : '');
   const [shares, setShares] = useShares(view, expense?.shares);
   const [note, setNote] = useState(item.note ?? '');
+  // As the expense form: a new expense follows who brings whom, a saved one keeps its weights.
+  const trip = peopleSplit(data, view);
+  const people = expense ? undefined : trip;
+  const split = splitNow({}, shares, people);
+  const splitNote = expense
+    ? bringsPeople(shares, trip)
+      ? he.addExpense.savedAsIs
+      : undefined
+    : bringsPeople(shares, people)
+      ? he.item.byPeople
+      : undefined;
 
   const isBuy = item.list === 'buy';
   const qty = quantityText(item, data.claims);
@@ -160,6 +172,7 @@ function ItemSheetBody({
           amountAgorot: amount,
           paidBy: me,
           shares,
+          ...(Object.keys(split.used).length > 0 && { weights: split.used }),
         },
       }),
     );
@@ -269,7 +282,16 @@ function ItemSheetBody({
             onSubmitEditing={saveBought}
             error={price.trim() && amount === undefined ? he.invalidAmount : undefined}
           />
-          <SharePicker view={view} shares={shares} onChange={setShares} amount={amount} />
+          <SharePicker
+            view={view}
+            shares={shares}
+            onChange={setShares}
+            amount={amount}
+            weights={expense ? expense.weights : split.used}
+            extra={people?.extra}
+            noteId="item-split-why"
+            note={splitNote}
+          />
         </>
       )}
 

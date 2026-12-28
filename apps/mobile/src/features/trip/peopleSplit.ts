@@ -1,8 +1,10 @@
 import { weightsByPeople, type Rides } from '@yallist/domain';
 
+import { he } from '@/i18n/he';
 import type { TripData } from '@/state/types';
 
 import type { TripView } from './derive';
+import { perPersonText } from './labels';
 
 /** How an expense is split: equally, by weight, or each person's part typed (Splitwise's). */
 export type SplitMode = 'equal' | 'weights' | 'parts';
@@ -89,3 +91,20 @@ export const stepWeights = (
   people && sameWeights(next, people.weights)
     ? { mode: 'weights' }
     : { mode: 'weights', weights: next };
+
+/**
+ * The line under the chips: what each one pays, or each person where some weigh more. A saved
+ * expense (no `extra`) with weights gets none: there a weight isn't a number of people.
+ */
+export function shareLine(
+  amount: number | undefined,
+  shares: readonly string[],
+  weights: Record<string, number> = {},
+  extra?: Record<string, number>,
+): string | undefined {
+  const total = shares.reduce((sum, id) => sum + (weights[id] ?? 1), 0);
+  if (total > shares.length && !extra) return undefined;
+  const per = perPersonText(amount, total);
+  if (per === undefined) return undefined;
+  return total > shares.length ? he.item.perHead(per) : he.item.perPerson(per);
+}

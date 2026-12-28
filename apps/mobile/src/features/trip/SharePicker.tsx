@@ -4,10 +4,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PersonChip } from '@/components/Chips';
 import { fieldStyles } from '@/components/Fields';
 import { he } from '@/i18n/he';
+import { ltr } from '@/lib/bidi';
+import { testId } from '@/lib/testId';
 import { colors, fonts } from '@/theme';
 
 import type { TripView } from './derive';
-import { perPersonText } from './labels';
+import { shareLine } from './peopleSplit';
+import { namedAloud } from './rides';
 
 /** "מתחלק בין" chips with a live per-person amount. Excluded people are dimmed. */
 export function SharePicker({
@@ -19,6 +22,9 @@ export function SharePicker({
   label = he.item.splitBetween,
   ids = view.activeIds,
   note,
+  noteId,
+  weights,
+  extra,
 }: {
   view: TripView;
   shares: string[];
@@ -30,14 +36,32 @@ export function SharePicker({
   ids?: readonly string[];
   /** A line about the choice, between the label and the chips. */
   note?: string;
+  noteId?: string;
+  /** For an expense split by weight: each chip says who takes more than one share. */
+  weights?: Record<string, number>;
+  /** How many come with each person, shown instead of the weight. */
+  extra?: Record<string, number>;
 }) {
-  const perPerson = perPersonText(amount, shares.length);
+  const line = shareLine(amount, shares, weights, extra);
+  /** The chip's mark, and what it's read as. */
+  const marked = (id: string) => {
+    const n = extra?.[id] ?? 0;
+    if (n > 0) return { mark: ltr(`+${n}`), label: namedAloud(view.nameOf(id), n) };
+    const weight = weights?.[id] ?? 1;
+    return weight > 1
+      ? { mark: ltr(`×${weight}`), label: he.addExpense.weightOf(view.nameOf(id), weight) }
+      : {};
+  };
   const toggle = (id: string) =>
     onChange(shares.includes(id) ? shares.filter((s) => s !== id) : [...shares, id]);
   return (
     <View style={styles.wrap}>
       <Text style={fieldStyles.label}>{label}</Text>
-      {note !== undefined && <Text style={styles.hint}>{note}</Text>}
+      {note !== undefined && (
+        <Text style={styles.hint} {...testId(noteId)}>
+          {note}
+        </Text>
+      )}
       <View style={styles.chips} accessibilityLabel={label}>
         {ids.map((id) => (
           <PersonChip
@@ -46,13 +70,14 @@ export function SharePicker({
             name={view.nameOf(id)}
             selected={shares.includes(id)}
             onPress={() => toggle(id)}
+            {...marked(id)}
           />
         ))}
       </View>
       {/* Under the chips, on a line of its own: beside the label it squeezed it. */}
-      {perPerson !== undefined && (
+      {line !== undefined && (
         <Text style={styles.per} accessibilityLiveRegion="polite">
-          {he.item.perPerson(perPerson)}
+          {line}
         </Text>
       )}
       {(showHint || shares.length === 0) && (

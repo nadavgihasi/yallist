@@ -468,6 +468,9 @@ export const he = {
     price: 'כמה זה עלה?',
     splitBetween: 'מתחלק בין',
     perPerson: (amount: string) => `${amount} לכל אחד`,
+    /** On a trip split by people, where some who share it bring others. */
+    perHead: (amount: string) => `${amount} לאדם`,
+    byPeople: 'לפי מספר האנשים',
     splitHint: (n: number, total: number) => `${n} מתוך ${total} משתתפים`,
     enterAmount: 'רושמים סכום ורואים כמה יוצא לכל אחד',
     pickSomeone: 'בוחרים לפחות משתתף אחד',

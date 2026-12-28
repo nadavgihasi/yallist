@@ -1,17 +1,22 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { he } from '@/i18n/he';
 import type { TripData, TripMember } from '@/state/types';
 
 import { deriveTrip } from './derive';
 import {
   keepMode,
   peopleSplit,
+  shareLine,
   splitNow,
   splitSetting,
   stepWeights,
   type People,
   type SplitChoice,
 } from './peopleSplit';
+
+// The theme pulls in react-native, which these unit tests don't run.
+vi.mock('@/theme', () => ({ colors: {} }));
 
 const member = (userId: string, status: TripMember['status'] = 'active'): TripMember => ({
   userId,
@@ -161,5 +166,30 @@ describe('keepMode', () => {
     expect(keepMode({}, ['me'], everyone, three)).toEqual({});
     expect(keepMode({ mode: 'equal' }, everyone, ['me'], three)).toEqual({ mode: 'equal' });
     expect(keepMode({}, everyone, ['me'], undefined)).toEqual({});
+  });
+});
+
+describe('shareLine', () => {
+  // ₪100 doesn't divide by 3 or by 6.
+  it('says what each one pays while everyone weighs 1', () => {
+    expect(shareLine(10000, everyone, {}, {})).toBe(he.item.perPerson('₪33.33 או ₪33.34'));
+    expect(shareLine(10000, everyone)).toBe(he.item.perPerson('₪33.33 או ₪33.34'));
+    // A weight of someone who doesn't share it doesn't count.
+    expect(shareLine(10000, everyone, { gone: 3 })).toBe(he.item.perPerson('₪33.33 או ₪33.34'));
+  });
+
+  it('says what each person pays where some bring others', () => {
+    expect(shareLine(10000, everyone, { dana: 4 }, { dana: 3 })).toBe(
+      he.item.perHead('₪16.66 או ₪16.67'),
+    );
+  });
+
+  it('says nothing for a saved expense with weights', () => {
+    expect(shareLine(10000, everyone, { dana: 4 })).toBeUndefined();
+  });
+
+  it('says nothing without an amount or anyone to share it', () => {
+    expect(shareLine(undefined, everyone)).toBeUndefined();
+    expect(shareLine(10000, [])).toBeUndefined();
   });
 });

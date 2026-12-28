@@ -41,12 +41,18 @@ export function PersonChip({
   person,
   name,
   count,
+  mark,
+  label,
   selected,
   onPress,
 }: {
   person: AvatarPerson;
   name: string;
   count?: number;
+  /** A short text beside the name that is never cut, such as "+3". */
+  mark?: string;
+  /** Read in place of the name and the mark. */
+  label?: string;
   selected: boolean;
   onPress: () => void;
 }) {
@@ -56,6 +62,7 @@ export function PersonChip({
     <Pressable
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
+      accessibilityLabel={label}
       onPress={onPress}
       style={[styles.chip, styles.person, selected ? styles.personOn : styles.personOff]}
     >
@@ -63,6 +70,7 @@ export function PersonChip({
       <Text style={[type.buttonSm, styles.personName, { color }]} numberOfLines={1}>
         {name}
       </Text>
+      {mark !== undefined && <Text style={[type.buttonSm, styles.mark, { color }]}>{mark}</Text>}
       {count !== undefined && <Text style={[type.buttonSm, { color }]}>({count})</Text>}
       {selected && <Icon name="check" size={16} color={colors.onPrimary} strokeWidth={3} />}
     </Pressable>
@@ -122,6 +130,7 @@ const styles = StyleSheet.create({
   personOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   personOff: { backgroundColor: colors.card, borderColor: colors.line },
   personName: { flexShrink: 1 },
+  mark: { flexShrink: 0 },
   suggestion: { maxWidth: 220, backgroundColor: colors.ground },
   plus: { color: colors.inkMuted },
   suggestionLabel: { flexShrink: 1, color: colors.ink },
