@@ -81,7 +81,7 @@ export function BalanceList({
               <View
                 style={[
                   styles.who,
-                  { minWidth: fontScale * paidAndShareWidth(paid, share, type.caption.fontSize) },
+                  { flexBasis: fontScale * paidAndShareWidth(paid, share, type.caption.fontSize) },
                 ]}
               >
                 <Text style={styles.name} numberOfLines={1}>
@@ -144,7 +144,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     columnGap: space[2],
   },
-  who: { flex: 1, gap: 2 },
+  // With enlarged text, that width can be more than the row has: it shrinks to fit.
+  who: { flexGrow: 1, flexShrink: 1, minWidth: 0, gap: 2 },
   name: { ...type.itemTitle, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
   end: { alignItems: 'flex-end', marginStart: 'auto' },
