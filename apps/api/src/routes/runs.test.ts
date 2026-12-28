@@ -60,7 +60,12 @@ describe.skipIf(!DATABASE_URL)('shopping runs', () => {
     user: Guest,
     tripId: string,
     runId: string,
-    json: { amountAgorot: number; shares: string[]; parts?: ExpensePart[] },
+    json: {
+      amountAgorot: number;
+      shares: string[];
+      parts?: ExpensePart[];
+      weights?: Record<string, number>;
+    },
   ) => runs()[':runId'].finish.$post({ param: { tripId, runId }, json }, as(user));
   const cancel = (user: Guest, tripId: string, runId: string) =>
     runs()[':runId'].cancel.$post({ param: { tripId, runId } }, as(user));
@@ -356,6 +361,72 @@ describe.skipIf(!DATABASE_URL)('shopping runs', () => {
     );
     expect((await finish(a, tripId, run!.id, json)).status).toBe(409);
     expect((await detail(a, tripId)).expenses).toEqual([]);
+  });
+
+  /** A run of `a`'s with one item in the cart, ready to finish. */
+  async function atTheTill() {
+    const t = await trip();
+    const { run } = await startOk(t.a, t.tripId, [t.buy[0]!]);
+    await cart(t.a, t.tripId, t.buy[0]!);
+    return { ...t, runId: run!.id };
+  }
+
+  it('splits what the parts leave by the weights sent', async () => {
+    const { a, b, tripId, runId } = await atTheTill();
+    const res = await finish(a, tripId, runId, {
+      amountAgorot: 10000,
+      shares: [a.id, b.id],
+      parts: [{ label: 'יין', amountAgorot: 4000, shares: [a.id, b.id] }],
+      weights: { [a.id]: 4, [b.id]: 1 },
+    });
+    expect(res.status).toBe(201);
+    const expense = await res.json();
+    // A weight of 1 is everyone's default and isn't echoed.
+    expect(expense.weights).toEqual({ [a.id]: 4 });
+    const [saved] = (await detail(b, tripId)).expenses;
+    expect(saved!.weights).toEqual({ [a.id]: 4 });
+    expect(Object.fromEntries(owedShares(saved!))).toEqual({ [a.id]: 6800, [b.id]: 3200 });
+  });
+
+  it('refuses weights that don’t fit, and leaves the run open', async () => {
+    const { a, b, c, tripId, runId } = await atTheTill();
+    const json = { amountAgorot: 10000, shares: [a.id, b.id] };
+    for (const weights of [{ [c.id]: 2 }, { [a.id]: 0 }, { [a.id]: 11 }]) {
+      expect((await finish(a, tripId, runId, { ...json, weights })).status).toBe(400);
+    }
+    const data = await detail(a, tripId);
+    expect(data.runs).toHaveLength(1);
+    expect(data.expenses).toEqual([]);
+  });
+
+  it('keeps the first weights saved when the finish is sent again', async () => {
+    const { a, b, tripId, runId } = await atTheTill();
+    const json = { amountAgorot: 10000, shares: [a.id, b.id] };
+    const first = await (
+      await finish(a, tripId, runId, { ...json, weights: { [a.id]: 4 } })
+    ).json();
+    const again = await finish(a, tripId, runId, { ...json, weights: { [b.id]: 3 } });
+    expect(again.status).toBe(201);
+    expect(await again.json()).toEqual(first);
+    expect((await detail(a, tripId)).expenses[0]!.weights).toEqual({ [a.id]: 4 });
+    expect(await activity(tripId, 'shopping_finished')).toHaveLength(1);
+  });
+
+  it('never adds weights of its own, even on a trip split by people', async () => {
+    const { a, b, tripId, runId } = await atTheTill();
+    await client.trips[':tripId'].$patch(
+      { param: { tripId }, json: { splitByPeople: true } },
+      as(a),
+    );
+    const set = await client.trips[':tripId'].rides.companions.$put(
+      { param: { tripId }, json: { count: 3 } },
+      as(a),
+    );
+    expect(set.status).toBe(200);
+    const res = await finish(a, tripId, runId, { amountAgorot: 10000, shares: [a.id, b.id] });
+    expect(res.status).toBe(201);
+    expect((await res.json()).weights).toBeUndefined();
+    expect((await detail(a, tripId)).expenses[0]!.weights).toBeUndefined();
   });
 
   it('keeps a former member’s part in the balances', async () => {

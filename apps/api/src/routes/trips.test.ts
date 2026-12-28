@@ -363,6 +363,55 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
     });
   });
 
+  describe('splitting by people', () => {
+    it('is off on a new trip and on a row from before the column', async () => {
+      const { organizer, data } = await tripWithMember();
+      expect(data.trip.splitByPeople).toBe(false);
+      const [row] = await sql`
+        select split_by_people from trips where id = ${data.trip.id}`;
+      expect(row!.split_by_people).toBeNull();
+      const read = await (await detail(organizer, data.trip.id)).json();
+      expect(read.trip.splitByPeople).toBe(false);
+    });
+
+    it('is turned on and off by organizers only, also after the trip ended', async () => {
+      const { organizer, member, data } = await tripWithMember();
+      const tripId = data.trip.id;
+      const patch = (user: Guest, json: { splitByPeople?: boolean; status?: 'ended' }) =>
+        client.trips[':tripId'].$patch({ param: { tripId }, json }, as(user));
+      const read = async (user: Guest) =>
+        (await (await detail(user, tripId)).json()).trip.splitByPeople;
+      const updates = async () =>
+        (
+          await sql<{ payload: Record<string, unknown> }[]>`
+            select payload from activity
+            where trip_id = ${tripId} and type = 'trip_updated' order by created_at`
+        ).map((r) => r.payload);
+
+      expect((await patch(member, { splitByPeople: true })).status).toBe(403);
+      expect(await read(organizer)).toBe(false);
+      expect(await updates()).toEqual([]);
+
+      const on = await patch(organizer, { splitByPeople: true });
+      expect((await on.json()).splitByPeople).toBe(true);
+      expect(await read(organizer)).toBe(true);
+      expect(await read(member)).toBe(true);
+      await patch(organizer, { status: 'ended' });
+      const off = await patch(organizer, { splitByPeople: false });
+      expect(off.status).toBe(200);
+      expect(await read(member)).toBe(false);
+      expect((await patch(organizer, { splitByPeople: true })).status).toBe(200);
+      expect(await read(member)).toBe(true);
+
+      expect(await updates()).toEqual([
+        { fields: ['splitByPeople'], splitByPeople: true },
+        { fields: ['status'] },
+        { fields: ['splitByPeople'], splitByPeople: false },
+        { fields: ['splitByPeople'], splitByPeople: true },
+      ]);
+    });
+  });
+
   describe('invites', () => {
     it('previews a trip by token without signing in, showing only the basics', async () => {
       const { data } = await tripWithMember();

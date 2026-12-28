@@ -42,6 +42,7 @@ function trip(overrides: Partial<TripData> = {}): TripData {
       cover: 'camp',
       status: 'planning',
       requireApproval: false,
+      splitByPeople: false,
       meetupText: undefined,
       meetupPoint: undefined,
       albumUrl: undefined,

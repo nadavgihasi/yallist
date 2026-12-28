@@ -1,4 +1,4 @@
-import { RUN_MAX_AGOROT } from '@yallist/domain';
+import { MAX_WEIGHT, RUN_MAX_AGOROT } from '@yallist/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -46,6 +46,19 @@ export const part = z.object({
 export function assertPartsFit(parts: { amountAgorot: number }[], amountAgorot: number) {
   if (parts.reduce((sum, p) => sum + p.amountAgorot, 0) >= amountAgorot) {
     throw fail(400, 'Parts must add up to less than the total');
+  }
+}
+
+/** By user id, 1 to MAX_WEIGHT; see `Expense.weights`. */
+export const weights = z
+  .record(z.uuid(), z.int().min(1).max(MAX_WEIGHT))
+  // 1 is everyone's default and isn't stored: answer with what is.
+  .transform((w) => Object.fromEntries(Object.entries(w).filter(([, n]) => n !== 1)));
+
+/** Weights only for people who share the expense. */
+export function assertWeightsFit(weightsIn: Record<string, number>, shares: string[]) {
+  if (!Object.keys(weightsIn).every((id) => shares.includes(id))) {
+    throw fail(400, 'Weights are for people who share the expense');
   }
 }
 
@@ -154,7 +167,7 @@ export const runRoutes = (auth: Auth, db: Db) =>
 
     // At the till: one expense for everything in the cart; the rest goes back to the list. Each of
     // `parts` (optional) is split between its own shares, and what they leave of the total between
-    // `shares`; without parts, the whole total is split between `shares`.
+    // `shares`, by `weights` (optional); without parts, the whole total is split that way.
     .post(
       '/:tripId/runs/:runId/finish',
       validate('param', runParam),
@@ -164,6 +177,7 @@ export const runRoutes = (auth: Auth, db: Db) =>
           amountAgorot: z.int().min(1).max(RUN_MAX_AGOROT),
           shares: z.array(z.uuid()).min(1).max(100),
           parts: z.array(part).max(MAX_PARTS).optional(),
+          weights: weights.optional(),
         }),
       ),
       async (c) => {
@@ -174,6 +188,8 @@ export const runRoutes = (auth: Auth, db: Db) =>
           ...p,
           shares: [...new Set(p.shares)],
         }));
+        // Never filled in here: what the payer saw is what is saved.
+        const weightsIn = c.req.valid('json').weights ?? {};
         const me = c.var.user.id;
         const result = await transact(db, async (tx) => {
           await requireMember(tx, tripId, me, { lock: true });
@@ -197,6 +213,7 @@ export const runRoutes = (auth: Auth, db: Db) =>
             );
           }
           assertPartsFit(parts, amountAgorot);
+          assertWeightsFit(weightsIn, shares);
           const active = await activeUserIds(tx, tripId);
           if (![...shares, ...parts.flatMap((p) => p.shares)].every((id) => active.has(id))) {
             throw fail(400, 'Every share must be an active member');
@@ -223,6 +240,7 @@ export const runRoutes = (auth: Auth, db: Db) =>
             shares,
             bought,
             parts,
+            weightsIn,
           );
           await endRun(tx, runId, { status: 'done', expenseId: expense.id });
           await logActivity(tx, tripId, me, 'shopping_finished', {
@@ -232,7 +250,7 @@ export const runRoutes = (auth: Auth, db: Db) =>
             count: bought.length,
             amountAgorot,
           });
-          return toExpense(expense, shares, bought, bought.length, parts);
+          return toExpense(expense, shares, bought, bought.length, parts, weightsIn);
         });
         return c.json(result, 201);
       },

@@ -1,4 +1,4 @@
-import { MAX_WEIGHT, MONEY_MAX_AGOROT } from '@yallist/domain';
+import { MONEY_MAX_AGOROT } from '@yallist/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -24,7 +24,7 @@ import { expenseChanges } from '../expense-changes';
 import { deleteReceipt, type ReceiptStore } from '../receipts';
 import { toExpense, toPayment } from '../trip-data';
 
-import { assertPartsFit, part } from './runs';
+import { assertPartsFit, assertWeightsFit, part, weights } from './runs';
 
 /** Agorot, positive. */
 const agorot = z.int().min(1).max(MONEY_MAX_AGOROT);
@@ -37,19 +37,6 @@ const expensePart = part.extend({ amountAgorot: agorot });
  * of them but one, and as many people as may share it.
  */
 const MAX_EXPENSE_PARTS = 100;
-
-/** By user id, 1 to MAX_WEIGHT; see `Expense.weights`. */
-const weights = z
-  .record(z.uuid(), z.int().min(1).max(MAX_WEIGHT))
-  // 1 is everyone's default and isn't stored: answer with what is.
-  .transform((w) => Object.fromEntries(Object.entries(w).filter(([, n]) => n !== 1)));
-
-/** Weights only for people who share the expense. */
-function assertWeightsFit(weightsIn: Record<string, number>, shares: string[]) {
-  if (!Object.keys(weightsIn).every((id) => shares.includes(id))) {
-    throw fail(400, 'Weights are for people who share the expense');
-  }
-}
 
 /** `YYYY-MM-DD`, as trips' dates, in a plausible range (a typo like 1926 or 2062 is refused). */
 const spentOn = z.iso

@@ -85,6 +85,8 @@ const updateTrip = z
   .object({
     ...tripFields,
     status: z.enum(TRIP_STATUSES),
+    // Not in `tripFields`: a new trip starts off.
+    splitByPeople: z.boolean(),
     // Null clears them. Links only to the allowed hosts, as for `meetupText`.
     meetupText: meetupText.nullable(),
     meetupPoint: z
@@ -224,8 +226,11 @@ export const tripRoutes = (auth: Auth, db: Db, photos: ReceiptStore) =>
         await requireMember(tx, tripId, c.var.user.id, { organizer: true, lock: true });
         if (!datesInOrder({ ...current, ...changes })) throw fail(400, datesMessage.message);
         const updated = await setTrip(tx, tripId, changes);
+        const { splitByPeople } = changes;
         await logActivity(tx, tripId, c.var.user.id, 'trip_updated', {
           fields: Object.keys(c.req.valid('json')),
+          // The value too, so a notification can say on or off.
+          ...(splitByPeople !== undefined && { splitByPeople }),
         });
         return updated;
       });

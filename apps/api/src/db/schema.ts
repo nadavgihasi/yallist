@@ -190,6 +190,11 @@ export const trips = pgTable(
     meetupLng: doublePrecision('meetup_lng'),
     /** A Google Photos album link. */
     albumUrl: text('album_url'),
+    /**
+     * New expenses weigh each person by who comes with them. Null is off: DSQL can't add a
+     * default.
+     */
+    splitByPeople: boolean('split_by_people'),
     inviteToken: text('invite_token').notNull().unique(),
     status: text('status', { enum: TRIP_STATUSES }).notNull().default('planning'),
     createdBy: userRef('created_by').notNull(),
@@ -223,7 +228,7 @@ export const tripMembers = pgTable(
     /** When they last became active, or asked to join while pending. */
     joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
     /**
-     * How many people without the app come with them, for the rides. Null: nobody, or not said.
+     * How many people without the app come with them, for the rides and the split. Null: nobody, or not said.
      * Cleared when their status changes.
      */
     companions: integer('companions'),

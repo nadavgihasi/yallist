@@ -29,6 +29,7 @@ export function toTrip(row: typeof trips.$inferSelect) {
     cover: row.cover ?? coverFor(row.template),
     status: row.status,
     requireApproval: row.requireApproval,
+    splitByPeople: row.splitByPeople ?? false,
     meetupText: opt(row.meetupText),
     meetupPoint:
       row.meetupLat !== null && row.meetupLng !== null

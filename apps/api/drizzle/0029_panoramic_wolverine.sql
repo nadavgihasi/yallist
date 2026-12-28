@@ -1,0 +1,1 @@
+ALTER TABLE "trips" ADD COLUMN "split_by_people" boolean;
