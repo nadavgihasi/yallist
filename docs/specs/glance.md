@@ -55,7 +55,12 @@ Pull requests 239 and 241 also change `he.ts` and `SPEC.md`; 241 also `ListTab.t
 
 ## 7. Design
 
-To write.
+The direction, by the Designer from screenshots of the app; not yet mocked, and the states of section 2 still need their look.
+
+- **The trip:** one row with two targets of at least 44px, "חסרים 21" and "אצלך 3" (in `brandStrong`), and the share button at its end. Under it the names of what's missing, up to two lines, ending in "ועוד N". Today they are cut after the first one or two at 320px.
+- **All covered:** "הכול מכוסה · אצלך 6" on the same row.
+- **The home card:** the same line, as text, in place of the ring and the pills. The names wrap to two lines too.
+- **The ring** goes from all three places. Its check when all is covered is hidden on the web today (the SVG paints over it), so nothing is lost.
 
 ## 8. Accepted when
 
