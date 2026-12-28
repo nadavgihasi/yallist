@@ -10,6 +10,7 @@ import { MeetupMap } from '@/features/trip/map/MeetupMap';
 import { he } from '@/i18n/he';
 import { testId } from '@/lib/testId';
 import { useTrip, useTripAction } from '@/state/trips';
+import type { TripData } from '@/state/types';
 
 /**
  * Sets where the group meets (organizers): a place's name or a map link, and its point on the
@@ -17,17 +18,21 @@ import { useTrip, useTripAction } from '@/state/trips';
  */
 export default function TripMeetup() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
-  const close = useCloseSheet(tripId);
   const data = useTrip(tripId);
-  const act = useTripAction(tripId);
-  const [meetup, setMeetup] = useState(data?.trip.meetupText ?? '');
-  const [point, setPoint] = useState<LatLng | undefined>(data?.trip.meetupPoint);
+  // The fields copy the trip once, when they mount: opened by URL, wait for it first.
   if (!data) return null;
+  return <Form trip={data.trip} />;
+}
+
+function Form({ trip }: { trip: TripData['trip'] }) {
+  const close = useCloseSheet(trip.id);
+  const act = useTripAction(trip.id);
+  const [meetup, setMeetup] = useState(trip.meetupText ?? '');
+  const [point, setPoint] = useState<LatLng | undefined>(trip.meetupPoint);
 
   const meetupText = meetup.trim() || null;
   const meetupPoint = point ?? null;
   const bad = meetupText !== null && !isMeetupPlace(meetupText);
-  const { trip } = data;
   const changed =
     meetupText !== (trip.meetupText ?? null) ||
     meetupPoint?.lat !== trip.meetupPoint?.lat ||

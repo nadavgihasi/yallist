@@ -13,6 +13,7 @@ import { he } from '@/i18n/he';
 import { endAfterMovingStart } from '@/lib/dates';
 import { testId } from '@/lib/testId';
 import { useTrip, useTripAction } from '@/state/trips';
+import type { TripData } from '@/state/types';
 import { colors, space } from '@/theme';
 
 /**
@@ -22,18 +23,22 @@ import { colors, space } from '@/theme';
  */
 export default function EditTrip() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
-  const close = useCloseSheet(tripId);
   const data = useTrip(tripId);
-  const act = useTripAction(tripId);
-  const [name, setName] = useState(() => data?.trip.name ?? '');
-  const [startsOn, setStartsOn] = useState(() => data?.trip.startsOn ?? '');
-  const [endsOn, setEndsOn] = useState(() => data?.trip.endsOn ?? '');
+  // The fields copy the trip once, when they mount: opened by URL, wait for it first.
   if (!data) return null;
+  return <Form trip={data.trip} />;
+}
+
+function Form({ trip }: { trip: TripData['trip'] }) {
+  const close = useCloseSheet(trip.id);
+  const act = useTripAction(trip.id);
+  const [name, setName] = useState(trip.name);
+  const [startsOn, setStartsOn] = useState(trip.startsOn);
+  const [endsOn, setEndsOn] = useState(trip.endsOn);
 
   const trimmed = name.trim();
   const ready = trimmed.length > 0;
-  const changed =
-    trimmed !== data.trip.name || startsOn !== data.trip.startsOn || endsOn !== data.trip.endsOn;
+  const changed = trimmed !== trip.name || startsOn !== trip.startsOn || endsOn !== trip.endsOn;
   const save = () => {
     if (!ready) return;
     close(() => changed && act({ type: 'editTrip', name: trimmed, startsOn, endsOn }));

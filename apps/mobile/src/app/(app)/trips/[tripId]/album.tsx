@@ -9,19 +9,25 @@ import { useCloseSheet } from '@/features/trip/closeSheet';
 import { he } from '@/i18n/he';
 import { testId } from '@/lib/testId';
 import { useTrip, useTripAction } from '@/state/trips';
+import type { TripData } from '@/state/types';
 
 /** Sets the trip's photo album (organizers): a Google Photos link. Empty clears it. */
 export default function TripAlbum() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
-  const close = useCloseSheet(tripId);
   const data = useTrip(tripId);
-  const act = useTripAction(tripId);
-  const [album, setAlbum] = useState(data?.trip.albumUrl ?? '');
+  // The fields copy the trip once, when they mount: opened by URL, wait for it first.
   if (!data) return null;
+  return <Form trip={data.trip} />;
+}
+
+function Form({ trip }: { trip: TripData['trip'] }) {
+  const close = useCloseSheet(trip.id);
+  const act = useTripAction(trip.id);
+  const [album, setAlbum] = useState(trip.albumUrl ?? '');
 
   const albumUrl = album.trim() || null;
   const bad = albumUrl !== null && !parseAlbumUrl(albumUrl);
-  const changed = albumUrl !== (data.trip.albumUrl ?? null);
+  const changed = albumUrl !== (trip.albumUrl ?? null);
   const save = () => {
     if (bad) return;
     close(() => changed && act({ type: 'setAlbum', albumUrl }));
