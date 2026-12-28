@@ -64,9 +64,13 @@ export function SharePicker({
   );
 }
 
-/** Shares default to every active member. */
+/**
+ * Shares default to every active member. Until someone changes them they follow the trip, which
+ * may open from the saved copy, without who has joined since.
+ */
 export function useShares(view: TripView, initial?: string[]) {
-  return useState<string[]>(() => initial ?? view.activeIds);
+  const [picked, setShares] = useState(initial);
+  return [picked ?? view.activeIds, setShares] as const;
 }
 
 const styles = StyleSheet.create({

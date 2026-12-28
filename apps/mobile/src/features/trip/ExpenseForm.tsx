@@ -28,7 +28,7 @@ import { lastSplit } from './lastSplit';
 import { ReceiptField } from './ReceiptField';
 import { requestReveal } from './reveal';
 import { PersonPicker } from './PersonPicker';
-import { SharePicker, useShares } from './SharePicker';
+import { SharePicker } from './SharePicker';
 import { typedAmount } from './typedAmount';
 import { perWeightText, WeightList } from './WeightList';
 
@@ -51,10 +51,12 @@ export function ExpenseForm({ data, expense }: { data: TripData; expense?: Expen
   const [what, setWhat] = useState(expense?.description ?? '');
   const [itemId, setItemId] = useState<string>();
   const [payer, setPayer] = useState(expense?.paidBy ?? me);
-  // A new expense starts from how I split the last one, when it left someone out.
-  const [last] = useState(() => (expense ? undefined : lastSplit(data.expenses, me, data.members)));
-  const [startShares] = useState(() => (expense ? sharesOf(expense) : last));
-  const [shares, setShares] = useShares(view, startShares);
+  // A new expense starts from how I split the last one, when it left someone out. Until I change
+  // it, it follows the trip, which may open from the saved copy, without who has joined since.
+  const last = expense ? undefined : lastSplit(data.expenses, me, data.members);
+  const [startShares] = useState(() => expense && sharesOf(expense));
+  const [picked, setShares] = useState(startShares);
+  const shares = picked ?? last ?? view.activeIds;
   const [day, setDay] = useState(() => (expense ? spentDay(expense) : today()));
   const [otherDay, setOtherDay] = useState(() => day !== today() && day !== addDays(today(), -1));
   const [amounts, setAmounts] = useState<Record<string, string>>(() =>
