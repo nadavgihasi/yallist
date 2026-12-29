@@ -107,6 +107,15 @@ export const he = {
     /** A past trip's check, read out. */
     pastSettled: 'אין העברות פתוחות',
     noItems: 'עוד אין פריטים',
+    /** The next trip's card: the one thing I should do (docs/specs/home-next-step.md). */
+    step: {
+      today: 'היום יוצאים',
+      items: 'מוסיפים מה להביא',
+      invite: 'מזמינים חברים',
+      place: 'קובעים איפה נפגשים',
+      hour: 'קובעים באיזו שעה נפגשים',
+      choose: 'בוחרים מה להביא',
+    },
     startFrom: 'מתחילים מ…',
     oneTap: 'לחיצה אחת, רשימה מלאה',
     openTrip: 'פותחים טיול חדש',

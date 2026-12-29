@@ -54,4 +54,7 @@ A row at the bottom of the card, inside its surface, above a `hairline`. It is a
 
 ## Plan
 
-To do.
+App only. `nextStep` (`features/home/nextStep.ts`) decides from the trip's summary, and `NextStepRow` shows it under the card's link.
+
+- A step with a sheet opens the trip first and the sheet over it, so closing the sheet leads to the trip.
+- A place that is only a link is left out as in [the message](tomorrow-message.md) (`readable` in `lib/share.ts`).

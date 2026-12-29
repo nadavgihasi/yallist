@@ -25,11 +25,13 @@ import type { TripSummary } from '@/state/types';
 import { colors, radius, space, surface, type } from '@/theme';
 
 import { cardGlance } from './cardGlance';
+import { nextStep } from './nextStep';
+import { NextStepRow } from './NextStepRow';
 
 /**
  * An upcoming trip: its scene with the countdown, then name and dates, one line with what's missing
  * and what's mine, and who's in. `now` comes from `useToday()`. The `next` trip also names the
- * first few missing items.
+ * first few missing items, and what I should do about it.
  */
 export function TripCard({
   data,
@@ -47,11 +49,14 @@ export function TripCard({
   const me = useMe().userId;
   // The transfers here are only mine: what I'm owed less what I owe.
   const balance = myBalance(data.transfers, me);
-  return (
+  const step = next ? nextStep(data, now, me) : undefined;
+  const link = (
     <Link href={{ pathname: '/trips/[tripId]', params: { tripId: trip.id } }} asChild>
       <Pressable
         {...press}
-        style={pressed ? styles.cardPressed : styles.card}
+        style={
+          step ? (pressed ? styles.pressed : undefined) : pressed ? styles.cardPressed : styles.card
+        }
         accessibilityRole="link"
         {...testId(next ? 'home-next-trip' : undefined)}
       >
@@ -97,6 +102,14 @@ export function TripCard({
         </View>
       </Pressable>
     </Link>
+  );
+  if (!step) return link;
+  return (
+    // Side by side: a link inside another can't be reached by screen readers.
+    <View style={styles.card}>
+      {link}
+      <NextStepRow tripId={trip.id} step={step} />
+    </View>
   );
 }
 
@@ -174,6 +187,7 @@ const past = {
 
 const styles = StyleSheet.create({
   card,
+  pressed: { opacity: 0.75 },
   cardPressed: { ...card, opacity: 0.75 },
   past,
   pastPressed: { ...past, opacity: 0.75 },

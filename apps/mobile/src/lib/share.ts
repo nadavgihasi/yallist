@@ -139,7 +139,7 @@ export function partsMessage(trip: MeetingTrip, parts: MessageParts, link: strin
 }
 
 /** A place to print, unless it has a link: the trip's must stay the message's first. */
-const readable = (place: string | undefined) =>
+export const readable = (place: string | undefined) =>
   place && !/https?:\/\//i.test(place) && !parseMapLink(place) ? place : undefined;
 
 /**
