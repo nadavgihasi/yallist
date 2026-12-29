@@ -7,7 +7,6 @@ import { AvatarStack } from '@/components/Avatar';
 import { Countdown } from '@/components/Countdown';
 import { Cover } from '@/components/Cover';
 import { StatusRing } from '@/components/StatusRing';
-import { TripTile } from '@/components/TripTile';
 import { toAvatar } from '@/features/trip/derive';
 import { myBalance } from '@/features/trip/settle';
 import {
@@ -23,7 +22,7 @@ import { formatRange, monthName } from '@/lib/dates';
 import { testId } from '@/lib/testId';
 import { useMe } from '@/state/store';
 import type { TripSummary } from '@/state/types';
-import { colors, space, surface, type } from '@/theme';
+import { colors, radius, space, surface, type } from '@/theme';
 
 import { cardGlance } from './cardGlance';
 
@@ -66,16 +65,7 @@ export function TripCard({
             <Text style={styles.name}>{trip.name}</Text>
             <Text style={styles.caption}>{formatRange(trip.startsOn, trip.endsOn)}</Text>
             {/* Where I stand, so it's known without opening the trip. */}
-            {balance !== 0 && (
-              <Text
-                style={[styles.balance, { color: balance > 0 ? colors.owed : colors.brandStrong }]}
-                {...testId('trip-card-balance')}
-              >
-                {balance > 0
-                  ? he.home.owedToMe(formatShekel(balance))
-                  : he.home.iOwe(formatShekel(-balance))}
-              </Text>
-            )}
+            {balance !== 0 && <Balance balance={balance} testID="trip-card-balance" />}
           </View>
           {itemCount === 0 ? (
             <Text style={styles.caption}>{he.home.noItems}</Text>
@@ -110,6 +100,18 @@ export function TripCard({
   );
 }
 
+/** What I'm owed, or what I have to send. */
+function Balance({ balance, testID }: { balance: number; testID: string }) {
+  return (
+    <Text
+      style={[styles.balance, { color: balance > 0 ? colors.owed : colors.brandStrong }]}
+      {...testId(testID)}
+    >
+      {balance > 0 ? he.home.owedToMe(formatShekel(balance)) : he.home.iOwe(formatShekel(-balance))}
+    </Text>
+  );
+}
+
 /** Pressed as state: a style function or array on a `Link asChild` breaks on web (see `past`). */
 function usePressed() {
   const [pressed, setPressed] = useState(false);
@@ -122,11 +124,15 @@ function usePressed() {
 /** Keeps a count beside its word, so the line breaks only between its halves. */
 const whole = (text: string) => text.replaceAll(' ', '\u00a0');
 
-/** A past trip as one row: my open transfers under its name, or a check once I'm settled up. */
+/**
+ * A past trip as one row, with a piece of its cover as the recap has it: what I still have to send
+ * or get under its name, or a check once none of my transfers is open.
+ */
 export function PastTripRow({ data }: { data: TripSummary }) {
   const { trip } = data;
   // Already only the transfers I'm part of.
   const open = data.transfers.length;
+  const balance = myBalance(data.transfers, useMe().userId);
   const [pressed, press] = usePressed();
   return (
     <Link href={{ pathname: '/trips/[tripId]', params: { tripId: trip.id } }} asChild>
@@ -136,13 +142,18 @@ export function PastTripRow({ data }: { data: TripSummary }) {
         accessibilityRole="link"
         {...testId('home-past-trip')}
       >
-        <TripTile template={trip.template} />
+        <Cover scene={trip.cover} style={styles.thumb} />
         <View style={styles.texts}>
           <Text style={styles.progressText}>{trip.name}</Text>
           <Text style={styles.caption}>
             {monthName(trip.startsOn)} · {participants(data.members.length)}
           </Text>
-          {open > 0 && <Text style={styles.transfers}>{openTransfers(open)}</Text>}
+          {balance !== 0 ? (
+            <Balance balance={balance} testID="past-trip-balance" />
+          ) : (
+            // Transfers that net to nothing are still to be made.
+            open > 0 && <Text style={styles.transfers}>{openTransfers(open)}</Text>
+          )}
         </View>
         {open === 0 && <StatusRing state="done" label={he.home.pastSettled} />}
       </Pressable>
@@ -167,6 +178,7 @@ const styles = StyleSheet.create({
   past,
   pastPressed: { ...past, opacity: 0.75 },
   cover: { height: 88 },
+  thumb: { width: 56, height: 56, borderRadius: 56 * radius.iconRatio },
   countdown: { position: 'absolute', top: space[3], start: space[3] },
   body: { padding: space[5], gap: space[4] },
   texts: { flex: 1, gap: space[1] },
