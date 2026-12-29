@@ -244,3 +244,11 @@ export function inviteMessage(
 ): string {
   return he.invite.message(trip.name, days(trip.startsOn, trip.endsOn), ltr(link));
 }
+
+/** The invite for a trip started from another, while its last group has yet to join. */
+export function againMessage(
+  trip: { name: string; startsOn: string; endsOn: string },
+  link: string,
+): string {
+  return he.invite.againMessage(trip.name, days(trip.startsOn, trip.endsOn), ltr(link));
+}

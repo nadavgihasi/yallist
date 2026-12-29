@@ -432,3 +432,41 @@ test('an organizer splits the trip by how many people each one brings', async ({
   await expect(noa.locator('#people-split-note')).toBeHidden({ timeout: 10_000 });
   await owes();
 });
+
+test('going again offers the invite to the last group, and adds nobody by itself', async ({
+  page: dana,
+  noa,
+}) => {
+  const tripId = await join(dana, noa);
+  // Over: through the API, as a new trip's form takes no past dates.
+  const res = await dana.evaluate(
+    async ([api, tripId, token]) =>
+      (
+        await fetch(`${api}/trips/${tripId}`, {
+          method: 'PATCH',
+          headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+          body: JSON.stringify({ startsOn: '2025-01-10', endsOn: '2025-01-12' }),
+        })
+      ).status,
+    [API_URL!, tripId, await sessionToken(dana)] as const,
+  );
+  expect(res).toBe(200);
+  await dana.reload();
+  await dana.locator('#trip-again').click();
+  await dana.locator('#new-trip-create').click();
+
+  await expect(dana.locator('#invite-last-group')).toContainText('Noa');
+  await expect(dana.locator('#invite-message')).toContainText('יוצאים שוב!');
+  await expect(dana.locator('#invite-whatsapp')).toBeVisible();
+  await dana.locator('#invite-copy-link').click();
+  const link = await dana.evaluate(() => navigator.clipboard.readText());
+
+  await dana.locator('#sheet-close').click();
+  // The lists came along.
+  await expect(dana.getByText('Tent', { exact: true }).filter({ visible: true })).toBeVisible();
+
+  // Noa isn't in the new trip until she opens its link.
+  await noa.goto(link);
+  await expect(noa.locator('#join-members')).toContainText('Dana כבר בטיול', { timeout: 30_000 });
+  await expect(noa.getByRole('button', { name: 'הצטרפות לטיול' })).toBeVisible();
+});

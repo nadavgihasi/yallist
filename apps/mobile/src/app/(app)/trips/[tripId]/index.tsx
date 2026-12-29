@@ -82,8 +82,10 @@ export default function TripScreen() {
     categoryId?: string;
     /** Set by the join page: we just got in, so ask once who comes along and what we'll bring. */
     joined?: string;
+    /** Set after going again: the invite sheet opens over the new trip, once. */
+    offer?: string;
   }>();
-  const { tripId, itemId, list, categoryId } = params;
+  const { tripId, itemId, list, categoryId, offer } = params;
   const query = useTripQuery(tripId);
   useTripUpdates(tripId, query.isSuccess);
   const data = query.data;
@@ -292,6 +294,15 @@ export default function TripScreen() {
     }, [itemId, list, categoryId]),
   );
 
+  useFocusEffect(
+    useCallback(() => {
+      if (!offer) return;
+      // Cleared first, so closing the sheet or reloading doesn't bring it back.
+      router.setParams({ offer: undefined });
+      router.push({ pathname: '/trips/[tripId]/invite', params: { tripId } });
+    }, [offer, tripId]),
+  );
+
   // Open when it was deleted (its realtime event refetches it) or we were removed from it: home,
   // with a word on why, rather than a trip that no longer saves anything.
   const leave = useLeaveTrip(tripId);
@@ -402,14 +413,27 @@ export default function TripScreen() {
   // Once it's over, in the plan and today cards' place.
   const recap = deriveRecap(data, view, rides, now);
   const recapCard = recap && (
-    <RecapCard
-      key={trip.id}
-      data={data}
-      view={view}
-      recap={recap}
-      onOpenList={openList}
-      onOpenMoney={openMoney}
-    />
+    <>
+      <RecapCard
+        key={trip.id}
+        data={data}
+        view={view}
+        recap={recap}
+        onOpenList={openList}
+        onOpenMoney={openMoney}
+      />
+      {/* White and outlined, so the settle row stays the one tinted thing to tap. */}
+      <PillButton
+        label={he.again.button}
+        accessibilityLabel={he.again.buttonLabel(trip.name)}
+        variant="card"
+        size="lg"
+        wide
+        icon={<Icon name="calendar" size={20} color={colors.ink} />}
+        onPress={() => router.push({ pathname: '/trips/new', params: { from: tripId } })}
+        {...testId('trip-again')}
+      />
+    </>
   );
 
   // Under the hero, in the side panel on desktop. With a ride row in a card: right under that card,

@@ -106,9 +106,9 @@ switch). None with reduced motion. No confetti, sound or looping.
   things each), the total, and a link to the site. Friends who weren't there may read it, so it never holds a
   debt or the invite link.
 
-## Later, not now
+## Going again
 
-"Start the next trip" goes under the card, above the tabs. It doesn't show or leave a gap yet.
+`יוצאים שוב` sits under the card, above the tabs ([duplicate-trip.md](duplicate-trip.md)).
 
 ## Home: past trips
 

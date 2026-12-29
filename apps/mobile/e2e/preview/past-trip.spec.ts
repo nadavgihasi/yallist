@@ -46,5 +46,18 @@ test('home shows a past trip without crashing', async ({ page }) => {
   await expect(page.locator('#home-past-trip')).toBeVisible();
   await expect(page.locator('#home-past-trip')).toContainText('Past trip');
   await expect(page.locator('#error-retry')).toBeHidden();
+
+  // Going again from it: a new trip to come, with its name and no recap. Alone last time, so no
+  // invite sheet opens over it.
+  await page.locator('#home-past-trip').click();
+  await page.locator('#trip-again').click();
+  await expect(page.locator('#new-trip-name')).toHaveValue('Past trip');
+  await expect(page.locator('#new-trip-from')).toBeVisible();
+  await expect(page.locator('#new-trip-template-blank')).toHaveCount(0);
+  await page.locator('#new-trip-create').click();
+  await expect(page.locator('#trip-countdown')).toBeVisible();
+  // The old trip stays mounted under the new one, so only what shows counts.
+  await expect(page.locator('#trip-recap').filter({ visible: true })).toHaveCount(0);
+  await expect(page.locator('#invite-message')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

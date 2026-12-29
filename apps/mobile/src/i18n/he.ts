@@ -163,6 +163,20 @@ export const he = {
     blankHint: 'מוסיפים לבד',
     tip: 'רשימה מוכנה, לא סגורה: מוסיפים, מוחקים ומשנים פריטים ביחד עם כולם.',
   },
+  /** "Go again": a new trip from a finished one (specs/duplicate-trip.md). */
+  again: {
+    button: 'יוצאים שוב',
+    buttonLabel: (trip: string) => `יוצאים שוב: טיול חדש עם הרשימות של ${isolate(trip)}`,
+    title: 'יוצאים שוב',
+    datesHint: 'אותם ימים בשבוע. יש חג באמצע? כדאי לבדוק',
+    lastMeetup: 'כמו בפעם הקודמת:',
+    comes: 'מה עובר לטיול החדש',
+    gear: (n: number) => (n === 1 ? 'פריט ציוד אחד' : `${n} פריטי ציוד`),
+    shopping: (n: number) => (n === 1 ? 'פריט אחד לקניות' : `${n} לקניות`),
+    categories: (n: number) => (n === 1 ? 'קטגוריה אחת' : `${n} קטגוריות`),
+    stays: 'בלי מי שלקח מה, בלי כסף ובלי הסעות. הכמויות כמו בפעם הקודמת.',
+    noLists: 'בטיול ההוא לא היו רשימות, אז עוברים רק השם והכיסוי.',
+  },
   trip: {
     back: 'חזרה לכל הטיולים',
     tabs: { bring: 'ציוד', buy: 'קניות', money: 'כסף', people: 'ניהול' },
@@ -297,6 +311,13 @@ export const he = {
     send: 'שליחת ההזמנה',
     copyLink: 'העתקת הקישור בלבד',
     messageCopied: 'ההודעה הועתקה, אפשר להדביק בוואטסאפ',
+    /** With the group of the trip this one started from still to join. */
+    againMessage: (trip: string, dates: string, link: string) =>
+      `יוצאים שוב! ${trip} (${dates}). מצטרפים מהקישור, בלי הורדה, ורואים מי מביא מה: ${link}`,
+    lastGroup: (trip: string) => `מ״${isolate(trip)}״:`,
+    nobodyAdded: 'אף אחד עוד לא נוסף. שולחים לקבוצה בוואטסאפ, וכל אחד מצטרף מהקישור.',
+    whatsApp: 'שליחה בוואטסאפ',
+    otherShare: 'שיתוף בדרך אחרת',
   },
   deleteTrip: {
     action: 'מחיקת טיול',

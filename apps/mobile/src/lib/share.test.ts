@@ -4,6 +4,7 @@ import { he } from '@/i18n/he';
 
 import { isolate, rtl } from './bidi';
 import {
+  againMessage,
   inviteMessage,
   menuMessage,
   missingMessage,
@@ -165,6 +166,14 @@ describe('inviteMessage', () => {
       `בואו לקמפינג בכנרת (${LRI}8–9${PDI} בנובמבר)! מצטרפים מהקישור, בלי הורדה, ורואים מי מביא מה: ${LRI}${link}${PDI}`,
     );
     expect(text.split(link)).toHaveLength(2);
+  });
+});
+
+describe('againMessage', () => {
+  it('says we go again, without naming the old trip', () => {
+    expect(againMessage(trip, link)).toBe(
+      `יוצאים שוב! קמפינג בכנרת (${LRI}8–9${PDI} בנובמבר). מצטרפים מהקישור, בלי הורדה, ורואים מי מביא מה: ${LRI}${link}${PDI}`,
+    );
   });
 });
 

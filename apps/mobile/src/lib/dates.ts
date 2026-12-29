@@ -116,3 +116,17 @@ export function endAfterMovingStart(startsOn: string, endsOn: string, nextStart:
   if (endsOn >= nextStart) return endsOn;
   return addDays(nextStart, Math.max(0, daysBetween(startsOn, endsOn)));
 }
+
+/**
+ * Dates for going again: the same length, 364 days on until the start isn't past, so the
+ * weekdays stay.
+ */
+export function nextDates(
+  startsOn: string,
+  endsOn: string,
+  now = today(),
+): { startsOn: string; endsOn: string } {
+  let next = addDays(startsOn, 364);
+  while (next < now) next = addDays(next, 364);
+  return { startsOn: next, endsOn: addDays(next, daysBetween(startsOn, endsOn)) };
+}

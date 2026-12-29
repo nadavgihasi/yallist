@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar, type AvatarPerson } from './Avatar';
 import { Icon } from './Icon';
 
+import { startsLtr } from '@/lib/bidi';
 import { testId } from '@/lib/testId';
 import { colors, type } from '@/theme';
 
@@ -87,6 +88,7 @@ export function PersonChip({
 /** Quick-fill chip, with a leading "+" unless `plus={false}`. Sits on a card. */
 export function SuggestionChip({
   label,
+  tail,
   onPress,
   plus = true,
   icon,
@@ -94,6 +96,8 @@ export function SuggestionChip({
   testID,
 }: {
   label: string;
+  /** What someone typed, after the label: apart, so an English one too is cut at its end. */
+  tail?: string;
   onPress: () => void;
   plus?: boolean;
   /** Shown before the label, in place of the "+". */
@@ -107,13 +111,24 @@ export function SuggestionChip({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={[styles.chip, styles.suggestion]}
+      style={[styles.chip, styles.suggestion, tail !== undefined && styles.tailed]}
       {...testId(testID)}
     >
       {icon ?? (plus && <Text style={[type.buttonSm, styles.plus]}>+</Text>)}
-      <Text style={[type.buttonSm, styles.suggestionLabel]} numberOfLines={1}>
+      <Text
+        style={[type.buttonSm, styles.suggestionLabel, tail !== undefined && styles.lead]}
+        numberOfLines={1}
+      >
         {label}
       </Text>
+      {tail !== undefined && (
+        <Text
+          style={[type.buttonSm, styles.suggestionLabel, startsLtr(tail) && styles.ltr]}
+          numberOfLines={1}
+        >
+          {tail}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -146,6 +161,9 @@ const styles = StyleSheet.create({
   personName: { flexShrink: 1 },
   mark: { flexShrink: 0 },
   suggestion: { maxWidth: 220, backgroundColor: colors.ground },
+  tailed: { maxWidth: '100%', gap: 4 },
+  lead: { flexShrink: 0 },
+  ltr: { writingDirection: 'ltr' },
   plus: { color: colors.inkMuted },
   suggestionLabel: { flexShrink: 1, color: colors.ink },
 });

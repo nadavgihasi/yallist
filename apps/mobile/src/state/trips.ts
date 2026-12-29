@@ -75,16 +75,34 @@ export const useTrip = (tripId: string): TripData | undefined => useTripQuery(tr
 
 type NewTrip = InferRequestType<typeof api.trips.$post>['json'];
 
-export function useCreateTrip() {
+/** What follows a new trip, however it was made. */
+function useTripCreated() {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (json: NewTrip) => parseResponse(api.trips.$post({ json })),
-    onSuccess: (data) => {
+  return {
+    onSuccess: (data: InferResponseType<typeof api.trips.$post, 201>) => {
       // Opens without another round trip; a new trip has nothing to settle.
       queryClient.setQueryData(tripKey(data.trip.id), { ...data, balances: {}, transfers: [] });
       void queryClient.invalidateQueries({ queryKey: tripsKey });
     },
     onError: () => showToast(he.errors.failed, 'error'),
+  };
+}
+
+export function useCreateTrip() {
+  return useMutation({
+    mutationFn: (json: NewTrip) => parseResponse(api.trips.$post({ json })),
+    ...useTripCreated(),
+  });
+}
+
+type DuplicateTrip = InferRequestType<(typeof api.trips)[':tripId']['duplicate']['$post']>['json'];
+
+/** A new trip with the lists of `from`. */
+export function useDuplicateTrip() {
+  return useMutation({
+    mutationFn: ({ from, ...json }: DuplicateTrip & { from: string }) =>
+      parseResponse(api.trips[':tripId'].duplicate.$post({ param: { tripId: from }, json })),
+    ...useTripCreated(),
   });
 }
 

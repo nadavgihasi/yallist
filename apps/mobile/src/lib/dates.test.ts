@@ -8,6 +8,7 @@ import {
   formatRange,
   formatShort,
   monthName,
+  nextDates,
 } from './dates';
 
 // "This year" is 2026 in every test below.
@@ -89,5 +90,33 @@ describe('endAfterMovingStart', () => {
   it('moves the end with the start, keeping the length, once the start passes it', () => {
     expect(endAfterMovingStart('2026-11-05', '2026-11-07', '2026-11-30')).toBe('2026-12-02');
     expect(endAfterMovingStart('2026-11-05', '2026-11-05', '2026-11-09')).toBe('2026-11-09');
+  });
+});
+
+describe('nextDates', () => {
+  const weekday = (iso: string) => new Date(`${iso}T12:00`).getDay();
+
+  it('keeps the weekdays and the length, a year on', () => {
+    const next = nextDates('2026-05-07', '2026-05-09', '2026-10-24');
+    expect(next).toEqual({ startsOn: '2027-05-06', endsOn: '2027-05-08' });
+    expect(weekday(next.startsOn)).toBe(weekday('2026-05-07'));
+  });
+
+  it('runs over the year’s end', () => {
+    expect(nextDates('2025-12-31', '2026-01-02', '2026-10-24')).toEqual({
+      startsOn: '2026-12-30',
+      endsOn: '2027-01-01',
+    });
+  });
+
+  it('goes on until the start isn’t past, for a trip two years old', () => {
+    expect(nextDates('2024-05-09', '2024-05-11', '2026-10-24')).toEqual({
+      startsOn: '2027-05-06',
+      endsOn: '2027-05-08',
+    });
+  });
+
+  it('may start today', () => {
+    expect(nextDates('2025-10-25', '2025-10-25', '2026-10-24').startsOn).toBe('2026-10-24');
   });
 });
