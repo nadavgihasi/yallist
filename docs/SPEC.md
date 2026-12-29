@@ -110,6 +110,8 @@ Implement these as pure TypeScript functions in `@yallist/domain` (`packages/dom
 | Claimed by others, not bought (buy) | `בטיפול`, detail `אצל רון`     | secondary |
 | Bought                              | `נקנה`, detail `₪450, דנה`     | success   |
 
+On the shopping list, the items of one purchase of several (a shopping run) sit under one row instead, after the categories, with the count, the amount and whose shop it was; they show no status line or price ([specs/shop-one-receipt.md](specs/shop-one-receipt.md)).
+
 **Claiming**
 
 - Over-claiming is rejected server-side: claim changes go through one API transaction that locks the item row and its claims and checks the cap.

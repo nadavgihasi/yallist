@@ -28,7 +28,8 @@ Title `מצרכים`, subtitle `{meal} · {slot}, {day}`. A modal route like the
    (`ingredient-input`, `ingredient-add`). Placeholder `למשל: 2 ק״ג תפוחי אדמה`. Label `הוספת מצרך: {meal}`; plus: `הוספה`.
 2. One feedback line (`caption`, live region, `ingredient-note`); before the first add: `מוסיפים אחד אחד, או כמה עם פסיק ביניהם`.
 3. The meal's items as **`ItemRow`**, newest first, without the meal line: nobody / who takes it / bought, with the same
-   one-tap claim, stepper and price as on the lists. Tap opens the item sheet over this one; closing comes back.
+   one-tap claim, stepper and price as on the lists (an ingredient bought in a run of several has
+   no price of its own, only the status line). Tap opens the item sheet over this one; closing comes back.
 
 - Enter or plus adds, clears the field and **keeps focus and keyboard** (`submitBehavior="submit"`; the plus must not blur).
   Empty: nothing happens. No toast: the row is the answer. No `maxLength` on the field; a name over 80 keeps the text and says `שם ארוך מדי`.
