@@ -54,10 +54,10 @@ export function TodayCard({
               accessibilityRole="button"
               accessibilityLabel={he.today.menuLabel}
               onPress={openMenu}
-              style={({ pressed }) => [styles.menu, pressed && rowStyles.pressed]}
+              style={({ pressed }) => [rowStyles.bandLink, pressed && rowStyles.pressed]}
               {...testId('today-menu')}
             >
-              <Text style={styles.menuText}>{he.meals.open}</Text>
+              <Text style={rowStyles.bandLinkText}>{he.meals.open}</Text>
               <Icon name="chevronEnd" size={16} color={colors.ink} />
             </Pressable>
           )}
@@ -187,14 +187,6 @@ export function TodayCard({
 
 const styles = StyleSheet.create({
   card: { padding: 0, overflow: 'hidden', paddingBottom: space[2] },
-  menu: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[1],
-    minHeight: space.touch,
-    minWidth: space.touch,
-  },
-  menuText: { ...type.buttonSm, color: colors.ink },
   meal: { flex: 1, minWidth: 0, minHeight: space.touch, justifyContent: 'center' },
   // As on the line at a glance: ink for what's missing, orange for what's mine.
   ask: { fontFamily: type.itemTitle.fontFamily, color: colors.ink },

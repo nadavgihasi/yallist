@@ -127,7 +127,8 @@ describe('derivePlan', () => {
 });
 
 describe('the lists row', () => {
-  const lists = (setup: Setup) => see(setup)?.lists;
+  // Not the evening before, whose card says mine and sends elsewhere.
+  const lists = (setup: Setup) => see({ day: '2026-12-28', ...setup })?.lists;
 
   it('tells nothing, only personal, all covered and missing apart', () => {
     expect(lists({})).toMatchObject({ state: 'empty', share: false });
@@ -167,16 +168,14 @@ describe('the lists row', () => {
     expect(lists({ items: [milk] })?.labelled).toBe(false);
   });
 
-  it('opens mine where I have more, on any day but the last', () => {
+  it('opens mine where I have more', () => {
     const items = [item('אוהל'), item('חלב', 'buy'), item('ביצים', 'buy')];
-    expect(lists({ day: '2026-12-28', items })?.mine).toBeUndefined();
-    expect(lists({ day: '2026-12-28', items, claims: [claim('אוהל')] })?.mine).toEqual({
+    expect(lists({ items })?.mine).toBeUndefined();
+    expect(lists({ items, claims: [claim('אוהל')] })?.mine).toEqual({
       count: 1,
       open: { tab: 'bring', part: 'mine', filter: 'all' },
     });
-    expect(
-      lists({ day: '2026-12-28', items, claims: [claim('חלב'), claim('ביצים')] })?.mine,
-    ).toEqual({
+    expect(lists({ items, claims: [claim('חלב'), claim('ביצים')] })?.mine).toEqual({
       count: 2,
       open: { tab: 'buy', filter: 'mine' },
     });
@@ -279,6 +278,14 @@ describe('the evening before', () => {
     expect(eve?.lists).toMatchObject({ state: 'missing', mine: undefined });
     const earlier = see({ items, claims, day: '2026-12-28' });
     expect(earlier).toMatchObject({ eve: false, things: undefined, lists: { mine: { count: 1 } } });
+  });
+
+  it('sends the plan from the band, in place of the lists row, unless I am alone', () => {
+    expect(see({ items, claims })).toMatchObject({ send: true, lists: { share: false } });
+    const alone = see({ items, claims, names: ['me'] });
+    expect(alone).toMatchObject({ send: false, lists: { share: true } });
+    const earlier = see({ items, claims, day: '2026-12-28' });
+    expect(earlier).toMatchObject({ send: false, lists: { share: true } });
   });
 
   it('waits while the card after joining shows, and stays under the postcard', () => {

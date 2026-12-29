@@ -1,6 +1,7 @@
 import { he } from '@/i18n/he';
 import { coveredMessage, missingMessage } from '@/lib/share';
 import { tripInviteUrl } from '@/lib/tripInviteUrl';
+import { useToday } from '@/lib/useToday';
 import type { TripData } from '@/state/types';
 
 import { coveredThanks } from './covered';
@@ -15,6 +16,7 @@ import { everyonesPart, sendsParts } from './split';
  * took something, and until then what's missing, or that nothing is.
  */
 export function ShareMissing({ data, view }: { data: TripData; view: TripView }) {
+  const day = useToday();
   const parts = everyonesPart(data);
   const all = sendsParts(data, parts);
   const covered = view.glance.missing.length === 0;
@@ -27,7 +29,7 @@ export function ShareMissing({ data, view }: { data: TripData; view: TripView })
       id="trip-hero-share"
       message={
         all
-          ? partsText(data, view, parts)
+          ? partsText(data, view, parts, day)
           : covered
             ? coveredMessage(data.trip, view.glance.shared.length, coveredThanks(data, view), link)
             : missingMessage(data.trip, [...names.bring, ...names.buy], link)

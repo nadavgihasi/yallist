@@ -13,6 +13,9 @@ test('the evening before: ticks off what is mine, and takes a tick back', async 
   await page.locator('#item-form-name').fill('Towel');
   await page.getByRole('radio', { name: /^לכל אחד/ }).click();
   await page.locator('#item-form-save').click();
+  // Adding it opens my list: a tap on another tab before that would be lost.
+  await expect(page.getByText('Towel').filter({ visible: true }).last()).toBeVisible();
+  await expect(page.getByText(/^ארזת 0 מתוך 2/)).toBeVisible();
   await page.locator('#trip-tab-buy').last().click();
   await addItem(page, 'Milk');
   await page.locator('#item-claim').filter({ visible: true }).click();
@@ -60,4 +63,61 @@ test('the evening before: ticks off what is mine, and takes a tick back', async 
   await expect.poll(() => sent.at(-1)).toBe('packed false');
   await page.locator('#trip-tab-bring').last().click();
   await expect(ticks).toHaveCount(2);
+});
+
+test('the evening before: one tap sends the group the plan for tomorrow', async ({
+  page,
+  browser,
+  viewport,
+}) => {
+  await signIn(page, 'Dana');
+  await newTrip(page, 'E2E trip', dateIn(1));
+  await addItem(page, 'Tent');
+  await page.locator('#item-claim').click();
+  await addItem(page, 'Stove');
+  // Alone there's no group to send it to.
+  await expect(page.locator('#trip-hero-share')).toBeVisible();
+  await expect(page.locator('#tomorrow-share')).toHaveCount(0);
+
+  await page.locator('#trip-invite').click();
+  const link = /https?:\S+?(?=[\u2066-\u2069\s]|$)/.exec(
+    await page.locator('#invite-message').innerText(),
+  )![0];
+  await page.keyboard.press('Escape');
+  const friend = await browser.newContext({ viewport });
+  const noa = await friend.newPage();
+  await noa.goto(link);
+  await noa.locator('#join-name').fill('Noa');
+  await noa.locator('#join-submit').click();
+  await expect(noa.locator('#trip-title')).toBeVisible({ timeout: 30_000 });
+  await friend.close();
+
+  await page.reload();
+  await expect(page.locator('#trip-hero-share')).toHaveCount(0);
+  await page.locator('#rides-offer').click();
+  await page.locator('#car-time').fill('07:00');
+  await page.locator('#car-save').click();
+  await expect(page.locator('#rides-offer')).toHaveCount(0);
+  await page.evaluate(() => {
+    const opened: string[] = [];
+    Object.assign(window, { opened });
+    window.open = (url?: string | URL) => {
+      opened.push(String(url));
+      return null;
+    };
+  });
+  await page.locator('#tomorrow-share').click();
+  const url = await page.evaluate(
+    () => (window as unknown as { opened: string[] }).opened[0] ?? '',
+  );
+  const text = (new URL(url).searchParams.get('text') ?? '').replace(/[\u2066-\u2069\u200f]/g, '');
+  const lines = text.split('\n').filter(Boolean);
+  expect(lines[0]).toMatch(/^מחר יוצאים \(.*\): E2E trip$/);
+  // Noa has neither a car nor anything to bring.
+  expect(lines.slice(1)).toEqual([
+    '🚗 הרכב של Dana: 07:00',
+    'Dana: Tent',
+    'עוד חסר: Stove. מי מביא?',
+    `כל הרשימה כאן: ${link}`,
+  ]);
 });

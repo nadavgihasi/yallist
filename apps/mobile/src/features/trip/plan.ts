@@ -156,7 +156,10 @@ export function derivePlan(
   const things = eve && !welcoming ? deriveTomorrow(data, view, ticks) : undefined;
   const standing = hideLists ? undefined : planLists(view);
   // The things say what's mine.
-  const lists = standing && things ? { ...standing, mine: undefined } : standing;
+  const listed = standing && things ? { ...standing, mine: undefined } : standing;
+  // The band sends the plan for tomorrow, which has what the lists row's button would send.
+  const send = eve && !alone;
+  const lists = listed && send ? { ...listed, share: false } : listed;
   const ride = rides && ridesShown(rides, view, false) ? planRide(rides, view, control) : undefined;
   const all = data.meals as Meal[] | undefined;
   const status = mealsStatus(all, trip, day, alone);
@@ -170,7 +173,7 @@ export function derivePlan(
         }
       : undefined;
   if (!place && !things && !lists && !ride && !meals) return undefined;
-  return { eve, things, place, organizer, lists, ride, meals };
+  return { eve, send, things, place, organizer, lists, ride, meals };
 }
 
 export type Plan = NonNullable<ReturnType<typeof derivePlan>>;

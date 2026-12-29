@@ -6,15 +6,19 @@ import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { andMore, fitNames, he, missingCount, missingNames, peopleNames } from '@/i18n/he';
 import { rtl } from '@/lib/bidi';
+import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
+import { useToday } from '@/lib/useToday';
 import type { TripData, TripMember } from '@/state/types';
 import { colors, radius, space, type } from '@/theme';
 import { useBreakpoint } from '@/theme/breakpoint';
 
 import { toAvatar, type TripView } from './derive';
+import { partsText } from './partsText';
 import type { ListTarget, Plan, PlanLists } from './plan';
 import { CoveredFaces, PillLook, RideRow, rowStyles } from './PlanRows';
 import { ShareMissing } from './ShareMissing';
+import { everyonesPart } from './split';
 import type { ThingRow } from './tomorrow';
 import { TomorrowThings } from './TomorrowThings';
 import { MeetupRow } from './TripLinks';
@@ -48,7 +52,7 @@ export function PlanCard({
 }) {
   const narrow = useWindowDimensions().width < 360;
   const tripId = data.trip.id;
-  const { eve, things, place, organizer, lists, ride, meals } = plan;
+  const { eve, send, things, place, organizer, lists, ride, meals } = plan;
   // Only on the web: natively, a labelled parent would swallow the rows' buttons.
   const group =
     Platform.OS === 'web' ? ({ role: 'group', 'aria-label': he.plan.label } as object) : {};
@@ -113,6 +117,7 @@ export function PlanCard({
             >
               {he.tomorrow.title}
             </Text>
+            {send && <SendTomorrow data={data} view={view} />}
           </View>
         )}
         {place === 'set' && (
@@ -184,6 +189,23 @@ export function PlanCard({
         )}
       </Card>
     </View>
+  );
+}
+
+/** Sends the group the plan for tomorrow, for those who never open the app. */
+function SendTomorrow({ data, view }: { data: TripData; view: TripView }) {
+  const day = useToday();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={he.share.tomorrow.button}
+      onPress={() => void shareToWhatsApp(partsText(data, view, everyonesPart(data), day))}
+      style={({ pressed }) => [rowStyles.bandLink, pressed && rowStyles.pressed]}
+      {...testId('tomorrow-share')}
+    >
+      <Icon name="share" size={18} color={colors.ink} />
+      <Text style={rowStyles.bandLinkText}>{he.covered.toGroup}</Text>
+    </Pressable>
   );
 }
 

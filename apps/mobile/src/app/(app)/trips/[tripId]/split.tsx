@@ -73,7 +73,8 @@ function SplitBody({
   const online = useOnline();
   const pending = useTripPending(tripId);
   const apply = useSplitClaims(tripId);
-  const ended = countdown(data.trip.startsOn, data.trip.endsOn, useToday()).phase === 'after';
+  const day = useToday();
+  const ended = countdown(data.trip.startsOn, data.trip.endsOn, day).phase === 'after';
   const [state, setState] = useState<{ draft: Draft; edits: Edits }>();
   // Made once, from a trip with nothing on its way, and not reshuffled after.
   const ready = !state && !fetching && !pending;
@@ -107,7 +108,7 @@ function SplitBody({
     // Until the trip is fetched again, neither the list nor the message can say what it has now.
     const updated = updatedAt > sentAt;
     const cut = shortOf(apply.variables ?? [], result.given);
-    const send = () => void shareToWhatsApp(partsText(data, view, everyonesPart(data)));
+    const send = () => void shareToWhatsApp(partsText(data, view, everyonesPart(data), day));
     const newDraft = () => {
       setState(undefined);
       apply.reset();

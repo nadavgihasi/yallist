@@ -3,11 +3,15 @@ import { formatShekel, meetupTarget, parseMapLink, type LatLng } from '@yallist/
 import { andMore, he, joinNames } from '@/i18n/he';
 
 import { isolate, ltr, rtl } from './bidi';
-import { parseDate } from './dates';
+import { formatShort, parseDate } from './dates';
 
 const MAX_NAMES = 5;
 /** People listed by what they took, as on the recap card. */
 const MAX_TOOK = 4;
+/** What a person's line names, the cars and the missing things, the evening before. */
+const MAX_ITEMS = 6;
+const MAX_CARS = 5;
+const MAX_MISSING = 3;
 
 /** `8–9 בנובמבר` / `21 בנובמבר` / `31 באוקטובר – 2 בנובמבר`, number runs isolated. */
 function days(startsOn: string, endsOn: string): string {
@@ -47,9 +51,9 @@ export const splitItems = (items: { name: string; quantity: number }[]) =>
     .join(', ');
 
 /** Up to 5 names and then how many more. */
-function someNames(names: string[]) {
-  const more = names.length > MAX_NAMES ? ` ${andMore(names.length - MAX_NAMES)}` : '';
-  return `${names.slice(0, MAX_NAMES).map(rtl).join(', ')}${more}`;
+function someNames(names: string[], max = MAX_NAMES) {
+  const more = names.length > max ? ` ${andMore(names.length - max)}` : '';
+  return `${names.slice(0, max).map(rtl).join(', ')}${more}`;
 }
 
 /** `עוד חסר: …`, on the split's result. */
@@ -63,46 +67,64 @@ const buyItems = (items: { name: string; quantity: number; amount?: string }[]) 
     )
     .join(', ');
 
-/**
- * The WhatsApp message with everyone's part: when and where we meet, what each brings and buys, what
- * everyone brings for themselves, what's still missing and the trip's link. The way to the meeting
- * place comes last: WhatsApp previews the first link, and that should be the trip. People's names go
- * in bare, as in `settleMessage`. `covered`: nothing is missing, also not what isn't sent here.
- */
-export function partsMessage(
-  trip: {
+interface MeetingTrip {
+  name: string;
+  startsOn: string;
+  endsOn: string;
+  meetupText?: string;
+  meetupPoint?: LatLng;
+  /** Missing from an older API. */
+  meetupTime?: string | null;
+}
+
+interface MessageParts {
+  people: {
     name: string;
-    startsOn: string;
-    endsOn: string;
-    meetupText?: string;
-    meetupPoint?: LatLng;
-    /** Missing from an older API. */
-    meetupTime?: string | null;
-  },
-  parts: {
-    people: {
-      name: string;
-      bring: { name: string; quantity: number }[];
-      buy: { name: string; quantity: number; amount?: string }[];
-    }[];
-    each: string[];
-    missing: string[];
-    covered: boolean;
-  },
-  link: string,
-): string {
+    bring: { name: string; quantity: number }[];
+    buy: { name: string; quantity: number; amount?: string }[];
+  }[];
+  each: string[];
+  missing: string[];
+  covered: boolean;
+}
+
+/** When and where we meet: the hour has its own line, so an English place never shares it. */
+const meeting = (trip: MeetingTrip, place: string | undefined) => [
+  ...(trip.meetupTime ? [he.share.parts.time(ltr(trip.meetupTime))] : []),
+  ...(place ? [he.share.parts.place(isolate(place))] : []),
+];
+
+/**
+ * The end of a message with everyone's part: the trip's link, then the way to the meeting place.
+ * In that order: WhatsApp previews the first link, and that should be the trip.
+ */
+function links(trip: MeetingTrip, link: string) {
+  const target = meetupTarget(trip.meetupText, trip.meetupPoint);
+  return [
+    [he.share.parts.link(ltr(link))],
+    target ? [he.share.parts.navigate, ltr(target.url)] : [],
+  ];
+}
+
+const inBlocks = (blocks: string[][]) =>
+  blocks
+    .filter((lines) => lines.length > 0)
+    // The right-to-left mark keeps the order also where a line has English in it.
+    .map((lines) => lines.map((line) => `\u200f${line}`).join('\n'))
+    .join('\n\n');
+
+/**
+ * The WhatsApp message with everyone's part: when and where we meet, what each brings and buys,
+ * what everyone brings for themselves, what's still missing and the links. People's names go in
+ * bare, as in `settleMessage`. `covered`: nothing is missing, also not what isn't sent here.
+ */
+export function partsMessage(trip: MeetingTrip, parts: MessageParts, link: string): string {
   const words = he.share.parts;
   const { people, each, missing, covered } = parts;
-  const target = meetupTarget(trip.meetupText, trip.meetupPoint);
   // A pasted link is no name to read.
   const place = trip.meetupText && !parseMapLink(trip.meetupText) ? trip.meetupText : undefined;
-  const blocks = [
-    [
-      words.title(trip.name, days(trip.startsOn, trip.endsOn)),
-      // A line of its own, so an English place never shares one with the digits.
-      ...(trip.meetupTime ? [words.time(ltr(trip.meetupTime))] : []),
-      ...(place ? [words.place(isolate(place))] : []),
-    ],
+  return inBlocks([
+    [words.title(trip.name, days(trip.startsOn, trip.endsOn)), ...meeting(trip, place)],
     people.map((p) => words.person(p.name, splitItems(p.bring), buyItems(p.buy))),
     [
       ...(each.length > 0 ? [words.each(someNames(each))] : []),
@@ -112,16 +134,53 @@ export function partsMessage(
           ? [words.covered]
           : []),
     ],
-    [words.link(ltr(link))],
-    target ? [words.navigate, ltr(target.url)] : [],
-  ];
-  return (
-    blocks
-      .filter((lines) => lines.length > 0)
-      // The right-to-left mark keeps the order also where a line has English in it.
-      .map((lines) => lines.map((line) => `\u200f${line}`).join('\n'))
-      .join('\n\n')
-  );
+    ...links(trip, link),
+  ]);
+}
+
+/** A place to print, unless it has a link: the trip's must stay the message's first. */
+const readable = (place: string | undefined) =>
+  place && !/https?:\/\//i.test(place) && !parseMapLink(place) ? place : undefined;
+
+/**
+ * The WhatsApp message on the evening before (docs/specs/tomorrow-message.md): when and where we
+ * meet, the cars, then everyone's part in short. Someone with no car and nothing to bring isn't
+ * named. Drivers' names go in bare, like everyone's.
+ */
+export function tomorrowMessage(
+  trip: MeetingTrip,
+  cars: { driver: string; place?: string; leavesAt?: string }[],
+  parts: MessageParts,
+  link: string,
+): string {
+  const words = he.share.tomorrow;
+  const { person, each, missing } = he.share.parts;
+  return inBlocks([
+    [
+      words.title(trip.name, formatShort(trip.startsOn)),
+      ...meeting(trip, readable(trip.meetupText)),
+    ],
+    [
+      ...cars.slice(0, MAX_CARS).map((car) => {
+        const place = readable(car.place);
+        const details = [car.leavesAt && ltr(car.leavesAt), place && isolate(place)];
+        return words.car(car.driver, details.filter(Boolean).join(' · '));
+      }),
+      ...(cars.length > MAX_CARS ? [words.moreCars(cars.length - MAX_CARS)] : []),
+    ],
+    parts.people.map((p) => {
+      const bring = p.bring.slice(0, MAX_ITEMS);
+      const buy = p.buy.slice(0, MAX_ITEMS - bring.length);
+      const more = p.bring.length + p.buy.length - bring.length - buy.length;
+      const line = person(p.name, splitItems(bring), buyItems(buy));
+      return more > 0 ? `${line} ${andMore(more)}` : line;
+    }),
+    [
+      ...(parts.each.length > 0 ? [each(someNames(parts.each))] : []),
+      ...(parts.missing.length > 0 ? [missing(someNames(parts.missing, MAX_MISSING))] : []),
+    ],
+    ...links(trip, link),
+  ]);
 }
 
 /**

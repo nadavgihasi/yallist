@@ -10,6 +10,7 @@ import {
   menuMessage,
   missingMessage,
   partsMessage,
+  tomorrowMessage,
   openWhatsApp,
   recapMessage,
   ridesMessage,
@@ -363,6 +364,77 @@ describe('recapMessage', () => {
     expect(recapMessage(trip, alone, [], undefined, site)).toBe(
       lines(title, 'היינו 4 אנשים', '', end),
     );
+  });
+});
+
+describe('tomorrowMessage', () => {
+  const one = (name: string) => ({ name, quantity: 1 });
+  const nothing = { people: [], each: [], missing: [], covered: false };
+  const eve = { ...trip, startsOn: '2026-12-30', endsOn: '2027-01-01' };
+  const plain = (text: string) => text.replace(/[\u2066-\u2069\u200f]/g, '').split('\n');
+
+  it('says when, where, who drives and who brings what, with the trip as the first link', () => {
+    const parts = {
+      people: [
+        { name: 'דנה', bring: [one('אוהל')], buy: [{ ...one('פחמים'), amount: '2 ק״ג' }] },
+        { name: 'Alex', bring: ['a', 'b', 'c', 'd', 'e'].map(one), buy: ['f', 'g', 'h'].map(one) },
+      ],
+      each: ['שק שינה'],
+      missing: ['גזייה', 'קפה', 'מלח', 'קרח', 'מים'],
+      covered: false,
+    };
+    const cars = [
+      { driver: 'נועה', leavesAt: '07:00', place: 'ראש פינה' },
+      { driver: 'Alex', place: 'Tel Aviv' },
+      { driver: 'רון', place: 'https://maps.app.goo.gl/abc' },
+    ];
+    const meetup = { meetupText: 'Dugit Beach', meetupTime: '08:30' };
+    const text = tomorrowMessage({ ...eve, ...meetup }, cars, parts, link);
+    expect(plain(text)).toEqual([
+      'מחר יוצאים (רביעי, 30.12): קמפינג בכנרת',
+      'שעת מפגש: 08:30',
+      'נקודת מפגש: Dugit Beach',
+      '',
+      '🚗 הרכב של נועה: 07:00 · ראש פינה',
+      '🚗 הרכב של Alex: Tel Aviv',
+      '🚗 הרכב של רון',
+      '',
+      'דנה: אוהל · לקנות: פחמים (2\u00a0ק״ג)',
+      'Alex: a, b, c, d, e · לקנות: f ועוד 2',
+      '',
+      'כל אחד מביא לעצמו: שק שינה',
+      'עוד חסר: גזייה, קפה, מלח ועוד 2. מי מביא?',
+      '',
+      `כל הרשימה כאן: ${link}`,
+      '',
+      'ניווט לנקודת המפגש:',
+      'https://waze.com/ul?q=Dugit%20Beach&navigate=yes',
+    ]);
+    for (const line of text.split('\n').filter(Boolean)) expect(line.startsWith(RLM)).toBe(true);
+    expect(text).toContain(`${LRI}07:00${PDI}`);
+  });
+
+  it('leaves out what is not there, and says nothing of a trip that is covered', () => {
+    expect(plain(tomorrowMessage(eve, [], { ...nothing, covered: true }, link))).toEqual([
+      'מחר יוצאים (רביעי, 30.12): קמפינג בכנרת',
+      '',
+      `כל הרשימה כאן: ${link}`,
+    ]);
+  });
+
+  it('never prints a place with a link in it, so the trip is previewed', () => {
+    const meetupText = 'חניון https://waze.com/ul/abc';
+    const text = tomorrowMessage({ ...eve, meetupText }, [], nothing, link);
+    expect(text).not.toContain('נקודת מפגש:');
+    expect(/https?:\S+/.exec(text)?.[0]).toContain(link);
+  });
+
+  it('counts the cars past the fifth', () => {
+    const cars = (n: number) => Array.from({ length: n }, (_, i) => ({ driver: `n${i}` }));
+    const block = (n: number) => plain(tomorrowMessage(eve, cars(n), nothing, link)).slice(2, -2);
+    expect(block(5)).toHaveLength(5);
+    expect(block(6).at(-1)).toBe('ועוד רכב אחד');
+    expect(block(8).at(-1)).toBe('ועוד 3 רכבים');
   });
 });
 

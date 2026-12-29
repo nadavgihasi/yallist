@@ -169,6 +169,15 @@ export const rowStyles = StyleSheet.create({
     paddingHorizontal: space[4],
     backgroundColor: colors.illustration.sky,
   },
+  /** A button at the band's end. */
+  bandLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[1],
+    minHeight: space.touch,
+    minWidth: space.touch,
+  },
+  bandLinkText: { ...type.buttonSm, color: colors.ink },
   bandTitle: { ...type.itemTitle, color: colors.ink, flex: 1 },
   pressed: { opacity: 0.75 },
   grow: { flex: 1, minWidth: 0 },

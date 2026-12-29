@@ -340,6 +340,14 @@ export const he = {
       covered: 'הכול מכוסה! 🎉',
       link: (link: string) => `כל הרשימה כאן: ${link}`,
     },
+    /** The evening before (docs/specs/tomorrow-message.md); the rest is as in `parts`. */
+    tomorrow: {
+      button: 'שליחת התוכנית למחר בוואטסאפ',
+      title: (trip: string, date: string) => `מחר יוצאים (${date}): ${trip}`,
+      car: (driver: string, details: string) =>
+        `🚗 הרכב של ${driver}${details ? `: ${details}` : ''}`,
+      moreCars: (n: number) => (n === 1 ? 'ועוד רכב אחד' : `ועוד ${n} רכבים`),
+    },
     /** The settle-up message: its title, a line per open transfer, and where to pay me. */
     settle: (trip: string) => `ההתחשבנות של ${trip}:`,
     /** The amount first: after an English name, one at the end of the line jumps to the middle. */
