@@ -25,7 +25,8 @@ export function useTomorrow(tripId: string) {
     setTicked((prev) => {
       const next = new Map(prev);
       if (was) next.delete(item.id);
-      else next.set(item.id, !claimed);
+      // Still true when only the claim went through and this is a second try.
+      else next.set(item.id, !claimed || prev.get(item.id) === true);
       return next;
     });
   };

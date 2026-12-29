@@ -65,6 +65,42 @@ test('the evening before: ticks off what is mine, and takes a tick back', async 
   await expect(ticks).toHaveCount(2);
 });
 
+test('the evening before: a second try after a refusal can still be taken back', async ({
+  page,
+}) => {
+  await signIn(page, 'Dana');
+  await newTrip(page, 'E2E trip', dateIn(1));
+  await page.locator('#trip-add').click();
+  await page.locator('#item-form-name').fill('Towel');
+  await page.getByRole('radio', { name: /^לכל אחד/ }).click();
+  await page.locator('#item-form-save').click();
+  const tick = page.locator('[id^="tomorrow-tick-"]');
+  await expect(tick).toHaveCount(1);
+
+  // The claim goes through and the packing doesn't: the towel is mine, and not packed.
+  await page.route(/\/packed$/, (route) =>
+    route.request().method() === 'PUT'
+      ? route.fulfill({ status: 409, json: {} })
+      : route.continue(),
+  );
+  const refused = page.waitForResponse((r) => r.status() === 409);
+  await tick.click();
+  await refused;
+  await expect(tick).toHaveAttribute('aria-pressed', 'false');
+  await page.unroute(/\/packed$/);
+
+  const packed = page.waitForResponse((r) => r.url().endsWith('/packed') && r.ok());
+  await tick.click();
+  await packed;
+  await expect(tick).toHaveAttribute('aria-pressed', 'true');
+  // The first tick took it, so it's given up and not only unpacked.
+  const last = page.waitForRequest((r) => r.method() === 'PUT');
+  await tick.click();
+  const request = await last;
+  expect(new URL(request.url()).pathname).toMatch(/\/claim$/);
+  expect(request.postDataJSON()).toEqual({ quantity: 0 });
+});
+
 test('the evening before: one tap sends the group the plan for tomorrow', async ({
   page,
   browser,

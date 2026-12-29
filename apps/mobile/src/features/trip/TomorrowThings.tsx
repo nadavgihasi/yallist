@@ -87,7 +87,10 @@ export function TomorrowThings({
                 {item.name}
               </Text>
               {!!qty && (
-                <Text style={[rowStyles.caption, styles.qty]} numberOfLines={1}>
+                <Text
+                  style={[rowStyles.caption, item.kind === 'qty' ? rowStyles.lead : styles.qty]}
+                  numberOfLines={1}
+                >
                   {qty}
                 </Text>
               )}
@@ -148,7 +151,7 @@ const styles = StyleSheet.create({
   },
   name: { ...type.body, color: colors.ink },
   muted: { color: colors.inkMuted },
-  // A long free text gives way before the name does.
+  // A long free text gives way before the name does; a number never does.
   qty: { flexShrink: 2, minWidth: 0 },
   tag: { flexShrink: 0, marginStart: 'auto' },
   more: { minHeight: space.touch, justifyContent: 'center', paddingHorizontal: space[4] },
