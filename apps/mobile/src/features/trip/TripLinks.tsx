@@ -2,7 +2,7 @@ import { meetupLinks, meetupTarget, parseMapLink } from '@yallist/domain';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
@@ -204,9 +204,11 @@ export function MeetupRow({
   organizer: boolean;
   ended: boolean;
   onOpen: () => void;
-  /** Inside the today card: no surface or margin of its own. */
+  /** Inside the today or the plan card: no surface or margin of its own. */
   bare?: boolean;
 }) {
+  // In a card it goes with the other rows' icons, so their texts stay in one line.
+  const pin = !(useWindowDimensions().width < 360 && bare);
   const target = meetupTarget(trip.meetupText, trip.meetupPoint);
   if (!target) {
     if (!organizer || ended) return null;
@@ -234,7 +236,7 @@ export function MeetupRow({
         onPress={onOpen}
         style={({ pressed }) => [styles.place, pressed && styles.pressed]}
       >
-        <Icon name="pin" size={20} color={colors.inkMuted} />
+        {pin && <Icon name="pin" size={20} color={colors.inkMuted} />}
         <View style={styles.placeTexts}>
           <Text style={styles.text}>{he.links.meetup}</Text>
           <Text style={[styles.placeText, startsLtr(name) && styles.ltr]} numberOfLines={2}>

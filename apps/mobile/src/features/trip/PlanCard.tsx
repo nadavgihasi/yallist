@@ -125,12 +125,12 @@ export function PlanCard({
               <Text style={rowStyles.name}>{he.meals.title}</Text>
               <View style={styles.wrap}>
                 <Text style={rowStyles.caption} {...testId('meals-status')}>
-                  {meals.status}
+                  {/* The dot ends this text, so it never opens a line where the count wraps. */}
+                  {meals.mine > 0 ? `${meals.status} ·` : meals.status}
                 </Text>
                 {meals.mine > 0 && (
                   <Text style={[rowStyles.caption, styles.mineCaption]}>
-                    {/* It wraps on a small phone, where a dot would open its line. */}
-                    {narrow ? he.status.mineQty(meals.mine) : `· ${he.status.mineQty(meals.mine)}`}
+                    {he.status.mineQty(meals.mine)}
                   </Text>
                 )}
               </View>

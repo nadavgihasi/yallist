@@ -75,7 +75,7 @@ siblings, never one inside the other.
 
 ## 320px, bidi, motion
 
-- Below 360 the car icon goes (the pin stays with `MeetupRow`). Pills keep their width; texts cut at the end.
+- Below 360 the car icon and the pin go. Pills keep their width; texts cut at the end.
 - `isolate()` every name, meal and place; lines that may open in English start with RLM; times in `ltr()`.
   An English place keeps `MeetupRow`'s own direction, and an English meal or driver is
   a text of its own, so it is cut at its end and not its start.

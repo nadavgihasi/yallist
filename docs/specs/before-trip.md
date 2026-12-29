@@ -8,8 +8,8 @@ Before the trip's days, the meeting place row, `ReadinessHero`, `RidesCard` and 
 
 **Anatomy:** `Card`, padding 0 with `space[2]` top and bottom, gap `space[2]`, `testID plan-card`. No band (the sky band
 means "we're out") and no dividers. Rows: min height 44, sides `space[4]`, icon 20 `inkMuted`, first line `itemTitle`
-`ink`, second `caption` `inkMuted`, and at the end a soft `sm` pill, `chevronEnd` 16 where it leads elsewhere, or `chevronDown` 20 where it opens in place. Below 360 the icons go
-(the pin stays with `MeetupRow`). A row and a button beside it are siblings, never nested.
+`ink`, second `caption` `inkMuted`, and at the end a soft `sm` pill, `chevronEnd` 16 where it leads elsewhere, or `chevronDown` 20 where it opens in place. Below 360 the icons go,
+the pin too. A row and a button beside it are siblings, never nested.
 
 ## Rows, in order
 
@@ -50,7 +50,7 @@ No place: organizer gets `איפה נפגשים?` with pill `הוספה` (`trip-
 
 **4. Meals** (icon `utensils`): `מה אוכלים?` over `mealsStatus`. No meals: `מתכננים יחד מי מבשל מה` (alone:
 `מתכננים את התפריט`), pill `תכנון`. Partial: `3 ארוחות · 2 מחכות למבשלים`. Full: `3 ארוחות · לכולן יש מבשלים`. Mine: add
-`· אצלך 1` (`brandStrong`, the number of meals I cook). Tap: the meals page (`meals-card`). Old API: no row.
+`אצלך 1` after a dot (`brandStrong`, the number of meals I cook). Tap: the meals page (`meals-card`). Old API: no row.
 
 ## Who and when
 
