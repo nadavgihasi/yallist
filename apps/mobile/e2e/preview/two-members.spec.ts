@@ -40,7 +40,7 @@ async function claimed(page: Page, tap: () => Promise<void>, times = 1) {
 /**
  * Dana makes a trip with a Tent that needs her approval to join, and copies its invite link;
  * Noa opens it in her own session, sees Dana is in, and asks to join; Dana approves her. Ends
- * with Noa on the trip (past the "what will you bring" prompt) and Dana on its people tab.
+ * with Noa on the trip (past the "what will you bring" prompt) and Dana on its first tab.
  * `onTrip` runs once the trip exists, before anyone joins.
  */
 async function join(dana: Page, noa: Page, onTrip?: (tripId: string) => Promise<void>) {
@@ -205,6 +205,7 @@ test('packing reaches the other member, who cannot toggle it', async ({ page: da
 test('deleting a trip sends the other member home', async ({ page: dana, noa }) => {
   test.skip(!REALTIME_HOST, 'E2E_REALTIME_HOST (the preview stage output `realtime`) not set');
   await join(dana, noa);
+  await dana.locator('#trip-tab-people').click();
   await dana.locator('#trip-delete').click();
   await dana.locator('#trip-delete-name').fill('E2E trip');
   await dana.locator('#trip-delete-confirm').click();
@@ -314,12 +315,12 @@ test('a meal reaches the others, who can cook it, and leaves with them on the pa
   await expect(noa.locator('#meal-save')).toHaveCount(0, { timeout: 10_000 });
   await expect(noa.locator('[id^="meal-row-"]')).toHaveCount(0);
 
-  // Back returns to the trip as she left it, its tab included.
+  // Back returns to the trip as she left it, its view included.
   const trip = noa.url().replace(/\/meals.*/, '');
-  await noa.goto(`${trip}?tab=buy`);
+  await noa.goto(`${trip}?tab=bring&part=mine`);
   await noa.locator('#meals-card').click();
   await noa.locator('#meals-back').click();
-  await expect(noa).toHaveURL(/tab=buy/);
+  await expect(noa).toHaveURL(/part=mine/);
 });
 
 test('a meal deleted under an open ingredient closes its sheet only once that one closes', async ({
