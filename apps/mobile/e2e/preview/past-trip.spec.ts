@@ -35,6 +35,8 @@ test('home shows a past trip without crashing', async ({ page }) => {
   await expect(page.locator('#trip-recap-settle')).toHaveCount(0);
   await expect(page.locator('#trip-bar-add-meetup')).toHaveCount(0);
   await page.locator('#trip-tab-bring').last().click();
+  // The list is up, so the missing button isn't just the tab before it.
+  await expect(page.getByText('לא היו פריטים ברשימה').filter({ visible: true })).toBeVisible();
   await expect(page.locator('#trip-add')).toHaveCount(0);
   // Home through the app, as a person goes back to it. Its trip list is the in-memory one the save
   // just refreshed; a reload could restore the persisted list from before the save.

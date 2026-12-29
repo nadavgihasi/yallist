@@ -143,15 +143,17 @@ function People({
   view: TripView;
   people: NonNullable<Recap['people']>;
 }) {
-  const max = useWindowDimensions().width < 360 ? 6 : 8;
+  // One row of circles, the "+N" among them.
+  const max = useWindowDimensions().width < 360 ? 5 : 6;
   const [first] = useState(() => !arrived.has(tripId));
   useEffect(() => {
     arrived.add(tripId);
   }, [tripId]);
-  const extra = ids.length - max;
+  const shown = ids.length > max ? ids.slice(0, max - 1) : ids;
+  const extra = ids.length - shown.length;
   const faces = ids.length > 0 && (
     <View style={styles.faces} aria-hidden importantForAccessibility="no-hide-descendants">
-      {ids.slice(0, max).map((id) => (
+      {shown.map((id) => (
         <Avatar key={id} person={view.avatarOf(id)} size={avatarSize.lg} />
       ))}
       {extra > 0 && (
@@ -293,6 +295,8 @@ const styles = StyleSheet.create({
     height: avatarSize.lg,
     borderRadius: avatarSize.lg / 2,
     backgroundColor: colors.primaryTint,
+    borderWidth: 2,
+    borderColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -316,7 +320,10 @@ const styles = StyleSheet.create({
     paddingVertical: space[2],
     paddingHorizontal: space[4],
     borderRadius: radius.input,
-    backgroundColor: colors.primaryTint,
+    // Not a tint: the green of an amount I'm owed is too faint on it.
+    backgroundColor: colors.ground,
+    borderWidth: 1,
+    borderColor: colors.hairline,
   },
   standing: { flexDirection: 'row', alignItems: 'center', gap: space[2], flexShrink: 1 },
   settleText: { ...type.itemTitle, flexShrink: 1 },

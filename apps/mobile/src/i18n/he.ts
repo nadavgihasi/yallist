@@ -839,13 +839,13 @@ export const he = {
     meetupPlaceholder: 'חניון עין גדי',
     badMeetup: 'אפשר להדביק קישור רק מ־Google Maps או מ־Waze',
     albumLabel: 'אלבום תמונות',
-    albumEmpty: 'אלבום משותף לתמונות מהטיול ב־Google Photos',
+    albumEmpty: 'אלבום משותף לתמונות מהטיול ב־Google\u00a0Photos',
     addAlbum: 'הוספת אלבום',
     editAlbum: 'עריכת האלבום',
     albumSubtitle: 'כל המשתתפים יוכלו לפתוח אותו מראש הטיול ומלשונית ״ניהול״',
     albumLink: 'קישור לאלבום',
     albumHint: 'מ־Google Photos',
-    badAlbum: 'צריך קישור לאלבום ב־Google Photos',
+    badAlbum: 'צריך קישור לאלבום ב־Google\u00a0Photos',
     save: 'שמירה',
     /** The map in the links sheet (MeetupMap). */
     pickOnMap: 'בחירה במפה',
@@ -933,6 +933,7 @@ export const he = {
   /** Who goes with whom: cars, seats in them, and who has no ride. */
   rides: {
     title: 'מי נוסע עם מי?',
+    titleAfter: 'מי נסע עם מי',
     empty: 'באים עם רכב? מציעים מקומות',
     offer: 'יש לי רכב',
     choose: 'בחירה',
@@ -1154,8 +1155,7 @@ export const he = {
     mineAnd: 'אצלך · עם',
     noMeal: 'עוד אין ארוחה להיום',
   },
-  /** Before the trip: the place, what's missing, my ride and the meals, in one card (PlanCard). */
-  /** A finished trip. */
+  /** A finished trip (RecapCard). */
   recap: {
     title: 'היה טיול!',
     took: 'מי לקח מה',
@@ -1167,6 +1167,7 @@ export const he = {
     noExpenses: 'לא נרשמו הוצאות',
     noItems: 'לא היו פריטים ברשימה',
   },
+  /** Before the trip: the place, what's missing, my ride and the meals, in one card (PlanCard). */
   plan: {
     label: 'לקראת הטיול',
     place: 'איפה נפגשים?',

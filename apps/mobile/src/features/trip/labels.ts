@@ -32,6 +32,7 @@ export function statusLine(
   claims: readonly Claim[],
   view: TripView,
   me: string,
+  ended = false,
 ): { label: string; detail?: string; tone: Tone } {
   const s = he.status;
   // My share first (TripV2: `names.unshift('אצלך ' + my)`), then everyone else.
@@ -46,8 +47,9 @@ export function statusLine(
   const holders = (ids: string[]) =>
     item.kind === 'qty' ? qtyHolders() : s.at(ids.map(view.nameOf).join(', '));
 
-  // In someone else's shopping run: they're at the store with it now.
-  const shopper = status.kind === 'bought' ? undefined : view.shopperOf(item.id);
+  // In someone else's shopping run: they're at the store with it now. Not once the trip is over,
+  // when it's a run someone forgot to finish.
+  const shopper = status.kind === 'bought' || ended ? undefined : view.shopperOf(item.id);
   if (shopper && shopper !== me) {
     return { label: he.shop.buying(view.displayNameOf(shopper)), tone: 'ok' };
   }
@@ -115,6 +117,10 @@ export function endedLine(
       return line.detail ? { label: line.detail, tone: 'ok' } : undefined;
     case 'each':
       return { label: line.label, tone: 'ok' };
+    case 'covered':
+    case 'inProgress':
+      // Who had it or was to buy it: nothing is covered or under way any more.
+      return line.detail ? { label: line.detail, tone: 'ok' } : line;
     default:
       return line;
   }
@@ -133,10 +139,11 @@ export function packedText(
     : he.status.packedOf(packedCount, claimCount);
 }
 
-/** The quantity text next to the item name (`5/8`, `לכל אחד`, `4 ק״ג`). */
-export function quantityText(item: Item, claims: readonly Claim[]): string {
+/** The quantity text next to the item name (`5/8`, `לכל אחד`, `4 ק״ג`); after the trip, `×8`. */
+export function quantityText(item: Item, claims: readonly Claim[], ended = false): string {
   if (item.kind === 'each') return he.status.forEach;
   if (item.kind === 'qty') {
+    if (ended) return item.unit ? `${item.quantityNeeded} ${item.unit}` : `×${item.quantityNeeded}`;
     const total = claimedQuantity(item.id, claims);
     return `${total}/${item.quantityNeeded}${item.unit ? ` ${item.unit}` : ''}`;
   }

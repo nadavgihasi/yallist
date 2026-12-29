@@ -28,7 +28,7 @@ One `Card` (`trip-recap`), `padding: 0`, `space[4]` between blocks. Its band is 
 
 ### 1. People
 
-- `Avatar` `lg` for active members, me first, wrapping with `space[2]`, at most 8 (6 under 360px), then `+N`.
+- `Avatar` `lg` for active members, me first, wrapping with `space[2]`, at most 6 circles (5 under 360px), a `+N` among them.
 - Under them, `headcount(active, extra)`: `5 משתתפים`, or `8 אנשים` when companions were recorded. A missing count
   is 0, and nobody is estimated. Read out as the names, then the count.
 
@@ -45,7 +45,7 @@ One `Card` (`trip-recap`), `padding: 0`, `space[4]` between blocks. Its band is 
 
 - `ההוצאות בטיול` (`caption`) over the total (`type.stat`, `FitAmount`). No share or average per person.
 - **Settle row** (`trip-recap-settle`): the whole row is one button, at least 56px, `radius.input`,
-  `colors.primaryTint`, with `להתחשבנות` and a chevron at the end. It opens
+  `colors.ground` with a `colors.hairline` border (`owed` is too faint on a tint), with `להתחשבנות` and a chevron at the end. It opens
   `/trips/<id>?tab=money&part=settle`. Its text is the first that applies:
 
 | State                     | Text                                                        | Color         |
@@ -70,8 +70,8 @@ If the trip has meals, a quiet `לתפריט` link ends the card, so the meals p
 - ציוד and קניות stay, with their rows and who took each. A row still opens its item. Gone: filter chips,
   progress and missing counts, packing (the row's ring and `ארוז`), claim buttons, the category ✎, the bag's
   offers, suggestions, copy from a trip, every add button (floating too), invite.
-- A row nobody took has no status line, one taken in part names who has some, and a per-person one says
-  `3 מתוך 5` with no `עוד לא`.
+- A row starts with its icon. Nobody took it: no status line. Taken, all or in part: only who had it (`אצל דנה`).
+  Per person: `3 מתוך 5` with no `עוד לא`. A quantity says how many there were (`×6`), not `2/6`.
 - Two things stay because nothing else does their job: `הרשימה שלי` still offers to add what I brought to my
   bag, and a shopping run I left open keeps its banner, the only way to finish or cancel it.
 - An empty list says `לא היו פריטים ברשימה`.

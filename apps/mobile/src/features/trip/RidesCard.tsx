@@ -77,6 +77,7 @@ export function RidesCard({
 
   const { cars, state, fits } = rides;
   const status = ridesStatus(rides, view, ended);
+  const title = ended ? he.rides.titleAfter : he.rides.title;
   const offer = () =>
     router.push({ pathname: '/trips/[tripId]/car', params: { tripId: data.trip.id } });
   const toggles = cars.length > 0;
@@ -88,7 +89,7 @@ export function RidesCard({
       {!narrow && <Icon name="car" color={colors.inkMuted} />}
       <View style={styles.texts}>
         <Text style={styles.title} accessibilityRole="header">
-          {he.rides.title}
+          {title}
         </Text>
         {!brief && (
           <Text style={styles.status} numberOfLines={2} {...testId('rides-status')}>
@@ -106,7 +107,7 @@ export function RidesCard({
           // The whole row opens and closes the cars, so what looks like a button in it is not one.
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={brief ? he.rides.title : `${he.rides.title} ${status}`}
+            accessibilityLabel={brief ? title : `${title} ${status}`}
             aria-expanded={open}
             onPress={onToggle}
             style={({ pressed }) => [styles.header, pressed && styles.pressed]}

@@ -73,14 +73,14 @@ export function ItemRow({
   const status = view.status(item);
   const planned = bagLine(
     item,
-    statusLine(item, status, claims, view, me),
+    statusLine(item, status, claims, view, me, ended),
     status.kind,
     bag,
     me,
     claims,
   );
   const line = ended ? endedLine(planned, status) : planned;
-  const qty = quantityText(item, claims);
+  const qty = quantityText(item, claims, ended);
   const packed = ended ? undefined : packedText(item, claims, view.activeIds);
   const mine = view.myQuantity(item.id);
   const myClaim = claims.find((c) => c.itemId === item.id && c.userId === me);
@@ -157,8 +157,9 @@ export function ItemRow({
 
   return (
     <View style={styles.row}>
-      {/* My claim on a bring item: the ring packs it. Bought items are packed from my bag. */}
-      {!ended && !pending && myClaim && item.list === 'bring' ? (
+      {/* My claim on a bring item: the ring packs it. Bought items are packed from my bag. Once the
+          trip is over there's no ring: nothing is left to take or pack. */}
+      {ended ? null : !pending && myClaim && item.list === 'bring' ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={myClaim.packed ? he.trip.unpack : he.trip.pack}
@@ -169,7 +170,7 @@ export function ItemRow({
         >
           <StatusRing state={myClaim.packed ? 'done' : ring} label={he.status.packed} />
         </Pressable>
-      ) : !ended && !pending && ringQuantity !== undefined ? (
+      ) : !pending && ringQuantity !== undefined ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={he.trip.ringClaim(claimLabel(item), item.name)}
