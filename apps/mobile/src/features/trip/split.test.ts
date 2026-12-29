@@ -1,0 +1,243 @@
+import type { Claim, Item } from '@yallist/domain';
+import { describe, expect, it } from 'vitest';
+
+import type { TripData, TripMember } from '@/state/types';
+
+import {
+  bringBack,
+  canSplit,
+  draftRows,
+  heldBesides,
+  leaveOut,
+  move,
+  setOff,
+  splitDraft,
+  startEdits,
+  toLines,
+  type Draft,
+  type Edits,
+} from './split';
+
+const member = (userId: string, day: number, status: TripMember['status'] = 'active') =>
+  ({
+    userId,
+    displayName: userId,
+    role: 'member',
+    status,
+    joinedAt: `2026-11-0${day}T10:00:00Z`,
+    color: '#FFD9C2',
+  }) as TripMember;
+
+const item = (id: string, extra: Partial<Item> = {}): Item => ({
+  id,
+  name: id,
+  list: 'bring',
+  kind: 'single',
+  quantityNeeded: 1,
+  position: 0,
+  ...extra,
+});
+const chairs = (needed: number, extra: Partial<Item> = {}) =>
+  item('chairs', { kind: 'qty', quantityNeeded: needed, ...extra });
+const claim = (itemId: string, userId: string, quantity = 1): Claim => ({
+  itemId,
+  userId,
+  quantity,
+});
+
+function trip({
+  items = [],
+  claims = [],
+  members = [member('dana', 1), member('noa', 2), member('ron', 3)],
+  categories = [],
+  companions = {},
+}: {
+  items?: Item[];
+  claims?: Claim[];
+  members?: TripMember[];
+  categories?: { id: string; position: number }[];
+  companions?: Record<string, number>;
+}) {
+  return { items, claims, members, categories, rides: { companions } } as unknown as TripData;
+}
+
+const shown = (draft: Draft, edits: Edits) =>
+  draftRows(draft, edits).rows.map((r) => `${r.itemId} ${r.userId} ${r.add}${r.off ? ' off' : ''}`);
+
+describe('splitDraft', () => {
+  it("goes by the list's order: category, none last, then place in it, then id", () => {
+    const items = [
+      item('loose'),
+      item('b', { categoryId: 'late', position: 0 }),
+      item('d', { categoryId: 'early', position: 2 }),
+      item('c', { categoryId: 'early', position: 1 }),
+      item('a', { categoryId: 'early', position: 2 }),
+    ];
+    const categories = [
+      { id: 'late', position: 1 },
+      { id: 'early', position: 0 },
+    ];
+    expect(splitDraft(trip({ items, categories })).items.map((i) => i.itemId)).toEqual([
+      'c',
+      'a',
+      'd',
+      'b',
+      'loose',
+    ]);
+  });
+
+  it("covers only what's missing of the shared bring list, and no item still on its way", () => {
+    const items = [
+      item('tent'),
+      item('stove'),
+      chairs(4),
+      item('towel', { kind: 'each' }),
+      item('coal', { list: 'buy' }),
+      item('pending:1'),
+    ];
+    const draft = splitDraft(
+      trip({ items, claims: [claim('tent', 'noa'), claim('chairs', 'dana', 3)] }),
+    );
+    expect(draft.items.map((i) => [i.itemId, i.missing])).toEqual([
+      ['chairs', 1],
+      ['stove', 1],
+    ]);
+    expect(draft.held).toEqual([claim('tent', 'noa'), claim('chairs', 'dana', 3)]);
+  });
+
+  it('counts who comes with each, first joined first, and only active members', () => {
+    const members = [
+      member('ron', 3),
+      member('dana', 1),
+      member('asking', 1, 'pending'),
+      member('gone', 1, 'removed'),
+      member('noa', 1),
+    ];
+    const draft = splitDraft(trip({ items: [chairs(8)], members, companions: { ron: 3 } }));
+    expect(draft.people).toEqual([
+      { userId: 'dana', party: 1 },
+      { userId: 'noa', party: 1 },
+      { userId: 'ron', party: 4 },
+    ]);
+  });
+});
+
+describe('editing the draft', () => {
+  // Dana gets the tent and a chair, Noa the stove and a chair, Ron two chairs.
+  const draft = splitDraft(
+    trip({
+      items: [item('tent'), item('stove', { position: 1 }), chairs(4, { position: 2 })],
+      companions: { ron: 1 },
+    }),
+  );
+  const start = startEdits(draft);
+  const all = shown(draft, start);
+
+  it('starts as the rule splits it', () => {
+    expect(all).toEqual([
+      'tent ron 1',
+      'stove dana 1',
+      'chairs dana 1',
+      'chairs noa 1',
+      'chairs ron 2',
+    ]);
+  });
+
+  it('moves a whole line, joining theirs for the same item', () => {
+    expect(shown(draft, move(start, 'chairs', 'ron', 'dana'))).toEqual([
+      'tent ron 1',
+      'stove dana 1',
+      'chairs dana 3',
+      'chairs noa 1',
+    ]);
+  });
+
+  it('takes a line out and puts it back', () => {
+    const out = setOff(start, 'tent', 'ron', true);
+    expect(shown(draft, out)[0]).toBe('tent ron 1 off');
+    expect(toLines(draft, draftRows(draft, out).rows).map((l) => l.itemId)).not.toContain('tent');
+    expect(shown(draft, setOff(out, 'tent', 'ron', false))).toEqual(all);
+  });
+
+  it('counts a taken out line again once something of it is moved there', () => {
+    const edits = move(setOff(start, 'chairs', 'ron', true), 'chairs', 'dana', 'ron');
+    expect(shown(draft, edits)).toContain('chairs ron 3');
+  });
+
+  it("splits only the lines of who's left out, and gives them back", () => {
+    const without = leaveOut(draft, start, 'ron');
+    const rows = shown(draft, without);
+    expect(rows.filter((r) => r.includes(' ron '))).toEqual([]);
+    // What the others had is as it was, or grew.
+    expect(rows).toEqual(['tent noa 1', 'stove dana 1', 'chairs dana 2', 'chairs noa 2']);
+    expect(shown(draft, bringBack(without, 'ron'))).toEqual(all);
+  });
+
+  it("doesn't bring back a line that was changed since", () => {
+    const without = leaveOut(draft, start, 'ron');
+    const back = bringBack(move(without, 'tent', 'noa', 'dana'), 'ron');
+    expect(shown(draft, back)).toEqual([
+      'tent dana 1',
+      'stove dana 1',
+      'chairs dana 1',
+      'chairs noa 1',
+      'chairs ron 2',
+    ]);
+  });
+
+  it('gives a line back to whoever it first moved off', () => {
+    const twice = leaveOut(draft, leaveOut(draft, start, 'ron'), 'noa');
+    expect(new Set(draftRows(draft, twice).rows.map((r) => r.userId))).toEqual(new Set(['dana']));
+    expect(shown(draft, bringBack(bringBack(twice, 'noa'), 'ron'))).toEqual(all);
+    expect(shown(draft, bringBack(bringBack(twice, 'ron'), 'noa'))).toEqual(all);
+  });
+
+  it('leaves a taken out line with its person', () => {
+    const edits = leaveOut(draft, setOff(start, 'tent', 'ron', true), 'ron');
+    expect(shown(draft, edits).some((r) => r.startsWith('tent'))).toBe(false);
+    expect(shown(draft, bringBack(edits, 'ron'))).toContain('tent ron 1 off');
+  });
+});
+
+describe('the request', () => {
+  it('says what each held in the draft, and counts what else they hold', () => {
+    const claims = [claim('chairs', 'dana', 2), claim('tent', 'dana')];
+    const draft = splitDraft(
+      trip({ items: [item('tent'), chairs(4)], claims, members: [member('dana', 1)] }),
+    );
+    const { rows } = draftRows(draft, startEdits(draft));
+    expect(toLines(draft, rows)).toEqual([{ itemId: 'chairs', userId: 'dana', add: 2, held: 2 }]);
+    expect(heldBesides(draft, 'dana', rows)).toBe(1);
+  });
+
+  it('stops at the 200 lines one request takes', () => {
+    const items = Array.from({ length: 201 }, (_, i) => item(`i${i}`, { position: i }));
+    const draft = splitDraft(trip({ items }));
+    const { rows, capped } = draftRows(draft, startEdits(draft));
+    expect(rows).toHaveLength(200);
+    expect(capped).toBe(true);
+    expect(toLines(draft, rows)).toHaveLength(200);
+  });
+});
+
+describe('canSplit', () => {
+  const items = [item('tent')];
+
+  it('takes something missing, two people and a trip that goes on', () => {
+    expect(canSplit(trip({ items }), false)).toBe(true);
+    expect(canSplit(trip({ items }), true)).toBe(false);
+    expect(
+      canSplit(trip({ items, members: [member('dana', 1), member('noa', 2, 'pending')] }), false),
+    ).toBe(false);
+    expect(canSplit(trip({ items, claims: [claim('tent', 'dana')] }), false)).toBe(false);
+  });
+
+  it('counts only saved, shared items of the bring list', () => {
+    const others = [
+      item('towel', { kind: 'each' }),
+      item('coal', { list: 'buy' }),
+      item('pending:1'),
+    ];
+    expect(canSplit(trip({ items: others }), false)).toBe(false);
+  });
+});

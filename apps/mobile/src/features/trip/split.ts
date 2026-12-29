@@ -1,0 +1,202 @@
+import {
+  claimedQuantity,
+  seatsNeeded,
+  SPLIT_MAX_LINES,
+  splitMissing,
+  type Claim,
+  type Item,
+  type Need,
+  type Person,
+  type SplitLine,
+} from '@yallist/domain';
+
+import { isPending } from '@/state/reducer';
+import type { TripData } from '@/state/types';
+
+/** Splitting what's left (docs/specs/split-whats-left.md): the draft, and the edits to it. */
+
+/** The trip as it was when the draft opened; nothing that changes later reshuffles it. */
+export interface Draft {
+  /** What's missing, in list order. */
+  items: (Need & Pick<Item, 'name' | 'kind'> & { needed: number })[];
+  /** Every claim on a shared item of the bring list. */
+  held: Pick<Claim, 'itemId' | 'userId' | 'quantity'>[];
+  /** The active members, first joined first. */
+  people: Person[];
+  lines: SplitLine[];
+}
+
+/** Part of a line, as the draft stands. */
+export interface Chunk {
+  itemId: string;
+  userId: string;
+  add: number;
+  /** Taken out: shown, and not handed out. */
+  off?: boolean;
+  /** Whose it was before they were left out, while nobody has changed it since. */
+  home?: string;
+}
+
+export interface Edits {
+  chunks: Chunk[];
+  /** Left out of this draft. */
+  out: string[];
+}
+
+/** One line on screen: what one person is given of one item. */
+export interface Row {
+  itemId: string;
+  userId: string;
+  name: string;
+  kind: Item['kind'];
+  add: number;
+  /** How many the item needs, to say `×4 מתוך 8`. */
+  needed: number;
+  off: boolean;
+}
+
+/** The bring list's saved items the group shares. */
+const sharedBring = (data: TripData) =>
+  data.items.filter((i) => i.list === 'bring' && i.kind !== 'each' && !isPending(i.id));
+
+const missingOf = (data: TripData, item: Item) =>
+  item.quantityNeeded - claimedQuantity(item.id, data.claims);
+
+const activeMembers = (data: TripData) => data.members.filter((m) => m.status === 'active');
+
+/** Whether there's something to hand out, and someone to share it with. */
+export const canSplit = (data: TripData, ended: boolean) =>
+  !ended &&
+  activeMembers(data).length >= 2 &&
+  sharedBring(data).some((i) => missingOf(data, i) > 0);
+
+export function splitDraft(data: TripData): Draft {
+  const place = new Map(data.categories.map((c) => [c.id, c.position]));
+  const at = (i: Item) => place.get(i.categoryId ?? '') ?? Number.MAX_SAFE_INTEGER;
+  const shared = sharedBring(data).sort(
+    (a, b) => at(a) - at(b) || a.position - b.position || a.id.localeCompare(b.id),
+  );
+  const items = shared
+    .map((i) => ({
+      itemId: i.id,
+      name: i.name,
+      kind: i.kind,
+      needed: i.quantityNeeded,
+      missing: missingOf(data, i),
+    }))
+    .filter((i) => i.missing > 0);
+  const ids = new Set(shared.map((i) => i.id));
+  const held = data.claims
+    .filter((c) => ids.has(c.itemId))
+    .map(({ itemId, userId, quantity }) => ({ itemId, userId, quantity }));
+  const people = activeMembers(data)
+    .sort(
+      (a, b) => Date.parse(a.joinedAt) - Date.parse(b.joinedAt) || a.userId.localeCompare(b.userId),
+    )
+    // An API from before rides sends no companions.
+    .map((m) => ({ userId: m.userId, party: seatsNeeded(data.rides?.companions, m.userId) }));
+  return { items, held, people, lines: splitMissing(items, held, people) };
+}
+
+export const startEdits = (draft: Draft): Edits => ({ chunks: draft.lines, out: [] });
+
+const same = (c: Chunk, itemId: string, userId: string) =>
+  c.itemId === itemId && c.userId === userId;
+
+/** `chunks` with `added` in them: each joins the person's line for the item, which counts again. */
+const join = (chunks: Chunk[], added: Chunk[]) => [
+  ...chunks.map((c) => (added.some((a) => same(c, a.itemId, a.userId)) ? { ...c, off: false } : c)),
+  ...added,
+];
+
+/** The whole line goes to `to`. */
+export function move(edits: Edits, itemId: string, from: string, to: string): Edits {
+  if (from === to) return edits;
+  const moved = edits.chunks
+    .filter((c) => same(c, itemId, from))
+    .map((c) => ({ itemId, userId: to, add: c.add }));
+  const rest = edits.chunks.filter((c) => !same(c, itemId, from));
+  return { ...edits, chunks: join(rest, moved) };
+}
+
+/** Takes the line out, or puts it back. */
+export const setOff = (edits: Edits, itemId: string, userId: string, off: boolean): Edits => ({
+  ...edits,
+  chunks: edits.chunks.map((c) =>
+    same(c, itemId, userId) ? { itemId, userId, add: c.add, off } : c,
+  ),
+});
+
+/** Hands out only their lines, by the same rule over what everyone else has in the draft. */
+export function leaveOut(draft: Draft, edits: Edits, userId: string): Edits {
+  const out = [...edits.out, userId];
+  const theirs = edits.chunks.filter((c) => c.userId === userId && !c.off);
+  let chunks = edits.chunks.filter((c) => !theirs.includes(c));
+  const people = draft.people.filter((p) => !out.includes(p.userId));
+  const given = chunks
+    .filter((c) => !c.off)
+    .map((c) => ({ itemId: c.itemId, userId: c.userId, quantity: c.add }));
+  // In list order, one chunk at a time, so each keeps where it came from.
+  const order = new Map(draft.items.map((i, index) => [i.itemId, index]));
+  for (const chunk of [...theirs].sort((a, b) => order.get(a.itemId)! - order.get(b.itemId)!)) {
+    const lines = splitMissing(
+      [{ itemId: chunk.itemId, missing: chunk.add }],
+      [...draft.held, ...given],
+      people,
+    );
+    given.push(...lines.map((l) => ({ itemId: l.itemId, userId: l.userId, quantity: l.add })));
+    chunks = join(
+      chunks,
+      lines.map((l) => ({ ...l, home: chunk.home ?? userId })),
+    );
+  }
+  return { chunks, out };
+}
+
+/** Back in, with the lines that moved off them and that nobody changed since. */
+export const bringBack = (edits: Edits, userId: string): Edits => ({
+  out: edits.out.filter((id) => id !== userId),
+  chunks: edits.chunks.map((c) =>
+    c.home === userId ? { itemId: c.itemId, userId, add: c.add } : c,
+  ),
+});
+
+/**
+ * The lines on screen, in list order, then by joining order. No more than one request takes, so
+ * what shows is what is sent.
+ */
+export function draftRows(draft: Draft, edits: Edits): { rows: Row[]; capped: boolean } {
+  const rows: Row[] = [];
+  for (const { itemId, name, kind, needed } of draft.items) {
+    for (const { userId } of draft.people) {
+      if (edits.out.includes(userId)) continue;
+      const chunks = edits.chunks.filter((c) => same(c, itemId, userId));
+      if (chunks.length === 0) continue;
+      const add = chunks.reduce((sum, c) => sum + c.add, 0);
+      rows.push({ itemId, userId, name, kind, needed, add, off: chunks.every((c) => !!c.off) });
+    }
+  }
+  return { rows: rows.slice(0, SPLIT_MAX_LINES), capped: rows.length > SPLIT_MAX_LINES };
+}
+
+/** The request's lines: what's shown and not taken out, with what each held in the draft. */
+export const toLines = (draft: Draft, rows: readonly Row[]) =>
+  rows
+    .filter((r) => !r.off)
+    .map(({ itemId, userId, add }) => ({
+      itemId,
+      userId,
+      add,
+      held: claimedQuantity(
+        itemId,
+        draft.held.filter((c) => c.userId === userId),
+      ),
+    }));
+
+/** How many different items the person holds besides the ones the draft gives them. */
+export const heldBesides = (draft: Draft, userId: string, rows: readonly Row[]) => {
+  const given = new Set(rows.filter((r) => r.userId === userId && !r.off).map((r) => r.itemId));
+  return new Set(
+    draft.held.filter((c) => c.userId === userId && !given.has(c.itemId)).map((c) => c.itemId),
+  ).size;
+};
