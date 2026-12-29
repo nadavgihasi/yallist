@@ -348,6 +348,22 @@ describe('everyonesPart', () => {
     ]);
   });
 
+  it('goes by the lists’ categories, and names nobody who is gone', () => {
+    const items = [
+      item('pan', { categoryId: 'kitchen' }),
+      item('tent', { categoryId: 'sleep', position: 1 }),
+      item('rope'),
+    ];
+    const categories = [
+      { id: 'kitchen', list: 'bring' as const, name: 'kitchen', position: 1 },
+      { id: 'sleep', list: 'bring' as const, name: 'sleep', position: 0 },
+    ];
+    const claims = [...items.map((i) => claim(i.id, 'dana')), claim('tent', 'gone')];
+    const { people } = everyonesPart(trip({ items, categories, claims }));
+    expect(people.map((p) => p.userId)).toEqual(['dana']);
+    expect(people[0]?.bring.map((i) => i.name)).toEqual(['tent', 'pan', 'rope']);
+  });
+
   it('leaves out what was bought, also when nobody had taken it', () => {
     const items = [buy('coal'), buy('ice', { position: 1 }), buy('cups', { kind: 'each' })];
     const data = trip({
