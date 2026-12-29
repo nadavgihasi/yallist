@@ -47,9 +47,9 @@ The route sits under `/trips/:tripId/*`, so the source trip gets one realtime ev
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app/app/(app)/trips/[tripId]/index.tsx`  | The button under the recap card, above the tabs (desktop: under the card in the side panel), only with a `recap`. Opens `/trips/new?from=<id>`                         |
 | `app/app/(app)/trips/new.tsx`             | With `from`: a small wrapper loads it (`useSourceTrip`), then the same form starts from its name, cover and dates. No template tiles; the preview tells what is copied |
-| `app/lib/dates.ts`                        | `nextDates(startsOn, endsOn, today)`: same length, the same date in the first year that isn't past (29 February becomes 1 March)                                       |
+| `app/lib/dates.ts`                        | `nextDates(startsOn, endsOn, today)`: same length, 364 days on until it isn't past, so the weekdays stay                                                               |
 | `app/state/trips.ts`                      | `useDuplicateTrip`, sharing `useCreateTrip`'s `onSuccess` and `onError`                                                                                                |
-| `app/features/trip/lastGroup.ts`          | Pure: the trip in `useTrips()` whose id is `startedFrom`, its active members but me; undefined if there are none, or all are in the new trip                           |
+| `app/features/trip/lastGroup.ts`          | Pure: the trip in `useTrips()` whose id is `startedFrom`, its active members who aren't in the new trip yet; undefined if there are none                               |
 | `app/app/(app)/trips/[tripId]/invite.tsx` | With a last group: the offer, sent with `shareToWhatsApp(message)`. The usual share button stays                                                                       |
 | `app/state/cacheBuster.ts`                | The new `CACHE_SHAPE`, in slice 1 (the type comes from the API)                                                                                                        |
 
@@ -74,7 +74,7 @@ One commit each, passing all four checks, ending with `Autopilot-Item: duplicate
 
 **API tests** (need Postgres; check they ran): copies items, order, colors and empty categories; leaves out deleted items, notes, meals, claims (from a claimed, packed and bought item), expenses, payments, rides and members; only the caller is in, as organizer; the source is unchanged, activity included; a plain member may, a former member and a stranger get 404; the same `id` twice makes one trip; over the cap, 409 and no trip; deleting the source works and the new trip still loads; `endsOn` before `startsOn` is 400.
 
-**App tests:** `nextDates` (year end, 29 February, a trip two years old, length kept); `lastGroup` (without me, source deleted or left, all in, no `startedFrom`).
+**App tests:** `nextDates` (same weekdays, year end, a trip two years old, length kept); `lastGroup` (without me, source deleted or left, all in, no `startedFrom`).
 
 **E2E:** `past-trip.spec.ts` goes on: start the next trip, expect a list row and the countdown, and no recap. A two-member test: Noa isn't in the new trip until she opens its link.
 

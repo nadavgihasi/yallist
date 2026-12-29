@@ -1,10 +1,10 @@
 import { TEMPLATES, type TemplateId } from '@yallist/domain';
-import { and, eq, isNull, max } from 'drizzle-orm';
+import { and, asc, eq, isNull, max } from 'drizzle-orm';
 
 import { fail } from '../access';
 import { items } from '../db/schema';
 import type { Executor, Tx } from '../db/tx';
-import { insertCategories } from './categories';
+import { insertCategories, listCategories } from './categories';
 
 type NewItem = Omit<
   typeof items.$inferInsert,
@@ -79,6 +79,58 @@ export async function seedItems(
       tripId,
       createdBy,
       categoryId: categoryIds.get(`${item.list}/${category}`),
+      legacyCategory: '',
+    })),
+  );
+}
+
+/**
+ * The most items and categories a new trip copies from another, together: well under DSQL's 3,000
+ * rows in a transaction, with room for the trip's own.
+ */
+export const COPY_MAX = 2000;
+
+/**
+ * Copies another trip's categories, empty ones too, and its items into a new, empty trip, in the
+ * same order. What they are, not who took them, their purchases, notes or meals, which belong to
+ * that trip.
+ */
+export async function copyLists(
+  tx: Executor,
+  fromTripId: string,
+  tripId: string,
+  createdBy: string,
+) {
+  const [categories, source] = await Promise.all([
+    listCategories(tx, [fromTripId]),
+    tx
+      .select()
+      .from(items)
+      .where(and(eq(items.tripId, fromTripId), isNull(items.deletedAt)))
+      .orderBy(asc(items.list), asc(items.position)),
+  ]);
+  if (categories.length + source.length > COPY_MAX) throw fail(409, 'Too much to copy');
+  const key = (c: { list: string; name: string }) => `${c.list}/${c.name}`;
+  const newIds = await insertCategories(
+    tx,
+    tripId,
+    categories.map(({ list, name, color }) => ({ list, name, color })),
+  );
+  const categoryIds = new Map(categories.map((c) => [c.id, newIds.get(key(c))]));
+  if (source.length === 0) return;
+  const next = { bring: 0, buy: 0 };
+  await tx.insert(items).values(
+    source.map(({ list, name, kind, quantityNeeded, unit, displayQty, categoryId }) => ({
+      list,
+      name,
+      kind,
+      quantityNeeded,
+      unit,
+      displayQty,
+      categoryId: categoryId && categoryIds.get(categoryId),
+      position: next[list]++,
+      tripId,
+      createdBy,
       legacyCategory: '',
     })),
   );

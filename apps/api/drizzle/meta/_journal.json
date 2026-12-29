@@ -232,6 +232,13 @@
       "when": 1798500746950,
       "tag": "0032_lucky_slipstream",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798519159368,
+      "tag": "0033_pretty_rumiko_fujikawa",
+      "breakpoints": true
     }
   ]
 }

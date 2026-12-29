@@ -41,6 +41,13 @@ export async function findTrip(tx: Tx, tripId: string) {
   return trip;
 }
 
+/** Not locked, unlike `findTrip`: for a trip that's only read. */
+export async function readTrip(tx: Executor, tripId: string) {
+  const [trip] = await tx.select().from(trips).where(eq(trips.id, tripId));
+  if (!trip) throw fail(404, 'Trip not found');
+  return trip;
+}
+
 /** Not locked, unlike `findTrip`: for a write to something in the trip, which mustn't touch its row. */
 export async function tripDates(tx: Executor, tripId: string) {
   const [trip] = await tx

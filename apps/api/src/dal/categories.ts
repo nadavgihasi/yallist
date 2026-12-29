@@ -66,11 +66,11 @@ export async function appendCategory(
   return created!;
 }
 
-/** Copies template categories into a new trip, in order; returns their ids by list and name. */
+/** Copies categories (a template's or another trip's) into a new trip, in order; returns their ids by list and name. */
 export async function insertCategories(
   tx: Executor,
   tripId: string,
-  categories: { list: List; name: string }[],
+  categories: { list: List; name: string; color?: number | null }[],
 ) {
   if (categories.length === 0) return new Map<string, string>();
   const rows = await tx

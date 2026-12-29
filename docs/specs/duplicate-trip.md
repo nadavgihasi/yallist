@@ -62,7 +62,7 @@ browser looks like a new person.
 - Loading the old trip: the existing loading `StateScreen`, never the blank form first. Gone or not mine:
   not found, leading home. Offline with nothing saved: the offline screen. With it saved, the form fills.
 - Creating fails: toast `he.errors.failed`, everything typed stays, and a retry still makes one trip. Over the
-  copy limit (409): `הרשימות גדולות מדי להעתקה`.
+  copy limit (409): the same toast.
 - `GET /trips` not loaded yet: the plain invite sheet; the block appears when it loads.
 
 ## Narrow screens, desktop, names, motion

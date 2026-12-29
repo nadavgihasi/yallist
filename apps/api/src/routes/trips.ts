@@ -21,7 +21,7 @@ import { clientId, fail, validate } from '../access';
 import { requireUser, type Auth } from '../auth';
 import { logActivity } from '../dal/activity';
 import { deleteMemberClaims } from '../dal/claims';
-import { seedItems } from '../dal/items';
+import { copyLists, seedItems } from '../dal/items';
 import { dropCooking, shiftMeals } from '../dal/meals';
 import {
   activeTripIds,
@@ -42,6 +42,7 @@ import {
   insertTrip,
   loadTrips,
   lockTrip,
+  readTrip,
   setTrip,
 } from '../dal/trips';
 import type { Db } from '../db/client';
@@ -83,6 +84,17 @@ const createTrip = z
     meetupText: meetupText.optional(),
   })
   .refine(datesInOrder, datesMessage);
+const duplicateTrip = z
+  .object({
+    name: tripFields.name,
+    startsOn: date,
+    endsOn: date,
+    id: clientId,
+    // Defaults to the old trip's.
+    cover: tripFields.cover.optional(),
+    meetupText: meetupText.optional(),
+  })
+  .refine(datesInOrder, datesMessage);
 const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
 const updateTrip = z
   .object({
@@ -116,6 +128,38 @@ const ACTIVITY_BATCH = 2000;
 const tripParam = z.object({ tripId: z.uuid() });
 const memberParam = z.object({ tripId: z.uuid(), userId: z.uuid() });
 
+/** A new trip with the caller as its organizer and only member. */
+async function startTrip(
+  tx: Tx,
+  user: { id: string; name: string },
+  values: Omit<Parameters<typeof insertTrip>[1], 'inviteToken' | 'createdBy'>,
+) {
+  const { id: tripId } = await insertTrip(tx, {
+    ...values,
+    inviteToken: newInviteToken(),
+    createdBy: user.id,
+  });
+  await insertMember(tx, {
+    tripId,
+    userId: user.id,
+    role: 'organizer',
+    status: 'active',
+    displayName: await displayNameOf(tx, user),
+  });
+  return tripId;
+}
+
+/** The trip a create sent before already made, to its creator while still in it. */
+async function sentTrip(tx: Tx, id: string | undefined, userId: string, photos: ReceiptStore) {
+  const sent = id ? await findTrip(tx, id) : undefined;
+  if (!sent) return undefined;
+  const member = await findMember(tx, sent.id, userId, { lock: true });
+  if (sent.createdBy !== userId || member?.status !== 'active') {
+    throw fail(409, 'Id already used');
+  }
+  return (await loadTrips(tx, [sent.id], photos))[0]!;
+}
+
 /** The target member, locked; the caller must be an organizer. */
 async function organizerAction(tx: Tx, tripId: string, callerId: string, userId: string) {
   // Lock the trip first: organizer changes then run one at a time, so two organizers can't
@@ -142,29 +186,13 @@ export const tripRoutes = (auth: Auth, db: Db, photos: ReceiptStore) =>
       const { id, template, cover, ...input } = c.req.valid('json');
       const user = c.var.user;
       const data = await transactCreate(db, async (tx) => {
-        // Sent before: answer with that trip, to its creator while still in it.
-        const sent = id ? await findTrip(tx, id) : undefined;
-        if (sent) {
-          const member = await findMember(tx, sent.id, user.id, { lock: true });
-          if (sent.createdBy !== user.id || member?.status !== 'active') {
-            throw fail(409, 'Id already used');
-          }
-          return (await loadTrips(tx, [sent.id], photos))[0]!;
-        }
-        const { id: tripId } = await insertTrip(tx, {
+        const sent = await sentTrip(tx, id, user.id, photos);
+        if (sent) return sent;
+        const tripId = await startTrip(tx, user, {
           ...input,
           id,
           template,
           cover: cover ?? coverFor(template),
-          inviteToken: newInviteToken(),
-          createdBy: user.id,
-        });
-        await insertMember(tx, {
-          tripId,
-          userId: user.id,
-          role: 'organizer',
-          status: 'active',
-          displayName: await displayNameOf(tx, user),
         });
         await seedItems(tx, tripId, user.id, template);
         await logActivity(tx, tripId, user.id, 'trip_created', { template });
@@ -172,6 +200,38 @@ export const tripRoutes = (auth: Auth, db: Db, photos: ReceiptStore) =>
       });
       return c.json(data, 201);
     })
+
+    // Start a trip from one I'm in: its lists, with new dates. Nobody else is added or told.
+    .post(
+      '/:tripId/duplicate',
+      validate('param', tripParam),
+      validate('json', duplicateTrip),
+      async (c) => {
+        const { tripId: fromTripId } = c.req.valid('param');
+        const { id, cover, ...input } = c.req.valid('json');
+        const user = c.var.user;
+        const data = await transactCreate(db, async (tx) => {
+          const sent = await sentTrip(tx, id, user.id, photos);
+          if (sent) return sent;
+          await requireMember(tx, fromTripId, user.id);
+          const from = await readTrip(tx, fromTripId);
+          const tripId = await startTrip(tx, user, {
+            ...input,
+            id,
+            template: from.template,
+            cover: cover ?? from.cover ?? coverFor(from.template),
+            startedFrom: fromTripId,
+          });
+          await copyLists(tx, fromTripId, tripId, user.id);
+          await logActivity(tx, tripId, user.id, 'trip_created', {
+            template: from.template,
+            fromTripId,
+          });
+          return (await loadTrips(tx, [tripId], photos))[0]!;
+        });
+        return c.json(data, 201);
+      },
+    )
 
     // My trips, with what the home screen shows for each.
     .get('/', async (c) => {

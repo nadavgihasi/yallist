@@ -36,6 +36,8 @@ export function toTrip(row: typeof trips.$inferSelect) {
         ? { lat: row.meetupLat, lng: row.meetupLng }
         : undefined,
     albumUrl: opt(row.albumUrl),
+    /** Maybe a trip the reader isn't in, or one deleted since. */
+    startedFrom: opt(row.startedFrom),
     createdAt: row.createdAt.toISOString(),
   };
 }

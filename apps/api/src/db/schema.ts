@@ -196,6 +196,12 @@ export const trips = pgTable(
      * default.
      */
     splitByPeople: boolean('split_by_people'),
+    /**
+     * The trip it was started from (`POST /trips/:tripId/duplicate`), for offering its people the
+     * invite. No foreign key: an API from before this column couldn't delete that trip. An id left
+     * behind is harmless, as it's only looked up among one's own trips.
+     */
+    startedFrom: uuid('started_from'),
     inviteToken: text('invite_token').notNull().unique(),
     status: text('status', { enum: TRIP_STATUSES }).notNull().default('planning'),
     createdBy: userRef('created_by').notNull(),
