@@ -123,7 +123,12 @@ export function TomorrowThings({
 }
 
 const styles = StyleSheet.create({
-  heading: { ...type.caption, color: colors.inkMuted, paddingHorizontal: space[4] },
+  heading: {
+    ...type.caption,
+    color: colors.inkMuted,
+    paddingHorizontal: space[4],
+    marginTop: space[2],
+  },
   // The ring sits over the other rows' icons, in a full-size target.
   row: { flexDirection: 'row', alignItems: 'center', paddingEnd: space[4] },
   toggle: {
