@@ -7,6 +7,7 @@ import {
   fitNames,
   he,
   headcount,
+  headcountOf,
   joinNames,
   missingNames,
   peopleCount,
@@ -97,6 +98,9 @@ describe('headcount', () => {
   it('counts people once someone does', () => {
     expect(headcount(1, 3)).toBe('4 אנשים');
     expect(headcount(2, 1)).toBe('3 אנשים');
+    expect(headcountOf(2, 5)).toBe('5 אנשים');
+    // An API from before the count of people.
+    expect(headcountOf(2, undefined)).toBe('2 משתתפים');
   });
 });
 

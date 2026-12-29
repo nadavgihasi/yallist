@@ -13,7 +13,8 @@ Builds on ["+N with me"](rides/companions.md). Same number (0–7, `rides.compan
 | 0                                | `participants(members)`, as today: "2 משתתפים", "משתתף אחד" |
 | 1 or more                        | "{members + extra} אנשים" (alone with +3: "4 אנשים")        |
 
-- Everything else stays members: avatars, pending, personal items, money (unless the trip is [split by people](split-by-people.md)), WhatsApp, home cards, join page.
+- Everything else stays members: avatars, pending, personal items, money (unless the trip is [split by people](split-by-people.md)), WhatsApp.
+- The home list's past trips and the join page count people too: the API sends `peopleCount` beside the members (`headcountOf`). Who is already in, by name, stays members.
 
 ## 2. The control, the same everywhere
 

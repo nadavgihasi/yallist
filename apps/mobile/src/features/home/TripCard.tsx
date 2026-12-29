@@ -11,11 +11,11 @@ import { toAvatar } from '@/features/trip/derive';
 import { myBalance } from '@/features/trip/settle';
 import {
   fitNames,
+  headcountOf,
   he,
   missingCount,
   missingNames,
   openTransfers,
-  participants,
   peopleNames,
 } from '@/i18n/he';
 import { formatRange, monthName } from '@/lib/dates';
@@ -159,7 +159,7 @@ export function PastTripRow({ data }: { data: TripSummary }) {
         <View style={styles.texts}>
           <Text style={styles.progressText}>{trip.name}</Text>
           <Text style={styles.caption}>
-            {monthName(trip.startsOn)} · {participants(data.members.length)}
+            {monthName(trip.startsOn)} · {headcountOf(data.members.length, data.peopleCount)}
           </Text>
           {balance !== 0 ? (
             <Balance balance={balance} testID="past-trip-balance" />

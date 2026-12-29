@@ -13,7 +13,7 @@ import { Loader } from '@/components/Loader';
 import { PillButton } from '@/components/PillButton';
 import { showToast } from '@/components/Toast';
 import { GoogleButton } from '@/features/auth/GoogleButton';
-import { andMore, he, joiningAs, missingItems, participants } from '@/i18n/he';
+import { andMore, headcountOf, he, joiningAs, missingItems } from '@/i18n/he';
 import { initial } from '@/features/trip/derive';
 import { signInAsGuest, signInWithGoogle, statusOf, type AuthResult } from '@/lib/api';
 import { rtl } from '@/lib/bidi';
@@ -187,7 +187,8 @@ export default function Join() {
           {trip.name}
         </Text>
         <Text style={styles.meta}>
-          {formatRange(trip.startsOn, trip.endsOn)} · {participants(trip.memberCount)}
+          {formatRange(trip.startsOn, trip.endsOn)} ·{' '}
+          {headcountOf(trip.memberCount, trip.peopleCount)}
         </Text>
         {trip.members.length > 0 && (
           <View style={styles.members} {...testId('join-members')}>

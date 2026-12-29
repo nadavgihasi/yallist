@@ -1652,6 +1652,10 @@ export function headcount(members: number, extra: number): string {
   return extra > 0 ? `${members + extra} אנשים` : participants(members);
 }
 
+/** The same from the trip's summary or the invite, where an API from before `people` sends none. */
+export const headcountOf = (members: number, people: number | undefined) =>
+  headcount(members, (people ?? members) - members);
+
 /** `העברה אחת פתוחה` / `2 העברות פתוחות` */
 export function openTransfers(n: number): string {
   return n === 1 ? 'העברה אחת פתוחה' : `${n} העברות פתוחות`;

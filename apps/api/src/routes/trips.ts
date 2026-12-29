@@ -11,6 +11,7 @@ import {
   isMeetupPlace,
   MEETUP_MAX,
   parseAlbumUrl,
+  peopleComing,
   TRIP_NAME_MAX,
   tripGlance,
 } from '@yallist/domain';
@@ -252,6 +253,8 @@ export const tripRoutes = (auth: Auth, db: Db, photos: ReceiptStore) =>
             members: d.members
               .filter((m) => m.status === 'active')
               .map(({ paymentPhone: _, ...m }) => m),
+            /** Everyone coming, those without the app too, as the trip's own screen counts them. */
+            peopleCount: peopleComing(activeIds, d.rides.companions),
             /** What the card shows, as the trip's own screen counts it. */
             glance: {
               shared: glance.shared.length,

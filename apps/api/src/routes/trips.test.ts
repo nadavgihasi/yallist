@@ -476,6 +476,7 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
         'missingCount',
         'missingItems',
         'name',
+        'peopleCount',
         'startsOn',
       ]);
       // The camp list has items everyone brings for themselves, which nobody else can cover.
@@ -532,6 +533,20 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
       const { members, memberCount } = await res.json();
       expect(members).toHaveLength(8);
       expect(memberCount).toBe(10);
+    });
+
+    it('counts who comes without the app, on the invite and on my list of trips', async () => {
+      const { member, data } = await tripWithMember();
+      const tripId = data.trip.id;
+      const res = await client.trips[':tripId'].rides.companions.$put(
+        { param: { tripId }, json: { count: 3 } },
+        as(member),
+      );
+      expect(res.status).toBe(200);
+      const preview = await client.invites[':token'].$get({ param: { token: data.inviteToken } });
+      expect(await preview.json()).toMatchObject({ memberCount: 2, peopleCount: 5 });
+      const mine = await (await client.trips.$get({}, as(member))).json();
+      expect(mine.trips.map((t) => t.peopleCount)).toEqual([5]);
     });
 
     it("tells a signed-in caller their own membership, and a stranger nobody's", async () => {

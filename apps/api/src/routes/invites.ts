@@ -1,4 +1,4 @@
-import { activeMemberIds, PERSON_NAME_MAX, tripGlance } from '@yallist/domain';
+import { activeMemberIds, peopleComing, PERSON_NAME_MAX, tripGlance } from '@yallist/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -49,6 +49,8 @@ export const inviteRoutes = (auth: Auth, db: Db, notify: Publish) =>
         endsOn: data.trip.endsOn,
         cover: data.trip.cover,
         memberCount: activeIds.length,
+        /** Those who come with them too, as the trip counts them. */
+        peopleCount: peopleComing(activeIds, data.rides.companions),
         missingCount: missing.length,
         missingItems: missing.slice(0, 6).map((i) => i.name),
         // Who's in, so a joiner sees whose trip it is: display names and avatar colors only (no
