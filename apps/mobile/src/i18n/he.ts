@@ -1379,13 +1379,13 @@ export const he = {
   },
   /** Splitting what's left among the people on the trip (specs/split-whats-left.md). */
   split: {
-    offer: 'חלוקת החסר',
+    offer: 'חלוקה',
     offerLabel: 'חלוקת מה שחסר בין המשתתפים',
     title: 'מי מביא מה?',
-    subtitle: 'טיוטה: משנים מה שלא מתאים, ואז משבצים',
+    subtitle: 'טיוטה: אפשר לשנות לפני השיבוץ',
     notThisTime: 'לא הפעם',
     notThisTimeLabel: (name: string) => `להוציא את ${isolate(name)} מהחלוקה`,
-    leftOut: 'לא בחלוקה הזו',
+    leftOut: 'לא בחלוקה הזו · נגיעה מחזירה',
     bringBackLabel: (name: string) => `להחזיר את ${isolate(name)} לחלוקה`,
     items: (n: number) => (n === 0 ? 'בלי פריטים' : n === 1 ? 'פריט אחד' : `${n} פריטים`),
     /** How many they hold already, after the count of what the draft gives them. */
@@ -1414,6 +1414,13 @@ export const he = {
       n === 1
         ? 'שיבוץ אחד לא נעשה, כי הרשימה השתנתה בינתיים'
         : `${n} שיבוצים לא נעשו, כי הרשימה השתנתה בינתיים`,
+    /** Some lines gave less than the draft said, or nothing. */
+    partly: (n: number) =>
+      n === 1
+        ? 'שיבוץ אחד לא נעשה במלואו, כי הרשימה השתנתה בינתיים'
+        : `${n} שיבוצים לא נעשו במלואם, כי הרשימה השתנתה בינתיים`,
+    now: 'כך זה מתחלק עכשיו',
+    updating: 'מעדכנים את הרשימה…',
     nothing: 'לא שובץ כלום',
     changed: 'הרשימה השתנתה בינתיים',
     newDraft: 'טיוטה חדשה',

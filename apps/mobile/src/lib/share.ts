@@ -38,6 +38,21 @@ export function missingMessage(
   );
 }
 
+/** `אוהל, כיסאות ×4`: what someone brings, in the message and on the split's result. */
+export const splitItems = (items: { name: string; quantity: number }[]) =>
+  items
+    .map(({ name, quantity }) =>
+      quantity > 1 ? `${rtl(name)} ${he.split.times(quantity)}` : rtl(name),
+    )
+    .join(', ');
+
+/** `עוד חסר: …`, up to 5 names and then how many more. */
+export function splitMissingLine(missing: string[]) {
+  const names = missing.slice(0, MAX_NAMES).map(rtl).join(', ');
+  const more = missing.length > MAX_NAMES ? ` ${andMore(missing.length - MAX_NAMES)}` : '';
+  return he.split.message.missing(`${names}${more}`);
+}
+
 /**
  * The WhatsApp message for who brings what, after a split: what each holds, then up to 5 of what's
  * still missing and the trip's link. People's names go in bare, as in `settleMessage`.
@@ -49,15 +64,11 @@ export function splitMessage(
   link: string,
 ): string {
   const words = he.split.message;
-  const item = ({ name, quantity }: { name: string; quantity: number }) =>
-    quantity > 1 ? `${rtl(name)} ${he.split.times(quantity)}` : rtl(name);
-  const names = missing.slice(0, MAX_NAMES).map(rtl).join(', ');
-  const more = missing.length > MAX_NAMES ? ` ${andMore(missing.length - MAX_NAMES)}` : '';
   return (
     [
       words.title(trip.name, days(trip.startsOn, trip.endsOn)),
-      ...people.map((p) => words.person(p.name, p.items.map(item).join(', '))),
-      ...(missing.length > 0 ? [words.missing(`${names}${more}`)] : []),
+      ...people.map((p) => words.person(p.name, splitItems(p.items))),
+      ...(missing.length > 0 ? [splitMissingLine(missing)] : []),
       words.link(ltr(link)),
     ]
       // The right-to-left mark keeps the order also where a line has English in it.

@@ -11,6 +11,7 @@ import {
   leaveOut,
   move,
   setOff,
+  shortOf,
   splitDraft,
   startEdits,
   toLines,
@@ -160,9 +161,27 @@ describe('editing the draft', () => {
     expect(shown(draft, setOff(out, 'tent', 'ron', false))).toEqual(all);
   });
 
-  it('counts a taken out line again once something of it is moved there', () => {
+  it('gives someone only what is moved to them, not what was taken out before', () => {
     const edits = move(setOff(start, 'chairs', 'ron', true), 'chairs', 'dana', 'ron');
-    expect(shown(draft, edits)).toContain('chairs ron 3');
+    expect(shown(draft, edits)).toContain('chairs ron 1');
+  });
+
+  it("doesn't hand out again what was taken out when someone else is left out", () => {
+    const edits = leaveOut(draft, setOff(start, 'chairs', 'ron', true), 'noa');
+    expect(shown(draft, edits).filter((r) => r.startsWith('chairs'))).toEqual([
+      'chairs dana 2',
+      'chairs ron 2 off',
+    ]);
+  });
+
+  it('gives a line to nobody when everyone else took that item out', () => {
+    const off = setOff(setOff(start, 'chairs', 'ron', true), 'chairs', 'noa', true);
+    const without = leaveOut(draft, off, 'dana');
+    expect(shown(draft, without).filter((r) => r.startsWith('chairs'))).toEqual([
+      'chairs noa 1 off',
+      'chairs ron 2 off',
+    ]);
+    expect(shown(draft, bringBack(without, 'dana'))).toEqual(shown(draft, off));
   });
 
   it("splits only the lines of who's left out, and gives them back", () => {
@@ -218,6 +237,24 @@ describe('the request', () => {
     expect(rows).toHaveLength(200);
     expect(capped).toBe(true);
     expect(toLines(draft, rows)).toHaveLength(200);
+  });
+});
+
+describe('shortOf', () => {
+  it('counts lines that gave less than the draft said, not those that gave it or more', () => {
+    const line = (itemId: string, held: number, add: number) => ({
+      itemId,
+      userId: 'dana',
+      held,
+      add,
+    });
+    const given = (itemId: string, quantity: number) => ({ itemId, userId: 'dana', quantity });
+    expect(
+      shortOf(
+        [line('chairs', 1, 2), line('cups', 0, 2), line('tent', 0, 1), line('gone', 0, 1)],
+        [given('chairs', 2), given('cups', 3), given('tent', 1)],
+      ),
+    ).toBe(1);
   });
 });
 

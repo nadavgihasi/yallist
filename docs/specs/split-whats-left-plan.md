@@ -32,7 +32,7 @@ One `transact`: `lockMembers` on the caller and the assignees (an inactive calle
 
 A line is skipped when the item is gone, on the buy list or `each`, the person isn't active, their claim has a `runId`, or they hold less than `held`. When they already hold `held + add` or more it counts as given and writes nothing. Otherwise the target is `min(held + add, claimCap)`: above what they hold it is written, unpacked and with `assignedBy`, as one assignment is today; if not, it is given when they hold more than `held`, else skipped.
 
-Sending the same request again adds and logs nothing. One gap is accepted: someone who held nothing and released the item between the lost answer and the second try gets it again.
+Sending the same request again adds and logs nothing, as long as nobody released anything in between. Two gaps are accepted, and neither gives more than the draft said or more than is missing: someone who held nothing and released the item between the lost answer and the second try gets it again, and a line that was cut short because others took some gets the rest once they release it.
 
 Activity: one `claim_set {itemId, quantity}` per written line, the assignee in `toUser` (none for the caller), never an id in the payload.
 

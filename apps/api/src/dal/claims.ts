@@ -18,8 +18,9 @@ export async function lockClaims(tx: Tx, itemId: string): Promise<Claim[]> {
 }
 
 /**
- * The claims on these items, not locked: whoever changes a claim locks its item first, so holding
- * the items (`lockItems`) is enough.
+ * The claims on these items, not locked: taking or giving an item locks it first, so holding the
+ * items (`lockItems`) keeps more from being claimed. Leaving the trip, merging a guest and a
+ * shopping run's own changes don't lock it; they never add to what's claimed of it.
  */
 export async function listClaims(tx: Tx, itemIds: string[]): Promise<Claim[]> {
   const rows = await tx.select().from(claims).where(inArray(claims.itemId, itemIds));

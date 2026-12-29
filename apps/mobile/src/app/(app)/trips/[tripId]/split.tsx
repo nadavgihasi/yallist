@@ -1,3 +1,4 @@
+import { seatsNeeded } from '@yallist/domain';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -20,6 +21,7 @@ import {
   leaveOut,
   move,
   setOff,
+  shortOf,
   splitDraft,
   startEdits,
   toLines,
@@ -32,7 +34,7 @@ import { he } from '@/i18n/he';
 import { focusOn } from '@/lib/aloud';
 import { ltr, startsLtr } from '@/lib/bidi';
 import { countdown } from '@/lib/dates';
-import { splitMessage } from '@/lib/share';
+import { splitItems, splitMessage, splitMissingLine } from '@/lib/share';
 import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
 import { tripInviteUrl } from '@/lib/tripInviteUrl';
@@ -100,6 +102,9 @@ function SplitBody({
 
   if (result) {
     const nothing = result.given.length === 0;
+    // Until the trip is fetched again, neither the list nor the message can say what it has now.
+    const updated = updatedAt > sentAt;
+    const cut = shortOf(apply.variables ?? [], result.given);
     const send = () => {
       const { people, missing } = whoBrings(data);
       void shareToWhatsApp(
@@ -119,6 +124,8 @@ function SplitBody({
       <Sheet
         title={nothing ? he.split.nothing : he.split.done}
         titleRef={titleRef}
+        subtitle={nothing ? undefined : updated ? he.split.now : he.split.updating}
+        gap={space[4]}
         onClose={close}
         footer={
           <>
@@ -135,8 +142,7 @@ function SplitBody({
                 label={he.split.send}
                 size="lg"
                 wide
-                // The message says what the trip has: not before it has been fetched again.
-                disabled={updatedAt <= sentAt}
+                disabled={!updated}
                 onPress={send}
                 {...testId('split-send')}
               />
@@ -151,15 +157,16 @@ function SplitBody({
           </>
         }
       >
-        <FadeIn>
+        {(nothing || cut + result.skipped.length > 0) && (
           <Text style={styles.result} {...testId('split-result')}>
             {nothing
               ? he.split.changed
-              : result.skipped.length > 0
-                ? he.split.skipped(result.skipped.length)
-                : ''}
+              : cut > 0
+                ? he.split.partly(cut + result.skipped.length)
+                : he.split.skipped(result.skipped.length)}
           </Text>
-        </FadeIn>
+        )}
+        {!nothing && updated && <WhoBrings data={data} view={view} me={me} />}
       </Sheet>
     );
   }
@@ -227,6 +234,48 @@ function SplitBody({
         onChange={(next) => setState({ draft, edits: next })}
       />
     </Sheet>
+  );
+}
+
+/** Who brings what as the trip has it now, me first, and what's still missing. */
+function WhoBrings({ data, view, me }: { data: TripData; view: TripView; me: string }) {
+  const { people, missing } = whoBrings(data);
+  const order = [...people].sort((a, b) => Number(b.userId === me) - Number(a.userId === me));
+  return (
+    <FadeIn>
+      <View style={styles.brings} {...testId('split-brings')}>
+        {order.map(({ userId, items }) => (
+          <View key={userId} style={styles.bringer}>
+            <Avatar person={view.avatarOf(userId)} ring={false} />
+            <View style={styles.grow}>
+              <PersonName
+                name={view.nameOf(userId)}
+                extra={seatsNeeded(data.rides?.companions, userId) - 1}
+              />
+              <Text style={[styles.caption, styles.rtl]}>{splitItems(items)}</Text>
+            </View>
+          </View>
+        ))}
+        {missing.length > 0 && (
+          <Text style={[styles.missing, styles.rtl]}>{splitMissingLine(missing)}</Text>
+        )}
+      </View>
+    </FadeIn>
+  );
+}
+
+/** The name, whole (who it is matters more than the row's height), and `+2` for who they bring. */
+function PersonName({ name, extra }: { name: string; extra: number }) {
+  return (
+    <View
+      style={styles.nameLine}
+      {...(extra > 0 && { accessibilityLabel: namedAloud(name, extra) })}
+    >
+      <Text style={[styles.name, direction(name)]} accessibilityRole="header">
+        {name}
+      </Text>
+      {extra > 0 && <Text style={styles.name}>{ltr(`+${extra}`)}</Text>}
+    </View>
   );
 }
 
@@ -315,16 +364,7 @@ function DraftList({
             <View style={styles.person}>
               <Avatar person={view.avatarOf(userId)} ring={false} />
               <View style={styles.grow}>
-                <View
-                  style={styles.nameLine}
-                  {...(party > 1 && { accessibilityLabel: namedAloud(name, party - 1) })}
-                >
-                  {/* Whole: who it is matters more than the row's height. */}
-                  <Text style={[styles.name, direction(name)]} accessibilityRole="header">
-                    {name}
-                  </Text>
-                  {party > 1 && <Text style={styles.name}>{ltr(`+${party - 1}`)}</Text>}
-                </View>
+                <PersonName name={name} extra={party - 1} />
                 <Text style={styles.caption}>
                   {[he.split.items(given), ...(had ? [he.split.already(had)] : [])].join(' · ')}
                 </Text>
@@ -335,6 +375,7 @@ function DraftList({
                   accessibilityLabel={he.split.notThisTimeLabel(view.displayNameOf(userId))}
                   variant="quiet"
                   size="sm"
+                  style={styles.leave}
                   disabled={disabled}
                   onPress={() => leave(userId)}
                   {...testId(`split-leave-${userId}`)}
@@ -391,11 +432,16 @@ function DraftList({
                       style={({ pressed }) => [styles.tap, pressed && styles.pressed]}
                       {...testId(`split-line-${row.itemId}-${userId}`)}
                     >
-                      <Text style={[styles.item, direction(row.name)]} numberOfLines={2}>
+                      <Text
+                        style={[styles.item, direction(row.name), open && styles.picking]}
+                        numberOfLines={2}
+                      >
                         {row.name}
                       </Text>
                       {quantity !== undefined && <Text style={styles.caption}>{quantity}</Text>}
-                      <Icon name="chevronDown" size={18} color={colors.inkMuted} />
+                      <View style={open && styles.turned}>
+                        <Icon name="chevronDown" size={18} color={colors.inkMuted} />
+                      </View>
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
@@ -462,7 +508,18 @@ const styles = StyleSheet.create({
   note: { ...type.caption, color: colors.inkMuted, textAlign: 'center' },
   error: { ...type.caption, color: colors.brandStrong, textAlign: 'center' },
   result: { ...type.body, color: colors.ink },
-  person: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: space.touch },
+  person: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    minHeight: space.touch,
+    marginBottom: space[1],
+  },
+  // Quieter than what each person brings.
+  leave: { backgroundColor: 'transparent' },
+  brings: { gap: space[4] },
+  bringer: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
+  missing: { ...type.caption, color: colors.brandStrong },
   grow: { flex: 1, minWidth: 0 },
   nameLine: { flexDirection: 'row', alignItems: 'baseline', gap: space[1] },
   name: { ...type.itemTitle, color: colors.ink, flexShrink: 1 },
@@ -470,6 +527,8 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 48 },
   tap: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2] },
   item: { ...type.body, color: colors.ink, flex: 1 },
+  picking: { fontFamily: type.itemTitle.fontFamily },
+  turned: { transform: [{ rotate: '180deg' }] },
   muted: { color: colors.inkMuted },
   ltr: { writingDirection: 'ltr', textAlign: 'right' },
   rtl: { writingDirection: 'rtl' },

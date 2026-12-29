@@ -48,17 +48,17 @@ A new sheet at `trips/[tripId]/split`. Strings live under `he.split`.
 
 ## Entry
 
-- A soft small `PillButton`, `חלוקת החסר`, at the end of the הכול/חסר filter row, so it adds no height; at 320px it may wrap. It stays inside `controlsRef`, or the add button covers it. Label: `חלוקת מה שחסר בין המשתתפים`.
+- A soft small `PillButton`, `חלוקה`, at the end of the הכול/חסר filter row, so it adds no height; at 320px it may wrap. It stays inside `controlsRef`, or the add button covers it. Label: `חלוקת מה שחסר בין המשתתפים`.
 - Shown only on the shared view, when the trip hasn't ended, two or more active members are in, and a saved `single` or `qty` item is missing.
 
 ## The draft
 
-- `Sheet` with a pinned header and footer. Title `מי מביא מה?`, under it `טיוטה: משנים מה שלא מתאים, ואז משבצים`. The draft is computed once, when it opens; with nothing to split it closes.
+- `Sheet` with a pinned header and footer. Title `מי מביא מה?`, under it `טיוטה: אפשר לשנות לפני השיבוץ`. The draft is computed once, when it opens; with nothing to split it closes.
 - Groups: me first, then by joining order, only people with lines. A group has the avatar, the name (`אני` for me), the `+2` mark as in `SharePicker`, and a quiet pill `לא הפעם`. Under the name: `פריט אחד` / `{n} פריטים`, and ` · ועוד אחד מקודם` / ` · ועוד {k} מקודם` when they already hold some.
 - A line is 48px: the name; for a quantity `×4`, or `×4 מתוך 8` when it is split; a chevron; and a 44px X.
-- Tapping a line opens `PersonPicker` under it (`מי מביא?`), one at a time. Picking someone moves the whole chunk, and joins their line for the same item.
+- Tapping a line opens `PersonPicker` under it (`מי מביא?`), one at a time. Picking someone moves the whole chunk, and joins their line for the same item. If that line was taken out, they get only what was moved. The open line's name is bold and its chevron turned.
 - X leaves the line in place, muted, with `לא משובץ` and a pill `החזרה`.
-- `לא הפעם` hands out only that person's lines, by the same rule over the draft's loads. It is hidden when one person is left. People left out sit at the bottom under `לא בחלוקה הזו` as `PersonChip`s; tapping one brings them back with the lines that moved off them and weren't changed since.
+- `לא הפעם` hands out only that person's lines, by the same rule over the draft's loads, and never to someone whose line for that item was taken out. It is hidden when one person is left. People left out sit at the bottom under `לא בחלוקה הזו · נגיעה מחזירה` as `PersonChip`s; tapping one brings them back with the lines that moved off them and weren't changed since.
 - The footer's button counts different items: `שיבוץ פריט אחד` / `שיבוץ {n} פריטים`. Past 200 lines: `מוצגות 200 השורות הראשונות`. Closing discards without asking.
 
 ## States
@@ -74,6 +74,8 @@ A new sheet at `trips/[tripId]/split`. Strings live under `he.split`.
 | All skipped  | `לא שובץ כלום`, `הרשימה השתנתה בינתיים`, then `טיוטה חדשה` and `סגירה`                                         |
 
 ## After applying
+
+Under `כך זה מתחלק עכשיו`, everyone who brings something, me first, with what they bring, then `עוד חסר: …`. Like the message, it is the trip fetched again; until then it says `מעדכנים את הרשימה…`. A line that gave less than the draft said counts with the skipped ones: `שיבוץ אחד לא נעשה במלואו, כי הרשימה השתנתה בינתיים`.
 
 `שליחה לקבוצה בוואטסאפ` and a quiet `סגירה`. The message is built from the trip's real claims after it was fetched again, never from the draft, so it can't promise what was skipped:
 

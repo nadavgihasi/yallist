@@ -125,20 +125,19 @@ export const startEdits = (draft: Draft): Edits => ({ chunks: draft.lines, out: 
 const same = (c: Chunk, itemId: string, userId: string) =>
   c.itemId === itemId && c.userId === userId;
 
-/** `chunks` with `added` in them: each joins the person's line for the item, which counts again. */
-const join = (chunks: Chunk[], added: Chunk[]) => [
-  ...chunks.map((c) => (added.some((a) => same(c, a.itemId, a.userId)) ? { ...c, off: false } : c)),
-  ...added,
-];
-
-/** The whole line goes to `to`. */
+/**
+ * The whole line goes to `to`. What was taken out of theirs is dropped, not added to it: they get
+ * what was moved and nothing more.
+ */
 export function move(edits: Edits, itemId: string, from: string, to: string): Edits {
   if (from === to) return edits;
   const moved = edits.chunks
     .filter((c) => same(c, itemId, from))
     .map((c) => ({ itemId, userId: to, add: c.add }));
-  const rest = edits.chunks.filter((c) => !same(c, itemId, from));
-  return { ...edits, chunks: join(rest, moved) };
+  const rest = edits.chunks.filter(
+    (c) => !same(c, itemId, from) && !(c.off && same(c, itemId, to)),
+  );
+  return { ...edits, chunks: [...rest, ...moved] };
 }
 
 /** Takes the line out, or puts it back. */
@@ -149,7 +148,10 @@ export const setOff = (edits: Edits, itemId: string, userId: string, off: boolea
   ),
 });
 
-/** Hands out only their lines, by the same rule over what everyone else has in the draft. */
+/**
+ * Hands out only their lines, by the same rule over what everyone else has in the draft. Whoever's
+ * line for an item was taken out gets no more of it; with nobody else, the line leaves with them.
+ */
 export function leaveOut(draft: Draft, edits: Edits, userId: string): Edits {
   const out = [...edits.out, userId];
   const theirs = edits.chunks.filter((c) => c.userId === userId && !c.off);
@@ -161,16 +163,19 @@ export function leaveOut(draft: Draft, edits: Edits, userId: string): Edits {
   // In list order, one chunk at a time, so each keeps where it came from.
   const order = new Map(draft.items.map((i, index) => [i.itemId, index]));
   for (const chunk of [...theirs].sort((a, b) => order.get(a.itemId)! - order.get(b.itemId)!)) {
+    const refused = (p: Person) => chunks.some((c) => c.off && same(c, chunk.itemId, p.userId));
+    const takers = people.filter((p) => !refused(p));
+    if (takers.length === 0) {
+      chunks = [...chunks, chunk];
+      continue;
+    }
     const lines = splitMissing(
       [{ itemId: chunk.itemId, missing: chunk.add }],
       [...draft.held, ...given],
-      people,
+      takers,
     );
     given.push(...lines.map((l) => ({ itemId: l.itemId, userId: l.userId, quantity: l.add })));
-    chunks = join(
-      chunks,
-      lines.map((l) => ({ ...l, home: chunk.home ?? userId })),
-    );
+    chunks = [...chunks, ...lines.map((l) => ({ ...l, home: chunk.home ?? userId }))];
   }
   return { chunks, out };
 }
@@ -214,6 +219,19 @@ export const toLines = (draft: Draft, rows: readonly Row[]) =>
         draft.held.filter((c) => c.userId === userId),
       ),
     }));
+
+type Given = { itemId: string; userId: string; quantity: number };
+
+/** How many lines gave someone less than the draft said, because others took some meanwhile. */
+export const shortOf = (
+  lines: readonly { itemId: string; userId: string; held: number; add: number }[],
+  given: readonly Given[],
+) =>
+  given.filter((g) =>
+    lines.some(
+      (l) => l.itemId === g.itemId && l.userId === g.userId && g.quantity < l.held + l.add,
+    ),
+  ).length;
 
 /** How many different items the person holds besides the ones the draft gives them. */
 export const heldBesides = (draft: Draft, userId: string, rows: readonly Row[]) => {
