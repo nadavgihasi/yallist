@@ -433,6 +433,40 @@ test('an organizer splits the trip by how many people each one brings', async ({
   await owes();
 });
 
+test('an equal split that misses who someone brings offers to count them', async ({
+  page: dana,
+  noa,
+}) => {
+  await join(dana, noa);
+  await noa.locator('#plan-ride').click();
+  const counted = noa.waitForResponse((r) => r.url().endsWith('/rides/companions'));
+  await noa.locator('#rides-companions-add').click();
+  expect((await counted).ok()).toBe(true);
+
+  const open = async (page: typeof dana) => {
+    await page.reload();
+    await page.locator('#trip-tab-money').click();
+    await page.locator('#trip-add').click();
+    await expect(page.locator('#people-offer')).toBeVisible();
+  };
+  const extra = '[id^="weight-extra-"]';
+
+  // A member: for this expense alone.
+  await open(noa);
+  await noa.locator('#people-offer-accept').click();
+  await expect(noa.locator(extra)).toHaveCount(1);
+  await expect(noa.locator('#people-offer')).toBeHidden();
+
+  // An organizer: for the trip, and back.
+  await open(dana);
+  await dana.locator('#people-offer-accept').click();
+  await expect(dana.locator('#people-offer-done')).toBeVisible();
+  await expect(dana.locator(extra)).toHaveCount(1);
+  await dana.locator('#people-offer-undo').click();
+  await expect(dana.locator(extra)).toHaveCount(0);
+  await expect(dana.locator('#people-offer')).toBeHidden();
+});
+
 test('going again offers the invite to the last group, and adds nobody by itself', async ({
   page: dana,
   noa,

@@ -11,6 +11,7 @@ import {
   splitNow,
   splitSetting,
   stepWeights,
+  uncounted,
   weightsDropped,
   type People,
   type SplitChoice,
@@ -196,6 +197,40 @@ describe('shareLine', () => {
   it('says nothing without an amount or anyone to share it', () => {
     expect(shareLine(undefined, everyone)).toBeUndefined();
     expect(shareLine(10000, [])).toBeUndefined();
+  });
+});
+
+describe('uncounted', () => {
+  const left = (on: boolean | undefined, by: Record<string, number>, shares = everyone) => {
+    const data = trip(on, companions(by));
+    return uncounted(data, deriveTrip(data, 'me'), shares);
+  };
+
+  it('counts the people an equal split leaves out', () => {
+    expect(left(false, { dana: 3, noa: 1 })).toEqual({ shares: 3, people: 7 });
+  });
+
+  it('counts only those who share it', () => {
+    expect(left(false, { dana: 3, noa: 1 }, ['me', 'noa'])).toEqual({ shares: 2, people: 3 });
+    expect(left(false, { dana: 3 }, ['me', 'noa'])).toBeUndefined();
+  });
+
+  it('is nothing for one person alone, who pays it all either way', () => {
+    expect(left(false, { dana: 3 }, ['dana'])).toBeUndefined();
+  });
+
+  it('is nothing once the trip splits by people, or from an API that can’t', () => {
+    expect(left(true, { dana: 3 })).toBeUndefined();
+    expect(left(undefined, { dana: 3 })).toBeUndefined();
+  });
+});
+
+describe('peopleSplit for one expense', () => {
+  it('weighs it though the trip’s setting is off', () => {
+    const data = trip(false, companions({ dana: 3 }));
+    const here = peopleSplit(data, deriveTrip(data, 'me'), true);
+    expect(here).toEqual({ extra: { dana: 3 }, weights: { dana: 4 } });
+    expect(splitNow({}, everyone, here)).toMatchObject({ mode: 'weights', used: { dana: 4 } });
   });
 });
 

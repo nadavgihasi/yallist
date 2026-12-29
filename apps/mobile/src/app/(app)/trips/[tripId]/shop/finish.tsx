@@ -12,6 +12,7 @@ import { showToast } from '@/components/Toast';
 import { useCloseSheet } from '@/features/trip/closeSheet';
 import { deriveTrip } from '@/features/trip/derive';
 import { perPersonText } from '@/features/trip/labels';
+import { PeopleOffer } from '@/features/trip/PeopleOffer';
 import {
   keepMode,
   peopleSplit,
@@ -72,7 +73,9 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
   const { agorot, error: amountError } = typedAmount(amount, RUN_MAX_AGOROT);
   // An API without the setting drops weights: it gets, and the screen shows, an equal split.
   const canWeigh = splitSetting(data) !== undefined;
-  const people = peopleSplit(data, view);
+  // By people for this run alone, while the trip splits equally (PeopleOffer).
+  const [here, setHere] = useState(false);
+  const people = peopleSplit(data, view, here);
   const { mode, weights, used, byPeople, canReset } = splitNow(
     canWeigh ? choice : { mode: 'equal' },
     shares,
@@ -214,6 +217,18 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
           </Pressable>
         }
       />
+      {inCart.length > 0 && (
+        <PeopleOffer
+          data={data}
+          view={view}
+          shares={shares}
+          equal={!weighted && !here}
+          onAccept={(only) => {
+            setHere(only);
+            setChoice({ ...choice, mode: undefined });
+          }}
+        />
+      )}
       {editShares && (
         <>
           {canWeigh && (people || weighted) && (

@@ -588,6 +588,19 @@ export const he = {
         ? `הוספת ״${name}״ ל${list === 'bring' ? 'רשימת ההבאה' : 'רשימת הקניות'}`
         : 'הוספה לרשימה',
   },
+  /** Offered where money is split equally though someone brings others (PeopleOffer). */
+  peopleOffer: {
+    title: (shares: number, people: number) => `מתחלקים ל־${shares}, אבל יש כאן ${people} אנשים`,
+    organizerText:
+      'לפי מספר האנשים, מי שמביא אנשים משלם גם עליהם. זה חל כאן ובהוצאות הבאות בטיול. הוצאות שכבר נשמרו לא משתנות.',
+    memberText:
+      'אפשר לחלק כאן לפי מספר האנשים. כדי שזה יקרה תמיד, מארגן מפעיל את זה בלשונית ״ניהול״.',
+    forTrip: 'להפעיל לכל הטיול',
+    justHere: 'לחלק כאן לפי אנשים',
+    later: 'לא עכשיו',
+    done: 'מעכשיו מתחלקים בטיול לפי מספר האנשים.',
+    undo: 'ביטול',
+  },
   addExpense: {
     title: 'הוצאה חדשה',
     amount: 'כמה?',

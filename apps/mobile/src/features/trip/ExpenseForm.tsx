@@ -35,6 +35,7 @@ import {
   type SplitChoice,
   type SplitMode,
 } from './peopleSplit';
+import { PeopleOffer } from './PeopleOffer';
 import { ReceiptField } from './ReceiptField';
 import { requestReveal } from './reveal';
 import { PersonPicker } from './PersonPicker';
@@ -96,7 +97,9 @@ export function ExpenseForm({
         }
       : {},
   );
-  const trip = peopleSplit(data, view);
+  // By people for this expense alone, while the trip splits equally (PeopleOffer).
+  const [here, setHere] = useState(false);
+  const trip = peopleSplit(data, view, here);
   const people = expense ? undefined : car ? car.people : trip;
   const { mode, weights, used: usedWeights, byPeople, canReset } = splitNow(choice, shares, people);
   // A saved expense doesn't follow the numbers, so where they'd matter it says so.
@@ -359,6 +362,18 @@ export function ExpenseForm({
           </Text>
         )}
       </View>
+      {!expense && !car && (
+        <PeopleOffer
+          data={data}
+          view={view}
+          shares={shares}
+          equal={mode === 'equal' && !here}
+          onAccept={(only) => {
+            setHere(only);
+            setChoice({ ...choice, mode: undefined });
+          }}
+        />
+      )}
 
       {!byAmount && (
         <>

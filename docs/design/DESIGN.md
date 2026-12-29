@@ -188,7 +188,7 @@ Every control has a `primary` focus ring on web, and chips in a group are announ
 - **`Card` and `ListGroup`**: the card above, and a card of rows under a small `label` title in `ink-muted`. Rows are spaced, never divided.
 - **`Sheet`**: modal routes render one. A white card with a `line` grabber, inset 8 from the screen edges, over `scrim`, with an optional footer pinned at the bottom. On tablet and desktop it becomes a centered dialog sized to its content. Escape closes it on web.
 - **`Toast`**: a short message at the top, on `ink` with white text and `shadow-float`. `success` adds a `brand` check, `error` an alert icon and interrupts screen readers. An action (undo) is in `primary-tint` and keeps it up longer.
-- **`Callout`**: one tip per screen on `primary-tint`, all in `primary-strong`: an info icon, a title, one line and an optional button.
+- **`Callout`**: one tip per screen on `primary-tint`, all in `primary-strong`: an info icon, a title, one line and an optional button, with a `quiet` one beside it to turn it down (`PeopleOffer`).
 
 ### States
 

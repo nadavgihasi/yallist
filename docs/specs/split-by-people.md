@@ -45,6 +45,13 @@ Builds on [headcount](headcount.md): the same number, `rides.companions`. A sett
 
 **New testIDs:** `people-split`, `people-split-switch`, `people-split-note`, `expense-split-why`, `expense-weights-reset`, `weight-extra-${id}`, `item-split-why`, `shop-finish-mode`.
 
+**Found where the money is** (`PeopleOffer`). A new expense and the end of a shopping run offer it when the setting is off, the split is "שווה", at least two share it and one of them brings others. Not on a car's fuel, a saved expense, or an API without the setting. It is a `Callout` with two buttons, under "איך מחלקים?" and under the run's split summary: "מתחלקים ל־8, אבל יש כאן 11 אנשים".
+
+- **An organizer** gets "להפעיל לכל הטיול". It turns the trip's setting on at once, also if the form is then closed, and the form moves to "לפי משקל". The card then says "מעכשיו מתחלקים בטיול לפי מספר האנשים." with "ביטול", which turns it off.
+- **Anyone else** gets "לחלק כאן לפי אנשים", for this expense or run alone, and a line that an organizer can make it the rule. "שווה" takes it back.
+- "לא עכשיו", or "ביטול", hides it for good on this device, for this trip. The switch stays in the manage tab.
+- testIDs: `people-offer`, `people-offer-accept`, `people-offer-later`, `people-offer-done`, `people-offer-undo`.
+
 ## 3. Edges
 
 - Nobody brings anyone: everything is as today, also with the switch on.

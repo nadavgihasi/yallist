@@ -24,9 +24,12 @@ export interface SplitChoice {
 /** Whether the trip splits by people. Undefined from an API from before the setting. */
 export const splitSetting = (data: TripData): boolean | undefined => data.trip.splitByPeople;
 
-/** Undefined while there's nothing to weigh by: the setting is off, or nobody brings anyone. */
-export function peopleSplit(data: TripData, view: TripView): People | undefined {
-  if (!splitSetting(data)) return undefined;
+/**
+ * Undefined while there's nothing to weigh by: the setting is off, or nobody brings anyone. `here`
+ * weighs this one expense though the trip's setting is off.
+ */
+export function peopleSplit(data: TripData, view: TripView, here = false): People | undefined {
+  if (!splitSetting(data) && !here) return undefined;
   // An API from before rides, or before companions, sends neither.
   const rides = data.rides as Rides | undefined;
   const companions: Rides['companions'] | undefined = rides?.companions;
@@ -40,6 +43,25 @@ export function peopleSplit(data: TripData, view: TripView): People | undefined 
 /** Whether any of `ids` brings someone. */
 export const bringsPeople = (ids: readonly string[], people: People | undefined) =>
   !!people && ids.some((id) => people.extra[id]);
+
+/**
+ * How many people an equal split between `shares` leaves out of the count, to offer splitting by
+ * people: undefined where that would change nothing, or the trip already does it. An API from
+ * before the setting can't, so it isn't offered there.
+ */
+export function uncounted(
+  data: TripData,
+  view: TripView,
+  shares: readonly string[],
+): { shares: number; people: number } | undefined {
+  if (splitSetting(data) !== false || shares.length < 2) return undefined;
+  const people = peopleSplit(data, view, true);
+  if (!bringsPeople(shares, people)) return undefined;
+  return {
+    shares: shares.length,
+    people: shares.reduce((sum, id) => sum + (people?.weights[id] ?? 1), 0),
+  };
+}
 
 /**
  * The split as it stands now, worked out on every render so that what I didn't choose follows the
