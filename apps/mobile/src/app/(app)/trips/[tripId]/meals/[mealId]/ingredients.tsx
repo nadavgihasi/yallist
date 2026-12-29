@@ -50,7 +50,8 @@ export default function IngredientsSheet() {
   const close = useCloseSheet(tripId);
   // Without `takesItems`, the API is from before ingredients.
   const meal = data?.meals?.find((m) => m.id === mealId);
-  const shut = data ? !meal?.takesItems : query.isError;
+  // What the phone saved may be from before the meal: wait for the trip as it is now.
+  const shut = data ? !meal?.takesItems && !query.isFetching : query.isError;
   // A meal that never was (an old link) wasn't deleted just now.
   const seen = useRef(false);
   useEffect(() => {
