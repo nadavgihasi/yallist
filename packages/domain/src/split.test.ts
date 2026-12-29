@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { splitMissing, type Need, type Person } from './split';
+import { splitMissing, splitShopping, type Need, type Person } from './split';
 
 const person = (userId: string, party = 1): Person => ({ userId, party });
 const need = (itemId: string, missing = 1): Need => ({ itemId, missing });
@@ -84,5 +84,55 @@ describe('splitMissing', () => {
     expect(splitMissing(needs, held, family)).toEqual(first);
     expect(needs).toEqual([need('tent'), need('chairs', 9)]);
     expect(held).toEqual([{ itemId: 'chairs', userId: 'dana', quantity: 1 }]);
+  });
+});
+
+describe('splitShopping', () => {
+  const one = (itemId: string, userId: string) => ({ itemId, userId, quantity: 1 });
+  const gear = [one('cooler', 'dana'), one('tent', 'ron'), one('stove', 'ron')];
+  const drinks = new Map(['cola', 'beer', 'water'].map((id) => [id, 'drinks']));
+
+  it('gives a category whole, to whoever carries least for their size', () => {
+    const needs = [need('cola'), need('steak'), need('beer', 6), need('water'), need('ice')];
+    const categoryOf = new Map([...drinks, ['steak', 'meat']]);
+    // In the order of the list, though the drinks were given out together.
+    expect(splitShopping([...needs, need('coal')], gear, family, categoryOf)).toEqual([
+      line('cola', 'ron'),
+      line('steak', 'noa'),
+      line('beer', 'ron', 6),
+      line('water', 'ron'),
+      line('ice', 'dana'),
+      line('coal', 'noa'),
+    ]);
+  });
+
+  it('gives the rest of a category to whoever has the most in it', () => {
+    const needs = [need('water')];
+    expect(splitShopping(needs, [...gear, one('cola', 'dana')], family, drinks)).toEqual([
+      line('water', 'dana'),
+    ]);
+    // Different things, not how many of one.
+    const held = [
+      { itemId: 'beer', userId: 'noa', quantity: 5 },
+      one('beer', 'dana'),
+      one('cola', 'dana'),
+    ];
+    expect(splitShopping(needs, held, family, drinks)).toEqual([line('water', 'dana')]);
+  });
+
+  it('breaks a tie in a category by load, then by the order of the people', () => {
+    const people = [person('dana'), person('noa')];
+    const held = [one('cola', 'dana'), one('beer', 'noa')];
+    expect(splitShopping([need('water')], held, people, drinks)).toEqual([line('water', 'dana')]);
+    expect(splitShopping([need('water')], [...held, one('tent', 'dana')], people, drinks)).toEqual([
+      line('water', 'noa'),
+    ]);
+  });
+
+  it('gives a quantity with no category whole too, and nothing with nobody there', () => {
+    expect(splitShopping([need('rolls', 12)], [], family, new Map())).toEqual([
+      line('rolls', 'ron', 12),
+    ]);
+    expect(splitShopping([need('rolls', 12)], [], [], new Map())).toEqual([]);
   });
 });
