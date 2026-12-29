@@ -97,15 +97,30 @@ describe('the days it shows on', () => {
   });
 });
 
+describe('a meal added from the card', () => {
+  it('goes to today’s first main meal that isn’t over', () => {
+    const at = (hour: number) => see({ hour })?.addTo;
+    expect(at(10)).toEqual({ day: MIDDLE, slot: 'breakfast' });
+    expect(at(11)).toEqual({ day: MIDDLE, slot: 'lunch' });
+    expect(at(16)).toEqual({ day: MIDDLE, slot: 'dinner' });
+    expect(at(23)).toEqual({ day: MIDDLE, slot: 'dinner' });
+  });
+});
+
 describe('my ride', () => {
   it('says whose car I sit in, with where and when on the first day only', () => {
     const cars = [car('dana', ['me', 'noa'], { place: 'חיפה', leavesAt: '09:00' })];
     expect(see({ day: FIRST, cars })?.ride).toEqual({
       state: 'seated',
-      line: he.rides.inCarOf('dana'),
-      second: `${RLM}${isolate('חיפה')} · ${ltr('09:00')}`,
+      line: he.today.inCarOf,
+      driver: 'dana',
+      second: `${RLM}${ltr('09:00')} · ${isolate('חיפה')}`,
     });
-    expect(see({ cars })?.ride).toEqual({ state: 'seated', line: he.rides.inCarOf('dana') });
+    expect(see({ cars })?.ride).toEqual({
+      state: 'seated',
+      line: he.today.inCarOf,
+      driver: 'dana',
+    });
     expect(see({ day: FIRST, cars: [car('dana', ['me', 'noa'])] })?.ride?.second).toBeUndefined();
   });
 

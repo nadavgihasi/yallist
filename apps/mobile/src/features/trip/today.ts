@@ -7,6 +7,7 @@ import { MEAL_OVER_AT } from '@/lib/mealHours';
 import type { TripData } from '@/state/types';
 
 import type { TripView } from './derive';
+import { MAIN_SLOTS } from './meals';
 import { named, ridesShown, type RidesView } from './rides';
 
 /** Starts a line right to left even when its first word is in English. */
@@ -18,6 +19,8 @@ export type Cooking = 'open' | 'mine' | 'others';
 export interface TodayRide {
   state: RidesView['state'];
   line: string;
+  /** Whose car it is, after `line`: apart from it, so a long name is cut at its end. */
+  driver?: string;
   second?: string;
 }
 
@@ -27,13 +30,15 @@ function todayRide(rides: RidesView, view: TripView, firstDay: boolean): TodayRi
   const words = he.rides;
   const missing = noRide.length > 0 ? words.missing(waiting) : undefined;
   let line: string;
+  let driver: string | undefined;
   let detail: string | undefined;
   if (state === 'seated') {
-    line = words.inCarOf(view.displayNameOf(myCar!.driverId));
+    line = he.today.inCarOf;
+    driver = view.displayNameOf(myCar!.driverId);
     const { place, leavesAt } = myCar!;
     // Where and when the ride leaves matters only on the way out.
     if (firstDay && (place || leavesAt)) {
-      detail = [place && isolate(place), leavesAt && ltr(leavesAt)].filter(Boolean).join(' · ');
+      detail = [leavesAt && ltr(leavesAt), place && isolate(place)].filter(Boolean).join(' · ');
     }
   } else if (state === 'driving') {
     line = words.myCar;
@@ -45,15 +50,16 @@ function todayRide(rides: RidesView, view: TripView, firstDay: boolean): TodayRi
     line = state === 'own' ? words.onOwn : he.today.noRide;
   }
   const second = [detail, missing].filter(Boolean).join(' · ');
-  return { state, line, ...(second && { second: RLM + second }) };
+  return { state, line, ...(driver && { driver }), ...(second && { second: RLM + second }) };
 }
+
+const overAt: Partial<Record<Meal['slot'], number>> = MEAL_OVER_AT;
 
 /** Today's meals still ahead, in slot order; once all are over, the last one. */
 function todayMeals(meals: Meal[], day: string, hour: number): Meal[] {
   const all = meals
     .filter((m) => m.day === day)
     .sort((a, b) => MEAL_SLOTS.indexOf(a.slot) - MEAL_SLOTS.indexOf(b.slot));
-  const overAt: Partial<Record<Meal['slot'], number>> = MEAL_OVER_AT;
   const ahead = all.filter((m) => hour < (overAt[m.slot] ?? 24));
   return ahead.length > 0 ? ahead : all.slice(-1);
 }
@@ -99,12 +105,15 @@ export function deriveToday(
               : 'open';
         return { meal, cooking, others };
       });
+  // A meal added from here goes to the first one that isn't over yet.
+  const addTo = { day, slot: MAIN_SLOTS.find((s) => hour < (overAt[s] ?? 24))! };
   return {
     weekday: he.dates.weekdays[parseDate(day).getDay()]!,
     lastDay: day === endsOn && !firstDay,
     meetup,
     ride,
     meals,
+    addTo,
   };
 }
 

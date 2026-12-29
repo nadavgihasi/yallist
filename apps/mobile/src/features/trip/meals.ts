@@ -11,7 +11,7 @@ export interface Dates {
 }
 
 /** The meals a day is expected to have. A snack is a bonus, so nothing asks for one. */
-const MAIN_SLOTS: MealSlot[] = MEAL_SLOTS.filter((s) => s !== 'snack');
+export const MAIN_SLOTS: MealSlot[] = MEAL_SLOTS.filter((s) => s !== 'snack');
 
 export function tripDays({ startsOn, endsOn }: Dates): string[] {
   const days = [];

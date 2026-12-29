@@ -6,6 +6,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  type TextStyle,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -14,7 +15,7 @@ import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { he, peopleNames } from '@/i18n/he';
-import { isolate } from '@/lib/bidi';
+import { isolate, startsLtr } from '@/lib/bidi';
 import { testId } from '@/lib/testId';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { useTripAction } from '@/state/trips';
@@ -53,7 +54,7 @@ export function TodayCard({
 
   return (
     <View {...testId('today-card')}>
-      <Card gap={0} style={styles.card}>
+      <Card gap={space[1]} style={styles.card}>
         <View style={styles.band}>
           <Text style={styles.title} accessibilityRole="header" {...testId('today-title')}>
             {today.lastDay ? `${title} · ${he.today.lastDay}` : title}
@@ -75,7 +76,7 @@ export function TodayCard({
           <MeetupRow bare trip={data.trip} organizer={false} ended={false} onOpen={onMeetup} />
         )}
         {ride && <RideRow ride={ride} open={ridesOpen} onPress={onRide} />}
-        {meals?.map(({ meal, cooking, others }, i) => {
+        {meals?.map(({ meal, cooking, others }) => {
           const slot = he.meals.slots[meal.slot];
           const names = peopleNames(others.map((id) => isolate(view.nameOf(id))));
           const cooks =
@@ -91,7 +92,7 @@ export function TodayCard({
           const mine = cooking === 'mine';
           return (
             // The row and its pill side by side: one inside the other can't be reached by screen readers.
-            <View key={meal.id} style={[styles.row, i > 0 && styles.nextMeal]}>
+            <View key={meal.id} style={styles.row}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={[`${slot}, ${isolate(meal.name)}`, cooks]
@@ -101,14 +102,15 @@ export function TodayCard({
                 style={({ pressed }) => [styles.meal, pressed && styles.pressed]}
                 {...testId(`today-meal-${meal.id}`)}
               >
-                <Text style={styles.name} numberOfLines={1}>
-                  <Text style={styles.caption}>{`${slot} · `}</Text>
-                  {isolate(meal.name)}
-                </Text>
+                <NameLine lead={`${slot} ·`} leadStyle={styles.caption} name={meal.name} />
                 {cooks !== undefined && (
                   <Text
-                    style={[styles.caption, cooking !== 'others' && styles.strong]}
-                    numberOfLines={1}
+                    style={[
+                      styles.caption,
+                      cooking === 'open' && styles.ask,
+                      cooking === 'mine' && styles.mine,
+                    ]}
+                    numberOfLines={2}
                   >
                     {cooks}
                   </Text>
@@ -138,7 +140,10 @@ export function TodayCard({
               variant="soft"
               size="sm"
               onPress={() =>
-                router.push({ pathname: '/trips/[tripId]/meals/new', params: { tripId } })
+                router.push({
+                  pathname: '/trips/[tripId]/meals/new',
+                  params: { tripId, ...today.addTo },
+                })
               }
               {...testId('today-add-meal')}
             />
@@ -152,11 +157,12 @@ export function TodayCard({
 /** My ride, one target that shows and hides the rides card under this one. */
 function RideRow({ ride, open, onPress }: { ride: TodayRide; open: boolean; onPress: () => void }) {
   const narrow = useWindowDimensions().width < 360;
-  const { state, line, second } = ride;
+  const { state, line, driver, second } = ride;
+  const said = driver ? `${line} ${isolate(driver)}` : line;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={he.today.rideLabel([line, second].filter(Boolean).join('. '))}
+      accessibilityLabel={he.today.rideLabel([said, second].filter(Boolean).join('. '))}
       aria-expanded={open}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
@@ -164,11 +170,15 @@ function RideRow({ ride, open, onPress }: { ride: TodayRide; open: boolean; onPr
     >
       {!narrow && <Icon name="car" size={20} color={colors.inkMuted} />}
       <View style={styles.grow}>
-        <Text style={styles.name} numberOfLines={1}>
-          {line}
-        </Text>
+        {driver ? (
+          <NameLine lead={line} leadStyle={styles.name} name={driver} />
+        ) : (
+          <Text style={styles.name} numberOfLines={1}>
+            {line}
+          </Text>
+        )}
         {second && (
-          <Text style={styles.caption} numberOfLines={1}>
+          <Text style={styles.caption} numberOfLines={2}>
             {second}
           </Text>
         )}
@@ -184,6 +194,18 @@ function RideRow({ ride, open, onPress }: { ride: TodayRide; open: boolean; onPr
         </View>
       )}
     </Pressable>
+  );
+}
+
+/** A name after a word or two, on one line: apart, so an English one too is cut at its end. */
+function NameLine({ lead, leadStyle, name }: { lead: string; leadStyle: TextStyle; name: string }) {
+  return (
+    <View style={styles.nameLine}>
+      <Text style={[leadStyle, styles.lead]}>{lead}</Text>
+      <Text style={[styles.name, styles.cut, startsLtr(name) && styles.ltr]} numberOfLines={1}>
+        {name}
+      </Text>
+    </View>
   );
 }
 
@@ -231,13 +253,17 @@ const styles = StyleSheet.create({
     minHeight: space.touch,
     paddingHorizontal: space[4],
   },
-  // Two pills one over the other would read as one shape.
-  nextMeal: { marginTop: space[1] },
   grow: { flex: 1, minWidth: 0 },
   meal: { flex: 1, minWidth: 0, minHeight: space.touch, justifyContent: 'center' },
   name: { ...type.itemTitle, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
-  strong: { fontFamily: type.itemTitle.fontFamily, color: colors.brandStrong },
+  nameLine: { flexDirection: 'row', alignItems: 'baseline', gap: space[1] },
+  lead: { flexShrink: 0 },
+  cut: { flexShrink: 1, minWidth: 0 },
+  ltr: { writingDirection: 'ltr' },
+  // As on the line at a glance: ink for what's missing, orange for what's mine.
+  ask: { fontFamily: type.itemTitle.fontFamily, color: colors.ink },
+  mine: { fontFamily: type.itemTitle.fontFamily, color: colors.brandStrong },
   // Lower than a button, as the row is the target: it stays clear of the pill in the next row.
   choose: {
     minHeight: 36,

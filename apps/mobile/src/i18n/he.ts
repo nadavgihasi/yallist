@@ -1141,6 +1141,8 @@ export const he = {
     lastDay: 'יום אחרון',
     menuLabel: 'לתפריט המלא',
     noRide: 'עוד אין לך הסעה',
+    /** The driver's name comes after it, on its own. */
+    inCarOf: 'ברכב של',
     rideLabel: (ride: string) => `ההסעה שלי: ${ride}`,
     mine: 'אצלך',
     mineWith: (names: string) => `אצלך · עם ${names}`,

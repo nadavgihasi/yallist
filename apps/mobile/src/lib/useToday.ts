@@ -8,6 +8,9 @@ import { msUntilHour } from './msUntilHour';
 
 const MIDNIGHT = [0];
 
+/** A timer stops while a laptop sleeps, and nothing says it woke: look again this often. */
+const LONGEST_WAIT = 15 * 60_000;
+
 /**
  * What `read` says, read again when the screen regains focus, when the app comes back to the
  * foreground, and as the local clock reaches one of `hours` while the screen stays open. `read`
@@ -24,7 +27,7 @@ function useClock(read: () => string, hours: readonly number[]): string {
           setValue(read());
           arm();
         },
-        msUntilHour(new Date(), hours),
+        Math.min(msUntilHour(new Date(), hours), LONGEST_WAIT),
       );
     };
     arm();

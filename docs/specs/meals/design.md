@@ -55,7 +55,7 @@ A full page like `shop/index`, `column`, gap space[4]. Header: round back 44 (`h
 - Lines 1–2 are one Pressable (minHeight 44) that opens the edit sheet: `עריכת {slot}, {name}`, `meal-row-<id>`.
   The button is its sibling, never inside it.
 - Cooks: `AvatarStack` (sm, max 3) and `peopleNames` (`caption` `inkMuted`, wraps). Screen reader: `מבשלים: …`.
-- No cook: `מי מבשל?` in `caption` bold `brandStrong`.
+- No cook: `מי מבשל?` in `caption` bold `ink`: orange is for what's mine.
 - Button (`meal-cook-<id>`): `אני אבשל`, tonal `sm`, gender-neutral like `אני אביא`. When I cook it is the selected chip:
   solid `primary`, `onPrimary`, check 16 before the text; tap again to stop. `aria-pressed`;
   label `אני אבשל: {name}`. One tap, no confirm, no toast: the row is the answer.

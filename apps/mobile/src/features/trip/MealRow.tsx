@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
   texts: { flex: 1, minWidth: 0 },
   name: { ...type.itemTitle, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
-  ask: { ...type.caption, fontFamily: type.itemTitle.fontFamily, color: colors.brandStrong },
+  ask: { ...type.caption, fontFamily: type.itemTitle.fontFamily, color: colors.ink },
   cooks: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: space.touch },
   // Names that don't fit beside the avatars go under them, rather than break mid-word.
   who: {

@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[2],
-    minHeight: 52,
+    minHeight: space.touch,
     paddingHorizontal: space[4],
   },
   place: {
