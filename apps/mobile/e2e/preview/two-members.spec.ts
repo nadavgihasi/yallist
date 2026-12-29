@@ -101,6 +101,8 @@ async function join(dana: Page, noa: Page, onTrip?: (tripId: string) => Promise<
   await expect(noa.locator('#rides-companions-add')).toBeVisible();
   await noa.locator('#plan-ride').click();
   await expect(noa.locator('#rides-companions-add')).toHaveCount(0);
+  // Off the manage tab: the cover and the cards are on the first one.
+  await dana.locator('#trip-tab-bring').click();
   return tripId;
 }
 
@@ -383,6 +385,8 @@ test('a seat in a car reaches the driver, and deleting the car frees it', async 
   await expect(noa.locator('#people-companions-count')).toHaveText('1');
   await noa.locator('#people-companions-minus').click();
   await expect(noa.locator('#people-companions-count')).toHaveText('0');
+  // The head count is on the first tab only.
+  await noa.locator('#trip-tab-bring').click();
   await expect(noa.locator('#trip-caption')).toContainText('2 משתתפים');
 });
 
@@ -427,6 +431,7 @@ test('an organizer splits the trip by how many people each one brings', async ({
 
   // Neither her number nor the setting changes what was saved.
   await noa.locator('#people-companions-plus').click();
+  await dana.locator('#trip-tab-bring').click();
   await expect(dana.locator('#trip-caption')).toContainText('4 אנשים', { timeout: 10_000 });
   await toggle();
   await expect(noa.locator('#people-split-note')).toBeHidden({ timeout: 10_000 });

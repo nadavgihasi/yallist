@@ -1,6 +1,14 @@
 import { filterItems, formatShekel, type ListFilter } from '@yallist/domain';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+} from 'react';
 import {
   Platform,
   Pressable,
@@ -118,13 +126,17 @@ export default function TripScreen() {
   const tabsY = useRef(0);
   const [pinned, setPinned] = useState(false);
   const showPinned = !desktop && pinned;
-  // On a phone the money tab drops the cover and the hero for a bar (see `compact` below).
-  const compact = !desktop && tab === 'money';
+  // Phone and tablet: only the first tab has the cover and the cards. The rest start with a slim
+  // bar in the pinned bar's place, so their own rows are on the first screen.
+  const compact = !desktop && tab !== 'bring';
+  const lastTab = useRef(tab);
+  // Where the first tab was left, to come back to.
+  const bringLeft = useRef({ y: 0, pinned: false });
   const pickTab = (next: Tab) => {
     setTab(next);
     setFilter('all');
-    // Pinned, the new tab starts right under the pinned tabs, not where the old one was scrolled.
-    if (pinned) {
+    // The open tab again: back to its start, under the pinned tabs.
+    if (next === tab && pinned) {
       scrollRef.current?.scrollTo({
         y: pinOffset(tabsY.current, insets.top, BAR_ABOVE_TABS),
         animated: false,
@@ -185,6 +197,21 @@ export default function TripScreen() {
   useEffect(() => {
     if (!desktop) measure();
   });
+  // A slim tab opens at its top, and the first tab where it was left. Before paint, so the last
+  // tab's offset never shows; a button that opens a tab scrolls after this, and wins.
+  useLayoutEffect(() => {
+    const was = lastTab.current;
+    lastTab.current = tab;
+    if (desktop || was === tab) return;
+    if (was === 'bring') bringLeft.current = { y: scrollY.current, pinned };
+    const to = tab === 'bring' ? bringLeft.current : { y: 0, pinned: false };
+    scrollRef.current?.scrollTo({ y: to.y, animated: false });
+    scrollY.current = to.y;
+    // Not only on scroll: the page may already be there, and then no scroll comes.
+    setPinned(to.pinned);
+    // `pinned` is read, not watched: only a new tab moves the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
   // Phone and tablet: the pinned bar's height, which covers the top of the page once it shows.
   const pinnedHeight = useRef(0);
   /** Scrolls to `node`, measured on the page now, so after whatever just changed above it. */
@@ -561,6 +588,8 @@ export default function TripScreen() {
             : (e) => {
                 const next =
                   tabsY.current > 0 &&
+                  // A slim tab's own bar is already in the pinned one's place.
+                  e.nativeEvent.contentOffset.y > 0 &&
                   e.nativeEvent.contentOffset.y >=
                     pinOffset(tabsY.current, insets.top, BAR_ABOVE_TABS);
                 if (next !== pinned) setPinned(next);
@@ -573,12 +602,11 @@ export default function TripScreen() {
           styles.page,
           !desktop && styles.column,
           !desktop && styles.columnTight,
-          { paddingTop: space[6] + insets.top },
+          { paddingTop: (compact ? space[2] : space[6]) + insets.top },
         ]}
       >
         {compact ? (
-          // The money tab on a phone: a bar instead of the cover, the title and the hero, so the
-          // balance and the next step are on the first screen.
+          // Laid out as the pinned bar is, so the tabs stay where they are between the slim tabs.
           <View style={styles.compactBar}>
             {back}
             <Text
@@ -670,7 +698,7 @@ export default function TripScreen() {
           </>
         )}
 
-        {shown.card && (
+        {shown.card && !compact && (
           <JoinedPrompt
             tripId={tripId}
             view={view}

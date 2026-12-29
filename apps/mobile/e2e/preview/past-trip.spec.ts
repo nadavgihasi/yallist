@@ -26,6 +26,7 @@ test('home shows a past trip without crashing', async ({ page }) => {
   );
   await page.locator('#trip-rename-save').click();
   expect((await saved).ok()).toBe(true);
+  await page.locator('#trip-tab-bring').last().click();
   // Over: the recap card stands for the countdown, and nothing asks for a meetup point, a friend
   // or a new item any more.
   await expect(page.locator('#trip-recap')).toContainText('היה טיול!');
@@ -34,7 +35,6 @@ test('home shows a past trip without crashing', async ({ page }) => {
   // Alone and with no money recorded, there's nothing to settle.
   await expect(page.locator('#trip-recap-settle')).toHaveCount(0);
   await expect(page.locator('#trip-bar-add-meetup')).toHaveCount(0);
-  await page.locator('#trip-tab-bring').last().click();
   // The list is up, so the missing button isn't just the tab before it.
   await expect(page.getByText('לא היו פריטים ברשימה').filter({ visible: true })).toBeVisible();
   await expect(page.locator('#trip-add')).toHaveCount(0);

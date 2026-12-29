@@ -30,7 +30,7 @@ Below the dates, `marginTop` `space[1]`: a `surface` row, `minHeight` 60, paddin
 - The place has a line of its own in its own direction (`startsLtr`), so a long English one is cut at its end. The caption stays: a bare name reads as the destination.
 - Tapping the place opens the manage tab, for everyone. That tab is unchanged: Waze, Maps and editing are there.
 - The add button opens the meetup sheet.
-- The money tab on a phone and the pinned bar are unchanged.
+- The pinned bar is unchanged. On a phone only the first tab has the cover: [compact-header.md](compact-header.md).
 
 ## 3. The hero without its countdown
 
