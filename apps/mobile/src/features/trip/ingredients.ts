@@ -30,10 +30,13 @@ const LTR_NAME_MAX = 20;
  * A long English name is shortened here: the line's own "…" would cover its start, and hide the
  * names after it.
  */
-const shortName = (name: string) =>
-  startsLtr(name) && name.length > LTR_NAME_MAX
-    ? `${name.slice(0, LTR_NAME_MAX).trimEnd()}…`
+const shortName = (name: string) => {
+  // By whole characters: a cut through an emoji shows as a broken one.
+  const letters = [...name];
+  return startsLtr(name) && letters.length > LTR_NAME_MAX
+    ? `${letters.slice(0, LTR_NAME_MAX).join('').trimEnd()}…`
     : name;
+};
 
 /** The names on one line. */
 export const ingredientNames = (items: readonly Item[]) =>
