@@ -38,7 +38,7 @@ export function coveredNext(p: {
   seen: boolean | undefined;
   /** The welcome card after joining shows, or may. */
   welcoming: boolean;
-  /** Nothing of mine is on its way, and the trip isn't being refetched. */
+  /** Nothing of mine is on its way, and the trip is as the API last answered. */
   ready: boolean;
   /** No sheet or page is over the screen. */
   focused: boolean;

@@ -363,7 +363,8 @@ export default function TripScreen() {
     },
     ended,
     welcoming: joined && joinedDone !== true,
-    fetching: query.isFetching,
+    // The saved copy can hold a claim that never left the phone: only the API's answer counts.
+    answered: query.isFetchedAfterMount && !query.isFetching && !query.isError,
     focused,
     // On desktop the side panel is always there; the other tabs of a phone have no cards.
     inView: desktop || (!compact && cardFits),

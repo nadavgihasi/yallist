@@ -67,7 +67,7 @@ Replaces `he.share.allCovered`. Four lines, each starting with RLM; the link is 
 
 ## Edges
 
-- Offline: a claim of mine waits until it's sent. A saved trip that was already covered shows as usual.
+- Offline: a claim of mine waits until it's sent. A trip opened from the saved copy shows the settled row; the postcard waits for the API's answer.
 - Long names don't matter: the card shows faces only. A long title wraps beside nothing but the stamp.
 - A shopping run that claims the last items counts; cancelling it brings the missing row back.
 - A second device, or storage cleared: the postcard shows once more there.

@@ -600,9 +600,20 @@ test('the last thing taken puts the postcard up once, for each of them', async (
   await nearlyCovered(dana, noa);
 
   // Refused, as when someone else got there first: nothing to celebrate.
-  await noa.route('**/claim', (route) => route.fulfill({ status: 409, json: {} }));
-  const refused = noa.waitForResponse((r) => r.url().endsWith('/claim'));
+  // The answer is slow, so the wait that starts the postcard ends before it.
+  await noa.route('**/claim', async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.fulfill({ status: 409, json: {} });
+  });
+  let answered = false;
+  const refused = noa
+    .waitForResponse((r) => r.url().endsWith('/claim'))
+    .then(() => (answered = true));
   await noa.locator('#item-claim').click();
+  await expect(noa.locator('#covered-row-faces')).toBeVisible();
+  await noa.waitForTimeout(1000);
+  expect(answered).toBe(false);
+  await expect(noa.locator('#covered-postcard')).toHaveCount(0);
   await refused;
   await expect(noa.locator('#trip-hero-missing')).toBeVisible();
   // Past the wait that would have started it.
@@ -623,8 +634,22 @@ test('the last thing taken puts the postcard up once, for each of them', async (
 
   // Dana gets hers when she next looks, finished at once with reduced motion.
   await dana.emulateMedia({ reducedMotion: 'reduce' });
+  // Whether the postcard was ever drawn part way: with animation it is, for about a second.
+  await dana.addInitScript(() => {
+    const w = window as unknown as { faded: boolean };
+    w.faded = false;
+    const look = () => {
+      const card = document.querySelector('#covered-postcard');
+      const opacity = card ? Number(getComputedStyle(card).opacity) : 1;
+      if (opacity > 0 && opacity < 1) w.faded = true;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
   await dana.reload();
-  await expect(dana.locator('#covered-postcard')).toBeVisible();
+  await expect(dana.locator('#covered-postcard')).toHaveCSS('opacity', '1', { timeout: 15_000 });
+  const started = await dana.evaluate(() => (window as unknown as { faded?: boolean }).faded);
+  expect(started).toBe(false);
   await dana.evaluate(() => {
     window.open = (url) => {
       Object.assign(window, { opened: String(url) });
@@ -638,6 +663,38 @@ test('the last thing taken puts the postcard up once, for each of them', async (
   expect(text).toContain('Dana');
   expect(text).toContain('Noa');
   expect(text).toContain(new URL('j/', process.env.E2E_WEB_URL).href);
+});
+
+test('a claim that never left the phone puts no postcard up', async ({ page: dana, noa }) => {
+  await join(dana, noa);
+  await nearlyCovered(dana, noa);
+
+  const context = noa.context();
+  const url = noa.url();
+  await context.setOffline(true);
+  await noa.locator('#item-claim').click();
+  await expect(noa.locator('#covered-row-faces')).toBeVisible();
+  // The app saves its cache within a second or so, but not the change that waits.
+  await noa.waitForTimeout(2500);
+  await noa.close();
+  await context.setOffline(false);
+
+  // Opened again while the API can't be reached: the saved copy looks covered.
+  const again = await context.newPage();
+  await again.route(`${API_URL}/**`, (route) => route.abort());
+  await again.goto(url);
+  await expect(again.locator('#covered-row-faces')).toBeVisible();
+  await again.waitForTimeout(8000);
+  await expect(again.locator('#covered-postcard')).toHaveCount(0);
+
+  await again.unroute(`${API_URL}/**`);
+  await expect(async () => {
+    await again.reload();
+    await expect(again.locator('#trip-hero-missing')).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 45_000 });
+  // Their one turn is still theirs.
+  await claimed(again, () => again.locator('#item-claim').click());
+  await expect(again.locator('#covered-postcard')).toBeVisible();
 });
 
 test('covered while on the shopping list: a toast leads to the postcard', async ({

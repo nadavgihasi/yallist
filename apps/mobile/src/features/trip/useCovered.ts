@@ -19,7 +19,7 @@ export function useCovered({
   counts,
   ended,
   welcoming,
-  fetching,
+  answered,
   focused,
   inView,
   onSee,
@@ -30,7 +30,8 @@ export function useCovered({
   counts: { shared: number; missing: number; members: number } | undefined;
   ended: boolean;
   welcoming: boolean;
-  fetching: boolean;
+  /** The trip on screen is the API's own, and isn't being fetched again. */
+  answered: boolean;
   focused: boolean;
   inView: boolean;
   onSee: () => void;
@@ -54,7 +55,7 @@ export function useCovered({
     shared: counts?.shared ?? 0,
     seen,
     welcoming,
-    ready: !pending && !fetching,
+    ready: !pending && answered,
     focused,
     inView,
     sawMissing,
