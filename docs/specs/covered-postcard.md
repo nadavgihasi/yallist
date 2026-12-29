@@ -17,6 +17,8 @@ When the last missing shared thing is taken, the top of the trip marks it once: 
 - Not in view (scrolled down, or on קניות): nothing above the list changes, so it never jumps under a finger. A toast
   says `הכול מכוסה!` with the action `לראות`, which opens ציוד at its top. Without the tap, it plays on the next visit
   to the top. The toast shows only for a change seen live, and only while the postcard is unseen.
+- A change seen live, in view: the page scrolls by the room the postcard takes, so the rows stay under the finger. Where that would push its top off the screen, it counts as not in view. When it goes, the page scrolls back the same way.
+- The toast goes as soon as the postcard is up or something is missing again.
 - Everyone else gets it the next time they're at the top of ציוד (or live, if they're there).
 - Something missing again: the postcard or faces go at once, and the missing row is back. Covered again: the settled row, with no animation or toast for anyone who has seen it.
 

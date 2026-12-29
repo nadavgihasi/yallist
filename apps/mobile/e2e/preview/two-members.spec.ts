@@ -665,6 +665,41 @@ test('the last thing taken puts the postcard up once, for each of them', async (
   expect(text).toContain(new URL('j/', process.env.E2E_WEB_URL).href);
 });
 
+test('the postcard moves no row under a finger, and its toast goes when it stops being true', async ({
+  page: dana,
+  noa,
+}) => {
+  await join(dana, noa);
+  await nearlyCovered(dana, noa);
+  const lamp = noa.getByText('Lamp', { exact: true });
+  const top = async () => (await lamp.boundingBox())!.y;
+
+  // Scrolled a little, with the place for the postcard still on screen.
+  await noa.mouse.move(195, 600);
+  await noa.mouse.wheel(0, 60);
+  await noa.waitForTimeout(500);
+  const before = await top();
+  await claimed(noa, () => noa.locator('#item-claim').click());
+  await expect(noa.locator('#covered-postcard')).toBeInViewport({ ratio: 1 });
+  expect(Math.abs((await top()) - before)).toBeLessThan(3);
+  await claimed(noa, () => noa.locator('#item-release').click());
+  await expect(noa.locator('#covered-postcard')).toHaveCount(0);
+  expect(Math.abs((await top()) - before)).toBeLessThan(3);
+
+  // Dana, scrolled down past it: a toast, until what she took is free again.
+  await dana.reload();
+  await expect(dana.locator('#trip-hero-missing')).toBeVisible();
+  await dana.locator('#item-claim').scrollIntoViewIfNeeded();
+  await dana.mouse.move(195, 600);
+  await dana.mouse.wheel(0, 2000);
+  await dana.waitForTimeout(500);
+  await claimed(dana, () => dana.locator('#item-claim').click());
+  const see = dana.getByRole('button', { name: 'לראות' });
+  await expect(see).toBeVisible();
+  await dana.locator('#item-release').first().click();
+  await expect(see).toHaveCount(0, { timeout: 2_000 });
+});
+
 test('a claim that never left the phone puts no postcard up', async ({ page: dana, noa }) => {
   await join(dana, noa);
   await nearlyCovered(dana, noa);

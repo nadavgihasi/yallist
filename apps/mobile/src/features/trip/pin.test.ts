@@ -60,7 +60,7 @@ describe('addClears', () => {
 });
 
 describe('cardInView', () => {
-  const at = { top: 300, scrollY: 0, viewport: 640, insetTop: 24 };
+  const at = { top: 300, scrollY: 0, viewport: 640, insetTop: 24, lift: 0 };
 
   it('is true with the whole postcard on screen', () => {
     expect(cardInView(at)).toBe(true);
@@ -68,6 +68,12 @@ describe('cardInView', () => {
 
   it('is false once its top is scrolled past', () => {
     expect(cardInView({ ...at, scrollY: 280 })).toBe(false);
+  });
+
+  it('is false when holding the rows in place would push its top out', () => {
+    const near = { ...at, scrollY: 200 };
+    expect(cardInView(near)).toBe(true);
+    expect(cardInView({ ...near, lift: 90 })).toBe(false);
   });
 
   it('is false with its end under the fold, and before it is measured', () => {

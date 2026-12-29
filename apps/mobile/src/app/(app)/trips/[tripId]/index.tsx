@@ -42,6 +42,7 @@ import {
   addClears,
   cardInView,
   pinOffset,
+  POSTCARD_GROWTH,
   POSTCARD_HEIGHT,
   TABS as TABS_HEIGHT,
   tabsMinHeight,
@@ -174,17 +175,19 @@ export default function TripScreen() {
   // Phone and tablet: the covered postcard starts only where all of it can be seen. The slot is
   // where it goes, around the plan card or the hero.
   const [cardFits, setCardFits] = useState(false);
+  const [cardFitsLifted, setCardFitsLifted] = useState(false);
   const slotRef = useRef<ViewNode>(null);
   const slotY = useRef<number>(undefined);
-  const placeCard = () =>
-    setCardFits(
-      cardInView({
-        top: slotY.current,
-        scrollY: scrollY.current,
-        viewport: viewportNow.current,
-        insetTop: insets.top,
-      }),
-    );
+  const placeCard = () => {
+    const at = {
+      top: slotY.current,
+      scrollY: scrollY.current,
+      viewport: viewportNow.current,
+      insetTop: insets.top,
+    };
+    setCardFits(cardInView({ ...at, lift: 0 }));
+    setCardFitsLifted(cardInView({ ...at, lift: POSTCARD_GROWTH }));
+  };
   const reduced = useReducedMotion();
   // Where each row is that a sheet may ask to show (`features/trip/reveal.ts`), and which flashes.
   const targets = useRef(new Map<string, ViewNode>()).current;
@@ -239,6 +242,7 @@ export default function TripScreen() {
     // Measured again on the new tab's page, before the postcard may start on it.
     slotY.current = undefined;
     setCardFits(false);
+    setCardFitsLifted(false);
     if (was === 'bring') bringLeft.current = { y: scrollY.current, pinned };
     const to = tab === 'bring' ? bringLeft.current : { y: 0, pinned: false };
     scrollRef.current?.scrollTo({ y: to.y, animated: false });
@@ -368,8 +372,28 @@ export default function TripScreen() {
     focused,
     // On desktop the side panel is always there; the other tabs of a phone have no cards.
     inView: desktop || (!compact && cardFits),
+    inViewLifted: desktop || (!compact && cardFitsLifted),
     onSee: () => setWantCard(true),
   });
+  // The rows stay under the finger that took the last one, and when the postcard goes: the page
+  // scrolls by the room it takes or leaves. Before paint, so nothing is seen to jump.
+  const postcardUp = covered.state === 'postcard';
+  const wasUp = useRef(postcardUp);
+  useLayoutEffect(() => {
+    if (wasUp.current === postcardUp) return;
+    wasUp.current = postcardUp;
+    if (desktop || compact || (postcardUp && !covered.live)) return;
+    const slot = slotRef.current;
+    const tabs = tabsRef.current;
+    if (!slot || !tabs || slotY.current === undefined) return;
+    // From the top of the slot, which stays where it was measured.
+    const now = slotY.current + tabs.getBoundingClientRect().top - slot.getBoundingClientRect().top;
+    const to = Math.max(0, scrollY.current + now - tabsY.current);
+    tabsY.current = now;
+    scrollRef.current?.scrollTo({ y: to, animated: false });
+    // Only the postcard coming or going: the rest is read then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [postcardUp]);
   // To the top of the equipment tab, where being in view starts the postcard.
   useEffect(() => {
     if (!wantCard || !focused) return;

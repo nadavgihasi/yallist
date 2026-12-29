@@ -25,18 +25,23 @@ export const tabsMinHeight = (p: {
 /** The covered postcard's height (`CoveredPostcard`). */
 export const POSTCARD_HEIGHT = 118;
 
+/** At most how much taller the page gets when the postcard comes in, in place of a row. */
+export const POSTCARD_GROWTH = 90;
+
 /**
  * Whether all of the postcard would be on screen with its top `top` down the page, so it isn't
- * played out of sight. Unknown until measured.
+ * played out of sight. Unknown until measured. `lift`: how much the page may scroll as it comes
+ * in, so the rows under it stay where they are.
  */
 export const cardInView = (p: {
   top: number | undefined;
   scrollY: number;
   viewport: number;
   insetTop: number;
+  lift: number;
 }) =>
   p.top !== undefined &&
-  p.top - p.scrollY >= p.insetTop &&
+  p.top - p.scrollY - p.lift >= p.insetTop &&
   p.top - p.scrollY + POSTCARD_HEIGHT <= p.viewport;
 
 /** The tabs' height, and how much of the bottom the floating button takes, with room around it. */

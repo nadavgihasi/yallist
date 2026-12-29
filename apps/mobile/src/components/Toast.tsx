@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,15 +18,18 @@ interface Message {
   action?: ToastAction;
 }
 
-let show: ((message: Message) => void) | undefined;
+let show: Dispatch<SetStateAction<Message | undefined>> | undefined;
 
 /**
  * A short message at the top of the screen: `success` adds an orange check, `error` (a change
  * the server rejected, a failed sign-in) an alert icon and interrupts screen readers. `action`
- * adds a button, such as undo, and leaves the toast up longer.
+ * adds a button, such as undo, and leaves the toast up longer. Returns what takes this message
+ * down early, for when it stops being true; a later one stays.
  */
-export function showToast(text: string, tone: Tone = 'neutral', action?: ToastAction) {
-  show?.({ text, tone, action });
+export function showToast(text: string, tone: Tone = 'neutral', action?: ToastAction): () => void {
+  const message = { text, tone, action };
+  show?.(message);
+  return () => show?.((now) => (now === message ? undefined : now));
 }
 
 /** Renders `showToast` messages; mount once, at the root. */
