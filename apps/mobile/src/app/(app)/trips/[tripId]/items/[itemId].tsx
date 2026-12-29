@@ -6,7 +6,7 @@ import {
   shekelInput,
   type Expense,
 } from '@yallist/domain';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -26,6 +26,7 @@ import { SharePicker, useShares } from '@/features/trip/SharePicker';
 import { he } from '@/i18n/he';
 import { newId } from '@/lib/newId';
 import { testId } from '@/lib/testId';
+import { isPending } from '@/state/reducer';
 import { useMe } from '@/state/store';
 import { useTripAction, useTripQuery } from '@/state/trips';
 import type { TripData } from '@/state/types';
@@ -40,16 +41,18 @@ export default function ItemSheet() {
   }>();
   const query = useTripQuery(tripId);
   const data = query.data;
-  const item = data?.items.find((i) => i.id === itemId);
+  const item = data?.items.find((i) => i.id === itemId && !isPending(i.id));
   const act = useTripAction(tripId);
   const [editing, setEditing] = useState(false);
   // Opened by URL, the trip may still be loading: wait for it before deciding the item is gone.
   const gone = data ? !item : query.isError;
   // Once only: deleting this item closes the sheet, then `gone` would close it again.
   const close = useCloseSheet(tripId);
+  // Under its meal's ingredients it waits: closing now would close them instead.
+  const onTop = useIsFocused();
   useEffect(() => {
-    if (gone) close();
-  }, [gone, close]);
+    if (onTop && gone) close();
+  }, [onTop, gone, close]);
   if (!data || !item) return null;
   // Editing swaps the sheet for the item form; closing the form comes back here.
   if (editing) {

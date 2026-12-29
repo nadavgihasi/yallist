@@ -6,6 +6,7 @@ import {
   type ListKind,
 } from '@yallist/domain';
 
+import { isPending } from '@/state/reducer';
 import type { TripData } from '@/state/types';
 
 /** One of my other trips to copy from, as the home screen lists it. */
@@ -26,15 +27,16 @@ export type CopyEntry = BulkEntry & { id: string };
 
 /**
  * The source trip's items as they'd be copied (what they are: name, list, count, unit, category;
- * never claims, purchases or notes), each against what this trip's lists already have.
+ * never claims, purchases or notes), each against what this trip's lists already have. One the API
+ * doesn't have yet can't be copied, and its id would get the whole copy refused.
  */
 export function copyEntries(
   source: Pick<TripData, 'items' | 'categories'>,
   existing: readonly Pick<Item, 'list' | 'name'>[],
 ): CopyEntry[] {
-  const items = [...source.items].sort(
-    (a, b) => a.list.localeCompare(b.list) || a.position - b.position,
-  );
+  const items = source.items
+    .filter((i) => !isPending(i.id))
+    .sort((a, b) => a.list.localeCompare(b.list) || a.position - b.position);
   const asBulk = (i: Item): BulkItem => ({
     list: i.list,
     name: i.name,

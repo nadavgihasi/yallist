@@ -1,5 +1,5 @@
 import { BULK_MAX_ITEMS, type BulkItem, type Item, type Meal } from '@yallist/domain';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Animated,
@@ -58,10 +58,13 @@ export default function IngredientsSheet() {
   }, [meal]);
   // A meal that takes no items is an older API's: to the menu, which has no line for them.
   const old = !!meal && shut;
+  // Under another sheet it waits: closing now would close that one instead.
+  const onTop = useIsFocused();
   useEffect(() => {
+    if (!onTop) return;
     if (old) router.dismissTo({ pathname: '/trips/[tripId]/meals', params: { tripId } });
     else if (shut) close(() => seen.current && showToast(he.meals.deleted));
-  }, [shut, old, close, tripId]);
+  }, [onTop, shut, old, close, tripId]);
   if (!data || !meal?.takesItems) return null;
   return <Ingredients data={data} meal={meal} close={close} />;
 }

@@ -51,10 +51,14 @@ export async function addItems(
     held.add(key);
     return true;
   });
-  if (linkedIds.length > 0) {
+  const link = async () => {
+    if (linkedIds.length === 0) return;
     await tx.update(items).set({ mealId }).where(inArray(items.id, linkedIds));
+  };
+  if (fresh.length === 0) {
+    await link();
+    return { added: [], linked, skipped };
   }
-  if (fresh.length === 0) return { added: [], linked, skipped };
 
   // The lists' categories by name, locked: none of them can be deleted under the new items.
   const categories = await tx
@@ -62,6 +66,7 @@ export async function addItems(
     .from(tripCategories)
     .where(eq(tripCategories.tripId, tripId))
     .for('update');
+  await link();
   const categoryKey = (list: List, name: string) => `${list}/${name.trim().toLowerCase()}`;
   const categoryIds = new Map(categories.map((c) => [categoryKey(c.list, c.name), c.id]));
   const categoryFor = async (list: List, name: string | null) => {

@@ -307,6 +307,36 @@ test('a meal reaches the others, who can cook it, and leaves with them on the pa
   await expect(noa).toHaveURL(/tab=buy/);
 });
 
+test('a meal deleted under an open ingredient closes its sheet only once that one closes', async ({
+  page: dana,
+  noa,
+}) => {
+  test.skip(!REALTIME_HOST, 'E2E_REALTIME_HOST (the preview stage output `realtime`) not set');
+  await join(dana, noa);
+  await dana.locator('#meals-card').click();
+  await dana.locator('[id^="meal-slot-"][id$="-dinner"]').first().click();
+  await dana.locator('#meal-name').fill('פויקה');
+  await dana.locator('#meal-save').click();
+  await dana.locator('[id^="meal-ingredients-"]').click();
+  await dana.locator('#ingredient-input').fill('תפוחי אדמה');
+  await dana.locator('#ingredient-input').press('Enter');
+  await dana.locator('#sheet-close').click();
+
+  await noa.locator('#meals-card').click();
+  await noa.locator('[id^="meal-ingredients-"]').click();
+  await noa.getByText('תפוחי אדמה').last().click();
+  await expect(noa.locator('#item-meal-open')).toBeVisible();
+  await dana.locator('[id^="meal-row-"]').click();
+  await dana.locator('#meal-delete').click();
+  await dana.locator('#meal-delete-confirm').click();
+
+  // The item stays, without the meal, and its sheet stays open.
+  await expect(noa.locator('#item-meal-open')).toHaveCount(0, { timeout: 10_000 });
+  await noa.locator('#sheet-close').last().click();
+  await expect(noa.locator('#sheet-close')).toHaveCount(0);
+  await expect(noa).toHaveURL(/\/meals$/);
+});
+
 test('a seat in a car reaches the driver, and deleting the car frees it', async ({
   page: dana,
   noa,

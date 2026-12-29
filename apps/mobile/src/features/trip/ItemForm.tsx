@@ -19,7 +19,7 @@ import { Sheet } from '@/components/Sheet';
 import { he } from '@/i18n/he';
 import { formatTiny } from '@/lib/dates';
 import { testId } from '@/lib/testId';
-import type { NewItemInput } from '@/state/reducer';
+import { isPending, type NewItemInput } from '@/state/reducer';
 import { useTrip } from '@/state/trips';
 import { colors, fonts } from '@/theme';
 
@@ -247,7 +247,8 @@ export function ItemForm({
               {he.addItem.duplicate(duplicate.name, duplicate.list)}
             </Text>
             <View style={styles.duplicateActions}>
-              {onOpen && (
+              {/* One not sent yet can't be changed. */}
+              {onOpen && !isPending(duplicate.id) && (
                 <PillButton
                   label={he.addItem.openExisting}
                   size="sm"

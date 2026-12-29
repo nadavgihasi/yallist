@@ -57,6 +57,11 @@ describe('copyEntries', () => {
     ],
   };
 
+  it('leaves out an ingredient the API does not have yet', () => {
+    const items = [...source.items, { ...source.items[1]!, id: 'pending:x:0', name: 'בצל' }];
+    expect(copyEntries({ ...source, items }, []).map((e) => e.id)).toEqual(['a1', 'a2', 'b']);
+  });
+
   it('copies what each item is, in list order, against what this trip has', () => {
     const entries = copyEntries(source, [{ list: 'bring', name: 'גריל' }]);
     expect(entries).toEqual([
