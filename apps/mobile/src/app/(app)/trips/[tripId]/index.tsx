@@ -408,6 +408,7 @@ export default function TripScreen() {
       live={spoken === 'rides-companions'}
       onCompanions={() => setSpoken('rides-companions')}
       brief={ridesUnder}
+      offered={before}
     />
   );
   const ridesCard = ridesUnder && rideDetails ? <FadeIn>{rideDetails}</FadeIn> : rideDetails;

@@ -26,6 +26,7 @@ import {
   freeSeats,
   named,
   namedAloud,
+  offersFirstCar,
   ridesShareText,
   ridesShown,
   ridesStatus,
@@ -48,6 +49,7 @@ export function RidesCard({
   live,
   onCompanions,
   brief = false,
+  offered = false,
 }: {
   data: TripData;
   view: TripView;
@@ -61,11 +63,10 @@ export function RidesCard({
   /** Whether my count is the one read out when it changes. */
   live: boolean;
   onCompanions: () => void;
-  /**
-   * Under the today or the plan card, whose ride row already says the status. Without cars that
-   * row also offers one, so only who comes with me is left to ask here.
-   */
+  /** Under the today or the plan card, whose ride row already says the status. */
   brief?: boolean;
+  /** The row above has the button that offers the first car: the plan card's, not the today card's. */
+  offered?: boolean;
 }) {
   const act = useTripAction(data.trip.id);
   const narrow = useWindowDimensions().width < 360;
@@ -79,6 +80,7 @@ export function RidesCard({
   const offer = () =>
     router.push({ pathname: '/trips/[tripId]/car', params: { tripId: data.trip.id } });
   const toggles = cars.length > 0;
+  const offers = offersFirstCar(rides, offered);
   const expanded = toggles && open;
 
   const texts = (
@@ -121,7 +123,7 @@ export function RidesCard({
               </View>
             )}
           </Pressable>
-        ) : brief ? null : (
+        ) : !offers ? null : (
           <View style={styles.header}>
             {texts}
             <PillButton

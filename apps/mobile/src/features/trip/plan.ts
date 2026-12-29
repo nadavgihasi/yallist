@@ -86,7 +86,9 @@ function planLists(view: TripView): PlanLists {
         ? missingTarget(list)
         : state === 'personal'
           ? personal
-          : { tab: 'bring', part: 'shared', filter: 'all' },
+          : state === 'covered' && !shared.some((i) => i.list === 'bring')
+            ? { tab: 'buy', filter: 'all' }
+            : { tab: 'bring', part: 'shared', filter: 'all' },
     ...(mine.length > 0 && { mine: { count: mine.length, open: mineTarget(view) } }),
     share: shared.length > 0,
   };

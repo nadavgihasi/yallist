@@ -9,6 +9,7 @@ import {
   deriveRides,
   named,
   namedAloud,
+  offersFirstCar,
   ridesShareText,
   ridesShown,
   ridesStatus,
@@ -60,6 +61,14 @@ function see(
 }
 
 const name = (n: string) => `⁨${n}⁩`;
+
+describe('offersFirstCar', () => {
+  it('asks for a car under the today card, but not twice under the plan card', () => {
+    expect(offersFirstCar(see([]), false)).toBe(true);
+    expect(offersFirstCar(see([]), true)).toBe(false);
+    expect(offersFirstCar(see([car('dana')]), false)).toBe(false);
+  });
+});
 
 describe('deriveRides', () => {
   it('lists who has no ride, me first, and counts the free seats', () => {

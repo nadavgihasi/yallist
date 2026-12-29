@@ -24,9 +24,9 @@ type WebState = PressableStateCallbackType & { focused?: boolean };
 type List = 'bring' | 'buy';
 
 /**
- * The top of a trip from its first day on (before it, `PlanCard`): one line with what's missing and what's mine, each opening its list, then the
- * first missing names (or an invite, while you're alone). The share button sends what's missing to
- * WhatsApp. Who's in is beside the trip's name, and the countdown on its cover.
+ * The top of a trip from its first day on (before it, `PlanCard`): one line with what's missing and
+ * what's mine, each opening its list, then the first missing names (or an invite, while you're
+ * alone). The share button sends what's missing to WhatsApp. Who's in is beside the trip's name, and the countdown on its cover.
  */
 export function ReadinessHero({
   data,

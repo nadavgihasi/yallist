@@ -24,7 +24,7 @@ No place: organizer gets `איפה נפגשים?` with pill `הוספה` (`trip-
 | No items      | `עוד אין פריטים`    | `מוסיפים מה להביא ומה לקנות` | ציוד tab                       |
 | Only personal | `כל אחד מביא לעצמו` |                              | my own list                    |
 | Missing       | `חסרים 21`          | `להביא: אוהלים, קפה ועוד 9`  | that list, filtered to missing |
-| All covered   | `הכול מכוסה`        |                              | ציוד, shared                   |
+| All covered   | `הכול מכוסה`        |                              | ציוד, shared (else קניות)      |
 
 - Mine: `אצלך 3` (`itemTitle` `brandStrong`), its own 44 target beside the row (`trip-hero-mine`), as the hero's does today.
 - Share: the hero's 44 round button at the end, only when something is shared. Keep the three `trip-hero-*` testIDs.

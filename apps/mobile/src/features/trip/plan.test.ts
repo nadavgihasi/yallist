@@ -123,6 +123,11 @@ describe('the lists row', () => {
       share: true,
       open: { tab: 'bring', part: 'shared', filter: 'all' },
     });
+    // Only things to buy are shared: the bring list would open empty.
+    expect(lists({ items: [item('קפה', 'buy')], claims: [claim('קפה', 'dana')] })).toMatchObject({
+      state: 'covered',
+      open: { tab: 'buy', filter: 'all' },
+    });
     expect(lists({ items: [item('אוהל')] })).toMatchObject({ state: 'missing', missing: 1 });
   });
 

@@ -88,6 +88,10 @@ export function welcome(
 export const ridesShown = (rides: RidesView, view: TripView, ended: boolean) =>
   rides.cars.length > 0 || (!ended && view.active.length >= 2);
 
+/** Without cars the rides card asks for the first one, unless the row above it already does. */
+export const offersFirstCar = (rides: RidesView, offeredAbove: boolean) =>
+  rides.cars.length === 0 && !offeredAbove;
+
 /** The card's one line: my ride if I have one, otherwise how the group stands. */
 export function ridesStatus(rides: RidesView, view: TripView, ended: boolean): string {
   const { cars, myCar, state, noRide, free, need, waiting, companions } = rides;
