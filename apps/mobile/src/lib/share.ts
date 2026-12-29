@@ -39,6 +39,34 @@ export function missingMessage(
 }
 
 /**
+ * The WhatsApp message for who brings what, after a split: what each holds, then up to 5 of what's
+ * still missing and the trip's link. People's names go in bare, as in `settleMessage`.
+ */
+export function splitMessage(
+  trip: { name: string; startsOn: string; endsOn: string },
+  people: { name: string; items: { name: string; quantity: number }[] }[],
+  missing: string[],
+  link: string,
+): string {
+  const words = he.split.message;
+  const item = ({ name, quantity }: { name: string; quantity: number }) =>
+    quantity > 1 ? `${rtl(name)} ${he.split.times(quantity)}` : rtl(name);
+  const names = missing.slice(0, MAX_NAMES).map(rtl).join(', ');
+  const more = missing.length > MAX_NAMES ? ` ${andMore(missing.length - MAX_NAMES)}` : '';
+  return (
+    [
+      words.title(trip.name, days(trip.startsOn, trip.endsOn)),
+      ...people.map((p) => words.person(p.name, p.items.map(item).join(', '))),
+      ...(missing.length > 0 ? [words.missing(`${names}${more}`)] : []),
+      words.link(ltr(link)),
+    ]
+      // The right-to-left mark keeps the order also where a line has English in it.
+      .map((line) => `\u200f${line}`)
+      .join('\n')
+  );
+}
+
+/**
  * The WhatsApp message once everything shared is taken: how many items, a thank you to those who
  * took them (none to a single person) and the invite link. Names go in bare, as in `settleMessage`.
  */

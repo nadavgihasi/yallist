@@ -1378,6 +1378,55 @@ export const he = {
     tooMany: 'שלחת הרבה בקשות. אפשר לנסות שוב בעוד שעה.',
   },
   /** Adding many items at once (the add-item sheet's bulk mode). */
+  /** Splitting what's left among the people on the trip (specs/split-whats-left.md). */
+  split: {
+    offer: 'חלוקת החסר',
+    offerLabel: 'חלוקת מה שחסר בין המשתתפים',
+    title: 'מי מביא מה?',
+    subtitle: 'טיוטה: משנים מה שלא מתאים, ואז משבצים',
+    notThisTime: 'לא הפעם',
+    notThisTimeLabel: (name: string) => `להוציא את ${isolate(name)} מהחלוקה`,
+    leftOut: 'לא בחלוקה הזו',
+    bringBackLabel: (name: string) => `להחזיר את ${isolate(name)} לחלוקה`,
+    items: (n: number) => (n === 1 ? 'פריט אחד' : `${n} פריטים`),
+    /** How many they hold already, after the count of what the draft gives them. */
+    already: (n: number) => (n === 1 ? 'ועוד אחד מקודם' : `ועוד ${n} מקודם`),
+    times: (n: number) => ltr(`×${n}`),
+    timesOf: (n: number, needed: number) => `${ltr(`×${n}`)} מתוך ${needed}`,
+    lineLabel: (item: string, n: number, name: string) =>
+      `${isolate(item)}, ${n}, אצל ${isolate(name)}. להעברה למישהו אחר`,
+    takeOutLabel: (item: string) => `להוציא את ${isolate(item)} מהטיוטה`,
+    unassigned: 'לא משובץ',
+    putBack: 'החזרה',
+    putBackLabel: (item: string) => `להחזיר את ${isolate(item)}`,
+    who: 'מי מביא?',
+    moved: (item: string, name: string) => `${isolate(item)} עבר אל ${isolate(name)}`,
+    movedToMe: (item: string) => `${isolate(item)} עבר אליי`,
+    spread: (name: string) => `הפריטים של ${isolate(name)} חולקו בין האחרים`,
+    assign: (n: number) => (n === 0 ? 'שיבוץ' : n === 1 ? 'שיבוץ פריט אחד' : `שיבוץ ${n} פריטים`),
+    capped: (n: number) => `מוצגות ${n} השורות הראשונות`,
+    emptied: 'אין מה לשבץ. אפשר להחזיר פריטים',
+    offline: 'אין חיבור. הטיוטה תחכה כאן',
+    applying: 'משבצים…',
+    failed: 'השיבוץ לא הצליח',
+    retry: 'לנסות שוב',
+    done: 'השיבוץ נשמר',
+    skipped: (n: number) =>
+      n === 1
+        ? 'שיבוץ אחד לא נעשה, כי הרשימה השתנתה בינתיים'
+        : `${n} שיבוצים לא נעשו, כי הרשימה השתנתה בינתיים`,
+    nothing: 'לא שובץ כלום',
+    changed: 'הרשימה השתנתה בינתיים',
+    newDraft: 'טיוטה חדשה',
+    send: 'שליחה לקבוצה בוואטסאפ',
+    /** The WhatsApp message of who brings what, a line per person. */
+    message: {
+      title: (trip: string, dates: string) => `מי מביא מה ל${trip} (${dates}):`,
+      person: (name: string, items: string) => `${name}: ${items}`,
+      missing: (names: string) => `עוד חסר: ${names}`,
+      link: (link: string) => `כל הרשימה כאן: ${link}`,
+    },
+  },
   bulk: {
     open: 'הוספת כמה פריטים בבת אחת',
     title: 'כמה פריטים בבת אחת',

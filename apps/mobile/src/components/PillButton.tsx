@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -49,6 +49,8 @@ export function PillButton({
   /** The screen's one floating action: adds `shadow-float`. */
   float?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** To move focus here; passed on to the `Pressable`. */
+  ref?: Ref<ComponentRef<typeof View>>;
 }) {
   const v = VARIANTS[variant];
   const s = SIZES[size];

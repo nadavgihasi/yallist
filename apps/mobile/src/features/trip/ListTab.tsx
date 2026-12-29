@@ -35,6 +35,7 @@ import { RevealTarget, type ViewNode } from './RevealTarget';
 import { groupSummary } from './labels';
 import { BRING_PARTS, myItems, myPackedCount, sharedItems, type BringPart } from './parts';
 import { ShopBanner } from './ShopBanner';
+import { SplitOffer } from './SplitOffer';
 
 const FILTERS: ListFilter[] = ['all', 'missing', 'mine'];
 /** The shared equipment has no "אצלי": my own list is the view beside it. */
@@ -170,10 +171,11 @@ export function ListTab({
         </View>
       )}
       {filters.length > 0 && (
-        <View ref={controlsRef} collapsable={false}>
+        <View ref={controlsRef} collapsable={false} style={styles.filterRow}>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
+            style={styles.filterScroll}
             contentContainerStyle={styles.filters}
             accessibilityRole="radiogroup"
           >
@@ -187,6 +189,7 @@ export function ListTab({
               />
             ))}
           </ScrollView>
+          {bring && <SplitOffer data={data} ended={ended} />}
         </View>
       )}
       {groups.length === 0 &&
@@ -329,6 +332,9 @@ export function ListTab({
 const styles = StyleSheet.create({
   wrap: { gap: space[4] },
   wrapTight: { gap: space[3] },
+  // What follows the filters ends the row, or wraps under them where it doesn't fit.
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] },
+  filterScroll: { flexGrow: 0 },
   filters: { gap: space[2] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2] },
   header: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 36 },

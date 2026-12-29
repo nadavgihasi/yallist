@@ -751,3 +751,38 @@ test('covered while on the shopping list: a toast leads to the postcard', async 
   await expect(dana.locator('#trip-hero-missing')).toBeVisible({ timeout: 10_000 });
   await expect(dana.locator('#covered-postcard')).toHaveCount(0);
 });
+
+test('what is missing is split between the two, and hers is hers to release', async ({
+  page: dana,
+  noa,
+}) => {
+  await join(dana, noa);
+  await addItem(dana, 'Stove');
+  await dana.locator('#split-open').click();
+  // One each: the Tent is Dana's, who joined first, and the Stove Noa's.
+  await expect(dana.locator('[id^="split-line-"]')).toHaveCount(2);
+  const saved = dana.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/claims'),
+  );
+  await dana.locator('#split-apply').click();
+  expect((await saved).ok()).toBe(true);
+  await expect(dana.locator('#split-send')).toBeVisible();
+  await dana.locator('#split-close').click();
+
+  // Saved: still there after a reload, with nothing left to split.
+  await dana.reload();
+  await expect(dana.locator('#item-release')).toHaveCount(1);
+  await expect(dana.locator('#split-open')).toHaveCount(0);
+
+  // Noa has hers as any claim, once her trip refetches: on a reload, after its 10 s staleTime.
+  await expect(async () => {
+    await noa.reload();
+    await expect(noa.locator('#item-release')).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 45_000 });
+  await claimed(noa, () => noa.locator('#item-release').click());
+
+  await expect(async () => {
+    await dana.reload();
+    await expect(dana.locator('#split-open')).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 45_000 });
+});

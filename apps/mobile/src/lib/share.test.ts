@@ -13,6 +13,7 @@ import {
   recapMessage,
   ridesMessage,
   settleMessage,
+  splitMessage,
   summaryMessage,
 } from './share';
 
@@ -362,5 +363,38 @@ describe('recapMessage', () => {
     expect(recapMessage(trip, alone, [], undefined, site)).toBe(
       lines(title, 'היינו 4 אנשים', '', end),
     );
+  });
+});
+
+describe('splitMessage', () => {
+  const rli = (text: string) => `\u2067${text}${PDI}`;
+  const lines = (...text: string[]) => text.map((l) => `${RLM}${l}`).join('\n');
+
+  it('says who brings what, what is still missing and where the list is', () => {
+    const people = [
+      {
+        name: 'דנה',
+        items: [
+          { name: 'אוהל', quantity: 1 },
+          { name: 'כיסאות', quantity: 4 },
+        ],
+      },
+      { name: 'Avi', items: [{ name: 'gas stove', quantity: 1 }] },
+    ];
+    expect(splitMessage(trip, people, ['פנס'], link)).toBe(
+      lines(
+        `מי מביא מה לקמפינג בכנרת (${LRI}8–9${PDI} בנובמבר):`,
+        `דנה: ${rli('אוהל')}, ${rli('כיסאות')} ${LRI}×4${PDI}`,
+        `Avi: ${rli('gas stove')}`,
+        `עוד חסר: ${rli('פנס')}`,
+        `כל הרשימה כאן: ${LRI}${link}${PDI}`,
+      ),
+    );
+  });
+
+  it('names five of what is missing, then how many more, and leaves out none missing', () => {
+    const missing = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז'];
+    expect(splitMessage(trip, [], missing, link)).toContain(`${rli('ה')} ועוד 2\n`);
+    expect(splitMessage(trip, [], [], link)).not.toContain('עוד חסר');
   });
 });

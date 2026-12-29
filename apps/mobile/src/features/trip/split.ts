@@ -70,12 +70,37 @@ export const canSplit = (data: TripData, ended: boolean) =>
   activeMembers(data).length >= 2 &&
   sharedBring(data).some((i) => missingOf(data, i) > 0);
 
-export function splitDraft(data: TripData): Draft {
+/** `sharedBring` as the list shows it: by category, none last, then place in it. */
+function inListOrder(data: TripData) {
   const place = new Map(data.categories.map((c) => [c.id, c.position]));
   const at = (i: Item) => place.get(i.categoryId ?? '') ?? Number.MAX_SAFE_INTEGER;
-  const shared = sharedBring(data).sort(
+  return sharedBring(data).sort(
     (a, b) => at(a) - at(b) || a.position - b.position || a.id.localeCompare(b.id),
   );
+}
+
+const joinOrder = (data: TripData) =>
+  activeMembers(data).sort(
+    (a, b) => Date.parse(a.joinedAt) - Date.parse(b.joinedAt) || a.userId.localeCompare(b.userId),
+  );
+
+/** Who has what of the shared list as the trip stands, and what's still missing of it. */
+export function whoBrings(data: TripData) {
+  const shared = inListOrder(data);
+  const people = joinOrder(data)
+    .map(({ userId }) => ({
+      userId,
+      items: shared.flatMap((i) => {
+        const claim = data.claims.find((c) => c.itemId === i.id && c.userId === userId);
+        return claim ? [{ name: i.name, quantity: claim.quantity }] : [];
+      }),
+    }))
+    .filter((p) => p.items.length > 0);
+  return { people, missing: shared.filter((i) => missingOf(data, i) > 0).map((i) => i.name) };
+}
+
+export function splitDraft(data: TripData): Draft {
+  const shared = inListOrder(data);
   const items = shared
     .map((i) => ({
       itemId: i.id,
@@ -89,10 +114,7 @@ export function splitDraft(data: TripData): Draft {
   const held = data.claims
     .filter((c) => ids.has(c.itemId))
     .map(({ itemId, userId, quantity }) => ({ itemId, userId, quantity }));
-  const people = activeMembers(data)
-    .sort(
-      (a, b) => Date.parse(a.joinedAt) - Date.parse(b.joinedAt) || a.userId.localeCompare(b.userId),
-    )
+  const people = joinOrder(data)
     // An API from before rides sends no companions.
     .map((m) => ({ userId: m.userId, party: seatsNeeded(data.rides?.companions, m.userId) }));
   return { items, held, people, lines: splitMissing(items, held, people) };

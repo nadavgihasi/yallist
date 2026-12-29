@@ -14,6 +14,7 @@ import {
   splitDraft,
   startEdits,
   toLines,
+  whoBrings,
   type Draft,
   type Edits,
 } from './split';
@@ -239,5 +240,24 @@ describe('canSplit', () => {
       item('pending:1'),
     ];
     expect(canSplit(trip({ items: others }), false)).toBe(false);
+  });
+});
+
+describe('whoBrings', () => {
+  it('lists what each holds of the shared list, and what is still missing', () => {
+    const items = [item('tent'), chairs(4, { position: 1 }), item('coal', { list: 'buy' })];
+    const claims = [claim('chairs', 'noa', 3), claim('tent', 'noa'), claim('coal', 'dana')];
+    expect(whoBrings(trip({ items, claims }))).toEqual({
+      people: [
+        {
+          userId: 'noa',
+          items: [
+            { name: 'tent', quantity: 1 },
+            { name: 'chairs', quantity: 3 },
+          ],
+        },
+      ],
+      missing: ['chairs'],
+    });
   });
 });

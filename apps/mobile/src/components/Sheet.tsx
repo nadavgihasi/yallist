@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, type ReactNode } from 'react';
+import { useCallback, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -32,6 +32,7 @@ export function Sheet({
   top = 64,
   titleSize = type.sectionTitle.fontSize,
   gap = 20,
+  titleRef,
 }: {
   title: string;
   subtitle?: string;
@@ -42,6 +43,8 @@ export function Sheet({
   top?: number;
   titleSize?: number;
   gap?: number;
+  /** For a sheet that moves focus to its title, as its content changes under it. */
+  titleRef?: Ref<ComponentRef<typeof Text>>;
 }) {
   const insets = useSafeAreaInsets();
   const dialog = useBreakpoint() !== 'phone';
@@ -87,6 +90,8 @@ export function Sheet({
           <View style={[styles.header, !subtitle && { alignItems: 'center' }]}>
             <View style={styles.titles}>
               <Text
+                ref={titleRef}
+                {...(titleRef && Platform.OS === 'web' ? ({ tabIndex: -1 } as object) : {})}
                 nativeID={TITLE_ID}
                 style={[styles.title, { fontSize: titleSize, lineHeight: titleSize + 4 }]}
                 accessibilityRole="header"
