@@ -138,9 +138,22 @@ export function partsMessage(trip: MeetingTrip, parts: MessageParts, link: strin
   ]);
 }
 
+/** An address a chat makes a link of, also without its https: only common endings, so "St. George" isn't one. */
+const ADDRESS =
+  /https?:\/\/|\bwww\.|[a-z0-9-]\.(?:com|net|org|il|io|co|gl|app|info|me|page|link)(?![a-z0-9-])/i;
+
+/** An item's name without the addresses in it. */
+const unlinked = (name: string) =>
+  ADDRESS.test(name)
+    ? name
+        .split(/\s+/)
+        .filter((word) => !ADDRESS.test(word))
+        .join(' ') || he.share.tomorrow.onlyLink
+    : name;
+
 /** A place to print, unless it has a link: the trip's must stay the message's first. */
 export const readable = (place: string | undefined) =>
-  place && !/https?:\/\//i.test(place) && !parseMapLink(place) ? place : undefined;
+  place && !ADDRESS.test(place) && !parseMapLink(place) ? place : undefined;
 
 /**
  * The WhatsApp message on the evening before (docs/specs/tomorrow-message.md): when and where we
@@ -155,6 +168,8 @@ export function tomorrowMessage(
 ): string {
   const words = he.share.tomorrow;
   const { person, each, missing } = he.share.parts;
+  const named = <T extends { name: string }>(items: T[]) =>
+    items.map((i) => ({ ...i, name: unlinked(i.name) }));
   return inBlocks([
     [
       words.title(trip.name, formatShort(trip.startsOn)),
@@ -172,12 +187,14 @@ export function tomorrowMessage(
       const bring = p.bring.slice(0, MAX_ITEMS);
       const buy = p.buy.slice(0, MAX_ITEMS - bring.length);
       const more = p.bring.length + p.buy.length - bring.length - buy.length;
-      const line = person(p.name, splitItems(bring), buyItems(buy));
+      const line = person(p.name, splitItems(named(bring)), buyItems(named(buy)));
       return more > 0 ? `${line} ${andMore(more)}` : line;
     }),
     [
-      ...(parts.each.length > 0 ? [each(someNames(parts.each))] : []),
-      ...(parts.missing.length > 0 ? [missing(someNames(parts.missing, MAX_MISSING))] : []),
+      ...(parts.each.length > 0 ? [each(someNames(parts.each.map(unlinked)))] : []),
+      ...(parts.missing.length > 0
+        ? [missing(someNames(parts.missing.map(unlinked), MAX_MISSING))]
+        : []),
     ],
     ...links(trip, link),
   ]);

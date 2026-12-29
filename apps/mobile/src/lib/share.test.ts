@@ -429,6 +429,34 @@ describe('tomorrowMessage', () => {
     expect(/https?:\S+/.exec(text)?.[0]).toContain(link);
   });
 
+  it('prints no address before the trip, in a place or an item', () => {
+    const cars = [{ driver: 'רון', place: 'www.hof.co.il' }];
+    const parts = {
+      people: [{ name: 'דנה', bring: [one('אוהל https://shop.example/tent')], buy: [] }],
+      each: ['כובע hats.co.il/x'],
+      missing: ['https://shop.example/a'],
+      covered: false,
+    };
+    const meetupText = 'waze.com/ul/h123';
+    const lines = plain(tomorrowMessage({ ...eve, meetupText }, cars, parts, link));
+    expect(lines.slice(1, -3)).toEqual([
+      '',
+      '🚗 הרכב של רון',
+      '',
+      'דנה: אוהל',
+      '',
+      'כל אחד מביא לעצמו: כובע',
+      'עוד חסר: קישור. מי מביא?',
+      '',
+      `כל הרשימה כאן: ${link}`,
+    ]);
+    // A full stop is no address.
+    const place = { ...eve, meetupText: 'St. George, gate 2.5' };
+    expect(plain(tomorrowMessage(place, [], nothing, link))[1]).toBe(
+      'נקודת מפגש: St. George, gate 2.5',
+    );
+  });
+
   it('counts the cars past the fifth', () => {
     const cars = (n: number) => Array.from({ length: n }, (_, i) => ({ driver: `n${i}` }));
     const block = (n: number) => plain(tomorrowMessage(eve, cars(n), nothing, link)).slice(2, -2);

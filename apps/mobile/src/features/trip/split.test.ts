@@ -348,6 +348,25 @@ describe('everyonesPart', () => {
     ]);
   });
 
+  it('gives as something to bring what they marked as already with them', () => {
+    const items = [item('tent'), buy('milk'), buy('ice', { position: 1 })];
+    const claims = [
+      claim('tent', 'dana'),
+      { ...claim('milk', 'dana'), packed: true },
+      claim('ice', 'dana'),
+    ];
+    expect(everyonesPart(trip({ items, claims })).people).toEqual([
+      {
+        userId: 'dana',
+        bring: [
+          { name: 'tent', quantity: 1 },
+          { name: 'milk', quantity: 1 },
+        ],
+        buy: [{ name: 'ice', quantity: 1 }],
+      },
+    ]);
+  });
+
   it('goes by the lists’ categories, and names nobody who is gone', () => {
     const items = [
       item('pan', { categoryId: 'kitchen' }),

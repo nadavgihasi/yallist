@@ -127,16 +127,21 @@ export function everyonesPart(data: TripData): Parts {
       const claim = data.claims.find((c) => c.itemId === i.id && c.userId === userId);
       // The amount is the whole item's: on a quantity people share, it'd be everyone's.
       const amount = i.kind === 'qty' ? undefined : i.displayQty;
-      return claim ? [{ name: i.name, quantity: claim.quantity, amount }] : [];
+      return claim ? [{ name: i.name, quantity: claim.quantity, amount, have: claim.packed }] : [];
     });
+  const plain = ({ name, quantity }: { name: string; quantity: number }) => ({ name, quantity });
   const isMissing = (i: Item) => missingOf(data, i) > 0;
   return {
     people: joinOrder(data)
-      .map(({ userId }) => ({
-        userId,
-        bring: taken(bring, userId).map(({ name, quantity }) => ({ name, quantity })),
-        buy: taken(buy, userId),
-      }))
+      .map(({ userId }) => {
+        const toBuy = taken(buy, userId);
+        return {
+          userId,
+          // Something to buy that they marked as already with them is only to bring.
+          bring: [...taken(bring, userId), ...toBuy.filter((i) => i.have)].map(plain),
+          buy: toBuy.filter((i) => !i.have).map((i) => ({ ...plain(i), amount: i.amount })),
+        };
+      })
       .filter((p) => p.bring.length + p.buy.length > 0),
     each: (['bring', 'buy'] as const).flatMap((list) =>
       inListOrder(

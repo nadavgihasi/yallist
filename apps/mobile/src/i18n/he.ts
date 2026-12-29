@@ -355,6 +355,8 @@ export const he = {
       title: (trip: string, date: string) => `מחר יוצאים (${date}): ${trip}`,
       car: (driver: string, details: string) =>
         `🚗 הרכב של ${driver}${details ? `: ${details}` : ''}`,
+      /** An item whose whole name is a link: the invite must stay the first one. */
+      onlyLink: 'קישור',
       moreCars: (n: number) => (n === 1 ? 'ועוד רכב אחד' : `ועוד ${n} רכבים`),
     },
     /** The settle-up message: its title, a line per open transfer, and where to pay me. */

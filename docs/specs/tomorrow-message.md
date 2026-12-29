@@ -19,7 +19,8 @@ Third item of the milestone "We leave tomorrow", after [the card](tomorrow-card.
 - Any active member can send it, with at least two active members. Alone there is no button.
 - People: only those with an item, in joining order, up to six items each, then `ועוד N`.
 - Cars: drivers only, up to five, then `ועוד רכב אחד` or `ועוד N רכבים`. Riders, free seats and people without a ride are [the rides message](../../apps/mobile/src/lib/share.ts)'s job.
-- A meeting or car place that is a link is never printed as a name, so the invite stays first.
+- A meeting or car place with an address in it, also without `https://`, is never printed, and addresses are cut out of item names, so the invite stays first.
+- Something to buy that a person marked as already with them is listed as something they bring, on every day.
 - `each` items: up to five names. Missing: up to three.
 
 ## The message

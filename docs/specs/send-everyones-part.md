@@ -41,7 +41,7 @@ Sending to each person on their own, reminders at a set time, push, and choosing
 
 ### The button
 
-No new control. The round share button that is already on the plan card's lists row (before the trip) and on `ReadinessHero` (on its days) sends this message once it has something to say: at least two active members and someone holds a shared item. It doesn't change with the date and opens no menu: this message already says what's missing and asks who brings it.
+No new control. The round share button that is already on the plan card's lists row (before the trip) and on `ReadinessHero` (on its days) sends this message once it has something to say: at least two active members and someone holds a shared item. It opens no menu, and only [the day before](tomorrow-message.md) changes what it sends: this message already says what's missing and asks who brings it.
 
 Otherwise the button sends what it sends today (what's missing, or all covered), and shows when it does today. The split result's `שליחה לקבוצה בוואטסאפ` sends this message too. The covered postcard's `לקבוצה` stays as it is. Look unchanged: the 44px `primary-tint` circle with the share icon, and no label, pill or row added.
 
