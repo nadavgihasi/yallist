@@ -146,6 +146,17 @@ describe('claimCap', () => {
     expect(claimCap(chairs, claims, 'me')).toBe(6);
     expect(claimCap(chairs, claims, 'dana')).toBe(3);
   });
+
+  it('never drops under what the person already has', () => {
+    const chairs = item({ id: 'chairs', kind: 'qty', quantityNeeded: 4, perPeople: 2 });
+    const under = [claim('chairs', 'me', 1), claim('chairs', 'ron', 1)];
+    const at = [claim('chairs', 'me', 2), claim('chairs', 'ron', 2)];
+    const over = [claim('chairs', 'me', 3), claim('chairs', 'ron', 3)];
+    expect(claimCap(chairs, under, 'me')).toBe(3);
+    expect(claimCap(chairs, at, 'me')).toBe(2);
+    expect(claimCap(chairs, over, 'me')).toBe(3);
+    expect(claimCap(chairs, over, 'dana')).toBe(0);
+  });
 });
 
 describe('purchasedCount', () => {

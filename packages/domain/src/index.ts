@@ -8,6 +8,7 @@ export * from './covers';
 export * from './limits';
 export * from './links';
 export * from './money';
+export * from './need';
 export * from './packing';
 export * from './profile';
 export * from './rides';

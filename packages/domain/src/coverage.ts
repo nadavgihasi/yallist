@@ -136,11 +136,17 @@ function isOnMyList(item: Item, claims: readonly Claim[], me: string): boolean {
   return item.kind === 'each' || claimsFor(item.id, claims).some((c) => c.userId === me);
 }
 
-/** Max quantity `userId` may claim, given everyone else's claims. */
+/**
+ * Max quantity `userId` may claim, given everyone else's claims. Never under what they have: more
+ * may be claimed than a quantity that follows who's coming needs, and lowering it is fine.
+ */
 export function claimCap(item: Item, claims: readonly Claim[], userId: string): number {
   if (item.kind === 'each') return 1;
-  const others = claimsFor(item.id, claims)
-    .filter((c) => c.userId !== userId)
-    .reduce((sum, c) => sum + c.quantity, 0);
-  return Math.max(0, item.quantityNeeded - others);
+  let own = 0;
+  let others = 0;
+  for (const c of claimsFor(item.id, claims)) {
+    if (c.userId === userId) own += c.quantity;
+    else others += c.quantity;
+  }
+  return Math.max(0, own, item.quantityNeeded - others);
 }

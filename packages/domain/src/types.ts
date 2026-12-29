@@ -33,8 +33,13 @@ export interface Item {
   position: number;
   name: string;
   kind: ItemKind;
-  /** 1 for single, ≥2 for qty, ignored for each. */
+  /**
+   * 1 for single, ≥2 for qty, ignored for each. With `perPeople`, worked out from who's coming,
+   * and may be 1.
+   */
   quantityNeeded: number;
+  /** A qty item's rule: one for every this many people coming (`neededFor`). */
+  perPeople?: number;
   unit?: string;
   /** Free text for buy items, e.g. "4 ק״ג". */
   displayQty?: string;
