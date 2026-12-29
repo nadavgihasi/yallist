@@ -1,7 +1,7 @@
 import { useIsMutating } from '@tanstack/react-query';
 import { formatShekel } from '@yallist/domain';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
@@ -410,7 +410,8 @@ function Expenses({
 }) {
   const balance = data.balances[me] ?? 0;
   const state = balanceState(balance);
-  const askNumber = owed && <PayNumberAsk tripId={data.trip.id} canDecline />;
+  const askNumber = (fallback?: ReactNode) =>
+    owed ? <PayNumberAsk tripId={data.trip.id} canDecline fallback={fallback} /> : fallback;
   return data.expenses.length === 0 ? (
     <>
       <EmptyState
@@ -428,7 +429,7 @@ function Expenses({
           },
         ]}
       />
-      {askNumber || <Callout title={he.states.tip} text={he.money.tip} />}
+      {askNumber(<Callout title={he.states.tip} text={he.money.tip} />)}
     </>
   ) : (
     <>
@@ -465,7 +466,7 @@ function Expenses({
           </Pressable>
         )}
       </Card>
-      {askNumber}
+      {askNumber()}
       {expenseDays(data.expenses, data.payments).map(({ day, expenses, payments, totalAgorot }) => (
         <ListGroup key={day} title={dayLabel(day, today())} aside={formatShekel(totalAgorot)}>
           {expenses.map((e) => (

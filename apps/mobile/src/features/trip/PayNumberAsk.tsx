@@ -1,6 +1,6 @@
 import { formatIsraeliMobile, parseIsraeliMobile } from '@yallist/domain';
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { TextField } from '@/components/Fields';
 import { Card } from '@/components/ListGroup';
@@ -17,7 +17,16 @@ import { colors, space, type } from '@/theme';
  * right here. With `canDecline` it can be turned down, for this trip on this device; without, it
  * asks until there is a number.
  */
-export function PayNumberAsk({ tripId, canDecline }: { tripId: string; canDecline: boolean }) {
+export function PayNumberAsk({
+  tripId,
+  canDecline,
+  fallback = null,
+}: {
+  tripId: string;
+  canDecline: boolean;
+  /** What stands here when there's nothing to ask. */
+  fallback?: ReactNode;
+}) {
   const profile = useProfile();
   const update = useUpdateProfile();
   const [declined, decline] = useDismissed(`pay-number/${tripId}`);
@@ -28,8 +37,8 @@ export function PayNumberAsk({ tripId, canDecline }: { tripId: string; canDeclin
   // is still here to send again.
   const saving = update.isPending;
   if (!saving) {
-    if (!profile.data || profile.data.paymentPhone) return null;
-    if (canDecline && declined !== false) return null;
+    if (!profile.data || profile.data.paymentPhone) return fallback;
+    if (canDecline && declined !== false) return fallback;
   }
 
   const save = () => {
@@ -60,6 +69,7 @@ export function PayNumberAsk({ tripId, canDecline }: { tripId: string; canDeclin
           onSubmitEditing={save}
           // An invalid number keeps the keyboard open, to correct it.
           submitBehavior="submit"
+          {...(Platform.OS === 'web' && { blurOnSubmit: false })}
           placeholder={he.profile.phonePlaceholder}
           inputMode="tel"
           autoComplete="tel"

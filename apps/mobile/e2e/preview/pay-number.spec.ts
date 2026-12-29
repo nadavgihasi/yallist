@@ -42,9 +42,11 @@ test('someone owed money is asked where to send it, and the payer sees the numbe
   await expect(ask).toBeVisible();
   await expect(dana.locator('#pay-number-later')).toHaveCount(0);
 
+  // Enter on a wrong number leaves the focus there, to correct it.
   await number.fill('12345');
-  await save.click();
+  await number.press('Enter');
   await expect(ask).toContainText('מספר נייד ישראלי');
+  await expect(number).toBeFocused();
 
   // A refused number is still there to send again.
   await number.fill('0501234567');
