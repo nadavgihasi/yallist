@@ -99,6 +99,8 @@ Where these differ from the sections above, these win.
 
 - **A sheet with a preview**, not a direct share. The button opens `/(app)/trips/[tripId]/picture`, titled `תמונה לסטוריז`. It draws the picture on opening and shows it, with one wide button under it, `שיתוף` (testID `picture-share`). So a browser still counts the tap as fresh, and people see what they are about to post. The picture has testID `picture-preview` and the text of its name, dates and count as its label.
 - **1080×1920**, as designed.
+- Emoji stay in names: the canvas draws them. A phone version has to check them again.
+- The name's size and where it breaks follow its measured width, not a count of letters.
 - **Android waits.** Nothing installed can share an image file there, and it needs `expo-sharing` and a new app build. Until then the buttons don't show on a phone build, and the web version ships alone.
 - **On the web** the cover's SVG is drawn on a canvas, and the text straight on the canvas with `direction = 'rtl'`: an SVG turned into an image loses the Rubik font.
 - What goes in the picture and where is worked out by a pure function that is given no money, items, place or token, so none of them can get in.

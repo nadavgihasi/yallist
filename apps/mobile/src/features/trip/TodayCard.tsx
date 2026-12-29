@@ -6,6 +6,7 @@ import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { andMore, he, peopleNames } from '@/i18n/he';
 import { isolate, startsLtr } from '@/lib/bidi';
+import { canSharePicture } from '@/lib/sharePicture';
 import { testId } from '@/lib/testId';
 import { useTripAction } from '@/state/trips';
 import type { TripData } from '@/state/types';
@@ -14,6 +15,7 @@ import { colors, space, type } from '@/theme';
 import type { TripView } from './derive';
 import { Check, pressedState, toggleCooking } from './MealRow';
 import { NameLine, RideRow, rowStyles } from './PlanRows';
+import { PictureButton } from './PictureButton';
 import type { Today } from './today';
 import { MeetupRow } from './TripLinks';
 
@@ -180,6 +182,11 @@ export function TodayCard({
             />
           </View>
         )}
+        {canSharePicture && (
+          <View style={styles.picture}>
+            <PictureButton tripId={tripId} id="today-picture" />
+          </View>
+        )}
       </Card>
     </View>
   );
@@ -187,6 +194,7 @@ export function TodayCard({
 
 const styles = StyleSheet.create({
   card: { padding: 0, overflow: 'hidden', paddingBottom: space[2] },
+  picture: { paddingHorizontal: space[4] },
   meal: { flex: 1, minWidth: 0, minHeight: space.touch, justifyContent: 'center' },
   // As on the line at a glance: ink for what's missing, orange for what's mine.
   ask: { fontFamily: type.itemTitle.fontFamily, color: colors.ink },

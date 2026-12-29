@@ -1349,6 +1349,17 @@ export const he = {
     noMeal: 'עוד אין ארוחה להיום',
   },
   /** A finished trip (RecapCard). */
+  /** The trip as a picture for a story. */
+  picture: {
+    title: 'תמונה לסטוריז',
+    subtitle: 'רק השם, התאריכים ומי בטיול. בלי כסף ובלי קישור',
+    before: 'יוצאים!',
+    during: 'אנחנו בטיול!',
+    making: 'מכינים תמונה…',
+    share: 'שיתוף',
+    saved: 'התמונה נשמרה בהורדות',
+    failed: 'לא הצלחנו להכין את התמונה',
+  },
   recap: {
     title: 'היה טיול!',
     took: 'מי לקח מה',

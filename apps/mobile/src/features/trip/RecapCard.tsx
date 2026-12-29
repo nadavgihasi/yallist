@@ -17,6 +17,7 @@ import { avatarSize, colors, fonts, radius, size, space, type } from '@/theme';
 import type { TripView } from './derive';
 import { FitAmount } from './FitAmount';
 import type { MoneyPart } from './parts';
+import { PictureButton } from './PictureButton';
 import type { ListTarget } from './plan';
 import { FadeIn, rowStyles } from './PlanRows';
 import { recapShareText, type Recap, type RecapSettle } from './recap';
@@ -62,6 +63,7 @@ export function RecapCard({
         </View>
         <View style={styles.body}>
           {people && <People tripId={tripId} view={view} people={people} />}
+          <PictureButton tripId={tripId} id="recap-picture" variant="soft" />
           {took.length > 0 && (
             <View style={styles.block}>
               <Text style={styles.heading} accessibilityRole="header">

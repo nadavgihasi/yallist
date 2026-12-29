@@ -9,6 +9,7 @@ import { showToast } from '@/components/Toast';
 import { useCloseSheet } from '@/features/trip/closeSheet';
 import { toAvatar } from '@/features/trip/derive';
 import { lastGroup } from '@/features/trip/lastGroup';
+import { PictureButton } from '@/features/trip/PictureButton';
 import { andMore, fitNames, he, joinNames } from '@/i18n/he';
 import { isolate, startsLtr } from '@/lib/bidi';
 import { invitePayload } from '@/lib/invite';
@@ -103,6 +104,7 @@ export default function Invite() {
               onPress={() => void copyLink()}
             />
           )}
+          <PictureButton tripId={tripId} id="invite-picture" wide />
         </View>
       }
     >
