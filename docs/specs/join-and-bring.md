@@ -25,6 +25,7 @@ Part of the milestone "Sorted in one go".
 ## Edge cases
 
 - All the picks were taken meanwhile: they're in the trip, told so, and see what is still missing.
+- They sign in with Google and were in the trip all along: what they ticked is added to what they already hold.
 - The request for the picks fails: they're in the trip and told that the things weren't taken.
 - The name is the same as someone's: "is that you?" comes as today, and the picks stay.
 - The page refreshes its preview while things are ticked: a pick that is gone drops off, the others stay.
@@ -77,7 +78,7 @@ It is disabled only as today (no name, or busy). Busy also disables the chips. I
 | Request failed     | `ההצטרפות הצליחה, אבל הפריטים לא נרשמו. אפשר לקחת אותם מהרשימה.`            | `בחירת מה להביא`, `אחר כך`                      |
 | All taken, no more | `בינתיים לקחו את מה שסימנת, ועכשיו כבר יש מי שמביא הכול.` (buy lines count) | `סיימתי`                                        |
 
-`אצלך:` names up to three, then `ועוד {n}`, each name bidi-isolated.
+`אצלך:` names up to three, a line each and cut at its end, then `ועוד {n}` and the sentence about what was taken on lines of their own.
 
 **Refresh.** A gone pick drops off silently; an amount above what's free comes down to it; the button follows.
 

@@ -41,21 +41,31 @@ const PICKS_MS = 10_000;
  * Takes what a guest ticked before joining, once they're in. Never throws: they are in the trip
  * either way, and it says how this went. A lost answer or a server error is tried once more,
  * which gives nothing twice (`held`).
+ *
+ * `mayHold`: they may have been in the trip all along (signed in just now, on a new device), so
+ * what they already hold is read first. Without it the API would take that for these picks.
  */
-export async function takePicks(tripId: string, lines: Lines): Promise<Picked> {
+export async function takePicks(tripId: string, picks: Lines, mayHold = false): Promise<Picked> {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), PICKS_MS);
-  const send = () =>
+  const init = { signal: stop.signal };
+  const send = (lines: Lines) =>
     parseResponse(
-      api.trips[':tripId'].claims.$post(
-        { param: { tripId }, json: { lines } },
-        { init: { signal: stop.signal } },
-      ),
+      api.trips[':tripId'].claims.$post({ param: { tripId }, json: { lines } }, { init }),
     );
   try {
-    const { given } = await send().catch((error: unknown) => {
+    const claims = mayHold
+      ? (await parseResponse(api.trips[':tripId'].$get({ param: { tripId } }, { init }))).claims
+      : [];
+    const lines = picks.map((line) => ({
+      ...line,
+      held:
+        claims.find((c) => c.itemId === line.itemId && c.userId === line.userId)?.quantity ??
+        line.held,
+    }));
+    const { given } = await send(lines).catch((error: unknown) => {
       if (stop.signal.aborted || (statusOf(error) ?? 500) < 500) throw error;
-      return send();
+      return send(lines);
     });
     return pickResult(lines, given);
   } catch {

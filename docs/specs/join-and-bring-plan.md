@@ -23,7 +23,7 @@ New field, always sent: `picks: { id: string; name: string; list: 'bring' | 'buy
 
 ## 3. App: joining, then taking (`j/[token].tsx`, `state/split.ts`)
 
-`takePicks(tripId, lines)` in `state/split.ts`, a plain function (the hook there needs a trip id): one POST to `claims`. On a network error or 5xx, send the same lines once more; 10 seconds for both together, with an `AbortController`. It answers `'all' | 'some' | 'none'`, or `'failed'` for any error or the timeout; it never throws. `held: 0` makes the second send safe: what the first gave comes back in `given`, with no second claim or activity row.
+`takePicks(tripId, lines)` in `state/split.ts`, a plain function (the hook there needs a trip id): one POST to `claims`. On a network error or 5xx, send the same lines once more; 10 seconds for both together, with an `AbortController`. It answers `'all' | 'some' | 'none'`, or `'failed'` for any error or the timeout; it never throws. `held: 0` makes the second send safe: what the first gave comes back in `given`, with no second claim or activity row. After signing in with Google the person may have been in the trip all along, so the trip is read first and `held` is what they hold.
 
 `join()`, in order:
 

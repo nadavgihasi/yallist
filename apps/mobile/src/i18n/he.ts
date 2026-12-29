@@ -1391,7 +1391,7 @@ export const he = {
     later: 'אחר כך',
     done: 'סיימתי',
     /** After ticking things on the join page: what became of them. */
-    mine: (items: string) => `אצלך: ${items}`,
+    mine: 'אצלך:',
     someTaken: 'חלק ממה שסימנת כבר נלקח בינתיים.',
     allTaken: 'בינתיים לקחו את מה שסימנת.',
     allTakenNoMore: 'בינתיים לקחו את מה שסימנת, ועכשיו כבר יש מי שמביא הכול.',

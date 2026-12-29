@@ -6,7 +6,6 @@ import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { andMore, he } from '@/i18n/he';
 import type { Picked } from '@/lib/joinPicks';
-import { splitItems } from '@/lib/share';
 import { testId } from '@/lib/testId';
 import { useTripAction } from '@/state/trips';
 import { colors, space, type } from '@/theme';
@@ -67,9 +66,29 @@ export function JoinedPrompt({
         <Icon name="userPlus" size={20} color={colors.primaryStrong} />
         <View style={styles.texts}>
           <Text style={styles.title}>{he.joined.title}</Text>
-          <Text style={styles.text} {...testId(picked && 'joined-mine')}>
-            {text(picked, missing, mine)}
-          </Text>
+          {has ? (
+            <View style={styles.mine} {...testId('joined-mine')}>
+              <Text style={styles.text}>{he.joined.mine}</Text>
+              {/* A line each, so long names stay apart. The name has its own direction: in a
+                  right-to-left line, an English one would lose its beginning. */}
+              {mine.slice(0, NAMED).map((i, at) => (
+                <View key={at} style={styles.thing}>
+                  <Text style={[styles.text, styles.name]} numberOfLines={1}>
+                    {i.name}
+                  </Text>
+                  {i.quantity > 1 && <Text style={styles.text}>{he.split.times(i.quantity)}</Text>}
+                </View>
+              ))}
+              {mine.length > NAMED && (
+                <Text style={styles.text}>{andMore(mine.length - NAMED)}</Text>
+              )}
+              {picked === 'some' && <Text style={styles.text}>{he.joined.someTaken}</Text>}
+            </View>
+          ) : (
+            <Text style={styles.text} {...testId(picked && 'joined-mine')}>
+              {text(picked, missing)}
+            </Text>
+          )}
         </View>
       </View>
       {canSet && (
@@ -109,19 +128,10 @@ export function JoinedPrompt({
 /** Past this many of my things, the card only counts the rest. */
 const NAMED = 3;
 
-function text(
-  picked: Picked | undefined,
-  missing: number,
-  mine: { name: string; quantity: number }[],
-) {
+function text(picked: 'none' | 'failed' | undefined, missing: number) {
   const words = he.joined;
   const today = missing > 0 ? words.text(missing) : words.nothingMissing;
   if (!picked) return today;
-  if (picked === 'all' || picked === 'some') {
-    const more = mine.length > NAMED ? ` ${andMore(mine.length - NAMED)}` : '';
-    const items = words.mine(`${splitItems(mine.slice(0, NAMED))}${more}`);
-    return picked === 'all' ? items : `${items}. ${words.someTaken}`;
-  }
   if (missing === 0) return words.allTakenNoMore;
   return picked === 'failed' ? words.picksFailed : `${words.allTaken} ${today}`;
 }
@@ -131,6 +141,9 @@ const styles = StyleSheet.create({
   texts: { flex: 1, gap: space[1] },
   title: { ...type.itemTitle, color: colors.ink },
   text: { ...type.caption, color: colors.inkMuted },
+  mine: { gap: space[1] },
+  thing: { flexDirection: 'row', gap: space[1] },
+  name: { color: colors.ink, flexShrink: 1 },
   actions: { flexDirection: 'row', gap: space[2] },
   grow: { flexGrow: 1 },
 });

@@ -43,11 +43,13 @@ export const pickLines = (picks: readonly Pick[], offered: readonly Offered[], u
 
 /** What came of the lines, by what the API says I now hold. */
 export function pickResult(
-  lines: readonly { itemId: string; add: number }[],
+  lines: readonly { itemId: string; held: number; add: number }[],
   given: readonly { itemId: string; quantity: number }[],
 ): Picked {
   if (given.length === 0) return 'none';
-  const whole = lines.every((l) => given.some((g) => g.itemId === l.itemId && g.quantity >= l.add));
+  const whole = lines.every((l) =>
+    given.some((g) => g.itemId === l.itemId && g.quantity >= l.held + l.add),
+  );
   return whole ? 'all' : 'some';
 }
 

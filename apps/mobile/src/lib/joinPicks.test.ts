@@ -49,9 +49,15 @@ it('asks for each pick on the list it was seen on', () => {
 
 describe('pickResult', () => {
   const lines = [
-    { itemId: 'water', add: 4 },
-    { itemId: 'tent', add: 1 },
+    { itemId: 'water', held: 0, add: 4 },
+    { itemId: 'tent', held: 0, add: 1 },
   ];
+
+  it("doesn't count what I held before", () => {
+    const more = [{ itemId: 'water', held: 2, add: 2 }];
+    expect(pickResult(more, [{ itemId: 'water', quantity: 3 }])).toBe('some');
+    expect(pickResult(more, [{ itemId: 'water', quantity: 4 }])).toBe('all');
+  });
 
   it.each([
     ['all', [4, 1]],

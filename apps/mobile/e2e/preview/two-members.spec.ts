@@ -958,7 +958,7 @@ test('a guest picks what to bring before joining, and takes what is still free',
 
   const result = noa.locator('#joined-mine');
   await expect(result).toContainText('Tent');
-  await expect(result).toContainText('Coal\u2069 \u2066×4');
+  await expect(result).toContainText('Coal\u2066×4');
   await expect(result).toContainText('כבר נלקח');
   await expect(result).not.toContainText('Stove');
   await expect(noa.getByText('כבר יש לך מקום בטיול הזה')).toHaveCount(0);

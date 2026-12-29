@@ -49,7 +49,12 @@ export default function Join() {
   const [chosen, setChosen] = useState<Pick[]>([]);
   // The page as it was when join was pressed: signing in clears the preview, and the one that
   // comes back may say "already in" before the picks are taken.
-  const [attempt, setAttempt] = useState<{ trip: Preview; guest: boolean; userId?: string }>();
+  const [attempt, setAttempt] = useState<{
+    trip: Preview;
+    guest: boolean;
+    userId?: string;
+    mayHold: boolean;
+  }>();
   // Whether we've asked "is that you?" about the typed name.
   const [asked, setAsked] = useState(false);
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -91,10 +96,15 @@ export default function Join() {
   }, [approvedTrip]);
 
   /** In: takes what was ticked, then opens the trip. */
-  const enter = async (tripId: string, trip: Preview, userId: string | undefined) => {
+  const enter = async (
+    tripId: string,
+    trip: Preview,
+    userId: string | undefined,
+    mayHold: boolean,
+  ) => {
     const offered = offeredIn(trip);
     const lines = userId ? pickLines(keepPicks(chosen, offered), offered, userId) : [];
-    open(tripId, true, lines.length > 0 ? await takePicks(tripId, lines) : undefined);
+    open(tripId, true, lines.length > 0 ? await takePicks(tripId, lines, mayHold) : undefined);
   };
 
   // Opening the link to a trip we're already in goes straight to it (#125), once joining here is
@@ -104,7 +114,7 @@ export default function Join() {
     if (!memberOf || sending.current) return;
     if (attempt?.userId) {
       sending.current = true;
-      void enter(memberOf, attempt.trip, attempt.userId);
+      void enter(memberOf, attempt.trip, attempt.userId, attempt.mayHold);
       return;
     }
     showToast(he.join.alreadyIn);
@@ -112,7 +122,8 @@ export default function Join() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `open` and `enter` are new every render
   }, [memberOf, busy]);
 
-  const join = async (signingIn?: () => Promise<AuthResult>) => {
+  // `mayHold`: with Google we may turn out to be in the trip already, holding things.
+  const join = async (signingIn?: () => Promise<AuthResult>, mayHold = false) => {
     const trip = invite.data;
     if (sending.current || !trip) return;
     sending.current = true;
@@ -122,13 +133,13 @@ export default function Join() {
       setBusy(false);
     };
     let userId = me?.userId;
-    setAttempt({ trip, guest: !me, userId });
+    setAttempt({ trip, guest: !me, userId, mayHold });
     try {
       if (signingIn) {
         const result = await signingIn();
         userId = result.user.id;
         await signIn(result);
-        setAttempt({ trip, guest: !me, userId });
+        setAttempt({ trip, guest: !me, userId, mayHold });
       }
     } catch {
       stop();
@@ -136,7 +147,7 @@ export default function Join() {
     }
     try {
       const result = await joinTrip(token);
-      if (result.status === 'active') return await enter(result.tripId, trip, userId);
+      if (result.status === 'active') return await enter(result.tripId, trip, userId, mayHold);
       // An organizer approves first now: what was ticked waits for nobody.
       setChosen([]);
       setAttempt(undefined);
@@ -247,7 +258,8 @@ export default function Join() {
         </Text>
         <Text style={styles.meta}>
           {formatRange(trip.startsOn, trip.endsOn)} ·{' '}
-          {headcountOf(trip.memberCount, trip.peopleCount)}
+          {/* In one piece: at 320px the line breaks before it. */}
+          {headcountOf(trip.memberCount, trip.peopleCount).replaceAll(' ', '\u00a0')}
         </Text>
         {trip.members.length > 0 && (
           <View style={styles.members} {...testId('join-members')}>
@@ -334,7 +346,7 @@ export default function Join() {
             onPress={joinAsGuest}
           />
           <Text style={styles.note}>{he.join.noAccount}</Text>
-          <GoogleButton onIdToken={(idToken) => void join(() => signInWithGoogle(idToken))} />
+          <GoogleButton onIdToken={(idToken) => void join(() => signInWithGoogle(idToken), true)} />
         </>
       )}
     </ScrollView>

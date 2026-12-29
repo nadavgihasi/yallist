@@ -31,6 +31,20 @@ describe('takePicks', () => {
     expect(bodies()).toEqual([JSON.stringify({ lines }), JSON.stringify({ lines })]);
   });
 
+  it('adds to what someone who was in the trip all along already holds', async () => {
+    const claims = [
+      { itemId: 'tent', userId: 'other', quantity: 4 },
+      { itemId: 'tent', userId: 'me', quantity: 2 },
+    ];
+    mocks.fetch
+      .mockImplementationOnce(async () => Response.json({ claims }))
+      .mockImplementationOnce(async () =>
+        Response.json({ given: [{ itemId: 'tent', userId: 'me', quantity: 3 }], skipped: [] }),
+      );
+    expect(await takePicks('trip', lines, true)).toBe('all');
+    expect(bodies()[1]).toBe(JSON.stringify({ lines: [{ ...lines[0], held: 2 }] }));
+  });
+
   it('gives up after the second, and at once when refused', async () => {
     mocks.fetch.mockImplementation(async () => refused(500));
     expect(await takePicks('trip', lines)).toBe('failed');
