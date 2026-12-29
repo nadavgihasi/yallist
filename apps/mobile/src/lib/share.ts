@@ -188,8 +188,8 @@ export function recapMessage(
   };
   const who = people && [
     people.names.length > 0
-      ? `${people.count}: ${list(people.names, people.total, MAX_NAMES)}`
-      : people.count,
+      ? `${words.recapWho(people.count)}: ${list(people.names, people.total, MAX_NAMES)}`
+      : words.recapWho(people.count),
   ];
   const rest = took.length - MAX_TOOK;
   const things = took.length > 0 && [

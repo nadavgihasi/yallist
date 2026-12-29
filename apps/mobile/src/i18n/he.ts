@@ -282,7 +282,8 @@ export const he = {
     menuWaiting: (n: number, link: string) =>
       `${n === 1 ? 'ארוחה אחת מחכה' : `${n} ארוחות מחכות`} למבשלים. נרשמים כאן: ${link}`,
     /** A finished trip: who came, who took what and the total, also for friends who weren't there. */
-    recap: (trip: string, dates: string) => `היה טיול! ${trip} (${dates})`,
+    recap: (trip: string, dates: string) => `${trip} (${dates}): היה טיול!`,
+    recapWho: (count: string) => `היינו ${count}`,
     recapTook: (person: string, items: string) => `${person}: ${items}`,
     recapSpent: (amount: string) => `הוצאנו ביחד ${amount}`,
     recapSite: (link: string) => `גם לכם יש טיול בדרך? מתכננים אותו כאן: ${link}`,

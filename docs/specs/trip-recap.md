@@ -102,7 +102,7 @@ switch). None with reduced motion. No confetti, sound or looping.
 
 - At the end of the band: `ShareButton`, 44px, `colors.card`, read out as `שיתוף סיכום הטיול בוואטסאפ`. Any member.
   Hidden when there are no people, claims or expenses to tell of.
-- A WhatsApp text: `היה טיול! <name> (<dates>)`, the head count and up to 5 names, what up to 4 people took (3
+- A WhatsApp text: `<name> (<dates>): היה טיול!`, the head count and up to 5 names, what up to 4 people took (3
   things each), the total, and a link to the site. Friends who weren't there may read it, so it never holds a
   debt or the invite link.
 

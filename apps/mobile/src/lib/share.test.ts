@@ -284,7 +284,7 @@ describe('menuMessage', () => {
 describe('recapMessage', () => {
   const site = 'https://yallist.app';
   const lines = (...text: string[]) => text.map((l) => (l ? `${RLM}${l}` : '')).join('\n');
-  const title = `היה טיול! קמפינג בכנרת (${LRI}8–9${PDI} בנובמבר)`;
+  const title = `קמפינג בכנרת (${LRI}8–9${PDI} בנובמבר): היה טיול!`;
   const end = `גם לכם יש טיול בדרך? מתכננים אותו כאן: ${LRI}${site}${PDI}`;
 
   it('says who came, who took what, the total and where to plan one', () => {
@@ -296,7 +296,7 @@ describe('recapMessage', () => {
     expect(recapMessage(trip, people, took, 64000, site)).toBe(
       lines(
         title,
-        '3 משתתפים: דנה, Maya ורון',
+        'היינו 3 משתתפים: דנה, Maya ורון',
         '',
         'מי לקח מה:',
         `דנה: ${rtl('אוהל')}`,
@@ -313,7 +313,7 @@ describe('recapMessage', () => {
     const names = ['א', 'ב', 'ג', 'ד', 'ה', 'ו'];
     const took = names.map((name) => ({ name, items: ['קרח'] }));
     const text = recapMessage(trip, { names, total: 8, count: '8 אנשים' }, took, undefined, site);
-    expect(text).toContain('8 אנשים: א, ב, ג, ד, ה ועוד 3');
+    expect(text).toContain('היינו 8 אנשים: א, ב, ג, ד, ה ועוד 3');
     expect(text).toContain('ועוד 2 אנשים');
     expect(text).not.toContain(`ה: ${rtl('קרח')}`);
     expect(text).not.toContain('הוצאנו');
@@ -321,6 +321,8 @@ describe('recapMessage', () => {
 
   it('leaves out what is not there', () => {
     const alone = { names: [], total: 4, count: '4 אנשים' };
-    expect(recapMessage(trip, alone, [], undefined, site)).toBe(lines(title, '4 אנשים', '', end));
+    expect(recapMessage(trip, alone, [], undefined, site)).toBe(
+      lines(title, 'היינו 4 אנשים', '', end),
+    );
   });
 });
