@@ -283,6 +283,12 @@ export const he = {
   },
   /** Everything the group shares is taken (docs/specs/covered-postcard.md). */
   covered: {
+    /** The postcard's heading, and the toast that says it's there. */
+    title: 'הכול מכוסה!',
+    /** The postcard's name as a group. */
+    label: 'הכול מכוסה',
+    see: 'לראות',
+    toGroup: 'לקבוצה',
     /** The faces in the settled row, read out. */
     said: (names: string) => `הכול מכוסה. ${names}`,
     share: 'שליחה לקבוצה בוואטסאפ',

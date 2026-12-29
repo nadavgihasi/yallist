@@ -8,17 +8,49 @@ import type { TripData } from '@/state/types';
 
 import type { TripView } from './derive';
 
-export type CoveredState = 'settled' | 'none';
+export type CoveredState = 'postcard' | 'settled' | 'none';
 
-/** `shared` and `missing` count items, `members` the active ones. */
+/**
+ * `shared` and `missing` count items, `members` the active ones. `playing`: the postcard started
+ * on this visit, and stays until something is missing again.
+ */
 export function coveredState(p: {
   shared: number;
   missing: number;
   members: number;
   ended: boolean;
+  playing: boolean;
 }): CoveredState {
   // Alone there's no one to show, and a finished trip's recap card has the faces.
-  return p.ended || p.members < 2 || p.shared === 0 || p.missing > 0 ? 'none' : 'settled';
+  if (p.ended || p.members < 2 || p.shared === 0 || p.missing > 0) return 'none';
+  return p.playing ? 'postcard' : 'settled';
+}
+
+/** A shorter list settles without the postcard, so a longer one later still gets its turn. */
+const POSTCARD_ITEMS = 3;
+
+/** What to do now about a postcard not seen yet: play it, say it's there, or wait. */
+export function coveredNext(p: {
+  state: CoveredState;
+  /** How many items are shared. */
+  shared: number;
+  /** On this device; undefined until read. */
+  seen: boolean | undefined;
+  /** The welcome card after joining shows, or may. */
+  welcoming: boolean;
+  /** Nothing of mine is on its way, and the trip isn't being refetched. */
+  ready: boolean;
+  /** No sheet or page is over the screen. */
+  focused: boolean;
+  /** The whole postcard would fit on screen where it goes. */
+  inView: boolean;
+  /** This screen showed something missing earlier in the visit. */
+  sawMissing: boolean;
+}): 'play' | 'toast' | undefined {
+  const due = p.state === 'settled' && p.shared >= POSTCARD_ITEMS && p.seen === false;
+  if (!due || p.welcoming || !p.ready || !p.focused) return undefined;
+  if (p.inView) return 'play';
+  return p.sawMissing ? 'toast' : undefined;
 }
 
 /** The names of those still in who took something shared, for the message to thank. */

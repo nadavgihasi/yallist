@@ -1,4 +1,10 @@
-import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useIsMutating,
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { parseResponse, type InferRequestType, type InferResponseType } from 'hono/client';
 import { useCallback, useEffect } from 'react';
@@ -477,6 +483,15 @@ export function useTripAction(tripId: string) {
     },
   });
   return mutate;
+}
+
+/** Whether a change of mine to the trip is still on its way, queued offline included. */
+export function useTripPending(tripId: string): boolean {
+  const queryClient = useQueryClient();
+  const mutationKey = tripKey(tripId);
+  // Read at once as well: the hook hears of a change a tick after the tap.
+  const heard = useIsMutating({ mutationKey }) > 0;
+  return heard || queryClient.isMutating({ mutationKey }) > 0;
 }
 
 /** A finished run that is still waiting to reach the API (offline): label it until it syncs. */

@@ -576,3 +576,86 @@ test('going again offers the invite to the last group, and adds nobody by itself
   await expect(noa.locator('#item-release')).toBeVisible();
   await expect(noa.locator('#again-offer, #again-offer-done')).toHaveCount(0);
 });
+
+/** Three things to bring, two of them Dana's: one claim from covered. */
+async function nearlyCovered(dana: Page, noa: Page) {
+  await dana.locator('#trip-tab-bring').click();
+  for (const name of ['Stove', 'Lamp']) await addItem(dana, name);
+  // The Tent and the Stove: a claimed row has no button left.
+  for (let i = 0; i < 2; i++) {
+    await claimed(dana, () => dana.locator('#item-claim').first().click());
+  }
+  await expect(async () => {
+    await noa.reload();
+    await expect(noa.getByText('Lamp', { exact: true })).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 45_000 });
+  await expect(noa.locator('#trip-hero-missing')).toBeVisible();
+}
+
+test('the last thing taken puts the postcard up once, for each of them', async ({
+  page: dana,
+  noa,
+}) => {
+  await join(dana, noa);
+  await nearlyCovered(dana, noa);
+
+  // Refused, as when someone else got there first: nothing to celebrate.
+  await noa.route('**/claim', (route) => route.fulfill({ status: 409, json: {} }));
+  const refused = noa.waitForResponse((r) => r.url().endsWith('/claim'));
+  await noa.locator('#item-claim').click();
+  await refused;
+  await expect(noa.locator('#trip-hero-missing')).toBeVisible();
+  // Past the wait that would have started it.
+  await noa.waitForTimeout(1500);
+  await expect(noa.locator('#covered-postcard')).toHaveCount(0);
+  await noa.unroute('**/claim');
+
+  await claimed(noa, () => noa.locator('#item-claim').click());
+  await expect(noa.locator('#covered-postcard')).toBeVisible();
+  await expect(noa.locator('#plan-lists')).toHaveCount(0);
+  await noa.locator('#trip-tab-money').click();
+  await noa.locator('#trip-tab-bring').click();
+  await expect(noa.locator('#covered-postcard')).toBeVisible();
+  // The next visit has the row.
+  await noa.reload();
+  await expect(noa.locator('#covered-row-faces')).toBeVisible();
+  await expect(noa.locator('#covered-postcard')).toHaveCount(0);
+
+  // Dana gets hers when she next looks, finished at once with reduced motion.
+  await dana.emulateMedia({ reducedMotion: 'reduce' });
+  await dana.reload();
+  await expect(dana.locator('#covered-postcard')).toBeVisible();
+  await dana.evaluate(() => {
+    window.open = (url) => {
+      Object.assign(window, { opened: String(url) });
+      return null;
+    };
+  });
+  await dana.locator('#covered-share').click();
+  const opened = await dana.evaluate(() => (window as unknown as { opened: string }).opened);
+  const text = new URL(opened).searchParams.get('text')!;
+  expect(text).toContain('3 מתוך 3 מסודרים');
+  expect(text).toContain('Dana');
+  expect(text).toContain('Noa');
+  expect(text).toContain(new URL('j/', process.env.E2E_WEB_URL).href);
+});
+
+test('covered while on the shopping list: a toast leads to the postcard', async ({
+  page: dana,
+  noa,
+}) => {
+  test.skip(!REALTIME_HOST, 'E2E_REALTIME_HOST (the preview stage output `realtime`) not set');
+  await join(dana, noa);
+  await nearlyCovered(dana, noa);
+  await dana.locator('#trip-tab-buy').click();
+
+  // Over AppSync Events: no reload.
+  await claimed(noa, () => noa.locator('#item-claim').click());
+  await dana.getByRole('button', { name: 'לראות' }).click();
+  await expect(dana.locator('#covered-postcard')).toBeInViewport();
+
+  // Something missing again: it goes at once.
+  await noa.locator('#item-release').click();
+  await expect(dana.locator('#trip-hero-missing')).toBeVisible({ timeout: 10_000 });
+  await expect(dana.locator('#covered-postcard')).toHaveCount(0);
+});

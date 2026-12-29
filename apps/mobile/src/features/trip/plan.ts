@@ -119,15 +119,15 @@ function planRide(rides: RidesView, view: TripView, control: boolean): PlanRide 
 
 /**
  * What the plan card shows before the trip's days: the place, the lists, my ride and the meals.
- * Undefined from the first day on, or with nothing to tell. `welcome`: the card after joining
- * shows, and says itself what's missing. `rides` and `meals` are missing from an older API.
+ * Undefined from the first day on, or with nothing to tell. `hideLists`: the card after joining
+ * or the covered postcard shows, and says itself how the lists stand. `rides` and `meals` are missing from an older API.
  */
 export function derivePlan(
   data: TripData,
   view: TripView,
   rides: RidesView | undefined,
   day: string,
-  { welcome, control }: { welcome: boolean; control: boolean },
+  { hideLists, control }: { hideLists: boolean; control: boolean },
 ) {
   const { trip } = data;
   if (day >= trip.startsOn) return undefined;
@@ -138,7 +138,7 @@ export function derivePlan(
     : organizer
       ? 'add'
       : undefined;
-  const lists = welcome ? undefined : planLists(view);
+  const lists = hideLists ? undefined : planLists(view);
   const ride = rides && ridesShown(rides, view, false) ? planRide(rides, view, control) : undefined;
   const all = data.meals as Meal[] | undefined;
   const status = mealsStatus(all, trip, day, alone);

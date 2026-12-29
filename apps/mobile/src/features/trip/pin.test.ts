@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { addClears, pinOffset, tabsMinHeight } from './pin';
+import { addClears, pinOffset, tabsMinHeight, cardInView } from './pin';
 
 describe('pinOffset', () => {
   it('is where the tabs reach the pinned bar, never above the top', () => {
@@ -56,5 +56,22 @@ describe('addClears', () => {
 
   it('waits for the page to be laid out', () => {
     expect(addClears({ ...at, controlsBottom: 0, viewport: 0, pinAt: 0 })).toBe(false);
+  });
+});
+
+describe('cardInView', () => {
+  const at = { top: 300, scrollY: 0, viewport: 640, insetTop: 24 };
+
+  it('is true with the whole postcard on screen', () => {
+    expect(cardInView(at)).toBe(true);
+  });
+
+  it('is false once its top is scrolled past', () => {
+    expect(cardInView({ ...at, scrollY: 280 })).toBe(false);
+  });
+
+  it('is false with its end under the fold, and before it is measured', () => {
+    expect(cardInView({ ...at, top: 540 })).toBe(false);
+    expect(cardInView({ ...at, top: undefined })).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import { useIsMutating, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
 import { useWindowDimensions, View } from 'react-native';
@@ -9,7 +9,7 @@ import { isolate, ltr, rtl, startsLtr } from '@/lib/bidi';
 import { testId } from '@/lib/testId';
 import { useDismissed } from '@/lib/useDismissed';
 import { useMe } from '@/state/store';
-import { tripKey, useOldTrip, useTripAction } from '@/state/trips';
+import { tripKey, useOldTrip, useTripAction, useTripPending } from '@/state/trips';
 import type { TripData } from '@/state/types';
 
 import { forgetTaken, useTakeAgain, useTaken } from './againTaken';
@@ -34,10 +34,8 @@ export function AgainOffer({ data, ended }: { data: TripData; ended: boolean }) 
     [old, data.items, data.categories, me],
   );
   const { offered, taken: others } = splitAgain(matches, data.claims, me);
-  // Read at once as well: the hook hears of a change a tick after the tap.
   const queryClient = useQueryClient();
-  const mutationKey = tripKey(tripId);
-  const pending = useIsMutating({ mutationKey }) > 0 || queryClient.isMutating({ mutationKey }) > 0;
+  const pending = useTripPending(tripId);
   const state = againState({
     taken,
     claims: data.claims,

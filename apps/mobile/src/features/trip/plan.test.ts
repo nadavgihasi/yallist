@@ -50,7 +50,7 @@ interface Setup {
   own?: string[];
   companions?: Record<string, number> | null;
   meals?: Meal[];
-  welcome?: boolean;
+  hideLists?: boolean;
   control?: boolean;
   /** An API from before them. */
   old?: ('rides' | 'meals')[];
@@ -67,7 +67,7 @@ function see({
   own = [],
   companions = {},
   meals = [],
-  welcome = false,
+  hideLists = false,
   control = true,
   old = [],
 }: Setup = {}) {
@@ -85,7 +85,7 @@ function see({
     meals: old.includes('meals') ? undefined : meals,
   } as unknown as TripData;
   const view = deriveTrip(data, 'me');
-  return derivePlan(data, view, deriveRides(data, view, 'me'), day, { welcome, control });
+  return derivePlan(data, view, deriveRides(data, view, 'me'), day, { hideLists, control });
 }
 
 describe('derivePlan', () => {
@@ -96,7 +96,7 @@ describe('derivePlan', () => {
   });
 
   it('is not there with nothing to show', () => {
-    const bare: Setup = { welcome: true, old: ['rides', 'meals'] };
+    const bare: Setup = { hideLists: true, old: ['rides', 'meals'] };
     expect(see(bare)).toBeUndefined();
     expect(see({ ...bare, organizer: true })?.place).toBe('add');
   });
@@ -163,7 +163,7 @@ describe('the lists row', () => {
   });
 
   it('is hidden while the welcome card shows', () => {
-    expect(lists({ items: [item('אוהל')], welcome: true })).toBeUndefined();
+    expect(lists({ items: [item('אוהל')], hideLists: true })).toBeUndefined();
   });
 });
 

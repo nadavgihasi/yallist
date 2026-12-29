@@ -31,14 +31,21 @@ import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { Skeleton } from '@/components/Skeleton';
 import type { CompanionsPlace } from '@/features/trip/CompanionsRow';
-import { coveredState } from '@/features/trip/covered';
+import { CoveredPostcard } from '@/features/trip/CoveredPostcard';
 import { deriveTrip, toAvatar } from '@/features/trip/derive';
 import { JoinedPrompt } from '@/features/trip/JoinedPrompt';
 import { ListTab } from '@/features/trip/ListTab';
 import { MoneyTab } from '@/features/trip/MoneyTab';
 import { bringPart, moneyPart, myItems, partOf, type MoneyPart } from '@/features/trip/parts';
 import { PeopleTab } from '@/features/trip/PeopleTab';
-import { addClears, pinOffset, TABS as TABS_HEIGHT, tabsMinHeight } from '@/features/trip/pin';
+import {
+  addClears,
+  cardInView,
+  pinOffset,
+  POSTCARD_HEIGHT,
+  TABS as TABS_HEIGHT,
+  tabsMinHeight,
+} from '@/features/trip/pin';
 import { derivePlan, mineTarget, missingTarget, type ListTarget } from '@/features/trip/plan';
 import { FadeIn } from '@/features/trip/PlanRows';
 import { PlanCard } from '@/features/trip/PlanCard';
@@ -51,6 +58,7 @@ import { canSetCompanions, deriveRides, welcome } from '@/features/trip/rides';
 import { RidesCard } from '@/features/trip/RidesCard';
 import { deriveToday } from '@/features/trip/today';
 import { TodayCard } from '@/features/trip/TodayCard';
+import { useCovered } from '@/features/trip/useCovered';
 import { AlbumPill, MeetupRow } from '@/features/trip/TripLinks';
 import { he, headcount, peopleNames } from '@/i18n/he';
 import { countdown, formatRange } from '@/lib/dates';
@@ -163,6 +171,20 @@ export default function TripScreen() {
         pinAt: pinOffset(tabsY.current, insets.top, BAR_ABOVE_TABS),
       }),
     );
+  // Phone and tablet: the covered postcard starts only where all of it can be seen. The slot is
+  // where it goes, around the plan card or the hero.
+  const [cardFits, setCardFits] = useState(false);
+  const slotRef = useRef<ViewNode>(null);
+  const slotY = useRef<number>(undefined);
+  const placeCard = () =>
+    setCardFits(
+      cardInView({
+        top: slotY.current,
+        scrollY: scrollY.current,
+        viewport: viewportNow.current,
+        insetTop: insets.top,
+      }),
+    );
   const reduced = useReducedMotion();
   // Where each row is that a sheet may ask to show (`features/trip/reveal.ts`), and which flashes.
   const targets = useRef(new Map<string, ViewNode>()).current;
@@ -179,6 +201,16 @@ export default function TripScreen() {
   const measure = () => {
     const content = scrollRef.current?.getInnerViewNode();
     if (!content) return;
+    const slot = slotRef.current;
+    if (slot) {
+      slot.measureLayout(content, (_x, y) => {
+        slotY.current = y;
+        placeCard();
+      });
+    } else {
+      slotY.current = undefined;
+      placeCard();
+    }
     tabsRef.current?.measureLayout(content, (_x, y) => {
       tabsY.current = y;
       const controls = controlsRef.current;
@@ -204,6 +236,9 @@ export default function TripScreen() {
     const was = lastTab.current;
     lastTab.current = tab;
     if (desktop || was === tab) return;
+    // Measured again on the new tab's page, before the postcard may start on it.
+    slotY.current = undefined;
+    setCardFits(false);
     if (was === 'bring') bringLeft.current = { y: scrollY.current, pinned };
     const to = tab === 'bring' ? bringLeft.current : { y: 0, pinned: false };
     scrollRef.current?.scrollTo({ y: to.y, animated: false });
@@ -235,8 +270,9 @@ export default function TripScreen() {
         desktop ? Math.max(0, y - space[6]) : pinOffset(y, insets.top, BAR_ABOVE_TABS) + 1,
       );
     });
-  // Only on top: a sheet over this screen shows its row once it closes.
-  const [focused, setFocused] = useState(true);
+  // Only on top: a sheet over this screen shows its row once it closes. Not until the effect says
+  // so, as opening a sheet's URL mounts this screen already covered.
+  const [focused, setFocused] = useState(false);
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
@@ -310,6 +346,53 @@ export default function TripScreen() {
   }, [flashing]);
   const clock = useDayAndHour();
   const now = clock.day;
+  // Above the loading return: the covered hook runs on every render.
+  const derived = data && deriveTrip(data, me.userId);
+  const ended = !!data && countdown(data.trip.startsOn, data.trip.endsOn, now).phase === 'after';
+  // After the trip there's no one to ask who's coming and what they'll bring.
+  const joined = !ended && !!params.joined;
+  // The toast's button: a request, so under a sheet it waits and after leaving it does nothing.
+  const [wantCard, setWantCard] = useState(false);
+  const covered = useCovered({
+    tripId,
+    me: me.userId,
+    counts: derived && {
+      shared: derived.glance.shared.length,
+      missing: derived.glance.missing.length,
+      members: derived.active.length,
+    },
+    ended,
+    welcoming: joined && joinedDone !== true,
+    fetching: query.isFetching,
+    focused,
+    // On desktop the side panel is always there; the other tabs of a phone have no cards.
+    inView: desktop || (!compact && cardFits),
+    onSee: () => setWantCard(true),
+  });
+  // To the top of the equipment tab, where being in view starts the postcard.
+  useEffect(() => {
+    if (!wantCard || !focused) return;
+    if (tab !== 'bring') {
+      bringLeft.current = { y: 0, pinned: false };
+      pickTab('bring');
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      setWantCard(false);
+      if (!slotRef.current) return;
+      scrollToNode(slotRef.current, (y) =>
+        revealOffset({
+          rowY: y,
+          rowHeight: POSTCARD_HEIGHT,
+          viewport,
+          coveredTop: insets.top,
+        }),
+      );
+    });
+    return () => cancelAnimationFrame(frame);
+    // Only the request and where we are: the rest is read once it's taken.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantCard, focused, tab]);
   // Every "invite friends" button opens the invite sheet, which shows what will be sent.
   const invite = () => router.push({ pathname: '/trips/[tripId]/invite', params: { tripId } });
   // A sheet opened by URL hands its params to this screen underneath it. Clear them once this
@@ -340,7 +423,7 @@ export default function TripScreen() {
   }, [gone, leave]);
 
   const home = { label: he.states.toTrips, onPress: () => router.replace('/') };
-  if (!data) {
+  if (!data || !derived) {
     if (query.isPending) return <TripSkeleton top={space[6] + insets.top} />;
     // Not a member (or no such trip) is a 4xx; anything else may pass.
     return (statusOf(query.error) ?? 500) < 500 ? (
@@ -354,14 +437,11 @@ export default function TripScreen() {
     );
   }
 
-  const view = deriveTrip(data, me.userId);
+  const view = derived;
   const rides = deriveRides(data, view, me.userId);
   const { trip } = data;
   const organizer = view.memberById.get(me.userId)?.role === 'organizer';
-  const ended = countdown(trip.startsOn, trip.endsOn, now).phase === 'after';
   const canSet = canSetCompanions(rides, ended);
-  // After the trip there's no one to ask who's coming and what they'll bring.
-  const joined = !ended && !!params.joined;
   const shown = welcome(joined, joinedDone, view.glance.missing.length, canSet);
   // On the trip's own days.
   const today = deriveToday(data, view, rides, clock);
@@ -383,7 +463,7 @@ export default function TripScreen() {
   // Until it's known whether the welcome card was put away, the lists row waits too.
   const welcoming = shown.card || (joined && joinedDone === undefined);
   const plan = derivePlan(data, view, rides, now, {
-    welcome: welcoming,
+    hideLists: welcoming || covered.state === 'postcard',
     control: shown.ridesControl,
   });
   const openList = ({ tab: next, part, filter: nextFilter }: ListTarget) => {
@@ -397,26 +477,32 @@ export default function TripScreen() {
     focusList();
   };
 
-  // Once everything is covered, the lists row shows who's in.
-  const settled =
-    coveredState({
-      shared: view.glance.shared.length,
-      missing: view.glance.missing.length,
-      members: view.active.length,
-      ended,
-    }) === 'settled';
+  const settled = covered.state === 'settled';
+  const postcard = covered.state === 'postcard' && (
+    <CoveredPostcard
+      data={data}
+      view={view}
+      animate={covered.animate}
+      onPlayed={covered.onPlayed}
+    />
+  );
 
   // Before the trip the plan card says all of this, and after it there's nothing left to take.
   // Phone and tablet: above the tabs. Desktop: in the side panel.
   const hero = !before && !ended && (
-    <ReadinessHero
-      data={data}
-      view={view}
-      settled={settled}
-      onMissing={(l) => openList(missingTarget(l))}
-      onMine={() => openList(mineTarget(view))}
-      onInvite={invite}
-    />
+    // The postcard takes the hero's place for that one visit.
+    <View ref={slotRef} collapsable={false}>
+      {postcard || (
+        <ReadinessHero
+          data={data}
+          view={view}
+          settled={settled}
+          onMissing={(l) => openList(missingTarget(l))}
+          onMine={() => openList(mineTarget(view))}
+          onInvite={invite}
+        />
+      )}
+    </View>
   );
 
   const toggleRides = () => setRidesOpen((was) => !was);
@@ -435,6 +521,13 @@ export default function TripScreen() {
       onMeetup={openMeetupTab}
       onOpenList={openList}
     />
+  );
+  // Before the trip the postcard sits over the plan card, whose lists row it stands in for.
+  const planSlot = before && (postcard || planCard) && (
+    <View ref={slotRef} collapsable={false} style={styles.slot}>
+      {postcard}
+      {planCard}
+    </View>
   );
 
   // Phone and tablet: under the dates, above the hero. Desktop: at the top of the side panel.
@@ -590,6 +683,7 @@ export default function TripScreen() {
           viewportNow.current = e.nativeEvent.layout.height;
           setViewport(viewportNow.current);
           placeAdd();
+          placeCard();
         }}
         // On the web the tabs' `onLayout` misses a card that appears above them: they only move.
         onContentSizeChange={measure}
@@ -607,6 +701,7 @@ export default function TripScreen() {
                 if (next !== pinned) setPinned(next);
                 scrollY.current = e.nativeEvent.contentOffset.y;
                 placeAdd();
+                placeCard();
               }
         }
         scrollEventThrottle={16}
@@ -729,7 +824,7 @@ export default function TripScreen() {
             }}
           />
         )}
-        {!desktop && !compact && (planCard || todayCard || recapCard)}
+        {!desktop && !compact && (planSlot || todayCard || recapCard)}
         {!desktop && !compact && ridesUnder && ridesCard}
         {!desktop && !compact && hero}
         {!desktop && !compact && !ridesUnder && ridesCard}
@@ -795,7 +890,7 @@ export default function TripScreen() {
             // Not sticky with the cars open, or with the recap: a panel taller than the window would
             // hide its end.
             <View style={[styles.side, !ridesOpen && !ended && sticky]}>
-              {planCard || todayCard || recapCard}
+              {planSlot || todayCard || recapCard}
               {ridesUnder && ridesCard}
               {hero}
               {!ridesUnder && ridesCard}
@@ -943,6 +1038,7 @@ const styles = StyleSheet.create({
   main: { gap: space[4] },
   mainDesktop: { flex: 1, minWidth: 0 },
   side: { width: 340, gap: space[4] },
+  slot: { gap: space[2] },
   sideTitle: { ...type.itemTitle, color: colors.ink },
   // Over the top of the scroll view, on the page's ground, the list scrolling under it.
   pinned: {
