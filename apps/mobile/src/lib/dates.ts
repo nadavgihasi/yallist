@@ -117,6 +117,15 @@ export function endAfterMovingStart(startsOn: string, endsOn: string, nextStart:
   return addDays(nextStart, Math.max(0, daysBetween(startsOn, endsOn)));
 }
 
+const FRIDAY = 5;
+
+/** The dates a new trip starts from: the first Friday to Saturday at least a week away. */
+export function nextWeekend(now = today()): { startsOn: string; endsOn: string } {
+  const week = addDays(now, 7);
+  const startsOn = addDays(week, (FRIDAY - parseDate(week).getDay() + 7) % 7);
+  return { startsOn, endsOn: addDays(startsOn, 1) };
+}
+
 /**
  * Dates for going again: the same length, 364 days on until the start isn't past, so the
  * weekdays stay.

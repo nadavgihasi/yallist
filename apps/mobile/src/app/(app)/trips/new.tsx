@@ -36,7 +36,7 @@ import { lastGroup } from '@/features/trip/lastGroup';
 import { FadeIn } from '@/features/trip/PlanRows';
 import { he } from '@/i18n/he';
 import { statusOf } from '@/lib/api';
-import { addDays, endAfterMovingStart, formatRange, nextDates, today } from '@/lib/dates';
+import { endAfterMovingStart, formatRange, nextDates, nextWeekend, today } from '@/lib/dates';
 import { keptId } from '@/lib/keptId';
 import { oneAtATime } from '@/lib/oneAtATime';
 import { testId } from '@/lib/testId';
@@ -111,15 +111,15 @@ function NewTripForm({ source }: { source?: TripData }) {
   const [template, setTemplate] = useState<TemplateId>(
     () => KINDS.find((k) => k === params.template) ?? 'camp',
   );
-  // Going again: the old name and weekdays, to change if need be.
-  const [next] = useState(
-    () => source && nextDates(source.trip.startsOn, source.trip.endsOn, today()),
+  // Going again: the old name and weekdays, to change if need be. Otherwise a coming weekend.
+  const [next] = useState(() =>
+    source ? nextDates(source.trip.startsOn, source.trip.endsOn, today()) : nextWeekend(today()),
   );
   const [name, setName] = useState(() =>
-    source && next ? nameForYear(source.trip.name, source.trip.startsOn, next.startsOn) : '',
+    source ? nameForYear(source.trip.name, source.trip.startsOn, next.startsOn) : '',
   );
-  const [startsOn, setStartsOn] = useState(() => next?.startsOn ?? addDays(today(), 14));
-  const [endsOn, setEndsOn] = useState(() => next?.endsOn ?? addDays(today(), 15));
+  const [startsOn, setStartsOn] = useState(next.startsOn);
+  const [endsOn, setEndsOn] = useState(next.endsOn);
 
   const [meetup, setMeetup] = useState('');
   // Optional: empty is left out of the request.

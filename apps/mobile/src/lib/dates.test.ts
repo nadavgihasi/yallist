@@ -9,6 +9,7 @@ import {
   formatShort,
   monthName,
   nextDates,
+  nextWeekend,
 } from './dates';
 
 // "This year" is 2026 in every test below.
@@ -90,6 +91,21 @@ describe('endAfterMovingStart', () => {
   it('moves the end with the start, keeping the length, once the start passes it', () => {
     expect(endAfterMovingStart('2026-11-05', '2026-11-07', '2026-11-30')).toBe('2026-12-02');
     expect(endAfterMovingStart('2026-11-05', '2026-11-05', '2026-11-09')).toBe('2026-11-09');
+  });
+});
+
+describe('nextWeekend', () => {
+  it('is Friday to Saturday, a week to 13 days away, from any day', () => {
+    // From a Sunday to a Saturday.
+    const starts = [0, 1, 2, 3, 4, 5, 6].map((n) => nextWeekend(addDays('2026-10-18', n)));
+    expect(starts.slice(0, 6)).toEqual(
+      Array(6).fill({ startsOn: '2026-10-30', endsOn: '2026-10-31' }),
+    );
+    expect(starts[6]).toEqual({ startsOn: '2026-11-06', endsOn: '2026-11-07' });
+  });
+
+  it('runs over the year’s end', () => {
+    expect(nextWeekend('2026-12-24')).toEqual({ startsOn: '2027-01-01', endsOn: '2027-01-02' });
   });
 });
 
