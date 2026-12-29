@@ -20,8 +20,10 @@ Eight chairs means eight taps on plus. And a thing taken from a filtered list va
   - any other tap of mine (ring, "אני אביא", plus, "יש לי", release, minus) that takes the row out of the list as filtered. This covers "חסר", "אצלי" and my own list.
 - A row that stays after a plain tap gets none. A row that leaves because someone else acted gets none.
 - **Undo** sets my claim back to what it was before that tap, and packs it again if it was packed. It is an ordinary claim, so it can be refused like any other. There is no undo for giving up something in my open shopping run, which a claim can't put back, or when fewer are needed now than I had.
-- The toast goes when I claim anything else, choose who brings the item, or delete it, so undo never takes back a later tap.
+- The toast goes when I claim or pack anything else, choose who brings the item, hand out what's left, start or add to a shopping run, save a price, or delete the item, so undo never takes back a later tap.
 - The "all covered" toast waits for this one: taking the last missing thing would otherwise lose its undo.
+- **The floating add button** steps aside on phones while a strip is open: on a low row it covered the numbers. It's back once the page moves 120px, so a strip left open doesn't hide it for good.
+- **A double tap** on a number opens nothing: for 0.4s after a confirmation a row doesn't open its sheet, because the next row moves up under the finger.
 - **Refused**: the change rolls back and the existing error toast replaces the confirmation.
 - **Offline**: the confirmation shows at once, as the change does.
 
@@ -29,7 +31,7 @@ Eight chairs means eight taps on plus. And a thing taken from a filtered list va
 
 A free number field, choices once I already have some, undo for more than the last toast, a sheet, and changes to `AssignPicker` or the splitting screen. No API, database or cache change.
 
-Cut from the first design to keep it small: a pause after a row leaves (it would swallow real taps, and the toast names a mistake), pausing the toast's timer, closing with Escape (which closes the item sheet), one strip at a time, scrolling to a strip under the floating button, and passing the focus on once a toast or a row is gone.
+Cut from the first design to keep it small: a pause after a row leaves (it would swallow real taps, and the toast names a mistake), pausing the toast's timer, closing with Escape (which closes the item sheet), one strip at a time, and passing the focus on once a toast or a row is gone.
 
 ## Design
 
@@ -99,6 +101,7 @@ It opens in place, under the row, inside the card. The row and the tapped plus d
 - `features/trip/take.ts`: the numbers and the words of a confirmation, pure and tested. It compares my claim before and after `applyAction`, and asks the list whether the row is still in it.
 - `features/trip/useClaim.ts`: claims, shows the toast and undoes. The list, a meal's ingredients and the item sheet claim through it; only the list has rows that leave.
 - `ClaimStepper`: `useChoices` holds the open state for the stepper and the strip.
+- `openStrips.ts`: whether a strip is open, for the screen's floating button.
 - `Toast`: a button's toast goes before its press is handled, or it took down what the press showed.
-- `e2e/preview/take-many.spec.ts` takes from the "חסר" filter and undoes.
+- `e2e/preview/take-many.spec.ts` takes from the "חסר" filter and undoes, and checks when the undo goes, the floating button and a double tap.
 - **Check on a device**: whether the toast shows above the item sheet, which is a `transparentModal`. If not, the sheet itself shows the new number.

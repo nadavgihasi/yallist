@@ -9,6 +9,7 @@ import { focusOn } from '@/lib/aloud';
 import { testId } from '@/lib/testId';
 import { colors, space, type } from '@/theme';
 
+import { useCountStrip } from './openStrips';
 import { claimChoices } from './take';
 
 /** The numbers the first plus offers on `item`, under its row or its sheet's stepper. */
@@ -77,6 +78,7 @@ export function ClaimStrip({ item, from }: { item: Item; from: Choices }) {
   useEffect(() => {
     if (open) focusOn(first.current);
   }, [open]);
+  useCountStrip(open);
   if (!open) return null;
   const action = item.list === 'buy' ? he.trip.claimBuy : he.trip.claimBring;
   return (

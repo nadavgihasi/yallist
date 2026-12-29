@@ -38,6 +38,7 @@ import { ListTab } from '@/features/trip/ListTab';
 import { MoneyTab } from '@/features/trip/MoneyTab';
 import { bringPart, moneyPart, myItems, partOf, type MoneyPart } from '@/features/trip/parts';
 import { PeopleTab } from '@/features/trip/PeopleTab';
+import { useStripOpen } from '@/features/trip/openStrips';
 import {
   addClears,
   cardInView,
@@ -180,6 +181,15 @@ export default function TripScreen() {
         pinAt: pinOffset(tabsY.current, insets.top, BAR_ABOVE_TABS),
       }),
     );
+  // Phone and tablet: numbers opened on a low row would be under the button, so it steps aside.
+  // It's back once the page moves well away, or a strip left open would keep it from coming back.
+  const stripOpen = useStripOpen();
+  const stripFrom = useRef(0);
+  const [leftStrip, setLeftStrip] = useState(false);
+  if (leftStrip && !stripOpen) setLeftStrip(false);
+  useEffect(() => {
+    stripFrom.current = scrollY.current;
+  }, [stripOpen]);
   // Phone and tablet: the covered postcard starts only where all of it can be seen. The slot is
   // where it goes, around the plan card or the hero.
   const [cardFits, setCardFits] = useState(false);
@@ -733,6 +743,8 @@ export default function TripScreen() {
                     pinOffset(tabsY.current, insets.top, BAR_ABOVE_TABS);
                 if (next !== pinned) setPinned(next);
                 scrollY.current = e.nativeEvent.contentOffset.y;
+                if (stripOpen && Math.abs(scrollY.current - stripFrom.current) > FLOATING_CLEARANCE)
+                  setLeftStrip(true);
                 placeAdd();
                 placeCard();
               }
@@ -962,7 +974,7 @@ export default function TripScreen() {
           </View>
         </View>
       )}
-      {add && (desktop || addFits) && (
+      {add && (desktop || (addFits && (!stripOpen || leftStrip))) && (
         <FloatingAction
           label={
             payNext ? he.trip.fabShort.payment : he.trip.fabShort[tab as 'bring' | 'buy' | 'money']

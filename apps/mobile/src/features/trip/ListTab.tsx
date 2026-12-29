@@ -38,7 +38,7 @@ import { groupSummary } from './labels';
 import { BRING_PARTS, myItems, myPackedCount, sharedItems, type BringPart } from './parts';
 import { ShopBanner } from './ShopBanner';
 import { SplitOffer } from './SplitOffer';
-import { useClaim } from './useClaim';
+import { dropUndo, useClaim } from './useClaim';
 
 const FILTERS: ListFilter[] = ['all', 'missing', 'mine'];
 /** The shared equipment has no "אצלי": my own list is the view beside it. */
@@ -333,7 +333,10 @@ export function ListTab({
                   })
                 }
                 onClaim={(quantity, picked) => claim(item, quantity, picked)}
-                onPack={(packed) => act({ type: 'setPacked', itemId: item.id, packed })}
+                onPack={(packed) => {
+                  dropUndo();
+                  act({ type: 'setPacked', itemId: item.id, packed });
+                }}
                 accent={categoryAccent(category?.color, at)}
               />
             </RevealTarget>

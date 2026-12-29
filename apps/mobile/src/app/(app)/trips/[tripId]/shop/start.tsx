@@ -11,6 +11,7 @@ import { showToast } from '@/components/Toast';
 import { useCloseSheet } from '@/features/trip/closeSheet';
 import { deriveTrip } from '@/features/trip/derive';
 import { buyItemText, buyQuantity } from '@/features/trip/labels';
+import { dropUndo } from '@/features/trip/useClaim';
 import { he } from '@/i18n/he';
 import { testId } from '@/lib/testId';
 import { useMe } from '@/state/store';
@@ -57,6 +58,7 @@ function StartRunBody({ data }: { data: TripData }) {
   const start = () => {
     if (picked.length === 0 || starting) return;
     setStarting(true);
+    dropUndo();
     // Needs the API's answer (the run, and what someone else got first), so the store screen
     // opens once it comes.
     act(

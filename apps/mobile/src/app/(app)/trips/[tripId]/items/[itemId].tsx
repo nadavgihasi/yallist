@@ -191,6 +191,7 @@ function ItemSheetBody({
 
   const saveBought = () => {
     if (!amount || shares.length === 0) return;
+    dropUndo();
     onClose(() =>
       act({
         type: 'addExpense',

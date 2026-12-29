@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
 import { Sheet } from '@/components/Sheet';
 import { useCloseSheet } from '@/features/trip/closeSheet';
+import { dropUndo } from '@/features/trip/useClaim';
 import { deriveTrip, type TripView } from '@/features/trip/derive';
 import { PersonPicker } from '@/features/trip/PersonPicker';
 import { FadeIn } from '@/features/trip/PlanRows';
@@ -171,6 +172,7 @@ function SplitBody({
     if (sending.current) return;
     sending.current = true;
     setSentAt(updatedAt);
+    dropUndo();
     apply.mutate(lines, { onSettled: () => (sending.current = false) });
   };
 

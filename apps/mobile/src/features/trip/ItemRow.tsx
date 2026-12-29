@@ -25,6 +25,7 @@ import { ClaimStepper, ClaimStrip, useChoices } from './ClaimStepper';
 import { isRunPurchase } from './receipts';
 import { TONE_COLOR, endedLine, packedText, quantityText, statusLine } from './labels';
 import { noteLine, ringClaim } from './rowActions';
+import { justClaimed } from './useClaim';
 
 /** Dashed while something is still missing, a ring once covered, a brand check once packed. */
 const RING: Record<Packing, RingState> = { missing: 'open', covered: 'held', packed: 'done' };
@@ -189,7 +190,12 @@ export function ItemRow({
         <StatusRing state={ring} label={folded ? he.status.bought : line?.label} />
       )}
       <ItemIcon name={item.name} list={item.list} color={accent} />
-      <Pressable style={styles.main} onPress={onOpen} disabled={pending} accessibilityRole="button">
+      <Pressable
+        style={styles.main}
+        onPress={() => !justClaimed() && onOpen()}
+        disabled={pending}
+        accessibilityRole="button"
+      >
         <Text style={styles.name}>
           {item.name}
           {/* Isolated, so an English word or number ending the name doesn't pull it across, and
