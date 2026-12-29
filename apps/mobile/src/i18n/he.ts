@@ -701,7 +701,6 @@ export const he = {
         ? `הוספת ״${name}״ ל${list === 'bring' ? 'רשימת ההבאה' : 'רשימת הקניות'}`
         : 'הוספה לרשימה',
   },
-  /** Offered where money is split equally though someone brings others (PeopleOffer). */
   /** Beside Save: who an equal split leaves out (PeopleLine). */
   peopleOffer: {
     missed: (people: number, shares: number) => `${people} אנשים, מתחלקים ל־${shares}`,
