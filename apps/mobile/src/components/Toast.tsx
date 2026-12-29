@@ -1,10 +1,14 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from './Icon';
 
-import { colors, fonts, shadow } from '@/theme';
+import { testId } from '@/lib/testId';
+import { colors, fonts, shadow, space } from '@/theme';
+
+/** How long a toast with a button stays up. */
+export const ACTION_MS = 6000;
 
 type Tone = 'neutral' | 'success' | 'error';
 /** A button on the toast, such as undo; pressing it closes the toast. */
@@ -47,36 +51,45 @@ export function Toast() {
 
   useEffect(() => {
     if (!message) return;
-    const timer = setTimeout(() => setMessage(undefined), message.action ? 6000 : 3500);
+    // iOS has no live regions.
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message.text);
+    const timer = setTimeout(() => setMessage(undefined), message.action ? ACTION_MS : 3500);
     return () => clearTimeout(timer);
   }, [message]);
 
-  if (!message) return null;
-  const error = message.tone === 'error';
+  const error = message?.tone === 'error';
+  const pill = message && (
+    <View style={styles.toast}>
+      {message.tone === 'success' && <Icon name="check" size={18} color={colors.brand} />}
+      {error && <Icon name="alert" size={18} color={colors.onPrimary} />}
+      <Text style={styles.text}>{message.text}</Text>
+      {message.action && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            // First, or it would take down a toast that the press shows.
+            setMessage(undefined);
+            message.action?.onPress();
+          }}
+          style={styles.action}
+          {...testId('toast-action')}
+        >
+          <Text style={styles.actionText}>{message.action.label}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
   return (
     <View style={[styles.wrap, { top: 12 + insets.top }]} pointerEvents="box-none">
-      <View
-        style={styles.toast}
-        role={error ? 'alert' : 'status'}
-        accessibilityLiveRegion={error ? 'assertive' : 'polite'}
-      >
-        {message.tone === 'success' && <Icon name="check" size={18} color={colors.brand} />}
-        {error && <Icon name="alert" size={18} color={colors.onPrimary} />}
-        <Text style={styles.text}>{message.text}</Text>
-        {message.action && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              message.action?.onPress();
-              setMessage(undefined);
-            }}
-            hitSlop={8}
-            style={styles.action}
-          >
-            <Text style={styles.actionText}>{message.action.label}</Text>
-          </Pressable>
-        )}
+      {/* Always there: a live region that comes with its text often isn't read. */}
+      <View role="status" accessibilityLiveRegion="polite" pointerEvents="box-none">
+        {!error && pill}
       </View>
+      {error && (
+        <View role="alert" accessibilityLiveRegion="assertive" pointerEvents="box-none">
+          {pill}
+        </View>
+      )}
     </View>
   );
 }
@@ -100,6 +113,13 @@ const styles = StyleSheet.create({
     fontSize: 15,
     textAlign: 'center',
   },
-  action: { minHeight: 32, justifyContent: 'center', paddingHorizontal: 4 },
+  // A finger's size, in the room the toast's own padding has.
+  action: {
+    minHeight: space.touch,
+    minWidth: space.touch,
+    marginVertical: -12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   actionText: { color: colors.primaryTint, fontFamily: fonts.bold, fontSize: 15 },
 });

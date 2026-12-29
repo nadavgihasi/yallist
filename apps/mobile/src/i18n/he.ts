@@ -226,6 +226,19 @@ export const he = {
     coveredCount: (done: number, total: number) => `${done} מתוך ${total} מסודרים`,
     plusOne: 'אני אביא עוד אחד',
     minusOne: 'אחד פחות',
+    /** Taking several of an item at once, and what a claim says when its row goes. */
+    take: {
+      howMany: { bring: 'כמה להביא?', buy: 'כמה לקנות?' },
+      all: (n: number) => `הכול (${n})`,
+      some: (action: string, n: number, name: string) => `${action} ${n}: ${name}`,
+      allLabel: (action: string, n: number, name: string) =>
+        `${action} את כל מה שחסר, ${n}: ${name}`,
+      taken: (item: string) => `אצלך: ${item}`,
+      takenUnit: (item: string, n: number, unit: string) => `אצלך: ${item}, ${n} ${unit}`,
+      released: (item: string) => `כבר לא אצלך: ${item}`,
+      undo: 'ביטול',
+      undone: 'בוטל',
+    },
     empty: {
       missing: { title: 'אין כאן מה שחסר', text: 'כל הפריטים ברשימה הזו מכוסים.' },
       mine: { title: 'עוד לא לקחת כלום', text: 'בוחרים פריט חסר ולוחצים על ״אני אביא״.' },

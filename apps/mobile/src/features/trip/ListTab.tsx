@@ -38,6 +38,7 @@ import { groupSummary } from './labels';
 import { BRING_PARTS, myItems, myPackedCount, sharedItems, type BringPart } from './parts';
 import { ShopBanner } from './ShopBanner';
 import { SplitOffer } from './SplitOffer';
+import { useClaim } from './useClaim';
 
 const FILTERS: ListFilter[] = ['all', 'missing', 'mine'];
 /** The shared equipment has no "אצלי": my own list is the view beside it. */
@@ -96,6 +97,15 @@ export function ListTab({
   const filter = filters.includes(listFilter) ? listFilter : 'all';
   const shown = (f: ListFilter) =>
     filterItems(scope, f, data.claims, data.expenses, view.activeIds, me);
+  const claim = useClaim(
+    tripId,
+    data,
+    (item, after) =>
+      (mineView
+        ? myItems([item], after.claims, me)
+        : filterItems([item], filter, after.claims, after.expenses, view.activeIds, me)
+      ).length > 0,
+  );
   const visible = new Set(shown(filter).map((i) => i.id));
   const sharedMissing = shared.filter((i) => !view.done(i)).length;
 
@@ -322,7 +332,7 @@ export function ListTab({
                     params: { tripId, expenseId },
                   })
                 }
-                onClaim={(quantity) => act({ type: 'setClaim', itemId: item.id, quantity })}
+                onClaim={(quantity, picked) => claim(item, quantity, picked)}
                 onPack={(packed) => act({ type: 'setPacked', itemId: item.id, packed })}
                 accent={categoryAccent(category?.color, at)}
               />

@@ -1,5 +1,4 @@
 import {
-  claimCap,
   claimedQuantity,
   linkedExpense,
   parseShekel,
@@ -20,13 +19,14 @@ import { Sheet } from '@/components/Sheet';
 import { toChanges } from '@/features/trip/addItem';
 import { canAssign } from '@/features/trip/assign';
 import { AssignPicker } from '@/features/trip/AssignPicker';
-import { ClaimStepper } from '@/features/trip/ClaimStepper';
+import { ClaimStepper, ClaimStrip, useChoices } from '@/features/trip/ClaimStepper';
 import { useCloseSheet } from '@/features/trip/closeSheet';
 import { ItemForm } from '@/features/trip/ItemForm';
 import { deriveTrip } from '@/features/trip/derive';
 import { quantityText, statusLine, TONE_COLOR } from '@/features/trip/labels';
 import { bringsPeople, peopleSplit, splitNow } from '@/features/trip/peopleSplit';
 import { SharePicker, useShares } from '@/features/trip/SharePicker';
+import { useClaim } from '@/features/trip/useClaim';
 import { he } from '@/i18n/he';
 import { newId } from '@/lib/newId';
 import { testId } from '@/lib/testId';
@@ -185,7 +185,9 @@ function ItemSheetBody({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const claim = (quantity: number) => act({ type: 'setClaim', itemId: item.id, quantity });
+  const setClaim = useClaim(tripId, data);
+  const claim = (quantity: number, picked?: boolean) => setClaim(item, quantity, picked);
+  const choices = useChoices(item, data.claims, me, claim);
 
   const saveBought = () => {
     if (!amount || shares.length === 0) return;
@@ -273,13 +275,7 @@ function ItemSheetBody({
             onPress={() => claim(item.quantityNeeded)}
           />
         )}
-        {item.kind === 'qty' && !bought && (
-          <ClaimStepper
-            mine={mine}
-            canAdd={claimCap(item, data.claims, me) > mine}
-            onChange={claim}
-          />
-        )}
+        {item.kind === 'qty' && !bought && <ClaimStepper item={item} from={choices} />}
         {item.kind === 'each' && (
           <PillButton
             label={he.trip.have}
@@ -288,6 +284,7 @@ function ItemSheetBody({
           />
         )}
       </View>
+      {!bought && <ClaimStrip item={item} from={choices} />}
       {!!line.detail && <Text style={styles.detail}>{line.detail}</Text>}
       {!!item.perPeople && (
         <View style={styles.rule} {...testId('item-rule')}>

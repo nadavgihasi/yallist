@@ -27,6 +27,7 @@ import {
 import { ItemRow } from '@/features/trip/ItemRow';
 import { itemKey } from '@/features/trip/reveal';
 import { RevealProvider, RevealTarget } from '@/features/trip/RevealTarget';
+import { useClaim } from '@/features/trip/useClaim';
 import { he } from '@/i18n/he';
 import { formatTiny, countdown } from '@/lib/dates';
 import { newId } from '@/lib/newId';
@@ -74,6 +75,7 @@ function Ingredients({ data, meal, close }: { data: TripData; meal: Meal; close:
   const words = he.meals.ingredients;
   const tripId = data.trip.id;
   const act = useTripAction(tripId);
+  const claim = useClaim(tripId, data);
   const me = useMe().userId;
   const now = useToday();
   const view = deriveTrip(data, me);
@@ -217,7 +219,7 @@ function Ingredients({ data, meal, close }: { data: TripData; meal: Meal; close:
                       params: { tripId, expenseId },
                     })
                   }
-                  onClaim={(quantity) => act({ type: 'setClaim', itemId: item.id, quantity })}
+                  onClaim={(quantity, picked) => claim(item, quantity, picked)}
                   onPack={(packed) => act({ type: 'setPacked', itemId: item.id, packed })}
                 />
               </RevealTarget>

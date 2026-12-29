@@ -1,7 +1,6 @@
 import {
   formatShekel,
   bagItemFor,
-  claimCap,
   packingStatus,
   type BagItem,
   type Claim,
@@ -22,7 +21,7 @@ import { testId } from '@/lib/testId';
 import { colors, space, type } from '@/theme';
 
 import type { TripView } from './derive';
-import { ClaimStepper } from './ClaimStepper';
+import { ClaimStepper, ClaimStrip, useChoices } from './ClaimStepper';
 import { isRunPurchase } from './receipts';
 import { TONE_COLOR, endedLine, packedText, quantityText, statusLine } from './labels';
 import { noteLine, ringClaim } from './rowActions';
@@ -60,7 +59,8 @@ export function ItemRow({
   onOpen: () => void;
   /** A bought item's price opens its purchase. */
   onOpenExpense?: (expenseId: string) => void;
-  onClaim: (quantity: number) => void;
+  /** `picked`: chosen from the numbers the first plus offers. */
+  onClaim: (quantity: number, picked?: boolean) => void;
   onPack: (packed: boolean) => void;
   /** Its category card's accent, for the item's icon. */
   accent?: string;
@@ -87,6 +87,7 @@ export function ItemRow({
   const qty = quantityText(item, claims, ended);
   const packed = ended ? undefined : packedText(item, claims, view.activeIds);
   const mine = view.myQuantity(item.id);
+  const choices = useChoices(item, claims, me, onClaim);
   const myClaim = claims.find((c) => c.itemId === item.id && c.userId === me);
   // Nobody has it (or not all of it) and I have none of it: the dashed ring claims it.
   const ringQuantity = ringClaim(item, status, claims, me);
@@ -133,9 +134,7 @@ export function ItemRow({
       />
     );
   } else if (item.kind === 'qty' && !bought) {
-    action = (
-      <ClaimStepper mine={mine} canAdd={claimCap(item, claims, me) > mine} onChange={onClaim} />
-    );
+    action = <ClaimStepper item={item} from={choices} />;
   } else if (status.kind === 'missing') {
     action = (
       <PillButton
@@ -161,7 +160,7 @@ export function ItemRow({
     action = holders();
   }
 
-  return (
+  const row = (
     <View style={styles.row}>
       {/* My claim on a bring item: the ring packs it. Bought items are packed from my bag. Once the
           trip is over there's no ring: nothing is left to take or pack. */}
@@ -233,6 +232,14 @@ export function ItemRow({
         )}
       </Pressable>
       {action}
+    </View>
+  );
+  // Only on what can be taken: a pending, bought or past item has no plus to open it.
+  if (item.kind !== 'qty' || pending || bought || ended) return row;
+  return (
+    <View>
+      {row}
+      <ClaimStrip item={item} from={choices} />
     </View>
   );
 }

@@ -8,6 +8,7 @@ import { tripKey, useTripPending } from '@/state/trips';
 import { motion } from '@/theme';
 
 import { coveredNext, coveredState } from './covered';
+import { confirmLeft } from './useClaim';
 
 /**
  * What the trip screen shows once everything shared is taken, and the postcard's one turn: per
@@ -91,7 +92,8 @@ export function useCovered({
           });
         }
       },
-      sawMissing ? motion.slow : 0,
+      // The toast waits for the undo of the claim that covered it, which it would replace.
+      Math.max(sawMissing ? motion.slow : 0, next === 'toast' ? confirmLeft() : 0),
     );
     return () => clearTimeout(timer);
     // `sawMissing` and `onSee` are read, not watched: they shouldn't start the wait over.
