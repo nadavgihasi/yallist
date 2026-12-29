@@ -1,4 +1,4 @@
-import { bulkKey, type BulkItem } from '@yallist/domain';
+import { bulkKey, storedQuantity, type BulkItem } from '@yallist/domain';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 
 import { items, tripCategories, tripMeals, type LISTS } from '../db/schema';
@@ -7,6 +7,9 @@ import { appendCategory } from './categories';
 import { endOfList } from './items';
 
 type List = (typeof LISTS)[number];
+
+/** An item to add; `perPeople` only comes from another trip's (`copyableItems`). */
+export type CopiedItem = BulkItem & { perPeople?: number | null };
 
 /**
  * Adds many items at once, each at the end of its list, in order. One the list already has (the
@@ -22,7 +25,9 @@ export async function addItems(
   tx: Tx,
   tripId: string,
   createdBy: string,
-  batch: BulkItem[],
+  batch: CopiedItem[],
+  /** Everyone coming to this trip, for the items that carry a rule. */
+  people: number,
   mealId: string | null = null,
 ) {
   const live = await tx
@@ -34,8 +39,8 @@ export async function addItems(
     live.filter((i) => mealId && !i.mealId).map((i) => [bulkKey(i.list, i.name), i.id]),
   );
   const held = new Set(live.map((i) => bulkKey(i.list, i.name)));
-  const skipped: BulkItem[] = [];
-  const linked: BulkItem[] = [];
+  const skipped: CopiedItem[] = [];
+  const linked: CopiedItem[] = [];
   const linkedIds: string[] = [];
   const fresh = batch.filter((item) => {
     const key = bulkKey(item.list, item.name);
@@ -92,7 +97,9 @@ export async function addItems(
       list: item.list,
       name: item.name,
       kind: item.kind,
-      quantityNeeded: item.quantityNeeded,
+      ...(item.perPeople
+        ? { perPeople: item.perPeople, quantityNeeded: storedQuantity(item.perPeople, people) }
+        : { quantityNeeded: item.quantityNeeded }),
       unit: item.unit ?? null,
       displayQty: item.displayQty ?? null,
       categoryId: await categoryFor(item.list, item.category),
@@ -116,7 +123,7 @@ export async function copyableItems(
   tx: Tx,
   fromTripId: string,
   itemIds: string[],
-): Promise<BulkItem[]> {
+): Promise<CopiedItem[]> {
   const rows = await tx
     .select({ item: items, category: tripCategories.name })
     .from(items)
@@ -128,6 +135,7 @@ export async function copyableItems(
     name: item.name,
     kind: item.kind,
     quantityNeeded: item.quantityNeeded,
+    perPeople: item.kind === 'qty' ? item.perPeople : null,
     unit: item.unit,
     displayQty: item.displayQty,
     category,

@@ -311,8 +311,16 @@ export const items = pgTable(
     position: integer('position').notNull(),
     name: text('name').notNull(),
     kind: text('kind', { enum: KINDS }).notNull(),
-    /** 1 for single, ≥2 for qty, ignored for each. */
+    /**
+     * 1 for single, ≥2 for qty, ignored for each. With a rule (`perPeople`), only a stand-in for an
+     * API from before rules: how many were needed at the item's last write, at least 2.
+     */
     quantityNeeded: integer('quantity_needed').notNull().default(1),
+    /**
+     * A qty item's rule: one for every this many people coming; null: a fixed number. Counts only
+     * while `kind` is `qty`, as an API from before it may change the kind and leave this.
+     */
+    perPeople: integer('per_people'),
     unit: text('unit'),
     /** Free text for buy items, e.g. "4 ק״ג". */
     displayQty: text('display_qty'),

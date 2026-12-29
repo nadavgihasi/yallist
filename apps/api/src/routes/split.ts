@@ -7,7 +7,7 @@ import { requireUser, type Auth } from '../auth';
 import { logActivities } from '../dal/activity';
 import { listClaims, raiseClaims } from '../dal/claims';
 import { lockItems } from '../dal/items';
-import { lockMembers } from '../dal/members';
+import { countPeople, lockMembers } from '../dal/members';
 import type { Db } from '../db/client';
 import { transact, type Tx } from '../db/tx';
 import { toItem } from '../trip-data';
@@ -44,7 +44,9 @@ async function handOut(tx: Tx, tripId: string, me: string, lines: Line[]) {
   if (!active.has(me)) throw fail(404, 'Trip not found');
 
   const itemIds = [...new Set(lines.map((l) => l.itemId))];
-  const items = new Map((await lockItems(tx, tripId, itemIds)).map((i) => [i.id, toItem(i)]));
+  const rows = await lockItems(tx, tripId, itemIds);
+  const people = await countPeople(tx, tripId);
+  const items = new Map(rows.map((i) => [i.id, toItem(i, people)]));
   // After the locks, so what another write just committed is counted.
   const claims: Claim[] = await listClaims(tx, itemIds);
 

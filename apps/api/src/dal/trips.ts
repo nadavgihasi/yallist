@@ -1,4 +1,4 @@
-import type { Claim } from '@yallist/domain';
+import { peopleComing, type Claim } from '@yallist/domain';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 
 import { fail } from '../access';
@@ -268,6 +268,13 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
     const tripItems = itemRows.filter((i) => i.tripId === trip.id);
     return [...stored, ...bagClaims(trip, activeIdsOf(trip.id), tripItems, stored, bagRows)];
   };
+  const peopleOf = (tripId: string) =>
+    peopleComing(
+      activeIdsOf(tripId),
+      Object.fromEntries(
+        memberRows.filter((m) => m.tripId === tripId).map((m) => [m.userId, m.companions ?? 0]),
+      ),
+    );
   return tripRows.map((trip) => ({
     trip: toTrip(trip),
     inviteToken: trip.inviteToken,
@@ -296,7 +303,12 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
     categories: categoryRows.filter((c) => c.tripId === trip.id).map(toCategory),
     items: itemRows
       .filter((i) => i.tripId === trip.id)
-      .map((i) => toItem(mealRows.some((m) => m.id === i.mealId) ? i : { ...i, mealId: null })),
+      .map((i) =>
+        toItem(
+          mealRows.some((m) => m.id === i.mealId) ? i : { ...i, mealId: null },
+          peopleOf(trip.id),
+        ),
+      ),
     claims: claimsOf(trip),
     expenses: expenseRows
       .filter((e) => e.tripId === trip.id)

@@ -1,4 +1,4 @@
-import { claimCap, claimedQuantity } from '@yallist/domain';
+import { claimCap, claimedQuantity, PER_PEOPLE_MAX, storedQuantity } from '@yallist/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -11,7 +11,7 @@ import { lockClaims, setClaim, setPacked } from '../dal/claims';
 import { findPurchase } from '../dal/expenses';
 import { appendItem, deleteItem, endOfList, lockItem, updateItem } from '../dal/items';
 import { lockMeal } from '../dal/meals';
-import { lockMembers, requireMember } from '../dal/members';
+import { countPeople, lockMembers, requireMember } from '../dal/members';
 import type { Db } from '../db/client';
 import { KINDS, LISTS } from '../db/schema';
 import { transact, type Tx } from '../db/tx';
@@ -31,10 +31,17 @@ const itemFields = {
   mealId: z.uuid().nullable(),
 };
 
-/** Single and each items need exactly 1; a qty item needs at least 2 (SPEC §3). */
+/**
+ * Single and each items need exactly 1; a qty item with a fixed number needs at least 2 (SPEC §3).
+ * One with a rule is worked out, and may be 1.
+ */
 const validQuantity = (i: { kind: string; quantityNeeded: number }) =>
   i.kind === 'qty' ? i.quantityNeeded >= 2 : i.quantityNeeded === 1;
 const QUANTITY_RULE = 'quantityNeeded must be 1, or at least 2 for a qty item';
+
+/** One for every this many people coming; null: a fixed number. */
+const perPeople = z.int().min(1).max(PER_PEOPLE_MAX).nullable();
+const RULE_KIND = 'Only a qty item follows the group';
 
 const addItem = z
   .object({
@@ -47,16 +54,53 @@ const addItem = z
     displayQty: itemFields.displayQty.optional(),
     note: itemFields.note.optional(),
     mealId: itemFields.mealId.optional(),
+    perPeople: perPeople.optional(),
   })
-  .refine(validQuantity, { message: QUANTITY_RULE, path: ['quantityNeeded'] });
+  .refine((i) => !i.perPeople || i.kind === 'qty', { message: RULE_KIND, path: ['perPeople'] })
+  // With a rule, `quantityNeeded` is ignored.
+  .refine((i) => i.perPeople || validQuantity(i), {
+    message: QUANTITY_RULE,
+    path: ['quantityNeeded'],
+  });
 const editItem = z
   .object({
     ...itemFields,
     list: z.enum(LISTS),
     kind: z.enum(KINDS),
     quantityNeeded: z.int().min(1).max(999),
+    perPeople,
   })
   .partial();
+
+type ItemRow = Awaited<ReturnType<typeof lockItem>>;
+
+/**
+ * What a PATCH sets the quantity and the rule to. `was`: the item as the app shows it, the number
+ * worked out. `claimed`: how much of it is taken.
+ */
+async function quantityChange(
+  was: ItemRow,
+  { quantityNeeded, perPeople: sent }: { quantityNeeded?: number; perPeople?: number | null },
+  kind: ItemRow['kind'],
+  claimed: () => Promise<number>,
+): Promise<{ quantityNeeded?: number; perPeople?: number | null }> {
+  if (kind !== 'qty') {
+    if (sent) throw fail(400, RULE_KIND);
+    return { quantityNeeded, perPeople: null };
+  }
+  if (sent) return { perPeople: sent };
+  if (sent === null) {
+    return {
+      quantityNeeded: quantityNeeded ?? Math.max(2, was.quantityNeeded, await claimed()),
+      perPeople: null,
+    };
+  }
+  if (!was.perPeople) return { quantityNeeded };
+  // An app from before rules sends the number back as it saw it, which keeps the rule.
+  const kept =
+    quantityNeeded === undefined || quantityNeeded < 2 || quantityNeeded === was.quantityNeeded;
+  return kept ? {} : { quantityNeeded, perPeople: null };
+}
 
 /**
  * The category an item is put into, locked so it can't be deleted meanwhile. Lock order:
@@ -107,11 +151,16 @@ export const itemRoutes = (auth: Auth, db: Db) =>
         const mealId = await mealFor(tx, tripId, input.mealId);
         const category = await categoryFor(tx, tripId, input.categoryId);
         if (category && category.list !== input.list) throw fail(400, CATEGORY_RULE);
-        const created = await appendItem(tx, tripId, me, { ...input, mealId });
+        const people = await countPeople(tx, tripId);
+        const created = await appendItem(tx, tripId, me, {
+          ...input,
+          mealId,
+          ...(input.perPeople && { quantityNeeded: storedQuantity(input.perPeople, people) }),
+        });
         await logActivity(tx, tripId, me, 'item_added', { itemId: created.id, name: created.name });
-        return created;
+        return toItem(created, people);
       });
-      return c.json(toItem(item), 201);
+      return c.json(item, 201);
     })
 
     .patch(
@@ -128,25 +177,50 @@ export const itemRoutes = (auth: Auth, db: Db) =>
           if ('mealId' in input) changes.mealId = await mealFor(tx, tripId, input.mealId);
           const category = await categoryFor(tx, tripId, changes.categoryId);
           const current = await lockItem(tx, tripId, itemId);
+          const people = await countPeople(tx, tripId);
+          const shown = toItem(current, people);
+          // Compared with what the app shows, not with the row: beside a rule, or left over from
+          // one, the stored values aren't the item's.
+          const was = {
+            ...current,
+            quantityNeeded: shown.quantityNeeded,
+            perPeople: shown.perPeople ?? null,
+          };
           // Moved to the other list without picking a category there: uncategorized.
           if (changes.list && changes.list !== current.list && !('categoryId' in changes)) {
             changes.categoryId = null;
           }
+          const claimed = async () => claimedQuantity(itemId, await lockClaims(tx, itemId));
+          const { quantityNeeded, perPeople, ...others } = changes;
+          const wanted = {
+            ...others,
+            ...(await quantityChange(
+              was,
+              { quantityNeeded, perPeople },
+              changes.kind ?? current.kind,
+              claimed,
+            )),
+          };
           const changed = Object.fromEntries(
-            Object.entries(changes).filter(([k, v]) => v !== current[k as keyof typeof current]),
+            Object.entries(wanted).filter(
+              ([k, v]) => v !== undefined && v !== was[k as keyof typeof was],
+            ),
           ) as typeof changes;
           const fields = Object.keys(changed);
-          if (fields.length === 0) return current;
+          if (fields.length === 0) return shown;
 
-          const next = { ...current, ...changed };
-          if (!validQuantity(next)) throw fail(400, QUANTITY_RULE);
+          const next = { ...was, ...changed };
+          // A worked-out number may be 1, and under what's claimed once people leave.
+          const fixed = !next.perPeople;
+          if (fixed && !validQuantity(next)) throw fail(400, QUANTITY_RULE);
           if (category && category.list !== next.list) throw fail(400, CATEGORY_RULE);
-          if (changed.kind || changed.quantityNeeded) {
-            const claimed = claimedQuantity(itemId, await lockClaims(tx, itemId));
+          const recounted = fixed && (!!changed.quantityNeeded || !!was.perPeople);
+          if (changed.kind || recounted) {
+            const taken = await claimed();
             // A claim means something else per kind (a share, the whole item, "I have mine"),
             // so there is no safe conversion: the kind changes only before anyone claims.
-            if (changed.kind && claimed > 0) throw fail(409, 'Already claimed');
-            if (next.quantityNeeded < claimed) throw fail(409, 'Less than already claimed');
+            if (changed.kind && taken > 0) throw fail(409, 'Already claimed');
+            if (fixed && next.quantityNeeded < taken) throw fail(409, 'Less than already claimed');
           }
           // The bring list has no purchases: unmark it as bought first.
           if (changed.list === 'bring' && (await findPurchase(tx, itemId))) {
@@ -154,17 +228,19 @@ export const itemRoutes = (auth: Auth, db: Db) =>
           }
 
           // Moved to the other list: at its end, like a new item.
-          const updated = await updateItem(
-            tx,
-            itemId,
-            changed.list
-              ? { ...changed, position: await endOfList(tx, tripId, changed.list) }
-              : changed,
-          );
+          const updated = await updateItem(tx, itemId, {
+            ...changed,
+            // Written every time: the row may hold a rule's stand-in, or a rule its kind dropped.
+            quantityNeeded: next.perPeople
+              ? storedQuantity(next.perPeople, people)
+              : next.quantityNeeded,
+            perPeople: next.perPeople,
+            ...(changed.list && { position: await endOfList(tx, tripId, changed.list) }),
+          });
           await logActivity(tx, tripId, me, 'item_updated', { itemId, name: updated.name, fields });
-          return updated;
+          return toItem(updated, people);
         });
-        return c.json(toItem(item));
+        return c.json(item);
       },
     )
 
@@ -223,7 +299,7 @@ export const itemRoutes = (auth: Auth, db: Db) =>
             await setClaim(tx, itemId, moved.userId, 0, moved);
             current = current.filter((cl) => cl !== moved);
           }
-          const cap = claimCap(toItem(item), current, userId);
+          const cap = claimCap(toItem(item, await countPeople(tx, tripId)), current, userId);
           if (quantity > cap) throw fail(409, `At most ${cap} can be claimed`);
           await setClaim(tx, itemId, userId, quantity, had, assigning ? me : undefined);
           await logActivity(tx, tripId, me, 'claim_set', {

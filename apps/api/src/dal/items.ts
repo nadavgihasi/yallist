@@ -1,4 +1,4 @@
-import { TEMPLATES, type TemplateId } from '@yallist/domain';
+import { storedQuantity, TEMPLATES, type TemplateId } from '@yallist/domain';
 import { and, asc, eq, inArray, isNull, max } from 'drizzle-orm';
 
 import { fail } from '../access';
@@ -132,11 +132,14 @@ export async function copyLists(
   if (source.length === 0) return;
   const next = { bring: 0, buy: 0 };
   await tx.insert(items).values(
-    source.map(({ list, name, kind, quantityNeeded, unit, displayQty, categoryId }) => ({
+    source.map(({ list, name, kind, quantityNeeded, perPeople, unit, displayQty, categoryId }) => ({
       list,
       name,
       kind,
-      quantityNeeded,
+      // A rule comes along, and counts the new trip's one person.
+      ...(kind === 'qty' && perPeople
+        ? { perPeople, quantityNeeded: storedQuantity(perPeople, 1) }
+        : { quantityNeeded }),
       unit,
       displayQty,
       categoryId: categoryId && categoryIds.get(categoryId),

@@ -2,6 +2,7 @@ import {
   activeMemberIds,
   balances,
   coverFor,
+  neededFor,
   suggestTransfers,
   type Category,
   type Expense,
@@ -42,7 +43,9 @@ export function toTrip(row: typeof trips.$inferSelect) {
   };
 }
 
-export function toItem(row: typeof items.$inferSelect): Item {
+/** `people`: everyone coming to the item's trip (`countPeople`), which a rule follows. */
+export function toItem(row: typeof items.$inferSelect, people: number): Item {
+  const perPeople = row.kind === 'qty' ? opt(row.perPeople) : undefined;
   return {
     id: row.id,
     list: row.list,
@@ -50,7 +53,8 @@ export function toItem(row: typeof items.$inferSelect): Item {
     position: row.position,
     name: row.name,
     kind: row.kind,
-    quantityNeeded: row.quantityNeeded,
+    quantityNeeded: perPeople ? neededFor(perPeople, people) : row.quantityNeeded,
+    perPeople,
     unit: opt(row.unit),
     displayQty: opt(row.displayQty),
     note: opt(row.note),

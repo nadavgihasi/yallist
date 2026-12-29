@@ -1,3 +1,4 @@
+import { peopleComing } from '@yallist/domain';
 import { and, count, eq, inArray, sql } from 'drizzle-orm';
 
 import { fail } from '../access';
@@ -155,3 +156,15 @@ export const activeMembers = (tx: Executor, tripId: string) =>
     .select({ userId: tripMembers.userId, companions: tripMembers.companions })
     .from(tripMembers)
     .where(and(eq(tripMembers.tripId, tripId), eq(tripMembers.status, 'active')));
+
+/**
+ * Everyone coming: the active members and who comes with them. Not locked: a join or leave
+ * committing at the same moment may be missed, and the next read counts it.
+ */
+export async function countPeople(tx: Executor, tripId: string) {
+  const members = await activeMembers(tx, tripId);
+  return peopleComing(
+    members.map((m) => m.userId),
+    Object.fromEntries(members.map((m) => [m.userId, m.companions ?? 0])),
+  );
+}

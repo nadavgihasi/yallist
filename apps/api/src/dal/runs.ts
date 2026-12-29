@@ -3,6 +3,7 @@ import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { fail } from '../access';
 import { claims, items, shoppingRuns } from '../db/schema';
 import type { Executor, Tx } from '../db/tx';
+import { toItem } from '../trip-data';
 
 type Run = typeof shoppingRuns.$inferSelect;
 
@@ -66,14 +67,19 @@ export const runClaims = (tx: Executor, runId: string) =>
     .where(and(eq(claims.runId, runId), isNull(items.deletedAt)))
     .orderBy(asc(items.position));
 
-/** Claims the whole item for the run's shopper. `held`: how much of it they already had. */
+/**
+ * Claims the whole item for the run's shopper. `held`: how much of it they already had, which may
+ * be more than a rule now needs and is never lowered.
+ */
 export async function claimForRun(
   tx: Executor,
   run: Run,
-  item: { id: string; quantityNeeded: number },
+  item: typeof items.$inferSelect,
+  people: number,
   held: number | undefined,
 ) {
-  const claim = { quantity: item.quantityNeeded, runId: run.id };
+  const quantity = Math.max(toItem(item, people).quantityNeeded, held ?? 0);
+  const claim = { quantity, runId: run.id };
   if (held === undefined) {
     await tx.insert(claims).values({ ...claim, itemId: item.id, userId: run.shopperId });
   } else {

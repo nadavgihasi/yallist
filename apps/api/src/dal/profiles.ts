@@ -301,7 +301,8 @@ export async function mergeUser(db: Db, from: string, to: string) {
       from trip_members a
       where a.trip_id = b.trip_id and a.user_id = ${from} and b.user_id = ${to}`);
     // Where both took part of a qty item, the account takes both parts, so nothing goes missing.
-    // Every claim fit under the item's quantity at once, so their sum does too.
+    // The sum may be over what's needed, which a quantity that follows who's coming allows anyway:
+    // nobody is asked to bring less.
     await tx.execute(sql`
       update claims b set quantity = b.quantity + a.quantity
       from claims a, items i

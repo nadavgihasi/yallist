@@ -5,9 +5,9 @@ import { z } from 'zod';
 import { fail, validate } from '../access';
 import { requireUser, type Auth } from '../auth';
 import { logActivity } from '../dal/activity';
-import { addItems, copyableItems } from '../dal/bulk-items';
+import { addItems, copyableItems, type CopiedItem } from '../dal/bulk-items';
 import { lockMeal } from '../dal/meals';
-import { requireMember } from '../dal/members';
+import { countPeople, requireMember } from '../dal/members';
 import { lockTrip } from '../dal/trips';
 import type { Db } from '../db/client';
 import { KINDS, LISTS } from '../db/schema';
@@ -59,13 +59,15 @@ async function addToTrip(
   tx: Tx,
   tripId: string,
   me: string,
-  load: () => Promise<BulkItem[]>,
+  load: () => Promise<CopiedItem[]>,
   { mealId: sentMealId, ...activity }: { mealId?: string; fromTripId?: string } = {},
 ) {
   await lockTrip(tx, tripId);
   await requireMember(tx, tripId, me, { lock: true });
   const mealId = sentMealId && (await lockMeal(tx, tripId, sentMealId))?.id;
-  const { added, linked, skipped } = await addItems(tx, tripId, me, await load(), mealId);
+  const batch = await load();
+  const people = await countPeople(tx, tripId);
+  const { added, linked, skipped } = await addItems(tx, tripId, me, batch, people, mealId);
   if (added.length > 0) {
     await logActivity(tx, tripId, me, 'items_added', {
       count: added.length,
@@ -78,7 +80,11 @@ async function addToTrip(
   if (linked.length > 0) {
     await logActivity(tx, tripId, me, 'meal_items_linked', { mealId, names: names(linked) });
   }
-  return { added: added.map(toItem), linked: names(linked), skipped: names(skipped) };
+  return {
+    added: added.map((i) => toItem(i, people)),
+    linked: names(linked),
+    skipped: names(skipped),
+  };
 }
 
 /**
