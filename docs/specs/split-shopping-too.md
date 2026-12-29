@@ -51,7 +51,7 @@ Splitting one list only, grouping by shop, prices and budgets, weighing categori
 
 - `נועה: אוהל גדול, גזייה · לקנות: קולה ×6`
 - `יואב, לקנות: חלב, פחמים (2 ק״ג)`
-- A line keeps its six-item limit, but shopping gets at least two of the six (gear the rest), so a long gear list never hides all of it: `…, ועוד 3`.
+- Every item is listed: this message has no limit per person.
 
 **Empty and partial.**
 

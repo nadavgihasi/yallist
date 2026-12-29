@@ -8,7 +8,7 @@ import type { TripData } from '@/state/types';
 
 import { canSplit } from './split';
 
-/** Opens the draft of who brings what's missing, while there's something to split. */
+/** Opens the draft of who brings and who buys what's missing, from either list, while there's something to split. */
 export function SplitOffer({ data, ended }: { data: TripData; ended: boolean }) {
   if (!canSplit(data, ended)) return null;
   return (

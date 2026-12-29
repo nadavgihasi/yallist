@@ -772,6 +772,47 @@ test('covered while on the shopping list: a toast leads to the postcard', async 
   await expect(dana.locator('#covered-postcard')).toHaveCount(0);
 });
 
+test('the shopping is split too, from its own list, and with the equipment', async ({
+  page: dana,
+  noa,
+}) => {
+  await join(dana, noa);
+  await dana.locator('#item-claim').click();
+  await expect(dana.locator('#split-open')).toHaveCount(0);
+  await dana.locator('#trip-tab-buy').click();
+  await addItem(dana, 'Coal');
+  await addItem(dana, 'Ice');
+  const split = async (title: string, lines: number) => {
+    await dana.locator('#split-open').filter({ visible: true }).click();
+    await expect(dana.getByRole('heading', { name: title })).toBeVisible();
+    await expect(dana.locator('[id^="split-line-"]')).toHaveCount(lines);
+  };
+  await split('מי קונה מה?', 2);
+  await expect(dana.locator('[id^="split-buy-"]').first()).toBeVisible();
+  await dana.getByRole('button', { name: 'סגירה' }).click();
+
+  await dana.locator('#trip-tab-bring').click();
+  await addItem(dana, 'Stove');
+  await split('מי מביא ומי קונה?', 3);
+  const sent = dana.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/claims'));
+  await dana.locator('#split-apply').click();
+  const { lines } = (await sent).postDataJSON() as { lines: { list: string }[] };
+  expect(lines.map((l) => l.list)).toEqual(['bring', 'buy', 'buy']);
+  await expect(dana.locator('#split-brings')).toContainText('לקנות: ');
+  await expect(dana.locator('#split-result')).toHaveCount(0);
+  await dana.locator('#split-close').click();
+  // Closing goes back a page, which a reload would cut short.
+  await expect(dana.locator('#split-brings')).toHaveCount(0);
+
+  // Saved on both lists: nothing is left to split on either.
+  await dana.reload();
+  await expect(dana.locator('#trip-title')).toBeVisible();
+  await expect(dana.locator('#split-open')).toHaveCount(0);
+  await dana.locator('#trip-tab-buy').click();
+  await expect(dana.getByText('Coal').filter({ visible: true }).first()).toBeVisible();
+  await expect(dana.locator('#split-open')).toHaveCount(0);
+});
+
 test('what is missing is split between the two, and hers is hers to release', async ({
   page: dana,
   noa,

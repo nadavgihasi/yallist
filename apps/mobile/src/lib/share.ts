@@ -60,7 +60,7 @@ function someNames(names: string[], max = MAX_NAMES) {
 export const splitMissingLine = (missing: string[]) => he.split.missing(someNames(missing));
 
 /** `פחמים (2 ק״ג), קרח ×2`: what someone buys. The amount is inside the name's own run, in one piece. */
-const buyItems = (items: { name: string; quantity: number; amount?: string }[]) =>
+export const buyItems = (items: { name: string; quantity: number; amount?: string }[]) =>
   items
     .map((i) =>
       i.amount ? rtl(`${i.name} (${i.amount.replaceAll(' ', '\u00a0')})`) : splitItems([i]),

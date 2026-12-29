@@ -220,7 +220,7 @@ export function ListTab({
               />
             ))}
           </ScrollView>
-          {bring && <SplitOffer data={data} ended={ended} />}
+          <SplitOffer data={data} ended={ended} />
         </View>
       )}
       {groups.length === 0 &&

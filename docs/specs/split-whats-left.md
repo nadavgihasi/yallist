@@ -6,11 +6,11 @@ First slice of the milestone "Everyone carries their share".
 
 ## Who and where
 
-Any active member, as with giving someone an item today. On the equipment list, while something shared is missing, at least two people are on the trip and it hasn't ended.
+Any active member, as with giving someone an item today. On either list, while something shared is missing on one of them, at least two people are on the trip and it hasn't ended.
 
 ## The draft
 
-- It covers missing `single` and `qty` items of the bring list. The buy list belongs to shopping runs, and `each` items are everyone's own.
+- It covers missing `single` and `qty` items of the bring list. It covers the buy list too, by category ([splitting the shopping too](split-shopping-too.md)). `each` items are everyone's own.
 - It opens grouped by person. A line can move to someone else or be taken out, and a person can be left out of this draft.
 - Nothing is saved until it is applied, and existing claims never shrink or move. One may grow, when its owner is given more of the same thing.
 - It doesn't reshuffle while it is open, even if the trip changes underneath.
@@ -40,7 +40,7 @@ The app can't know who owns a tent, so this is always a draft to edit and never 
 
 ## Out
 
-The buy list, who owns what, weighing items by size or cost, accepting or declining, push, saved drafts, splitting again by itself, and one undo for all of it: the draft is the confirmation.
+Who owns what, weighing items by size or cost, accepting or declining, push, saved drafts, splitting again by itself, and one undo for all of it: the draft is the confirmation.
 
 # Design
 

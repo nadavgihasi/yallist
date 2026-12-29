@@ -17,7 +17,6 @@ import {
   splitDraft,
   startEdits,
   toLines,
-  whoBrings,
   type Draft,
   type Edits,
 } from './split';
@@ -60,7 +59,7 @@ function trip({
   items?: Item[];
   claims?: Claim[];
   members?: TripMember[];
-  categories?: { id: string; position: number }[];
+  categories?: { id: string; position: number; list?: 'bring' | 'buy' }[];
   companions?: Record<string, number>;
   expenses?: Expense[];
 }) {
@@ -99,7 +98,7 @@ describe('splitDraft', () => {
     ]);
   });
 
-  it("covers only what's missing of the shared bring list, and no item still on its way", () => {
+  it("covers only what's missing of the shared lists, and no item still on its way", () => {
     const items = [
       item('tent'),
       item('stove'),
@@ -114,6 +113,7 @@ describe('splitDraft', () => {
     expect(draft.items.map((i) => [i.itemId, i.missing])).toEqual([
       ['chairs', 1],
       ['stove', 1],
+      ['coal', 1],
     ]);
     expect(draft.held).toEqual([claim('tent', 'noa'), claim('chairs', 'dana', 3)]);
   });
@@ -237,7 +237,9 @@ describe('the request', () => {
       trip({ items: [item('tent'), chairs(4)], claims, members: [member('dana', 1)] }),
     );
     const { rows } = draftRows(draft, startEdits(draft));
-    expect(toLines(draft, rows)).toEqual([{ itemId: 'chairs', userId: 'dana', add: 2, held: 2 }]);
+    expect(toLines(draft, rows)).toEqual([
+      { itemId: 'chairs', userId: 'dana', list: 'bring', add: 2, held: 2 },
+    ]);
     expect(heldBesides(draft, 'dana', rows)).toBe(1);
   });
 
@@ -281,33 +283,108 @@ describe('canSplit', () => {
     expect(canSplit(trip({ items, claims: [claim('tent', 'dana')] }), false)).toBe(false);
   });
 
-  it('counts only saved, shared items of the bring list', () => {
-    const others = [
-      item('towel', { kind: 'each' }),
-      item('coal', { list: 'buy' }),
-      item('pending:1'),
-    ];
+  it('counts only saved, shared items', () => {
+    const others = [item('towel', { kind: 'each' }), item('pending:1')];
     expect(canSplit(trip({ items: others }), false)).toBe(false);
+  });
+
+  it('takes shopping alone, unless it is bought or being bought', () => {
+    const coal = [item('coal', { list: 'buy', kind: 'qty', quantityNeeded: 3 })];
+    expect(canSplit(trip({ items: coal }), false)).toBe(true);
+    const inRun = [{ ...claim('coal', 'dana'), runId: 'run' }];
+    expect(canSplit(trip({ items: coal, claims: inRun }), false)).toBe(false);
+    const expenses = [{ id: 'e', itemIds: ['coal'] } as Expense];
+    expect(canSplit(trip({ items: coal, expenses }), false)).toBe(false);
   });
 });
 
-describe('whoBrings', () => {
-  it('lists what each holds of the shared list, and what is still missing', () => {
-    const items = [item('tent'), chairs(4, { position: 1 }), item('coal', { list: 'buy' })];
-    const claims = [claim('chairs', 'noa', 3), claim('tent', 'noa'), claim('coal', 'dana')];
-    expect(whoBrings(trip({ items, claims }))).toEqual({
-      people: [
+describe('splitting the shopping too', () => {
+  const buy = (id: string, categoryId?: string, extra: Partial<Item> = {}) =>
+    item(id, { list: 'buy', categoryId, ...extra });
+  const categories = [
+    { id: 'drinks', position: 0, list: 'buy' as const },
+    { id: 'meat', position: 1, list: 'buy' as const },
+  ];
+  const items = [
+    item('tent'),
+    buy('cola', 'drinks'),
+    buy('beer', 'drinks', { position: 1, kind: 'qty', quantityNeeded: 6 }),
+    buy('steak', 'meat', { displayQty: '2 ק״ג' }),
+    buy('ice'),
+  ];
+  const draft = splitDraft(trip({ items, categories }));
+  const start = startEdits(draft);
+
+  it('gives the equipment first, then the shopping by category', () => {
+    // Dana brings, so the others buy first; the drinks go to one of them.
+    expect(shown(draft, start)).toEqual([
+      'tent dana 1',
+      'cola noa 1',
+      'beer noa 6',
+      'steak ron 1',
+      'ice dana 1',
+    ]);
+    const { rows } = draftRows(draft, start);
+    expect(toLines(draft, rows).map((l) => l.list)).toEqual(['bring', 'buy', 'buy', 'buy', 'buy']);
+    expect(rows.map((r) => r.amount)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      '2 ק״ג',
+      undefined,
+    ]);
+  });
+
+  it('counts what people hold on both lists', () => {
+    const claims = [claim('ice', 'dana'), claim('steak', 'dana')];
+    expect(shown(...both(trip({ items, categories, claims })))[0]).toBe('tent noa 1');
+  });
+
+  it('gives what is left of a category to whoever has the rest of it', () => {
+    const claims = [claim('cola', 'dana')];
+    expect(shown(...both(trip({ items, categories, claims })))).toContain('beer dana 6');
+    // A category of the other list is none here.
+    const old = categories.map((c) => ({ ...c, list: 'bring' as const }));
+    expect(shown(...both(trip({ items, categories: old, claims })))).not.toContain('beer dana 6');
+  });
+
+  it('keeps a category together when its buyer is left out, and gives it back', () => {
+    const without = leaveOut(draft, start, 'noa');
+    const drinks = draftRows(draft, without).rows.filter((r) => /cola|beer/.test(r.itemId));
+    expect(drinks).toHaveLength(2);
+    expect(new Set(drinks.map((r) => r.userId)).size).toBe(1);
+    expect(shown(draft, bringBack(without, 'noa'))).toEqual(shown(draft, start));
+  });
+
+  it('breaks a category up only where nobody can take all of it', () => {
+    // Dana took the cola out, and Ron the beer.
+    const off = setOff(
+      setOff(
         {
-          userId: 'noa',
-          items: [
-            { name: 'tent', quantity: 1 },
-            { name: 'chairs', quantity: 3 },
+          ...start,
+          chunks: [
+            ...start.chunks,
+            { itemId: 'cola', userId: 'dana', add: 1 },
+            { itemId: 'beer', userId: 'ron', add: 1 },
           ],
         },
-      ],
-      missing: ['chairs'],
-    });
+        'cola',
+        'dana',
+        true,
+      ),
+      'beer',
+      'ron',
+      true,
+    );
+    const rows = shown(draft, leaveOut(draft, off, 'noa'));
+    expect(rows).toContain('cola ron 1');
+    expect(rows).toContain('beer dana 6');
   });
+
+  function both(data: TripData): [Draft, Edits] {
+    const made = splitDraft(data);
+    return [made, startEdits(made)];
+  }
 });
 
 describe('everyonesPart', () => {

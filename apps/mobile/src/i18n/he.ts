@@ -1494,6 +1494,8 @@ export const he = {
     offer: 'חלוקה',
     offerLabel: 'חלוקת מה שחסר בין המשתתפים',
     title: 'מי מביא מה?',
+    titleBuy: 'מי קונה מה?',
+    titleBoth: 'מי מביא ומי קונה?',
     subtitle: 'טיוטה: אפשר לשנות לפני השיבוץ',
     notThisTime: 'לא הפעם',
     notThisTimeLabel: (name: string) => `להוציא את ${isolate(name)} מהחלוקה`,
@@ -1506,11 +1508,17 @@ export const he = {
     timesOf: (n: number, needed: number) => `${ltr(`×${n}`)} מתוך ${needed}`,
     lineLabel: (item: string, n: number, name: string) =>
       `${isolate(item)}, ${n}, אצל ${isolate(name)}. להעברה למישהו אחר`,
+    lineLabelBuy: (item: string, n: number | string, name: string) =>
+      `${isolate(item)}, ${n}, לקנייה אצל ${isolate(name)}. להעברה למישהו אחר`,
+    /** Over what someone buys, under what they bring. */
+    buyHeader: 'לקנות',
+    toBuy: (items: string) => `לקנות: ${items}`,
     takeOutLabel: (item: string) => `להוציא את ${isolate(item)} מהטיוטה`,
     unassigned: 'לא משובץ',
     putBack: 'החזרה',
     putBackLabel: (item: string) => `להחזיר את ${isolate(item)}`,
     who: 'מי מביא?',
+    whoBuys: 'מי קונה?',
     moved: (item: string, name: string) => `${isolate(item)} עבר אל ${isolate(name)}`,
     movedToMe: (item: string) => `${isolate(item)} עבר אליי`,
     spread: (name: string) => `הפריטים של ${isolate(name)} חולקו בין האחרים`,

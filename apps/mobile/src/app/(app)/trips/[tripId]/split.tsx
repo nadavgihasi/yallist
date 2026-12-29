@@ -1,4 +1,4 @@
-import { seatsNeeded } from '@yallist/domain';
+import { seatsNeeded, type ListKind } from '@yallist/domain';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -28,7 +28,6 @@ import {
   splitDraft,
   startEdits,
   toLines,
-  whoBrings,
   type Draft,
   type Edits,
   type Row,
@@ -37,7 +36,7 @@ import { he } from '@/i18n/he';
 import { focusOn } from '@/lib/aloud';
 import { ltr, startsLtr } from '@/lib/bidi';
 import { countdown } from '@/lib/dates';
-import { splitItems, splitMissingLine } from '@/lib/share';
+import { buyItems, splitItems, splitMissingLine } from '@/lib/share';
 import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
 import { useToday } from '@/lib/useToday';
@@ -47,7 +46,7 @@ import { useTripPending, useTripQuery } from '@/state/trips';
 import type { TripData } from '@/state/types';
 import { colors, space, type } from '@/theme';
 
-/** "Who brings what?": a draft of who takes what's missing, to edit and then hand out. */
+/** "Who brings and who buys?": a draft of who takes what's missing, to edit and then hand out. */
 export default function Split() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const query = useTripQuery(tripId);
@@ -168,6 +167,12 @@ function SplitBody({
   const lines = toLines(draft, rows);
   const count = new Set(lines.map((l) => l.itemId)).size;
   const applying = apply.isPending;
+  const has = (list: ListKind) => draft.items.some((i) => i.list === list);
+  const title = !has('buy')
+    ? he.split.title
+    : has('bring')
+      ? he.split.titleBoth
+      : he.split.titleBuy;
   const send = () => {
     // A second tap can come before the button shows it's disabled.
     if (sending.current) return;
@@ -179,7 +184,7 @@ function SplitBody({
 
   return (
     <Sheet
-      title={he.split.title}
+      title={title}
       subtitle={he.split.subtitle}
       onClose={close}
       gap={space[4]}
@@ -231,14 +236,14 @@ function SplitBody({
   );
 }
 
-/** Who brings what as the trip has it now, me first, and what's still missing. */
+/** Who brings and buys what as the trip has it now, me first, and what's still missing. */
 function WhoBrings({ data, view, me }: { data: TripData; view: TripView; me: string }) {
-  const { people, missing } = whoBrings(data);
+  const { people, missing } = everyonesPart(data);
   const order = [...people].sort((a, b) => Number(b.userId === me) - Number(a.userId === me));
   return (
     <FadeIn>
       <View style={styles.brings} {...testId('split-brings')}>
-        {order.map(({ userId, items }) => (
+        {order.map(({ userId, bring, buy }) => (
           <View key={userId} style={styles.bringer}>
             <Avatar person={view.avatarOf(userId)} ring={false} />
             <View style={styles.grow}>
@@ -246,7 +251,12 @@ function WhoBrings({ data, view, me }: { data: TripData; view: TripView; me: str
                 name={view.nameOf(userId)}
                 extra={seatsNeeded(data.rides?.companions, userId) - 1}
               />
-              <Text style={[styles.caption, styles.rtl]}>{splitItems(items)}</Text>
+              {bring.length > 0 && (
+                <Text style={[styles.caption, styles.rtl]}>{splitItems(bring)}</Text>
+              )}
+              {buy.length > 0 && (
+                <Text style={[styles.caption, styles.rtl]}>{he.split.toBuy(buyItems(buy))}</Text>
+              )}
             </View>
           </View>
         ))}
@@ -342,6 +352,96 @@ function DraftList({
     change(next, first ? lineKey(first.itemId, userId) : '');
   };
 
+  /** One line of someone's: what they bring or buy, whose picker opens in place. */
+  const line = (row: Row) => {
+    const { userId } = row;
+    const buys = row.list === 'buy';
+    const key = lineKey(row.itemId, userId);
+    const quantity =
+      row.kind !== 'qty'
+        ? row.amount
+        : row.add < row.needed
+          ? he.split.timesOf(row.add, row.needed)
+          : he.split.times(row.add);
+    if (row.off) {
+      return (
+        <View key={row.itemId} style={styles.line}>
+          <Text style={[styles.item, styles.muted, direction(row.name)]} numberOfLines={2}>
+            {row.name}
+          </Text>
+          <Text style={styles.caption}>{he.split.unassigned}</Text>
+          <PillButton
+            ref={node(`back:${row.itemId}:${userId}`)}
+            label={he.split.putBack}
+            accessibilityLabel={he.split.putBackLabel(row.name)}
+            variant="soft"
+            size="sm"
+            disabled={disabled}
+            onPress={() => change(setOff(edits, row.itemId, userId, false), key)}
+            {...testId(`split-back-${row.itemId}`)}
+          />
+        </View>
+      );
+    }
+    const open = picking === key && !disabled;
+    return (
+      <View key={row.itemId}>
+        <View style={styles.line}>
+          <Pressable
+            ref={node(key)}
+            accessibilityRole="button"
+            accessibilityLabel={
+              buys
+                ? he.split.lineLabelBuy(row.name, row.amount ?? row.add, view.displayNameOf(userId))
+                : he.split.lineLabel(row.name, row.add, view.displayNameOf(userId))
+            }
+            accessibilityState={{ expanded: open, disabled }}
+            aria-expanded={open}
+            disabled={disabled}
+            onPress={() => setPicking(open ? undefined : key)}
+            style={({ pressed }) => [styles.tap, pressed && styles.pressed]}
+            {...testId(`split-line-${row.itemId}-${userId}`)}
+          >
+            <Text
+              style={[styles.item, direction(row.name), open && styles.picking]}
+              numberOfLines={2}
+            >
+              {row.name}
+            </Text>
+            {quantity !== undefined && <Text style={styles.caption}>{quantity}</Text>}
+            <View style={open && styles.turned}>
+              <Icon name="chevronDown" size={18} color={colors.inkMuted} />
+            </View>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={he.split.takeOutLabel(row.name)}
+            disabled={disabled}
+            onPress={() =>
+              change(setOff(edits, row.itemId, userId, true), `back:${row.itemId}:${userId}`)
+            }
+            style={({ pressed }) => [styles.x, pressed && styles.pressed]}
+            {...testId(`split-out-${row.itemId}-${userId}`)}
+          >
+            <Icon name="close" size={18} color={colors.inkMuted} />
+          </Pressable>
+        </View>
+        {open && (
+          <FadeIn>
+            <PersonPicker
+              view={view}
+              ids={ids}
+              value={userId}
+              onChange={(to) => pick(row, to)}
+              label={buys ? he.split.whoBuys : he.split.who}
+              testID="split-who"
+            />
+          </FadeIn>
+        )}
+      </View>
+    );
+  };
+
   return (
     <>
       <Text style={styles.said} accessibilityLiveRegion="polite">
@@ -350,6 +450,7 @@ function DraftList({
       {taking.map(({ userId, party }) => {
         const theirs = rows.filter((r) => r.userId === userId);
         if (theirs.length === 0) return null;
+        const toBuy = theirs.filter((r) => r.list === 'buy');
         const given = theirs.filter((r) => !r.off).length;
         const had = heldBesides(draft, userId, rows);
         const name = view.nameOf(userId);
@@ -376,98 +477,18 @@ function DraftList({
                 />
               )}
             </View>
-            {theirs.map((row) => {
-              const key = lineKey(row.itemId, userId);
-              const quantity =
-                row.kind !== 'qty'
-                  ? undefined
-                  : row.add < row.needed
-                    ? he.split.timesOf(row.add, row.needed)
-                    : he.split.times(row.add);
-              if (row.off) {
-                return (
-                  <View key={row.itemId} style={styles.line}>
-                    <Text
-                      style={[styles.item, styles.muted, direction(row.name)]}
-                      numberOfLines={2}
-                    >
-                      {row.name}
-                    </Text>
-                    <Text style={styles.caption}>{he.split.unassigned}</Text>
-                    <PillButton
-                      ref={node(`back:${row.itemId}:${userId}`)}
-                      label={he.split.putBack}
-                      accessibilityLabel={he.split.putBackLabel(row.name)}
-                      variant="soft"
-                      size="sm"
-                      disabled={disabled}
-                      onPress={() => change(setOff(edits, row.itemId, userId, false), key)}
-                      {...testId(`split-back-${row.itemId}`)}
-                    />
-                  </View>
-                );
-              }
-              const open = picking === key && !disabled;
-              return (
-                <View key={row.itemId}>
-                  <View style={styles.line}>
-                    <Pressable
-                      ref={node(key)}
-                      accessibilityRole="button"
-                      accessibilityLabel={he.split.lineLabel(
-                        row.name,
-                        row.add,
-                        view.displayNameOf(userId),
-                      )}
-                      accessibilityState={{ expanded: open, disabled }}
-                      aria-expanded={open}
-                      disabled={disabled}
-                      onPress={() => setPicking(open ? undefined : key)}
-                      style={({ pressed }) => [styles.tap, pressed && styles.pressed]}
-                      {...testId(`split-line-${row.itemId}-${userId}`)}
-                    >
-                      <Text
-                        style={[styles.item, direction(row.name), open && styles.picking]}
-                        numberOfLines={2}
-                      >
-                        {row.name}
-                      </Text>
-                      {quantity !== undefined && <Text style={styles.caption}>{quantity}</Text>}
-                      <View style={open && styles.turned}>
-                        <Icon name="chevronDown" size={18} color={colors.inkMuted} />
-                      </View>
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={he.split.takeOutLabel(row.name)}
-                      disabled={disabled}
-                      onPress={() =>
-                        change(
-                          setOff(edits, row.itemId, userId, true),
-                          `back:${row.itemId}:${userId}`,
-                        )
-                      }
-                      style={({ pressed }) => [styles.x, pressed && styles.pressed]}
-                      {...testId(`split-out-${row.itemId}-${userId}`)}
-                    >
-                      <Icon name="close" size={18} color={colors.inkMuted} />
-                    </Pressable>
-                  </View>
-                  {open && (
-                    <FadeIn>
-                      <PersonPicker
-                        view={view}
-                        ids={ids}
-                        value={userId}
-                        onChange={(to) => pick(row, to)}
-                        label={he.split.who}
-                        testID="split-who"
-                      />
-                    </FadeIn>
-                  )}
+            {theirs.filter((r) => r.list === 'bring').map(line)}
+            {toBuy.length > 0 && (
+              <>
+                <View style={styles.buy} {...testId(`split-buy-${userId}`)}>
+                  <Icon name="cart" size={18} color={colors.inkMuted} />
+                  <Text style={styles.buyText} accessibilityRole="header">
+                    {he.split.buyHeader}
+                  </Text>
                 </View>
-              );
-            })}
+                {toBuy.map(line)}
+              </>
+            )}
           </View>
         );
       })}
@@ -518,6 +539,8 @@ const styles = StyleSheet.create({
   nameLine: { flexDirection: 'row', alignItems: 'baseline', gap: space[1] },
   name: { ...type.itemTitle, color: colors.ink, flexShrink: 1 },
   caption: { ...type.caption, color: colors.inkMuted },
+  buy: { flexDirection: 'row', alignItems: 'center', gap: space[1], marginTop: space[2] },
+  buyText: { ...type.label, color: colors.inkMuted },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 48 },
   tap: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2] },
   item: { ...type.body, color: colors.ink, flex: 1 },
