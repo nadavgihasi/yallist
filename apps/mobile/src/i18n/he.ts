@@ -177,6 +177,19 @@ export const he = {
     stays: 'בלי מי שלקח מה, בלי כסף ובלי הסעות. הכמויות כמו בפעם הקודמת.',
     noLists: 'בטיול ההוא לא היו רשימות, אז עוברים רק השם והכיסוי.',
   },
+  /** On a trip started from another: what I brought then. */
+  bringAgain: {
+    title: 'בפעם הקודמת לקחת',
+    others: 'כבר לקחו:',
+    take: (n: number) =>
+      n === 1 ? 'אני אביא' : n === 2 ? 'אני אביא את שניהם' : `אני אביא את כל ה־${n}`,
+    takeLabel: (names: string) => `אני אביא: ${names}`,
+    close: 'לא להציג את ההצעה',
+    // The mark: a line that starts with an English name would run left to right on web.
+    doneOne: (name: string) => `\u200F${isolate(name)} אצלך`,
+    done: (n: number) => `${n} פריטים אצלך`,
+    undo: 'ביטול',
+  },
   trip: {
     back: 'חזרה לכל הטיולים',
     tabs: { bring: 'ציוד', buy: 'קניות', money: 'כסף', people: 'ניהול' },

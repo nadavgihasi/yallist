@@ -27,6 +27,15 @@ const sessionToken = (page: Page) =>
     () => (JSON.parse(localStorage.getItem('yallist/session')!) as { token: string }).token,
   );
 
+/** Does what claims, and waits for the API to have it. */
+async function claimed(page: Page, tap: () => Promise<void>) {
+  const saved = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().endsWith('/claim'),
+  );
+  await tap();
+  expect((await saved).ok()).toBe(true);
+}
+
 /**
  * Dana makes a trip with a Tent that needs her approval to join, and copies its invite link;
  * Noa opens it in her own session, sees Dana is in, and asks to join; Dana approves her. Ends
@@ -486,6 +495,15 @@ test('going again offers the invite to the last group, and adds nobody by itself
   noa,
 }) => {
   const tripId = await join(dana, noa);
+  // What each of them brings this time: Dana the Tent, Noa a second item.
+  await dana.locator('#trip-tab-bring').click();
+  await claimed(dana, () => dana.locator('#item-claim').click());
+  await addItem(dana, 'Stove');
+  await expect(async () => {
+    await noa.reload();
+    await expect(noa.getByText('Stove', { exact: true })).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 45_000 });
+  await claimed(noa, () => noa.locator('#item-claim').click());
   // Over: through the API, as a new trip's form takes no past dates.
   const res = await dana.evaluate(
     async ([api, tripId, token]) =>
@@ -511,10 +529,31 @@ test('going again offers the invite to the last group, and adds nobody by itself
 
   await dana.locator('#sheet-close').click();
   // The lists came along.
-  await expect(dana.getByText('Tent', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(
+    dana.getByText('Tent', { exact: true }).filter({ visible: true }).last(),
+  ).toBeVisible();
+
+  // What she brought last time, to take again: it stays hers, and isn't offered twice.
+  await expect(dana.locator('#again-offer')).toContainText('Tent');
+  await expect(dana.locator('#again-offer')).not.toContainText('Stove');
+  await claimed(dana, () => dana.locator('#again-offer-accept').click());
+  await expect(dana.locator('#again-offer-done')).toContainText('Tent');
+  await dana.reload();
+  await expect(dana.locator('#item-release')).toBeVisible();
+  await expect(dana.locator('#again-offer, #again-offer-done')).toHaveCount(0);
 
   // Noa isn't in the new trip until she opens its link.
   await noa.goto(link);
   await expect(noa.locator('#join-members')).toContainText('Dana כבר בטיול', { timeout: 30_000 });
   await expect(noa.getByRole('button', { name: 'הצטרפות לטיול' })).toBeVisible();
+
+  // Joined, she is offered only hers, takes it, and takes it back.
+  await noa.getByRole('button', { name: 'הצטרפות לטיול' }).click();
+  await noa.locator('#joined-later').click();
+  await expect(noa.locator('#again-offer')).toContainText('Stove');
+  await expect(noa.locator('#again-offer')).not.toContainText('Tent');
+  await claimed(noa, () => noa.locator('#again-offer-accept').click());
+  await expect(noa.locator('#again-offer-done')).toContainText('Stove');
+  await claimed(noa, () => noa.locator('#again-offer-undo').click());
+  await expect(noa.locator('#again-offer')).toContainText('Stove');
 });

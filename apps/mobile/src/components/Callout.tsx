@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from './Icon';
 import { PillButton } from './PillButton';
@@ -10,29 +10,73 @@ interface CalloutAction {
   label: string;
   onPress: () => void;
   testID?: string;
+  /** Where the label alone doesn't say what it acts on. */
+  accessibilityLabel?: string;
+}
+
+/** A line that stays one: `head` is cut short, what's around it never is. */
+interface CalloutLine {
+  lead?: string;
+  head: string;
+  tail?: string;
+  /** `head` starts in English: it's cut at its own end. */
+  ltr?: boolean;
+}
+
+function Line({ line }: { line: string | CalloutLine }) {
+  if (typeof line === 'string') return <Text style={styles.text}>{line}</Text>;
+  return (
+    <View style={styles.line}>
+      {line.lead && <Text style={[styles.text, styles.whole]}>{line.lead}</Text>}
+      <Text style={[styles.text, styles.cut, line.ltr && styles.ltr]} numberOfLines={1}>
+        {line.head}
+      </Text>
+      {!!line.tail && <Text style={[styles.text, styles.whole]}>{line.tail}</Text>}
+    </View>
+  );
 }
 
 /**
  * A tip on `primaryTint`, one per screen: an info icon, a title and one line, and optionally a
- * button that acts on it, with a quiet one beside it that turns it down.
+ * button that acts on it, with a quiet one beside it that turns it down, or an X that does.
  */
 export function Callout({
   title,
   text,
+  more,
   action,
   second,
+  onClose,
 }: {
   title: string;
-  text?: string;
+  text?: string | CalloutLine;
+  /** A second line under `text`. */
+  more?: string | CalloutLine;
   action?: CalloutAction;
   second?: CalloutAction;
+  /** An X at the end of the title; its label says what it puts away. */
+  onClose?: CalloutAction;
 }) {
   return (
     <View style={styles.callout}>
       <Icon name="info" size={20} color={colors.primaryStrong} />
       <View style={styles.texts}>
-        <Text style={styles.title}>{title}</Text>
-        {text && <Text style={styles.text}>{text}</Text>}
+        <View style={styles.titleRow}>
+          <Text style={styles.title}>{title}</Text>
+          {onClose && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={onClose.label}
+              onPress={onClose.onPress}
+              style={styles.close}
+              {...testId(onClose.testID)}
+            >
+              <Icon name="close" size={20} color={colors.primaryStrong} />
+            </Pressable>
+          )}
+        </View>
+        {text && <Line line={text} />}
+        {more && <Line line={more} />}
         {(action || second) && (
           <View style={styles.actions}>
             {action && (
@@ -40,6 +84,7 @@ export function Callout({
                 label={action.label}
                 size="sm"
                 onPress={action.onPress}
+                accessibilityLabel={action.accessibilityLabel}
                 {...testId(action.testID)}
               />
             )}
@@ -68,7 +113,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryTint,
   },
   texts: { flex: 1, gap: space[1] },
-  title: { ...type.buttonSm, color: colors.primaryStrong },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  title: { ...type.buttonSm, color: colors.primaryStrong, flex: 1 },
+  // A 44px target that doesn't make the title's row taller, at the card's corner.
+  close: {
+    width: space.touch,
+    height: space.touch,
+    marginVertical: -space[3],
+    marginEnd: -space[3],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  line: { flexDirection: 'row', gap: space[1] },
+  cut: { flexShrink: 1, minWidth: 0 },
+  whole: { flexShrink: 0 },
+  ltr: { writingDirection: 'ltr' },
   text: { ...type.caption, color: colors.primaryStrong },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[2] },
 });

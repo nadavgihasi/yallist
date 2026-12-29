@@ -25,6 +25,7 @@ import type { TripData } from '@/state/types';
 import { categoryAccent, colors, space, type } from '@/theme';
 import { useBreakpoint } from '@/theme/breakpoint';
 
+import { AgainOffer } from './AgainOffer';
 import { BagCards } from './BagCards';
 import { CopyFromTripButton } from './bulk/AddManyLinks';
 import type { TripView } from './derive';
@@ -144,6 +145,7 @@ export function ListTab({
       )}
       {/* After the trip, only a run I left open: the banner is how to finish or cancel it. */}
       {list === 'buy' && (!ended || view.myRun) && <ShopBanner data={data} view={view} me={me} />}
+      {bring && !mineView && data.trip.startedFrom && <AgainOffer data={data} ended={ended} />}
       {mineView && <BagCards data={data} view={view} me={me} bag={bag} />}
       {!ended && mineView && mine.length > 0 && (
         <View style={styles.progressWrap}>

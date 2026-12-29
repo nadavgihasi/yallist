@@ -4,6 +4,7 @@ import { parseResponse, type InferRequestType, type InferResponseType } from 'ho
 import { useCallback, useEffect } from 'react';
 
 import { showToast } from '@/components/Toast';
+import { oldTripData } from '@/features/trip/bringAgain';
 import { weightsDropped } from '@/features/trip/peopleSplit';
 import { he } from '@/i18n/he';
 import { api, sessionToken, statusOf } from '@/lib/api';
@@ -32,11 +33,28 @@ export const tripKey = (tripId: string) => ['trip', tripId] as const;
 export const useTrips = ({ subscribed = true } = {}) =>
   useQuery({ queryKey: tripsKey, queryFn: () => parseResponse(api.trips.$get()), subscribed });
 
-export const useTripQuery = (tripId: string) =>
-  useQuery({
-    queryKey: tripKey(tripId),
-    queryFn: () => parseResponse(api.trips[':tripId'].$get({ param: { tripId } })),
+const tripOptions = (tripId: string) => ({
+  queryKey: tripKey(tripId),
+  queryFn: () => parseResponse(api.trips[':tripId'].$get({ param: { tripId } })),
+});
+
+export const useTripQuery = (tripId: string) => useQuery(tripOptions(tripId));
+
+/**
+ * The trip this one was started from, to read what I brought then. Nothing if I'm not on it (the
+ * API answers 404); offline, the copy saved on the device.
+ */
+export function useOldTrip(tripId: string | undefined, enabled: boolean) {
+  const query = useQuery({
+    ...tripOptions(tripId ?? ''),
+    enabled: enabled && !!tripId,
+    // A finished trip hardly changes.
+    staleTime: 24 * 60 * 60 * 1000,
+    // Or a 404 would be asked again on every tab switch.
+    retryOnMount: false,
   });
+  return oldTripData(query.data, statusOf(query.error));
+}
 
 /**
  * Keeps the trip fresh while its screen is open: other members' changes arrive as events on its
