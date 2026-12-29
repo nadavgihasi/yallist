@@ -53,7 +53,7 @@ Every non-empty line starts with a right-to-left mark. Blank lines separate the 
 נקודת מפגש: חניון דוגית
 https://waze.com/ul?q=…&navigate=yes
 
-דנה: אוהל, כיסאות ×4 · לקנות: פחמים
+דנה: אוהל, כיסאות ×4 · לקנות: פחמים (2 ק״ג)
 רון: צידנית
 Alexandra, לקנות: קרח ×2, Coca Cola
 
@@ -103,7 +103,7 @@ App only: no API, database or cache change, so older builds aren't affected.
 
 - `features/trip/split.ts`: `whoBrings` stays, for the split's result on screen. A new `everyonesPart(data)` returns each person's brings and buys, the `each` names and what is missing on both lists. `inListOrder` takes the list.
 - Missing is `isDone`, as on the trip's card: counting claims alone would call something bought by nobody in particular missing. Anything with a linked expense was bought, in a run or not, and is left out of a person's line.
-- A buy item's amount is its `displayQty` (`פחמים, 2 ק״ג`), which `splitItems` drops today.
+- A buy item's amount is its `displayQty` (`פחמים (2 ק״ג)`), which `splitItems` drops today.
 - `lib/share.ts`: `splitMessage` becomes `partsMessage`. `splitItems` and `splitMissingLine` are also shown on screen, so `מי מביא?` is added only in the message. Blank lines get no right-to-left mark, as in `ridesMessage`.
 - The place is `meetupTarget`. A point with a pasted link as its text has no name.
 - `הכול מכוסה` isn't said while a shared item that isn't saved yet is missing.

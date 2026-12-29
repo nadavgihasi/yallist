@@ -308,6 +308,23 @@ export const he = {
       thanks: (names: string) => `תודה: ${names}`,
       link: (link: string) => `מי מביא מה: ${link}`,
     },
+    /** Everyone's part, a line per person (docs/specs/send-everyones-part.md). */
+    parts: {
+      button: 'שליחת ״מי מביא מה״ בוואטסאפ',
+      title: (trip: string, dates: string) =>
+        `מי מביא מה ל${/^[א-ת]/.test(trip) ? '' : '־'}${trip} (${dates}):`,
+      place: (place: string) => `נקודת מפגש: ${place}`,
+      person: (name: string, bring: string, buy: string) =>
+        !buy
+          ? `${name}: ${bring}`
+          : bring
+            ? `${name}: ${bring} · לקנות: ${buy}`
+            : `${name}, לקנות: ${buy}`,
+      each: (names: string) => `כל אחד מביא לעצמו: ${names}`,
+      missing: (names: string) => `עוד חסר: ${names}. מי מביא?`,
+      covered: 'הכול מכוסה! 🎉',
+      link: (link: string) => `כל הרשימה כאן: ${link}`,
+    },
     /** The settle-up message: its title, a line per open transfer, and where to pay me. */
     settle: (trip: string) => `ההתחשבנות של ${trip}:`,
     /** The amount first: after an English name, one at the end of the line jumps to the middle. */
@@ -1459,13 +1476,7 @@ export const he = {
     changed: 'הרשימה השתנתה בינתיים',
     newDraft: 'טיוטה חדשה',
     send: 'שליחה לקבוצה בוואטסאפ',
-    /** The WhatsApp message of who brings what, a line per person. */
-    message: {
-      title: (trip: string, dates: string) => `מי מביא מה ל${trip} (${dates}):`,
-      person: (name: string, items: string) => `${name}: ${items}`,
-      missing: (names: string) => `עוד חסר: ${names}`,
-      link: (link: string) => `כל הרשימה כאן: ${link}`,
-    },
+    missing: (names: string) => `עוד חסר: ${names}`,
   },
   /** Adding many items at once (the add-item sheet's bulk mode). */
   bulk: {

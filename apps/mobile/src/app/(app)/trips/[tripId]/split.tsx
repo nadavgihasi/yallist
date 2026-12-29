@@ -12,11 +12,13 @@ import { useCloseSheet } from '@/features/trip/closeSheet';
 import { deriveTrip, type TripView } from '@/features/trip/derive';
 import { PersonPicker } from '@/features/trip/PersonPicker';
 import { FadeIn } from '@/features/trip/PlanRows';
+import { partsText } from '@/features/trip/partsText';
 import { namedAloud } from '@/features/trip/rides';
 import {
   bringBack,
   canSplit,
   draftRows,
+  everyonesPart,
   heldBesides,
   leaveOut,
   move,
@@ -34,10 +36,9 @@ import { he } from '@/i18n/he';
 import { focusOn } from '@/lib/aloud';
 import { ltr, startsLtr } from '@/lib/bidi';
 import { countdown } from '@/lib/dates';
-import { splitItems, splitMessage, splitMissingLine } from '@/lib/share';
+import { splitItems, splitMissingLine } from '@/lib/share';
 import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
-import { tripInviteUrl } from '@/lib/tripInviteUrl';
 import { useToday } from '@/lib/useToday';
 import { useOnline, useSplitClaims } from '@/state/split';
 import { useMe } from '@/state/store';
@@ -105,17 +106,7 @@ function SplitBody({
     // Until the trip is fetched again, neither the list nor the message can say what it has now.
     const updated = updatedAt > sentAt;
     const cut = shortOf(apply.variables ?? [], result.given);
-    const send = () => {
-      const { people, missing } = whoBrings(data);
-      void shareToWhatsApp(
-        splitMessage(
-          data.trip,
-          people.map((p) => ({ name: view.displayNameOf(p.userId), items: p.items })),
-          missing,
-          tripInviteUrl(data.inviteToken),
-        ),
-      );
-    };
+    const send = () => void shareToWhatsApp(partsText(data, view, everyonesPart(data)));
     const newDraft = () => {
       setState(undefined);
       apply.reset();

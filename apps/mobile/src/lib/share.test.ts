@@ -9,11 +9,11 @@ import {
   inviteMessage,
   menuMessage,
   missingMessage,
+  partsMessage,
   openWhatsApp,
   recapMessage,
   ridesMessage,
   settleMessage,
-  splitMessage,
   summaryMessage,
 } from './share';
 
@@ -366,35 +366,66 @@ describe('recapMessage', () => {
   });
 });
 
-describe('splitMessage', () => {
+describe('partsMessage', () => {
   const rli = (text: string) => `\u2067${text}${PDI}`;
-  const lines = (...text: string[]) => text.map((l) => `${RLM}${l}`).join('\n');
+  const fsi = (text: string) => `\u2068${text}${PDI}`;
+  const one = (name: string) => ({ name, quantity: 1 });
+  const nothing = { people: [], each: [], missing: [], covered: false };
 
-  it('says who brings what, what is still missing and where the list is', () => {
-    const people = [
-      {
-        name: 'דנה',
-        items: [
-          { name: 'אוהל', quantity: 1 },
-          { name: 'כיסאות', quantity: 4 },
-        ],
-      },
-      { name: 'Avi', items: [{ name: 'gas stove', quantity: 1 }] },
-    ];
-    expect(splitMessage(trip, people, ['פנס'], link)).toBe(
-      lines(
-        `מי מביא מה לקמפינג בכנרת (${LRI}8–9${PDI} בנובמבר):`,
-        `דנה: ${rli('אוהל')}, ${rli('כיסאות')} ${LRI}×4${PDI}`,
-        `Avi: ${rli('gas stove')}`,
-        `עוד חסר: ${rli('פנס')}`,
-        `כל הרשימה כאן: ${LRI}${link}${PDI}`,
-      ),
+  it('sends where we meet, everyone’s part, what is missing and the list', () => {
+    const parts = {
+      people: [
+        {
+          name: 'דנה',
+          bring: [one('אוהל'), { name: 'כיסאות', quantity: 4 }],
+          buy: [{ ...one('פחמים'), amount: '2 ק״ג' }],
+        },
+        { name: 'Avi', bring: [one('gas stove')], buy: [] },
+        { name: 'Alexandra', bring: [], buy: [{ name: 'Coca Cola', quantity: 2 }] },
+      ],
+      each: ['שק שינה', 'מגבת', 'פנס', 'כוס', 'כובע', 'סוודר', 'נעליים'],
+      missing: ['גזייה', 'קפה'],
+      covered: false,
+    };
+    const waze = `https://waze.com/ul?q=${encodeURIComponent('חניון דוגית')}&navigate=yes`;
+    expect(partsMessage({ ...trip, meetupText: 'חניון דוגית' }, parts, link)).toBe(
+      [
+        `${RLM}מי מביא מה לקמפינג בכנרת (${LRI}8–9${PDI} בנובמבר):`,
+        `${RLM}נקודת מפגש: ${fsi('חניון דוגית')}`,
+        `${RLM}${LRI}${waze}${PDI}`,
+        '',
+        `${RLM}דנה: ${rli('אוהל')}, ${rli('כיסאות')} ${LRI}×4${PDI} · לקנות: ${rli('פחמים (2 ק״ג)')}`,
+        `${RLM}Avi: ${rli('gas stove')}`,
+        `${RLM}Alexandra, לקנות: ${rli('Coca Cola')} ${LRI}×2${PDI}`,
+        '',
+        `${RLM}כל אחד מביא לעצמו: ${['שק שינה', 'מגבת', 'פנס', 'כוס', 'כובע'].map(rli).join(', ')} ועוד 2`,
+        `${RLM}עוד חסר: ${rli('גזייה')}, ${rli('קפה')}. מי מביא?`,
+        '',
+        `${RLM}כל הרשימה כאן: ${LRI}${link}${PDI}`,
+      ].join('\n'),
     );
   });
 
-  it('names five of what is missing, then how many more, and leaves out none missing', () => {
-    const missing = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז'];
-    expect(splitMessage(trip, [], missing, link)).toContain(`${rli('ה')} ועוד 2\n`);
-    expect(splitMessage(trip, [], [], link)).not.toContain('עוד חסר');
+  it('says all is covered only when it is, and leaves out what has nothing to say', () => {
+    expect(partsMessage(trip, { ...nothing, covered: true }, link)).toContain('הכול מכוסה! 🎉');
+    expect(partsMessage(trip, nothing, link).split('\n')).toEqual([
+      expect.stringContaining('מי מביא מה'),
+      '',
+      expect.stringContaining('כל הרשימה כאן'),
+    ]);
+  });
+
+  it('gives only the link of a pasted link or a point with no name', () => {
+    const url = 'https://maps.app.goo.gl/abc';
+    const place = (meetup: object) => partsMessage({ ...trip, ...meetup }, nothing, link);
+    expect(place({ meetupText: url })).toContain(`נקודת מפגש: ${LRI}${url}${PDI}\n`);
+    const point = { lat: 31.5, lng: 35.25 };
+    const waze = `${LRI}https://waze.com/ul?ll=31.5,35.25&navigate=yes${PDI}`;
+    expect(place({ meetupPoint: point })).toContain(`נקודת מפגש: ${waze}\n`);
+    expect(place({ meetupText: url, meetupPoint: point })).toContain(`נקודת מפגש: ${waze}\n`);
+  });
+
+  it('sets an English trip name apart', () => {
+    expect(partsMessage({ ...trip, name: 'Camping' }, nothing, link)).toContain('מה ל־Camping (');
   });
 });

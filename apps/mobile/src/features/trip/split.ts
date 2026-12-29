@@ -1,10 +1,12 @@
 import {
   claimedQuantity,
+  linkedExpense,
   seatsNeeded,
   SPLIT_MAX_LINES,
   splitMissing,
   type Claim,
   type Item,
+  type ListKind,
   type Need,
   type Person,
   type SplitLine,
@@ -55,9 +57,9 @@ export interface Row {
   off: boolean;
 }
 
-/** The bring list's saved items the group shares. */
-const sharedBring = (data: TripData) =>
-  data.items.filter((i) => i.list === 'bring' && i.kind !== 'each' && !isPending(i.id));
+/** A list's saved items the group shares. */
+const sharedOf = (data: TripData, list: ListKind) =>
+  data.items.filter((i) => i.list === list && i.kind !== 'each' && !isPending(i.id));
 
 const missingOf = (data: TripData, item: Item) =>
   item.quantityNeeded - claimedQuantity(item.id, data.claims);
@@ -68,13 +70,13 @@ const activeMembers = (data: TripData) => data.members.filter((m) => m.status ==
 export const canSplit = (data: TripData, ended: boolean) =>
   !ended &&
   activeMembers(data).length >= 2 &&
-  sharedBring(data).some((i) => missingOf(data, i) > 0);
+  sharedOf(data, 'bring').some((i) => missingOf(data, i) > 0);
 
-/** `sharedBring` as the list shows it: by category, none last, then place in it. */
-function inListOrder(data: TripData) {
+/** Items as their list shows them: by category, none last, then place in it. */
+function inListOrder(data: TripData, items: Item[]) {
   const place = new Map(data.categories.map((c) => [c.id, c.position]));
   const at = (i: Item) => place.get(i.categoryId ?? '') ?? Number.MAX_SAFE_INTEGER;
-  return sharedBring(data).sort(
+  return [...items].sort(
     (a, b) => at(a) - at(b) || a.position - b.position || a.id.localeCompare(b.id),
   );
 }
@@ -86,7 +88,7 @@ const joinOrder = (data: TripData) =>
 
 /** Who has what of the shared list as the trip stands, and what's still missing of it. */
 export function whoBrings(data: TripData) {
-  const shared = inListOrder(data);
+  const shared = inListOrder(data, sharedOf(data, 'bring'));
   const people = joinOrder(data)
     .map(({ userId }) => ({
       userId,
@@ -99,8 +101,58 @@ export function whoBrings(data: TripData) {
   return { people, missing: shared.filter((i) => missingOf(data, i) > 0).map((i) => i.name) };
 }
 
+/** Everyone's part of both lists, for the message (docs/specs/send-everyones-part.md). */
+export interface Parts {
+  /** Only those with something still to bring or buy, first joined first. */
+  people: {
+    userId: string;
+    bring: { name: string; quantity: number }[];
+    buy: { name: string; quantity: number; amount?: string }[];
+  }[];
+  /** What everyone brings for themselves. */
+  each: string[];
+  missing: string[];
+  /** Nothing shared is missing, also not something that isn't saved yet. */
+  covered: boolean;
+}
+
+export function everyonesPart(data: TripData): Parts {
+  // Bought already, in a shopping run or not: nobody's to bring any more.
+  const left = data.items.filter((i) => i.list === 'bring' || !linkedExpense(i.id, data.expenses));
+  const trip = { ...data, items: left };
+  const bring = inListOrder(data, sharedOf(trip, 'bring'));
+  const buy = inListOrder(data, sharedOf(trip, 'buy'));
+  const taken = (items: Item[], userId: string) =>
+    items.flatMap((i) => {
+      const claim = data.claims.find((c) => c.itemId === i.id && c.userId === userId);
+      return claim ? [{ name: i.name, quantity: claim.quantity, amount: i.displayQty }] : [];
+    });
+  const isMissing = (i: Item) => missingOf(data, i) > 0;
+  return {
+    people: joinOrder(data)
+      .map(({ userId }) => ({
+        userId,
+        bring: taken(bring, userId).map(({ name, quantity }) => ({ name, quantity })),
+        buy: taken(buy, userId),
+      }))
+      .filter((p) => p.bring.length + p.buy.length > 0),
+    each: (['bring', 'buy'] as const).flatMap((list) =>
+      inListOrder(
+        data,
+        left.filter((i) => i.list === list && i.kind === 'each' && !isPending(i.id)),
+      ).map((i) => i.name),
+    ),
+    missing: [...bring, ...buy].filter(isMissing).map((i) => i.name),
+    covered: !left.some((i) => i.kind !== 'each' && isMissing(i)),
+  };
+}
+
+/** Whether the trip's share button sends everyone's part, or as before only what's missing. */
+export const sendsParts = (data: TripData, parts: Parts) =>
+  activeMembers(data).length >= 2 && parts.people.length > 0;
+
 export function splitDraft(data: TripData): Draft {
-  const shared = inListOrder(data);
+  const shared = inListOrder(data, sharedOf(data, 'bring'));
   const items = shared
     .map((i) => ({
       itemId: i.id,

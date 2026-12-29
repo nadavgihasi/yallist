@@ -77,17 +77,7 @@ A new sheet at `trips/[tripId]/split`. Strings live under `he.split`.
 
 Under `כך זה מתחלק עכשיו`, everyone who brings something, me first, with what they bring, then `עוד חסר: …`. Like the message, it is the trip fetched again; until then it says `מעדכנים את הרשימה…`. A line that gave less than the draft said counts with the skipped ones: `שיבוץ אחד לא נעשה במלואו, כי הרשימה השתנתה בינתיים`.
 
-`שליחה לקבוצה בוואטסאפ` and a quiet `סגירה`. The message is built from the trip's real claims after it was fetched again, never from the draft, so it can't promise what was skipped:
-
-```
-מי מביא מה לקמפינג בכנרת (12–13 בינואר):
-דנה: אוהל, כיסאות ×4
-אבי: כיסאות ×4, גזיה
-עוד חסר: פנס
-כל הרשימה כאן: {link}
-```
-
-`עוד חסר` names five and then says how many more; it is left out when nothing is missing.
+`שליחה לקבוצה בוואטסאפ` and a quiet `סגירה`. The message is built from the trip's real claims after it was fetched again, never from the draft, so it can't promise what was skipped. It is the message the trip's share button sends ([send-everyones-part.md](send-everyones-part.md)).
 
 ## Reading and moving
 

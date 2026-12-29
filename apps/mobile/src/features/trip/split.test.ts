@@ -1,4 +1,4 @@
-import type { Claim, Item } from '@yallist/domain';
+import type { Claim, Expense, Item } from '@yallist/domain';
 import { describe, expect, it } from 'vitest';
 
 import type { TripData, TripMember } from '@/state/types';
@@ -7,9 +7,11 @@ import {
   bringBack,
   canSplit,
   draftRows,
+  everyonesPart,
   heldBesides,
   leaveOut,
   move,
+  sendsParts,
   setOff,
   shortOf,
   splitDraft,
@@ -53,14 +55,23 @@ function trip({
   members = [member('dana', 1), member('noa', 2), member('ron', 3)],
   categories = [],
   companions = {},
+  expenses = [],
 }: {
   items?: Item[];
   claims?: Claim[];
   members?: TripMember[];
   categories?: { id: string; position: number }[];
   companions?: Record<string, number>;
+  expenses?: Expense[];
 }) {
-  return { items, claims, members, categories, rides: { companions } } as unknown as TripData;
+  return {
+    items,
+    claims,
+    members,
+    categories,
+    expenses,
+    rides: { companions },
+  } as unknown as TripData;
 }
 
 const shown = (draft: Draft, edits: Edits) =>
@@ -296,5 +307,62 @@ describe('whoBrings', () => {
       ],
       missing: ['chairs'],
     });
+  });
+});
+
+describe('everyonesPart', () => {
+  const buy = (id: string, extra: Partial<Item> = {}) => item(id, { list: 'buy', ...extra });
+  const bought = (...itemIds: string[]) => [{ id: 'e', itemIds } as Expense];
+
+  it('gives each what they bring and buy, and says what is missing on both lists', () => {
+    const items = [
+      item('tent'),
+      chairs(4, { position: 1 }),
+      buy('coal', { displayQty: '2 ק״ג' }),
+      buy('ice', { position: 1 }),
+      item('bag', { kind: 'each', position: 2 }),
+    ];
+    // Six chairs is more than needed, and stays as said.
+    const claims = [claim('chairs', 'noa', 6), claim('coal', 'dana')];
+    expect(everyonesPart(trip({ items, claims }))).toEqual({
+      people: [
+        {
+          userId: 'dana',
+          bring: [],
+          buy: [{ name: 'coal', quantity: 1, amount: '2 ק״ג' }],
+        },
+        { userId: 'noa', bring: [{ name: 'chairs', quantity: 6 }], buy: [] },
+      ],
+      each: ['bag'],
+      missing: ['tent', 'ice'],
+      covered: false,
+    });
+  });
+
+  it('leaves out what was bought, also when nobody had taken it', () => {
+    const items = [buy('coal'), buy('ice', { position: 1 }), buy('cups', { kind: 'each' })];
+    const data = trip({
+      items,
+      claims: [claim('coal', 'dana')],
+      expenses: bought('coal', 'ice', 'cups'),
+    });
+    const parts = everyonesPart(data);
+    expect(parts).toEqual({ people: [], each: [], missing: [], covered: true });
+    expect(sendsParts(data, parts)).toBe(false);
+  });
+
+  it('names no pending member, and doesn’t call it covered before an item is saved', () => {
+    const data = trip({
+      members: [member('dana', 1), member('noa', 2, 'pending')],
+      items: [item('tent'), item('pending:x')],
+      claims: [claim('tent', 'dana'), claim('tent', 'noa')],
+    });
+    const parts = everyonesPart(data);
+    expect(parts.people.map((p) => p.userId)).toEqual(['dana']);
+    expect(parts).toMatchObject({ missing: [], covered: false });
+    // Alone there's nobody to send parts to.
+    expect(sendsParts(data, parts)).toBe(false);
+    const two = { ...data, members: [member('dana', 1), member('noa', 2)] };
+    expect(sendsParts(two, everyonesPart(two))).toBe(true);
   });
 });

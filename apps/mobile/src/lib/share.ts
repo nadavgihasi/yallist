@@ -1,4 +1,4 @@
-import { formatShekel } from '@yallist/domain';
+import { formatShekel, meetupTarget, parseMapLink, type LatLng } from '@yallist/domain';
 
 import { andMore, he, joinNames } from '@/i18n/he';
 
@@ -46,34 +46,72 @@ export const splitItems = (items: { name: string; quantity: number }[]) =>
     )
     .join(', ');
 
-/** `עוד חסר: …`, up to 5 names and then how many more. */
-export function splitMissingLine(missing: string[]) {
-  const names = missing.slice(0, MAX_NAMES).map(rtl).join(', ');
-  const more = missing.length > MAX_NAMES ? ` ${andMore(missing.length - MAX_NAMES)}` : '';
-  return he.split.message.missing(`${names}${more}`);
+/** Up to 5 names and then how many more. */
+function someNames(names: string[]) {
+  const more = names.length > MAX_NAMES ? ` ${andMore(names.length - MAX_NAMES)}` : '';
+  return `${names.slice(0, MAX_NAMES).map(rtl).join(', ')}${more}`;
 }
 
+/** `עוד חסר: …`, on the split's result. */
+export const splitMissingLine = (missing: string[]) => he.split.missing(someNames(missing));
+
+/** `פחמים (2 ק״ג), קרח ×2`: what someone buys. The amount is inside the name's own run. */
+const buyItems = (items: { name: string; quantity: number; amount?: string }[]) =>
+  items.map((i) => (i.amount ? rtl(`${i.name} (${i.amount})`) : splitItems([i]))).join(', ');
+
 /**
- * The WhatsApp message for who brings what, after a split: what each holds, then up to 5 of what's
- * still missing and the trip's link. People's names go in bare, as in `settleMessage`.
+ * The WhatsApp message with everyone's part: where we meet, what each brings and buys, what
+ * everyone brings for themselves, what's still missing and the trip's link. People's names go in
+ * bare, as in `settleMessage`. `covered`: nothing is missing, also not what isn't sent here.
  */
-export function splitMessage(
-  trip: { name: string; startsOn: string; endsOn: string },
-  people: { name: string; items: { name: string; quantity: number }[] }[],
-  missing: string[],
+export function partsMessage(
+  trip: {
+    name: string;
+    startsOn: string;
+    endsOn: string;
+    meetupText?: string;
+    meetupPoint?: LatLng;
+  },
+  parts: {
+    people: {
+      name: string;
+      bring: { name: string; quantity: number }[];
+      buy: { name: string; quantity: number; amount?: string }[];
+    }[];
+    each: string[];
+    missing: string[];
+    covered: boolean;
+  },
   link: string,
 ): string {
-  const words = he.split.message;
-  return (
+  const words = he.share.parts;
+  const { people, each, missing, covered } = parts;
+  const target = meetupTarget(trip.meetupText, trip.meetupPoint);
+  // A pasted link is no name to read.
+  const place = trip.meetupText && !parseMapLink(trip.meetupText) ? trip.meetupText : undefined;
+  const url = target && ltr(target.url);
+  const blocks = [
     [
       words.title(trip.name, days(trip.startsOn, trip.endsOn)),
-      ...people.map((p) => words.person(p.name, splitItems(p.items))),
-      ...(missing.length > 0 ? [splitMissingLine(missing)] : []),
-      words.link(ltr(link)),
-    ]
+      ...(!url ? [] : place ? [words.place(isolate(place)), url] : [words.place(url)]),
+    ],
+    people.map((p) => words.person(p.name, splitItems(p.bring), buyItems(p.buy))),
+    [
+      ...(each.length > 0 ? [words.each(someNames(each))] : []),
+      ...(missing.length > 0
+        ? [words.missing(someNames(missing))]
+        : covered
+          ? [words.covered]
+          : []),
+    ],
+    [words.link(ltr(link))],
+  ];
+  return (
+    blocks
+      .filter((lines) => lines.length > 0)
       // The right-to-left mark keeps the order also where a line has English in it.
-      .map((line) => `\u200f${line}`)
-      .join('\n')
+      .map((lines) => lines.map((line) => `\u200f${line}`).join('\n'))
+      .join('\n\n')
   );
 }
 
