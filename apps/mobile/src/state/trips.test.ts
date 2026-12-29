@@ -139,6 +139,22 @@ describe('an item with a new category', () => {
   });
 });
 
+describe('a new item with a rule that the person takes whole', () => {
+  it('claims what the trip needs, not the stand-in that was sent', async () => {
+    const item = {
+      list: 'bring' as const,
+      name: 'סיר',
+      kind: 'qty' as const,
+      quantityNeeded: 2,
+      perPeople: 8,
+      categoryId: null,
+    };
+    mocks.respond = () => Promise.resolve(Response.json({ id: 'i1', quantityNeeded: 1 }));
+    await run(change(), { type: 'addItem', item, claim: 2 });
+    expect(mocks.requests.map((r) => r.body)).toEqual([item, { quantity: 1 }]);
+  });
+});
+
 describe('leaving a trip', () => {
   it('waits for the changes made before it', async () => {
     let answer = () => {};

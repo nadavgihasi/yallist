@@ -20,6 +20,13 @@ describe('copySources', () => {
 });
 
 describe('copyEntries', () => {
+  it("shows a rule's number for this trip's people", () => {
+    const items = source.items.map((i) => ({ ...i, kind: 'qty' as const, perPeople: 2 }));
+    const [entry] = copyEntries({ ...source, items }, [], 7);
+    expect(entry).toMatchObject({ byPeople: true, item: { quantityNeeded: 4 } });
+    expect(copyEntries(source, [], 7)[0]!.byPeople).toBeUndefined();
+  });
+
   const source = {
     categories: [
       { id: 'c1', list: 'bring' as const, name: 'ישיבה', position: 0 },
@@ -59,11 +66,11 @@ describe('copyEntries', () => {
 
   it('leaves out an ingredient the API does not have yet', () => {
     const items = [...source.items, { ...source.items[1]!, id: 'pending:x:0', name: 'בצל' }];
-    expect(copyEntries({ ...source, items }, []).map((e) => e.id)).toEqual(['a1', 'a2', 'b']);
+    expect(copyEntries({ ...source, items }, [], 1).map((e) => e.id)).toEqual(['a1', 'a2', 'b']);
   });
 
   it('copies what each item is, in list order, against what this trip has', () => {
-    const entries = copyEntries(source, [{ list: 'bring', name: 'גריל' }]);
+    const entries = copyEntries(source, [{ list: 'bring', name: 'גריל' }], 1);
     expect(entries).toEqual([
       {
         id: 'a1',
@@ -97,13 +104,13 @@ describe('copyEntries', () => {
   });
 
   it('starts with all of it picked but what this trip has; unticking leaves it out', () => {
-    const entries = copyEntries(source, [{ list: 'bring', name: 'מנגל' }]);
+    const entries = copyEntries(source, [{ list: 'bring', name: 'מנגל' }], 1);
     expect(copyPicked(entries, new Set())).toEqual(['a1', 'b']);
     expect(copyPicked(entries, new Set(['b']))).toEqual(['a1']);
   });
 
   it('groups by list, bring first', () => {
-    const groups = copyGroups(copyEntries(source, []));
+    const groups = copyGroups(copyEntries(source, [], 1));
     expect(groups.map((g) => [g.list, g.entries.map((e) => e.id)])).toEqual([
       ['bring', ['a1', 'a2']],
       ['buy', ['b']],

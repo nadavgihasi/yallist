@@ -1,8 +1,11 @@
 import {
+  activeMemberIds,
   bulkKey,
   claimCap,
   MEAL_SLOTS,
   isRunEligible,
+  neededFor,
+  peopleComing,
   purchasedCount,
   seatsNeeded,
   seatsTaken,
@@ -29,6 +32,11 @@ export interface NewItemInput {
   name: string;
   kind: ItemKind;
   quantityNeeded: number;
+  /**
+   * A qty item's rule, one for every this many people; null: a fixed number. With a rule,
+   * `quantityNeeded` is `storedQuantity`, which an API from before rules accepts.
+   */
+  perPeople?: number | null;
   /** Null: uncategorized. */
   categoryId: string | null;
   /** A buy item's amount (`2 ק״ג`); null: none. Left out, it stays as it is. */
@@ -281,11 +289,34 @@ function withoutUnbought(claims: Claim[], unbought: (c: Claim) => boolean): Clai
 }
 
 /**
+ * `data` with every rule's number worked out from who's coming, as the API sends it; the same
+ * object if none changed.
+ */
+function withNeeds(data: TripData): TripData {
+  // Most trips have no rule, and then nothing needs counting.
+  if (!data.items?.some((i) => i.perPeople)) return data;
+  const people = peopleComing(activeMemberIds(data.members), data.rides?.companions);
+  let changed = false;
+  const items = data.items.map((item) => {
+    if (!item.perPeople) return item;
+    const quantityNeeded = neededFor(item.perPeople, people);
+    if (quantityNeeded === item.quantityNeeded) return item;
+    changed = true;
+    return { ...item, quantityNeeded };
+  });
+  return changed ? { ...data, items } : data;
+}
+
+/**
  * The trip as it will be once the API accepts `action`, shown right away (optimistic update).
  * Changes that need a server-made id (new items, categories, expenses, payments) wait for the API
  * instead; a meal's ingredients show at once, under ids of the app's own (`isPending`).
  */
 export function applyAction(data: TripData, action: Action, me: string): TripData {
+  return withNeeds(changedBy(data, action, me));
+}
+
+function changedBy(data: TripData, action: Action, me: string): TripData {
   // An API from before rides, still serving during a deploy, sends none.
   const rides = data.rides as Rides | undefined;
   // The same for an API from before meals.
@@ -341,6 +372,13 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
             ? {
                 ...i,
                 ...changes,
+                // Only a qty item follows the group; null turns its rule off.
+                perPeople:
+                  changes.kind !== 'qty'
+                    ? undefined
+                    : changes.perPeople === undefined
+                      ? i.perPeople
+                      : (changes.perPeople ?? undefined),
                 // A new category has no id yet: the item stays where it is until the API answers.
                 categoryId: newCategory ? i.categoryId : (changes.categoryId ?? undefined),
                 displayQty:
@@ -478,7 +516,9 @@ export function applyAction(data: TripData, action: Action, me: string): TripDat
       const item = data.items.find((i) => i.id === action.itemId);
       if (!item || !isRunEligible(item, data.claims, data.expenses, me)) return data;
       const held = data.claims.find((c) => c.itemId === item.id);
-      const claim = { ...held, itemId: item.id, userId: me, quantity: item.quantityNeeded };
+      // What I already had is never lowered, though a rule may need less by now.
+      const quantity = Math.max(item.quantityNeeded, held?.quantity ?? 0);
+      const claim = { ...held, itemId: item.id, userId: me, quantity };
       return {
         ...data,
         claims: [

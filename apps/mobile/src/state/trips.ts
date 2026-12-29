@@ -245,7 +245,8 @@ async function send(tripId: string, action: Action): Promise<unknown> {
           }),
         );
       }
-      return action.claim > 0 && claim(item.id, action.claim);
+      // The number asked for may be a rule's stand-in, over what the trip needs.
+      return action.claim > 0 && claim(item.id, Math.min(action.claim, item.quantityNeeded));
     }
     case 'addIngredients': {
       const { items, mealId } = action;

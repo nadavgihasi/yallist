@@ -857,3 +857,70 @@ describe('meals', () => {
     }
   });
 });
+
+describe('a quantity that follows the group', () => {
+  // One for every two: two people need one.
+  const tents: Item = { ...chairs, id: 'tents', quantityNeeded: 1, perPeople: 2 };
+  const withTents = (overrides: Partial<TripData> = {}) =>
+    trip({
+      members: [member('me', 'organizer'), member('ron'), { ...member('dana'), status: 'pending' }],
+      items: [chairs, tents],
+      ...overrides,
+    });
+  const needs = (data: TripData) => data.items.map((i) => i.quantityNeeded);
+
+  it('is worked out again after each change of who is coming', () => {
+    let t = withTents();
+    const after = (action: Action) => needs((t = applyAction(t, action, 'me')));
+    expect(after({ type: 'setCompanions', count: 3 })).toEqual([8, 3]);
+    expect(after({ type: 'approveMember', userId: 'dana' })).toEqual([8, 3]);
+    expect(after({ type: 'setCompanions', count: 4 })).toEqual([8, 4]);
+    expect(after({ type: 'removeMember', userId: 'ron' })).toEqual([8, 3]);
+    expect(after({ type: 'setCompanions', count: 0 })).toEqual([8, 1]);
+  });
+
+  it('leaves the trip as it was where nothing changes', () => {
+    const t = withTents();
+    expect(applyAction(t, { type: 'setInCart', itemId: 'x', inCart: true }, 'me').items).toBe(
+      t.items,
+    );
+    expect(applyAction(t, { type: 'startRun', itemIds: [] }, 'me')).toBe(t);
+  });
+
+  it('takes the rule from an edit, and drops it for a fixed number or another kind', () => {
+    const edit = (changes: Partial<Extract<Action, { type: 'editItem' }>['changes']>) =>
+      applyAction(
+        withTents({ rides: { cars: [], own: [], companions: { me: 4 } } }),
+        {
+          type: 'editItem',
+          itemId: 'tents',
+          changes: {
+            list: 'bring',
+            name: 'אוהלים',
+            kind: 'qty',
+            quantityNeeded: 6,
+            categoryId: null,
+            ...changes,
+          },
+        },
+        'me',
+      ).items[1]!;
+    expect(edit({ perPeople: 1 })).toMatchObject({ quantityNeeded: 6, perPeople: 1 });
+    expect(edit({ perPeople: 3, quantityNeeded: 9 })).toMatchObject({ quantityNeeded: 2 });
+    const fixed = edit({ perPeople: null, quantityNeeded: 5 });
+    expect(fixed.quantityNeeded).toBe(5);
+    expect(fixed.perPeople).toBeUndefined();
+    const single = edit({ kind: 'single', quantityNeeded: 1 });
+    expect(single.quantityNeeded).toBe(1);
+    expect(single.perPeople).toBeUndefined();
+  });
+
+  it('keeps what a shopper already had when their run takes it', () => {
+    const t = withTents({
+      items: [{ ...tents, list: 'buy' }],
+      claims: [{ itemId: 'tents', userId: 'me', quantity: 3 }],
+    });
+    const next = applyAction(t, { type: 'addToRun', runId: 'r', itemId: 'tents' }, 'me');
+    expect(next.claims).toMatchObject([{ quantity: 3, heldQuantity: 3, runId: 'r' }]);
+  });
+});

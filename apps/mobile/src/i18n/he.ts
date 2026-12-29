@@ -1459,6 +1459,8 @@ export const he = {
     status: { exists: 'כבר ברשימה', repeat: 'מופיע פעמיים', tooLong: 'שם ארוך מדי' },
     each: 'לכל אחד',
     qty: (n: number) => `כמות: ${n}`,
+    /** A copied item whose quantity follows who's coming; `need`: this trip's number. */
+    qtyByPeople: (need: number) => `כמות: ${need} · לפי מספר האנשים`,
     /** An item the catalog puts on the other list than the one open. */
     toList: { bring: 'יעבור לרשימת ההבאה', buy: 'יעבור לרשימת הקניות' },
     summary: (add: number, skip: number) =>
