@@ -4,16 +4,16 @@ import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from
 import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
-import { andMore, fitNames, he, missingCount, missingNames } from '@/i18n/he';
+import { andMore, fitNames, he, missingCount, missingNames, peopleNames } from '@/i18n/he';
 import { rtl } from '@/lib/bidi';
 import { testId } from '@/lib/testId';
-import type { TripData } from '@/state/types';
+import type { TripData, TripMember } from '@/state/types';
 import { colors, radius, space, type } from '@/theme';
 import { useBreakpoint } from '@/theme/breakpoint';
 
-import type { TripView } from './derive';
+import { toAvatar, type TripView } from './derive';
 import type { ListTarget, Plan, PlanLists } from './plan';
-import { PillLook, RideRow, rowStyles } from './PlanRows';
+import { CoveredFaces, PillLook, RideRow, rowStyles } from './PlanRows';
 import { ShareMissing } from './ShareMissing';
 import { MeetupRow } from './TripLinks';
 
@@ -22,6 +22,7 @@ export function PlanCard({
   data,
   view,
   plan,
+  settled,
   ridesOpen,
   onRide,
   onMeetup,
@@ -30,6 +31,8 @@ export function PlanCard({
   data: TripData;
   view: TripView;
   plan: Plan;
+  /** Covered, and with others to show: their faces under the lists row. */
+  settled: boolean;
   ridesOpen: boolean;
   onRide: () => void;
   onMeetup: () => void;
@@ -65,7 +68,12 @@ export function PlanCard({
         {lists && (
           // Side by side: a button inside another can't be reached by screen readers.
           <View style={styles.pair}>
-            <ListsRow lists={lists} narrow={narrow} onPress={() => onOpenList(lists.open)} />
+            <ListsRow
+              lists={lists}
+              faces={settled ? view.active : undefined}
+              narrow={narrow}
+              onPress={() => onOpenList(lists.open)}
+            />
             {lists.mine && (
               <Pressable
                 accessibilityRole="button"
@@ -148,10 +156,13 @@ export function PlanCard({
 /** How the lists stand, with the first missing names of the one that misses more. */
 function ListsRow({
   lists,
+  faces,
   narrow,
   onPress,
 }: {
   lists: PlanLists;
+  /** Everyone, once it's all covered. */
+  faces: TripMember[] | undefined;
   narrow: boolean;
   onPress: () => void;
 }) {
@@ -177,7 +188,9 @@ function ListsRow({
           ? `${he.hero.openMissing(count)}. ${labelled ? he.hero.missingIn[list](said) : said}`
           : state === 'empty'
             ? `${line}. ${he.plan.addItems}`
-            : line
+            : faces
+              ? he.covered.said(peopleNames(faces.map((m) => m.displayName)))
+              : line
       }
       onPress={onPress}
       style={({ pressed }) => [styles.lists, pressed && rowStyles.pressed]}
@@ -186,6 +199,7 @@ function ListsRow({
       {!narrow && <Icon name="bag" size={20} color={colors.inkMuted} />}
       <View style={rowStyles.grow}>
         <Text style={rowStyles.name}>{line}</Text>
+        {faces && <CoveredFaces people={faces.map(toAvatar)} />}
         {state === 'empty' && <Text style={rowStyles.caption}>{he.plan.addItems}</Text>}
         {state === 'missing' && (
           <View style={rowStyles.nameLine}>

@@ -21,18 +21,48 @@ function days(startsOn: string, endsOn: string): string {
 
 /**
  * The WhatsApp message for what's still missing (#51): `חסרים לקמפינג בכנרת (8–9 בנובמבר): אוהלים,
- * קפה, קרח ועוד 10. מי מביא? {link}`, up to 5 names; once nothing is missing, a 🎉 instead.
+ * קפה, קרח ועוד 10. מי מביא? {link}`, up to 5 names.
  */
 export function missingMessage(
   trip: { name: string; startsOn: string; endsOn: string },
   missing: string[],
   link: string,
 ): string {
-  const url = ltr(link);
-  if (missing.length === 0) return he.share.allCovered(trip.name, url);
   const names = missing.slice(0, MAX_NAMES).join(', ');
   const more = missing.length > MAX_NAMES ? ` ${andMore(missing.length - MAX_NAMES)}` : '';
-  return he.share.missing(trip.name, days(trip.startsOn, trip.endsOn), `${names}${more}`, url);
+  return he.share.missing(
+    trip.name,
+    days(trip.startsOn, trip.endsOn),
+    `${names}${more}`,
+    ltr(link),
+  );
+}
+
+/**
+ * The WhatsApp message once everything shared is taken: how many items, a thank you to those who
+ * took them (none to a single person) and the invite link. Names go in bare, as in `settleMessage`.
+ */
+export function coveredMessage(
+  trip: { name: string; startsOn: string; endsOn: string },
+  count: number,
+  names: string[],
+  link: string,
+): string {
+  const words = he.share.covered;
+  const rest = names.length - MAX_NAMES;
+  const who =
+    rest > 0 ? `${names.slice(0, MAX_NAMES).join(', ')} ${andMore(rest)}` : joinNames(names);
+  return (
+    [
+      words.title(trip.name),
+      `${he.trip.coveredCount(count, count)} (${days(trip.startsOn, trip.endsOn)})`,
+      ...(names.length > 1 ? [words.thanks(who)] : []),
+      words.link(ltr(link)),
+    ]
+      // The right-to-left mark keeps the order also where a line has English in it.
+      .map((line) => `\u200f${line}`)
+      .join('\n')
+  );
 }
 
 /**

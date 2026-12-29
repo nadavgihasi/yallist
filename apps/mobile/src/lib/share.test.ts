@@ -5,6 +5,7 @@ import { he } from '@/i18n/he';
 import { isolate, rtl } from './bidi';
 import {
   againMessage,
+  coveredMessage,
   inviteMessage,
   menuMessage,
   missingMessage,
@@ -39,9 +40,37 @@ describe('missingMessage', () => {
     const span = { ...trip, startsOn: '2026-10-31', endsOn: '2026-11-02' };
     expect(missingMessage(span, ['קרח'], link)).toContain('(31 באוקטובר – 2 בנובמבר)');
   });
+});
 
-  it('celebrates once nothing is missing', () => {
-    expect(missingMessage(trip, [], link)).toBe(`הכול מכוסה לקמפינג בכנרת 🎉 ${LRI}${link}${PDI}`);
+describe('coveredMessage', () => {
+  const lines = (...text: string[]) => text.map((l) => `${RLM}${l}`).join('\n');
+  const title = 'הכול מכוסה לקמפינג בכנרת! 🎉';
+  const count = `12 מתוך 12 מסודרים (${LRI}8–9${PDI} בנובמבר)`;
+  const who = `מי מביא מה: ${LRI}${link}${PDI}`;
+
+  it('counts the items, thanks who took them and links to the trip', () => {
+    expect(coveredMessage(trip, 12, ['דנה', 'נועה'], link)).toBe(
+      lines(title, count, 'תודה: דנה ונועה', who),
+    );
+  });
+
+  it('names up to five, then how many more', () => {
+    const names = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז'];
+    expect(coveredMessage(trip, 12, names, link)).toContain('תודה: א, ב, ג, ד, ה ועוד 2\n');
+  });
+
+  it('thanks no single person', () => {
+    expect(coveredMessage(trip, 12, ['דנה'], link)).toBe(lines(title, count, who));
+    expect(coveredMessage(trip, 12, [], link)).toBe(lines(title, count, who));
+  });
+
+  it('puts a hyphen before an English name said last', () => {
+    expect(coveredMessage(trip, 12, ['דנה', 'Alex'], link)).toContain('תודה: דנה ו־Alex\n');
+  });
+
+  it('writes a one-day trip', () => {
+    const day = { ...trip, startsOn: '2026-11-21', endsOn: '2026-11-21' };
+    expect(coveredMessage(day, 3, [], link)).toContain('3 מתוך 3 מסודרים (21 בנובמבר)');
   });
 });
 

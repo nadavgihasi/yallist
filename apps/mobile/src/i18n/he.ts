@@ -281,10 +281,21 @@ export const he = {
     invite: 'הזמנת חברים',
     share: 'שליחת מה שחסר בוואטסאפ',
   },
+  /** Everything the group shares is taken (docs/specs/covered-postcard.md). */
+  covered: {
+    /** The faces in the settled row, read out. */
+    said: (names: string) => `הכול מכוסה. ${names}`,
+    share: 'שליחה לקבוצה בוואטסאפ',
+  },
   share: {
     missing: (trip: string, dates: string, names: string, link: string) =>
       `חסרים ל${trip} (${dates}): ${names}. מי מביא? ${link}`,
-    allCovered: (trip: string, link: string) => `הכול מכוסה ל${trip} 🎉 ${link}`,
+    /** Once nothing is missing, a line each. */
+    covered: {
+      title: (trip: string) => `הכול מכוסה ל${trip}! 🎉`,
+      thanks: (names: string) => `תודה: ${names}`,
+      link: (link: string) => `מי מביא מה: ${link}`,
+    },
     /** The settle-up message: its title, a line per open transfer, and where to pay me. */
     settle: (trip: string) => `ההתחשבנות של ${trip}:`,
     /** The amount first: after an English name, one at the end of the line jumps to the middle. */

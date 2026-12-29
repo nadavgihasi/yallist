@@ -9,14 +9,16 @@ import {
 
 import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
-import { andMore, fitNames, he, missingCount, missingNames } from '@/i18n/he';
+import { andMore, fitNames, he, missingCount, missingNames, peopleNames } from '@/i18n/he';
+import { aloud } from '@/lib/aloud';
 import { rtl } from '@/lib/bidi';
 import { testId } from '@/lib/testId';
 import type { TripData } from '@/state/types';
 import { colors, radius, size, space, type } from '@/theme';
 
-import type { TripView } from './derive';
+import { toAvatar, type TripView } from './derive';
 import { missingByList } from './plan';
+import { CoveredFaces } from './PlanRows';
 import { ShareMissing } from './ShareMissing';
 
 type WebState = PressableStateCallbackType & { focused?: boolean };
@@ -30,12 +32,15 @@ type List = 'bring' | 'buy';
 export function ReadinessHero({
   data,
   view,
+  settled,
   onMissing,
   onMine,
   onInvite,
 }: {
   data: TripData;
   view: TripView;
+  /** Covered, and with others to show: their faces under the line. */
+  settled: boolean;
   /** Opens what's missing on that list. */
   onMissing: (list: List) => void;
   onMine: () => void;
@@ -64,7 +69,12 @@ export function ReadinessHero({
               onPress={() => onMissing(names.bring.length >= names.buy.length ? 'bring' : 'buy')}
             />
           ) : (
-            <Text style={[styles.state, shared.length > 0 && styles.covered]}>
+            <Text
+              style={[styles.state, shared.length > 0 && styles.covered]}
+              // The faces under it say the same, with the names.
+              aria-hidden={settled}
+              importantForAccessibility={settled ? 'no' : 'auto'}
+            >
               {view.items.length === 0
                 ? he.home.noItems
                 : shared.length === 0
@@ -85,6 +95,14 @@ export function ReadinessHero({
         {/* With nothing shared, the message would say that all is covered. */}
         {shared.length > 0 && <ShareMissing data={data} view={view} />}
       </View>
+      {settled && (
+        <View
+          style={styles.faces}
+          {...aloud(he.covered.said(peopleNames(view.active.map((m) => m.displayName))))}
+        >
+          <CoveredFaces people={view.active.map(toAvatar)} />
+        </View>
+      )}
       {solo ? (
         <Pressable
           accessibilityRole="button"
@@ -226,6 +244,8 @@ const styles = StyleSheet.create({
   count: type.buttonLg,
   state: { ...type.itemTitle, color: colors.ink },
   covered: type.buttonLg,
+  // Closer to the line they belong to than the card's gap.
+  faces: { alignSelf: 'flex-start', marginTop: -space[2] },
   tonal: { borderRadius: radius.input, backgroundColor: colors.primaryTint },
   invite: {
     flexDirection: 'row',

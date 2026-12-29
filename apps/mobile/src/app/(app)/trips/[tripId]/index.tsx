@@ -31,6 +31,7 @@ import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { Skeleton } from '@/components/Skeleton';
 import type { CompanionsPlace } from '@/features/trip/CompanionsRow';
+import { coveredState } from '@/features/trip/covered';
 import { deriveTrip, toAvatar } from '@/features/trip/derive';
 import { JoinedPrompt } from '@/features/trip/JoinedPrompt';
 import { ListTab } from '@/features/trip/ListTab';
@@ -396,12 +397,22 @@ export default function TripScreen() {
     focusList();
   };
 
+  // Once everything is covered, the lists row shows who's in.
+  const settled =
+    coveredState({
+      shared: view.glance.shared.length,
+      missing: view.glance.missing.length,
+      members: view.active.length,
+      ended,
+    }) === 'settled';
+
   // Before the trip the plan card says all of this, and after it there's nothing left to take.
   // Phone and tablet: above the tabs. Desktop: in the side panel.
   const hero = !before && !ended && (
     <ReadinessHero
       data={data}
       view={view}
+      settled={settled}
       onMissing={(l) => openList(missingTarget(l))}
       onMine={() => openList(mineTarget(view))}
       onInvite={invite}
@@ -414,6 +425,7 @@ export default function TripScreen() {
       data={data}
       view={view}
       plan={plan}
+      settled={settled}
       ridesOpen={ridesOpen}
       onRide={
         plan.ride?.expands

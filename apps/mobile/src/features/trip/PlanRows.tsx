@@ -10,12 +10,13 @@ import {
   View,
 } from 'react-native';
 
+import { AvatarStack, type AvatarPerson } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { he } from '@/i18n/he';
 import { isolate, startsLtr } from '@/lib/bidi';
 import { testId } from '@/lib/testId';
 import { useReducedMotion } from '@/lib/useReducedMotion';
-import { colors, motion, radius, space, type } from '@/theme';
+import { avatarSize, colors, motion, radius, space, type } from '@/theme';
 
 import type { TodayRide } from './today';
 
@@ -97,6 +98,20 @@ export function PillLook({ label }: { label: string }) {
   );
 }
 
+/** Who's in, under a covered trip's "הכול מכוסה". The row around it says their names. */
+export function CoveredFaces({ people }: { people: AvatarPerson[] }) {
+  return (
+    <View
+      style={styles.faces}
+      aria-hidden
+      importantForAccessibility="no-hide-descendants"
+      {...testId('covered-row-faces')}
+    >
+      <AvatarStack people={people} max={5} size={avatarSize.xs} />
+    </View>
+  );
+}
+
 /** A name after a word or two, on one line: apart, so an English one too is cut at its end. */
 export function NameLine({
   lead,
@@ -156,6 +171,7 @@ export const rowStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  faces: { alignSelf: 'flex-start' },
   beside: { paddingEnd: 0 },
   // Lower than a button, as the row is the target: it stays clear of the pill in the next row.
   pill: {
