@@ -1146,6 +1146,8 @@ export const he = {
     rideLabel: (ride: string) => `ההסעה שלי: ${ride}`,
     mine: 'אצלך',
     mineWith: (names: string) => `אצלך · עם ${names}`,
+    /** The other cook's name comes after it, on its own. */
+    mineAnd: 'אצלך · עם',
     noMeal: 'עוד אין ארוחה להיום',
   },
   /** The trip, once, right after joining it: who comes with me, what I'll bring (JoinedPrompt). */

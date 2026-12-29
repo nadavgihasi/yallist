@@ -14,7 +14,7 @@ import {
 import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
-import { he, peopleNames } from '@/i18n/he';
+import { andMore, he, peopleNames } from '@/i18n/he';
 import { isolate, startsLtr } from '@/lib/bidi';
 import { testId } from '@/lib/testId';
 import { useReducedMotion } from '@/lib/useReducedMotion';
@@ -54,7 +54,7 @@ export function TodayCard({
 
   return (
     <View {...testId('today-card')}>
-      <Card gap={space[1]} style={styles.card}>
+      <Card gap={space[2]} style={styles.card}>
         <View style={styles.band}>
           <Text style={styles.title} accessibilityRole="header" {...testId('today-title')}>
             {today.lastDay ? `${title} · ${he.today.lastDay}` : title}
@@ -78,7 +78,11 @@ export function TodayCard({
         {ride && <RideRow ride={ride} open={ridesOpen} onPress={onRide} />}
         {meals?.map(({ meal, cooking, others }) => {
           const slot = he.meals.slots[meal.slot];
-          const names = peopleNames(others.map((id) => isolate(view.nameOf(id))));
+          const cookNames = others.map((id) => view.nameOf(id));
+          const names = peopleNames(cookNames.map(isolate));
+          // With an English name, the first one stands apart, so it's cut at its end and not its start.
+          const apart = others.length > 0 && cookNames.some(startsLtr);
+          const mine = cooking === 'mine';
           const cooks =
             cooking === 'open'
               ? he.meals.whoCooks
@@ -89,7 +93,6 @@ export function TodayCard({
                 : cooking === 'others'
                   ? RLM + names
                   : undefined;
-          const mine = cooking === 'mine';
           return (
             // The row and its pill side by side: one inside the other can't be reached by screen readers.
             <View key={meal.id} style={styles.row}>
@@ -103,7 +106,31 @@ export function TodayCard({
                 {...testId(`today-meal-${meal.id}`)}
               >
                 <NameLine lead={`${slot} ·`} leadStyle={styles.caption} name={meal.name} />
-                {cooks !== undefined && (
+                {cooks !== undefined && apart ? (
+                  <View style={styles.nameLine}>
+                    {mine && (
+                      <Text style={[styles.caption, styles.mine, styles.lead]}>
+                        {he.today.mineAnd}
+                      </Text>
+                    )}
+                    <Text
+                      style={[
+                        styles.caption,
+                        mine && styles.mine,
+                        styles.cut,
+                        startsLtr(cookNames[0]!) && styles.ltr,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {cookNames[0]}
+                    </Text>
+                    {others.length > 1 && (
+                      <Text style={[styles.caption, mine && styles.mine, styles.lead]}>
+                        {andMore(others.length - 1)}
+                      </Text>
+                    )}
+                  </View>
+                ) : cooks !== undefined ? (
                   <Text
                     style={[
                       styles.caption,
@@ -114,7 +141,7 @@ export function TodayCard({
                   >
                     {cooks}
                   </Text>
-                )}
+                ) : null}
               </Pressable>
               {(cooking === 'open' || mine) && (
                 <PillButton
@@ -226,7 +253,7 @@ export function FadeIn({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 0, overflow: 'hidden', paddingBottom: space[1] },
+  card: { padding: 0, overflow: 'hidden', paddingBottom: space[2] },
   // The one warm fill on the screen: "we're out", not another form.
   band: {
     flexDirection: 'row',

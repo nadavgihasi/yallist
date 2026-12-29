@@ -11,7 +11,7 @@ in the compact money tab or the pinned bar.
 
 ## Anatomy
 
-`Card`, padding 0, `overflow: hidden`, `testID today-card`. Rows have `space[4]` sides, no dividers, `space[1]` at the bottom and between all rows, so no pill touches another or the band.
+`Card`, padding 0, `overflow: hidden`, `testID today-card`. Rows have `space[4]` sides, no dividers, `space[2]` at the bottom and between all rows, so no pill touches another or the band.
 
 1. **Band**, 44, `colors.illustration.sky`: the one warm fill on the screen, so it reads as "we're out", not as another
    form. Start: `היום, יום שלישי` (`itemTitle` `ink`, about 10:1, `today-title`, header). Last day of several:
@@ -46,6 +46,7 @@ in the compact money tab or the pinned bar.
 - **Me:** second line `אצלך`, or `אצלך · עם {names}` (`brandStrong` bold), and the solid pill with the check, as on
   `MealRow`; the same tap takes it back. No toast.
 - **Others:** their names (`peopleNames`), no pill. Joining is in the menu.
+- **With an English name among the cooks:** the first name stands apart on one line, cut at its end, then `ועוד N`.
 - **None today:** one row `עוד אין ארוחה להיום` with a soft `sm` pill `הוספה` (`today-add-meal`), which opens a new
   meal on today, on the first main meal that isn't over.
 - **Alone:** no cooks line and no pill. **Old API** (no `meals`): no meal rows and no `לתפריט`.
