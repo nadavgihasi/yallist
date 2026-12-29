@@ -47,6 +47,7 @@ export function RidesCard({
   control,
   live,
   onCompanions,
+  brief = false,
 }: {
   data: TripData;
   view: TripView;
@@ -60,6 +61,8 @@ export function RidesCard({
   /** Whether my count is the one read out when it changes. */
   live: boolean;
   onCompanions: () => void;
+  /** Under the today card, whose ride row already says the status. */
+  brief?: boolean;
 }) {
   const act = useTripAction(data.trip.id);
   const narrow = useWindowDimensions().width < 360;
@@ -82,9 +85,11 @@ export function RidesCard({
         <Text style={styles.title} accessibilityRole="header">
           {he.rides.title}
         </Text>
-        <Text style={styles.status} numberOfLines={2} {...testId('rides-status')}>
-          {status}
-        </Text>
+        {!brief && (
+          <Text style={styles.status} numberOfLines={2} {...testId('rides-status')}>
+            {status}
+          </Text>
+        )}
       </View>
     </>
   );
@@ -96,7 +101,7 @@ export function RidesCard({
           // The whole row opens and closes the cars, so what looks like a button in it is not one.
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${he.rides.title} ${status}`}
+            accessibilityLabel={brief ? he.rides.title : `${he.rides.title} ${status}`}
             aria-expanded={open}
             onPress={onToggle}
             style={({ pressed }) => [styles.header, pressed && styles.pressed]}

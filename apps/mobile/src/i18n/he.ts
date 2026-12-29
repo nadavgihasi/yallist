@@ -1134,6 +1134,17 @@ export const he = {
       changed: 'התאריכים או המשתתפים השתנו, בדקו שוב',
     },
   },
+  /** The card of a trip's own days: where we meet, who I ride with, what we eat (TodayCard). */
+  today: {
+    title: (weekday: string) => `היום, יום ${weekday}`,
+    lastDay: 'יום אחרון',
+    menuLabel: 'לתפריט המלא',
+    noRide: 'עוד אין לך הסעה',
+    rideLabel: (ride: string) => `ההסעה שלי: ${ride}`,
+    mine: 'אצלך',
+    mineWith: (names: string) => `אצלך · עם ${names}`,
+    noMeal: 'עוד אין ארוחה להיום',
+  },
   /** The trip, once, right after joining it: who comes with me, what I'll bring (JoinedPrompt). */
   joined: {
     title: 'ברוכים הבאים לטיול!',

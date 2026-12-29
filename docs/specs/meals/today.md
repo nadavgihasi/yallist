@@ -11,7 +11,7 @@ in the compact money tab or the pinned bar.
 
 ## Anatomy
 
-`Card`, padding 0, `overflow: hidden`, `testID today-card`. Rows have `space[4]` sides, no dividers, `space[2]` at the bottom.
+`Card`, padding 0, `overflow: hidden`, `testID today-card`. Rows have `space[4]` sides, no dividers, `space[1]` at the bottom and between the two meals, so their pills don't touch.
 
 1. **Band**, 44, `colors.illustration.sky`: the one warm fill on the screen, so it reads as "we're out", not as another
    form. Start: `היום, יום שלישי` (`itemTitle` `ink`, about 10:1, `today-title`, header). Last day of several:

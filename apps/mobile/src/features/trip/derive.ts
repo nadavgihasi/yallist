@@ -59,6 +59,7 @@ export function deriveTrip(data: TripData, me: string) {
   const organizer = memberById.get(me)?.role === 'organizer';
 
   return {
+    me,
     activeIds,
     active,
     memberById,

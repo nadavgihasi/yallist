@@ -13,6 +13,8 @@ Built. The top of the trip shows when it is and where people meet, with Waze one
 
 ## 2. The place
 
+On the trip's own days the place is a row of the today card instead, and only an organizer of a trip without one still gets the add button here ([today.md](../meals/today.md)).
+
 Below the dates, `marginTop` `space[1]`: a `surface` row, `minHeight` 60, padding `space[2]`, start padding `space[3]`, gap `space[2]`. Pin 20 `inkMuted`, `נקודת מפגש` in `type.caption` `inkMuted` over the text below in `type.itemTitle` up to 2 lines, and `PillButton` `soft` `sm`, which keeps its width.
 
 | State                      | Text           | Button                           |

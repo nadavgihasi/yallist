@@ -198,11 +198,14 @@ export function MeetupRow({
   organizer,
   ended,
   onOpen,
+  bare = false,
 }: {
   trip: Trip;
   organizer: boolean;
   ended: boolean;
   onOpen: () => void;
+  /** Inside the today card: no surface or margin of its own. */
+  bare?: boolean;
 }) {
   const target = meetupTarget(trip.meetupText, trip.meetupPoint);
   if (!target) {
@@ -223,7 +226,7 @@ export function MeetupRow({
   const waze = target.app === 'waze';
   return (
     // Two targets side by side: one inside the other can't be reached by screen readers.
-    <View style={styles.meetup}>
+    <View style={bare ? styles.meetupBare : styles.meetup}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={he.links.meetupRowLabel(name)}
@@ -290,6 +293,13 @@ const styles = StyleSheet.create({
     marginTop: space[1],
     padding: space[2],
     paddingStart: space[3],
+  },
+  meetupBare: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    minHeight: 52,
+    paddingHorizontal: space[4],
   },
   place: {
     flex: 1,

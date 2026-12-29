@@ -20,6 +20,14 @@ import { MealIngredients } from './MealIngredients';
 /** Starts a line right to left even when its first name is in English. */
 const RLM = '\u200F';
 
+/** One tap: makes me one of the cooks, or takes it back. */
+export const toggleCooking = (meal: Meal, me: string): Action => ({
+  type: 'editMeal',
+  mealId: meal.id,
+  changes: {},
+  cooks: meal.cooks.includes(me) ? { add: [], remove: [me] } : { add: [me], remove: [] },
+});
+
 /** A meal: what and when, which opens it, then who cooks and one tap to be one of them. */
 export function MealRow({
   tripId,
@@ -45,13 +53,7 @@ export function MealRow({
   const alone = view.activeIds.length === 1;
   const when = he.meals.slotNames[slot];
   const names = peopleNames(cooks.map((c) => isolate(view.nameOf(c))));
-  const toggle = () =>
-    act({
-      type: 'editMeal',
-      mealId: id,
-      changes: {},
-      cooks: mine ? { add: [], remove: [me] } : { add: [me], remove: [] },
-    });
+  const toggle = () => act(toggleCooking(meal, me));
   const texts = (
     <View style={styles.texts}>
       <Text style={styles.caption}>{dated ? `${formatShort(day)} · ${when}` : when}</Text>
@@ -115,13 +117,13 @@ export function MealRow({
 }
 
 /** A toggle button: the web has a state of its own for one. */
-const pressedState = (on: boolean) =>
+export const pressedState = (on: boolean) =>
   Platform.OS === 'web'
     ? ({ 'aria-pressed': on } as object)
     : { accessibilityState: { selected: on } };
 
 /** The check on "I cook": it pops in when tapped, but not on meals that open with it. */
-function Check() {
+export function Check() {
   const reduced = useReducedMotion();
   const [shown] = useState(() => new Animated.Value(0));
   const still = useRef(reduced);

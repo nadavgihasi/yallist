@@ -36,6 +36,8 @@ import { RevealProvider, type ViewNode } from '@/features/trip/RevealTarget';
 import { MealsCard } from '@/features/trip/MealsCard';
 import { canSetCompanions, deriveRides, welcome } from '@/features/trip/rides';
 import { RidesCard } from '@/features/trip/RidesCard';
+import { deriveToday } from '@/features/trip/today';
+import { FadeIn, TodayCard } from '@/features/trip/TodayCard';
 import { AlbumPill, MeetupRow } from '@/features/trip/TripLinks';
 import { he, headcount, peopleNames } from '@/i18n/he';
 import { countdown, formatRange } from '@/lib/dates';
@@ -43,7 +45,7 @@ import { statusOf } from '@/lib/api';
 import { testId } from '@/lib/testId';
 import { useDismissed } from '@/lib/useDismissed';
 import { useReducedMotion } from '@/lib/useReducedMotion';
-import { useToday } from '@/lib/useToday';
+import { useDayAndHour } from '@/lib/useToday';
 import { useMe } from '@/state/store';
 import { useLeaveTrip, useTripQuery, useTripUpdates } from '@/state/trips';
 import { colors, radius, size, space, type } from '@/theme';
@@ -246,7 +248,8 @@ export default function TripScreen() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flashing]);
-  const now = useToday();
+  const clock = useDayAndHour();
+  const now = clock.day;
   // Every "invite friends" button opens the invite sheet, which shows what will be sent.
   const invite = () => router.push({ pathname: '/trips/[tripId]/invite', params: { tripId } });
   // A sheet opened by URL hands its params to this screen underneath it. Clear them once this
@@ -289,6 +292,13 @@ export default function TripScreen() {
   const ended = countdown(trip.startsOn, trip.endsOn, now).phase === 'after';
   const canSet = canSetCompanions(rides, ended);
   const shown = welcome(!!params.joined, joinedDone, view.glance.missing.length, canSet);
+  // On the trip's own days; its ride row stands in for the rides card until tapped.
+  const today = deriveToday(data, view, rides, clock);
+  const ridesInToday = today?.ride !== undefined;
+  const openMeetupTab = () => {
+    pickTab('people');
+    focusList();
+  };
   const count = (l: 'bring' | 'buy') => view.items.filter((i) => i.list === l).length;
   const tabs = [
     { value: 'bring' as const, label: he.trip.tabCount(he.trip.tabs.bring, count('bring')) },
@@ -326,8 +336,20 @@ export default function TripScreen() {
     />
   );
 
-  // Phone and tablet: under the hero. Desktop: under it in the side panel.
-  const ridesCard = (
+  // Phone and tablet: under the dates, above the hero. Desktop: at the top of the side panel.
+  const todayCard = today && (
+    <TodayCard
+      data={data}
+      view={view}
+      today={today}
+      ridesOpen={ridesOpen}
+      onRide={() => setRidesOpen((was) => !was)}
+      onMeetup={openMeetupTab}
+    />
+  );
+
+  // Under the hero, in the side panel on desktop. With the today card: right under it, once asked.
+  const rideDetails = (!ridesInToday || ridesOpen) && (
     <RidesCard
       data={data}
       view={view}
@@ -339,11 +361,13 @@ export default function TripScreen() {
       control={shown.ridesControl}
       live={spoken === 'rides-companions'}
       onCompanions={() => setSpoken('rides-companions')}
+      brief={ridesInToday}
     />
   );
+  const ridesCard = ridesInToday && rideDetails ? <FadeIn>{rideDetails}</FadeIn> : rideDetails;
 
-  // Under the rides, wherever they are.
-  const mealsCard = <MealsCard data={data} view={view} now={now} />;
+  // Under the rides, wherever they are. The today card has the meals on the trip's days.
+  const mealsCard = !today && <MealsCard data={data} view={view} now={now} />;
 
   // Settling up with someone to settle with: the floating button records a payment.
   const payNext =
@@ -552,15 +576,9 @@ export default function TripScreen() {
                   .filter(Boolean)
                   .join(' · ')}
               </Text>
-              <MeetupRow
-                trip={trip}
-                organizer={organizer}
-                ended={ended}
-                onOpen={() => {
-                  pickTab('people');
-                  focusList();
-                }}
-              />
+              {!today?.meetup && (
+                <MeetupRow trip={trip} organizer={organizer} ended={ended} onOpen={openMeetupTab} />
+              )}
             </View>
           </>
         )}
@@ -584,8 +602,10 @@ export default function TripScreen() {
             }}
           />
         )}
+        {!desktop && !compact && todayCard}
+        {!desktop && !compact && ridesInToday && ridesCard}
         {!desktop && !compact && hero}
-        {!desktop && !compact && ridesCard}
+        {!desktop && !compact && !ridesInToday && ridesCard}
         {!desktop && !compact && mealsCard}
         <View
           style={desktop ? styles.columns : { minHeight }}
@@ -646,8 +666,10 @@ export default function TripScreen() {
           {desktop && (
             // Not sticky with the cars open: a panel taller than the window would hide its end.
             <View style={[styles.side, !ridesOpen && sticky]}>
+              {todayCard}
+              {ridesInToday && ridesCard}
               {hero}
-              {ridesCard}
+              {!ridesInToday && ridesCard}
               {mealsCard}
               {/* Beside the expenses too: that view has no balance of its own. */}
               {view.totalSpent > 0 && (tab !== 'money' || moneyView === 'expenses') && (
