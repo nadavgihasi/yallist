@@ -151,7 +151,11 @@ function LastGroup({ name, members }: NonNullable<ReturnType<typeof lastGroup>>)
             {list}
           </Text>
           {/* Apart from the names, so a long one is cut and the count never is. */}
-          {more > 0 && <Text style={styles.names}>{andMore(more)}</Text>}
+          {more > 0 && (
+            <Text style={[styles.names, styles.more]} numberOfLines={1}>
+              {andMore(more)}
+            </Text>
+          )}
         </View>
       </View>
       <Text style={styles.note}>{he.invite.nobodyAdded}</Text>
@@ -166,6 +170,7 @@ const styles = StyleSheet.create({
   list: { flexDirection: 'row', gap: space[1], maxWidth: '100%' },
   names: { ...type.itemTitle, color: colors.ink },
   cut: { flexShrink: 1, minWidth: 0 },
+  more: { flexShrink: 0 },
   ltr: { writingDirection: 'ltr' },
   note: { ...type.caption, color: colors.inkMuted },
   footer: { gap: space[2] },

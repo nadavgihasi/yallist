@@ -3,8 +3,9 @@ import type { TripData } from '@/state/types';
 
 /** The old name as typed, but a whole-word year equal to the old trip's becomes the new one. */
 export function nameForYear(name: string, startsOn: string, nextStartsOn: string): string {
-  const year = new RegExp(`(?<![\\p{L}\\p{N}])${startsOn.slice(0, 4)}(?![\\p{L}\\p{N}])`, 'gu');
-  return name.replace(year, nextStartsOn.slice(0, 4));
+  // The character before is matched and put back: a lookbehind throws on Safari before 16.4.
+  const year = new RegExp(`(^|[^\\p{L}\\p{N}])${startsOn.slice(0, 4)}(?![\\p{L}\\p{N}])`, 'gu');
+  return name.replace(year, (_, before: string) => before + nextStartsOn.slice(0, 4));
 }
 
 /** What a trip started from this one gets, such as `12 פריטי ציוד · 8 לקניות`; empty with no lists. */
