@@ -13,16 +13,16 @@ describe('splitMissing', () => {
     expect(splitMissing(needs, [], family)).toEqual([
       line('tent', 'ron'),
       line('stove', 'ron'),
-      line('cooler', 'ron'),
-      line('chairs', 'dana'),
+      line('cooler', 'dana'),
       line('chairs', 'noa'),
       line('chairs', 'ron', 4),
+      line('chairs', 'dana'),
       line('table', 'ron'),
     ]);
   });
 
   it('goes round a quantity in turns the size of each party', () => {
-    // Ron's four, one each, then another turn, which the lightest per head starts.
+    // Ron's four, one each, then another turn, which the lightest for their size starts.
     expect(splitMissing([need('chairs', 10)], [], family)).toEqual([
       line('chairs', 'ron', 8),
       line('chairs', 'dana'),
@@ -54,6 +54,14 @@ describe('splitMissing', () => {
       line('y', 'dana'),
       line('z', 'noa'),
     ]);
+  });
+
+  it('gives a family more than one person, but not by heads', () => {
+    const needs = Array.from({ length: 9 }, (_, i) => need(`item${i}`));
+    const lines = splitMissing(needs, [], family);
+    const count = (userId: string) => lines.filter((l) => l.userId === userId).length;
+    // By heads it would be 6, 2 and 1.
+    expect([count('ron'), count('dana'), count('noa')]).toEqual([5, 2, 2]);
   });
 
   it('breaks ties by the order of the people', () => {

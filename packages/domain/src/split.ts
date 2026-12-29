@@ -25,11 +25,18 @@ export interface SplitLine {
 type Held = Pick<Claim, 'itemId' | 'userId' | 'quantity'>;
 
 /**
+ * How much of the load is theirs: each person they bring counts as half. A family needs four chairs,
+ * but it doesn't have four times the hands, and by heads alone it got nearly every single item.
+ * Doubled, to stay whole.
+ */
+const strength = (person: Person) => person.party + 1;
+
+/**
  * Hands out `needs`, in the order given. `held`: every claim on the shared items, which is what
  * each person carries already. `people`: in tie-break order.
  *
  * A quantity goes round in turns of up to the party's size. Within a turn it goes to whoever
- * would then carry the fewest different items per head.
+ * would then carry the fewest different items for their strength (`strength`).
  */
 export function splitMissing(
   needs: readonly Need[],
@@ -61,7 +68,7 @@ export function splitMissing(
       // Costs are compared by cross-multiplying, so no rounding decides a tie.
       const next = ranked.reduce((best, p) =>
         p.turns < best.turns ||
-        (p.turns === best.turns && p.load * best.party < best.load * p.party)
+        (p.turns === best.turns && p.load * strength(best) < best.load * strength(p))
           ? p
           : best,
       );

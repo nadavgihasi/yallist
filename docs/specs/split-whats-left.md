@@ -19,7 +19,7 @@ The app can't know who owns a tent, so this is always a draft to edit and never 
 
 ## The rule
 
-- A person's load is the number of shared bring items they hold. Each next item goes to the lowest (load + 1) ÷ (1 + the people they bring); ties go to whoever joined first, then to the lower id.
+- A person's load is the number of shared bring items they hold. Each next item goes to the lowest (load + 1) ÷ (1 + half of the people they bring): a family takes more than one person does, but it doesn't have four times the hands, and by heads alone it got nearly every single item. Ties go to whoever joined first, then to the lower id.
 - A quantity goes round in turns of up to the size of the person's party, so a family of four gets four chairs, and ten chairs don't all go to the family.
 - The same trip always gives the same draft, in list order.
 

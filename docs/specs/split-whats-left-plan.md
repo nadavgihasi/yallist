@@ -14,12 +14,12 @@ splitMissing(needs, held: Pick<Claim, 'itemId' | 'userId' | 'quantity'>[], peopl
 `party` is `seatsNeeded(companions, id)`. `held` is every claim on live, shared bring items; load is the number of different items held. For each need, until nothing is missing, pick the lowest of:
 
 1. turns: `floor(units held of this item / party)`
-2. cost: load after taking it ÷ party, where load doesn't rise if they already hold the item; compared by cross-multiplying integers
+2. cost: load after taking it ÷ (1 + half of the people they bring), where load doesn't rise if they already hold the item; compared by cross-multiplying integers
 3. the order of people
 
 They take `min(missing, party - unitsHeld % party)`. Lines merge per item and person. No people gives `[]`.
 
-Dana (1), Noa (1) and Ron (4) hold nothing. Tent, stove and cooler go to Ron (¼, ½, ¾). Of 6 chairs all cost 1: Dana 1, Noa 1, Ron 4. The table goes to Ron (5/4 against 2).
+Dana (1), Noa (1) and Ron (4) hold nothing. Ron's divisor is 2.5. Tent and stove go to Ron (0.4, 0.8), the cooler to Dana (1 against 1.2). Of 6 chairs: Noa 1, Ron 4, Dana 1. The table goes to Ron (1.6 against Noa's 2).
 
 ## API: `POST /trips/:tripId/claims`
 
@@ -48,4 +48,4 @@ Activity: one `claim_set {itemId, quantity}` per written line, the assignee in `
 
 - `FOR UPDATE` over several items and `ON CONFLICT DO UPDATE` over several rows are new here. Plain Postgres can't prove them on DSQL; the pull request's preview must.
 - The request locks every assignee's membership, so a busy trip may use up `transact`'s attempts.
-- Families collect the single items. That is the rule, so moving a line has to be easy.
+- The rule can't know who owns what or came by bus, so moving a line has to be easy.
