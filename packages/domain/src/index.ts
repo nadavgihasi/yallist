@@ -13,5 +13,6 @@ export * from './profile';
 export * from './rides';
 export * from './scrub';
 export * from './shopping';
+export * from './split';
 export * from './templates';
 export * from './types';

@@ -12,3 +12,6 @@ export const PERSON_NAME_MAX = 50;
 
 /** A meal's name, like `פויקה`. */
 export const MEAL_NAME_MAX = 60;
+
+/** Lines in one split of what's left: well under DSQL's 3,000 rows per transaction. */
+export const SPLIT_MAX_LINES = 200;
