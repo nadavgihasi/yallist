@@ -24,33 +24,43 @@ export interface TodayRide {
   second?: string;
 }
 
-/** My ride in one line, and at most a second one. */
-function todayRide(rides: RidesView, view: TripView, firstDay: boolean): TodayRide {
-  const { state, myCar, noRide, waiting, companions } = rides;
+/** Where I stand with the rides, and what to know about it. `departure`: from where and when. */
+export function rideLine(rides: RidesView, view: TripView, departure: boolean) {
+  const { state, myCar, companions } = rides;
   const words = he.rides;
-  const missing = noRide.length > 0 ? words.missing(waiting) : undefined;
-  let line: string;
-  let driver: string | undefined;
-  let detail: string | undefined;
   if (state === 'seated') {
-    line = he.today.inCarOf;
-    driver = view.displayNameOf(myCar!.driverId);
-    const { place, leavesAt } = myCar!;
-    // Where and when the ride leaves matters only on the way out.
-    if (firstDay && (place || leavesAt)) {
-      detail = [leavesAt && ltr(leavesAt), place && isolate(place)].filter(Boolean).join(' · ');
-    }
-  } else if (state === 'driving') {
-    line = words.myCar;
+    const { driverId, place, leavesAt } = myCar!;
+    const detail =
+      departure && (place || leavesAt)
+        ? [leavesAt && ltr(leavesAt), place && isolate(place)].filter(Boolean).join(' · ')
+        : undefined;
+    return { state, line: he.today.inCarOf, driver: view.displayNameOf(driverId), detail };
+  }
+  if (state === 'driving') {
     const { riders, seats } = myCar!;
-    detail = riders.length
+    const detail = riders.length
       ? words.riders(joinNames(riders.map((id) => named(view.nameOf(id), companions?.[id]))))
       : words.free(seats);
-  } else {
-    line = state === 'own' ? words.onOwn : he.today.noRide;
+    return { state, line: words.myCar, detail };
   }
-  const second = [detail, missing].filter(Boolean).join(' · ');
+  return { state, line: state === 'own' ? words.onOwn : he.today.noRide };
+}
+
+/** A ride's row: its line, then whatever there is of `details`. */
+export function rideRow(
+  { state, line, driver }: Pick<TodayRide, 'state' | 'line' | 'driver'>,
+  details: (string | undefined)[],
+): TodayRide {
+  const second = details.filter(Boolean).join(' · ');
   return { state, line, ...(driver && { driver }), ...(second && { second: RLM + second }) };
+}
+
+/** My ride in one line, and at most a second one. */
+function todayRide(rides: RidesView, view: TripView, firstDay: boolean): TodayRide {
+  // Where and when the ride leaves matters only on the way out.
+  const ride = rideLine(rides, view, firstDay);
+  const missing = rides.noRide.length > 0 ? he.rides.missing(rides.waiting) : undefined;
+  return rideRow(ride, [ride.detail, missing]);
 }
 
 const overAt: Partial<Record<Meal['slot'], number>> = MEAL_OVER_AT;

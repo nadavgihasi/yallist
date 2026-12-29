@@ -12,14 +12,13 @@ import { Card } from '@/components/ListGroup';
 import { andMore, fitNames, he, missingCount, missingNames, openTransfers } from '@/i18n/he';
 import { rtl } from '@/lib/bidi';
 import { countdown } from '@/lib/dates';
-import { missingMessage } from '@/lib/share';
-import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
-import { tripInviteUrl } from '@/lib/tripInviteUrl';
 import type { TripData } from '@/state/types';
 import { colors, radius, size, space, type } from '@/theme';
 
 import type { TripView } from './derive';
+import { missingByList } from './plan';
+import { ShareMissing } from './ShareMissing';
 
 type WebState = PressableStateCallbackType & { focused?: boolean };
 type List = 'bring' | 'buy';
@@ -62,11 +61,7 @@ export function ReadinessHero({
     );
   }
 
-  // Each in list order.
-  const names = {
-    bring: missing.filter((i) => i.list === 'bring').map((i) => i.name),
-    buy: missing.filter((i) => i.list === 'buy').map((i) => i.name),
-  };
+  const names = missingByList(view);
   const lists = (['bring', 'buy'] as const).filter((l) => names[l].length > 0);
   const solo = view.active.length === 1;
   const missingText = missingCount(missing.length);
@@ -105,30 +100,7 @@ export function ReadinessHero({
           )}
         </View>
         {/* With nothing shared, the message would say that all is covered. */}
-        {shared.length > 0 && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={he.hero.share}
-            {...testId('trip-hero-share')}
-            onPress={() =>
-              shareToWhatsApp(
-                missingMessage(
-                  trip,
-                  [...names.bring, ...names.buy],
-                  // The invite sheet's https link, not the app's own scheme (#210).
-                  tripInviteUrl(data.inviteToken),
-                ),
-              )
-            }
-            style={(state: WebState) => [
-              styles.share,
-              state.pressed && styles.pressed,
-              state.focused && styles.focus,
-            ]}
-          >
-            <Icon name="share" size={20} color={colors.primaryStrong} />
-          </Pressable>
-        )}
+        {shared.length > 0 && <ShareMissing data={data} view={view} />}
       </View>
       {solo ? (
         <Pressable
@@ -271,14 +243,6 @@ const styles = StyleSheet.create({
   count: type.buttonLg,
   state: { ...type.itemTitle, color: colors.ink },
   covered: type.buttonLg,
-  share: {
-    width: size.buttonSm,
-    height: size.buttonSm,
-    borderRadius: size.buttonSm / 2,
-    backgroundColor: colors.primaryTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   tonal: { borderRadius: radius.input, backgroundColor: colors.primaryTint },
   invite: {
     flexDirection: 'row',
