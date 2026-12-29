@@ -164,7 +164,8 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   on: { backgroundColor: colors.primary, borderColor: colors.primary },
-  name: { ...type.buttonSm, color: colors.ink, flexShrink: 1 },
+  // Down to nothing, or a word longer than the line pushes the number and the check out.
+  name: { ...type.buttonSm, color: colors.ink, flexShrink: 1, minWidth: 0 },
   number: { ...type.buttonSm, color: colors.inkMuted, flexShrink: 0 },
   check: { flexShrink: 0 },
   onText: { color: colors.onPrimary },

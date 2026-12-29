@@ -1099,7 +1099,8 @@ export const he = {
     pickGroup: { bring: 'מה להביא', buy: 'מה לקנות' },
     pickLabel: (name: string, left: number) => `${name}, חסרים ${left}`,
     pickedLabel: (name: string, n: number, left: number) => `${name}, ${n} מתוך ${left}`,
-    pickAmount: (name: string, question: string) => `${isolate(name)}: ${question}`,
+    /** The mark first: an English name would turn the line, and its question mark, around. */
+    pickAmount: (name: string, question: string) => `\u200F${isolate(name)}: ${question}`,
     noAccount: 'בלי הורדה ובלי סיסמה. אפשר להתקין את האפליקציה אחר כך.',
     /** Joining as a guest under a member's name: it may be them, signed out. */
     sameNameTitle: (name: string) => `כבר יש בטיול ${isolate(name)}`,
