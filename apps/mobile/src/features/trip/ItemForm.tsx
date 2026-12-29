@@ -86,6 +86,8 @@ export function ItemForm({
   // A rule may need just one, under what a fixed number takes.
   const [qty, setQty] = useState(item?.kind === 'qty' ? Math.max(2, item.quantityNeeded) : 4);
   const [perPeople, setPerPeople] = useState(item?.perPeople);
+  /** Whether `qty` is a fixed number to go back to when a rule was only tried. */
+  const [chosenQty, setChosenQty] = useState(!item?.perPeople);
   const [category, setCategory] = useState(item ? item.categoryId : initialCategory);
   const [newName, setNewName] = useState('');
   const [claim, setClaim] = useState(false);
@@ -160,6 +162,7 @@ export function ItemForm({
     setList(next.list);
     setKind(next.kind);
     setQty(next.qty);
+    setChosenQty(true);
     setPerPeople(next.perPeople);
     setCategory(next.category);
     setNewName(next.newName);
@@ -186,7 +189,8 @@ export function ItemForm({
     choose(setPerPeople)(shown.perPeople ? undefined : 1);
     if (!shown.perPeople) return;
     const taken = item ? claimedQuantity(item.id, data.claims) : 0;
-    setQty(fixedQuantity(shown.perPeople, people, taken));
+    setQty(fixedQuantity(shown.perPeople, people, taken, chosenQty ? shown.qty : undefined));
+    setChosenQty(true);
   };
 
   const submit = (force = false) => {
@@ -463,20 +467,23 @@ function QuantityBox({
         <Text style={styles.byPeopleLabel}>{he.addItem.byPeople}</Text>
         <Switch value={!!perPeople} onChange={onToggle} label={he.addItem.byPeopleSwitch} />
       </Pressable>
-      {!!perPeople && (
-        <View
-          accessible
-          accessibilityLiveRegion="polite"
-          accessibilityLabel={he.addItem.answer(need, perPeople, people)}
-          // Read whole on the web, not only the part that changed.
-          {...{ 'aria-atomic': true }}
-          style={styles.answer}
-          {...testId('item-form-need')}
-        >
-          <Text style={styles.need}>{he.addItem.need(need)}</Text>
-          <Text style={styles.rule}>{he.addItem.ruleAndPeople(perPeople, people)}</Text>
-        </View>
-      )}
+      {/* Always here, and empty while off: a live region that appears with its text isn't read. */}
+      <View
+        accessible={!!perPeople}
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={perPeople ? he.addItem.answer(need, perPeople, people) : undefined}
+        // Read whole on the web, not only the part that changed.
+        {...{ 'aria-atomic': true }}
+        style={perPeople ? styles.answer : styles.noAnswer}
+        {...testId('item-form-need')}
+      >
+        {!!perPeople && (
+          <>
+            <Text style={styles.need}>{he.addItem.need(need)}</Text>
+            <Text style={styles.rule}>{he.addItem.ruleAndPeople(perPeople, people)}</Text>
+          </>
+        )}
+      </View>
     </View>
   );
 }
@@ -642,6 +649,8 @@ const styles = StyleSheet.create({
   byPeopleRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 },
   byPeopleLabel: { flex: 1, ...type.caption, color: colors.inkMuted },
   answer: { gap: 2, paddingBottom: 4 },
+  // Takes back the box's gap.
+  noAnswer: { marginTop: -4 },
   need: { ...type.itemTitle, color: colors.ink },
   rule: { ...type.caption, color: colors.inkMuted },
   qtyOff: { opacity: 0.35 },

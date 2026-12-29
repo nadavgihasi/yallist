@@ -9,6 +9,7 @@ import {
   fixedQuantity,
   NEW,
   saved,
+  toChanges,
   toSave,
   typedCatalogItem,
   type Draft,
@@ -139,6 +140,25 @@ describe('a quantity that follows the group', () => {
     expect(fixedQuantity(2, 9, 0)).toBe(5);
     expect(fixedQuantity(8, 3, 0)).toBe(2);
     expect(fixedQuantity(2, 4, 6)).toBe(6);
+    // A rule that was only tried gives the number back.
+    expect(fixedQuantity(1, 6, 0, 8)).toBe(8);
+    expect(fixedQuantity(1, 6, 9, 8)).toBe(9);
+  });
+
+  it('leaves out of an edit a quantity nobody touched', () => {
+    const opened = (over: Partial<Item>) =>
+      ({ id: 'i', list: 'bring', name: 'x', kind: 'qty', quantityNeeded: 6, ...over }) as Item;
+    const edit = (d: Partial<Draft>, was: Partial<Item>) =>
+      toChanges(toSave({ ...tent, ...d }, [], 9).item, opened(was));
+    const counted = ['kind', 'quantityNeeded', 'perPeople'];
+    const has = (changes: object) => counted.filter((k) => k in changes);
+    expect(has(edit({}, {}))).toEqual([]);
+    // The number a rule needs may have changed under the form.
+    expect(has(edit({ perPeople: 2 }, { perPeople: 2, quantityNeeded: 3 }))).toEqual([]);
+    expect(has(edit({ qty: 7 }, {}))).toEqual(counted);
+    expect(has(edit({ perPeople: 2 }, {}))).toEqual(counted);
+    expect(has(edit({}, { perPeople: 2 }))).toEqual(counted);
+    expect(has(edit({}, { kind: 'single', quantityNeeded: 1 }))).toEqual(counted);
   });
 
   it('is turned off by a catalog pick', () => {

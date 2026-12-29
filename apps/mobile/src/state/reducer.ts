@@ -45,6 +45,10 @@ export interface NewItemInput {
   mealId?: string | null;
 }
 
+/** What an edit changes. How it's counted is left out when the form didn't touch it. */
+export type ItemChanges = Omit<NewItemInput, 'kind' | 'quantityNeeded'> &
+  Partial<Pick<NewItemInput, 'kind' | 'quantityNeeded'>>;
+
 export interface NewExpenseInput {
   /** Made with the action (`newId`): the API adds it once, however often it is sent. */
   id: string;
@@ -94,7 +98,7 @@ export type Action =
   // Typed on a meal's sheet. `id` and `at` are the app's own, for the rows shown until the API
   // answers (`isPending`).
   | { type: 'addIngredients'; mealId: string; items: BulkItem[]; id: string; at: string }
-  | { type: 'editItem'; itemId: string; changes: NewItemInput; newCategory?: string }
+  | { type: 'editItem'; itemId: string; changes: ItemChanges; newCategory?: string }
   // `color`: an accent index (`Category.color`); null or absent: by its place on the list.
   | { type: 'addCategory'; list: ListKind; name: string; color?: number | null }
   | { type: 'editCategory'; categoryId: string; name?: string; color?: number | null }
@@ -374,7 +378,7 @@ function changedBy(data: TripData, action: Action, me: string): TripData {
                 ...changes,
                 // Only a qty item follows the group; null turns its rule off.
                 perPeople:
-                  changes.kind !== 'qty'
+                  (changes.kind ?? i.kind) !== 'qty'
                     ? undefined
                     : changes.perPeople === undefined
                       ? i.perPeople

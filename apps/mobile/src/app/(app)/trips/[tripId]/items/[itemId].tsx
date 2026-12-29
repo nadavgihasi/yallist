@@ -7,6 +7,7 @@ import {
   purchasedCount,
   shekelInput,
   type Expense,
+  type Item,
 } from '@yallist/domain';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -16,6 +17,7 @@ import { AmountField, Input, fieldStyles } from '@/components/Fields';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
 import { Sheet } from '@/components/Sheet';
+import { toChanges } from '@/features/trip/addItem';
 import { canAssign } from '@/features/trip/assign';
 import { AssignPicker } from '@/features/trip/AssignPicker';
 import { ClaimStepper } from '@/features/trip/ClaimStepper';
@@ -45,7 +47,8 @@ export default function ItemSheet() {
   const data = query.data;
   const item = data?.items.find((i) => i.id === itemId && !isPending(i.id));
   const act = useTripAction(tripId);
-  const [editing, setEditing] = useState(false);
+  /** The item as it was when the form opened. */
+  const [editing, setEditing] = useState<Item>();
   // Opened by URL, the trip may still be loading: wait for it before deciding the item is gone.
   const gone = data ? !item : query.isError;
   // Once only: deleting this item closes the sheet, then `gone` would close it again.
@@ -62,11 +65,11 @@ export default function ItemSheet() {
       <ItemForm
         tripId={tripId}
         item={item}
-        onSubmit={(changes, _claim, newCategory) => {
-          act({ type: 'editItem', itemId, changes, newCategory });
-          setEditing(false);
+        onSubmit={(edited, _claim, newCategory) => {
+          act({ type: 'editItem', itemId, changes: toChanges(edited, editing), newCategory });
+          setEditing(undefined);
         }}
-        onClose={() => setEditing(false)}
+        onClose={() => setEditing(undefined)}
       />
     );
   }
@@ -77,7 +80,7 @@ export default function ItemSheet() {
       data={data}
       item={item}
       onClose={close}
-      onEdit={() => setEditing(true)}
+      onEdit={() => setEditing(item)}
       fromMeal={fromMeal}
     />
   );

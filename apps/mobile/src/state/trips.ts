@@ -18,7 +18,7 @@ import { isOwnEvent, REALTIME_HOST, watch } from '@/lib/realtime';
 
 import { activityKey } from './moneyHistory';
 import { uploadReceipt } from './receipts';
-import { applyAction, type Action, type NewItemInput } from './reducer';
+import { applyAction, type Action, type ItemChanges } from './reducer';
 import { refusalText } from './refusal';
 import { useMe } from './store';
 import type { TripData } from './types';
@@ -200,7 +200,7 @@ async function send(tripId: string, action: Action): Promise<unknown> {
   const trip = api.trips[':tripId'];
   const param = { tripId };
   /** The item, put into a category created for it first when `newCategory` is given. */
-  const withNewCategory = async (item: NewItemInput, newCategory?: string) => {
+  const withNewCategory = async <T extends ItemChanges>(item: T, newCategory?: string) => {
     if (!newCategory) return item;
     const json = { list: item.list, name: newCategory };
     const category = await parseResponse(trip.categories.$post({ param, json })).catch(

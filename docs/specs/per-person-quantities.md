@@ -39,7 +39,7 @@ Only with `כמות` chosen, inside the quantity box (`qtyRow`: `ground`, radius
 2. The switch row.
 3. `צריך 5` in `itemTitle`, `ink`, and under it `אחד לכל 2 אנשים, ויש 9 בטיול` in `caption`, `inkMuted`. Both change with each tap, and when someone joins while the form is open.
 
-It starts at N = 1. Turning it off leaves a fixed number, raised to 2 and to what is claimed if needed. Losing `כמות` drops the rule, whichever list it is on.
+It starts at N = 1. Turning it off goes back to the number the item had, or leaves the worked-out one if it had none, raised to 2 and to what is claimed if needed. Losing `כמות` drops the rule, whichever list it is on.
 
 At 320px labels may wrap; the 44px buttons don't shrink.
 

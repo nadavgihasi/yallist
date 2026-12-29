@@ -10,7 +10,7 @@ import {
   type ListKind,
 } from '@yallist/domain';
 
-import type { Action, NewItemInput } from '@/state/reducer';
+import type { Action, ItemChanges, NewItemInput } from '@/state/reducer';
 import type { Answer } from '@/state/trips';
 
 /** The longest item name the API takes (`text(80)` in apps/api/src/routes/items.ts). */
@@ -91,9 +91,12 @@ export function typedCatalogItem(draft: Draft): CatalogItem | undefined {
   return entry?.list === draft.list ? entry : undefined;
 }
 
-/** The number a rule leaves when turned off: at least 2, and never under what's already taken. */
-export const fixedQuantity = (perPeople: number, people: number, taken: number) =>
-  Math.max(2, neededFor(perPeople, people), taken);
+/**
+ * The number a rule leaves when turned off: the one from `before` it, or else what it needs. At
+ * least 2, and never under what's already taken.
+ */
+export const fixedQuantity = (perPeople: number, people: number, taken: number, before?: number) =>
+  Math.max(2, before ?? neededFor(perPeople, people), taken);
 
 /** A qty draft's number as sent; with a rule, the stand-in an API from before rules accepts. */
 const quantityOf = ({ qty, perPeople }: Draft, people: number) =>
@@ -126,6 +129,20 @@ export function toSave(
     },
     newCategory: picked === NEW && !existing ? newName : undefined,
   };
+}
+
+/**
+ * What saving an edit sends. `opened`: the item as the form opened with it. A quantity nobody
+ * touched is left out, or renaming an item would undo what someone else changed meanwhile.
+ */
+export function toChanges(item: NewItemInput, opened: Item): ItemChanges {
+  const { kind, quantityNeeded, perPeople, ...rest } = item;
+  const untouched =
+    kind === 'qty' &&
+    opened.kind === 'qty' &&
+    (perPeople ?? undefined) === opened.perPeople &&
+    (!!perPeople || quantityNeeded === opened.quantityNeeded);
+  return untouched ? rest : item;
 }
 
 /**
