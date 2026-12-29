@@ -702,16 +702,15 @@ export const he = {
         : 'הוספה לרשימה',
   },
   /** Offered where money is split equally though someone brings others (PeopleOffer). */
+  /** Beside Save: who an equal split leaves out (PeopleLine). */
   peopleOffer: {
-    title: (shares: number, people: number) => `מתחלקים ל־${shares}, אבל יש כאן ${people} אנשים`,
-    organizerText: 'מי שמביא אנשים ישלם גם עליהם, כאן ובהמשך הטיול. הוצאות שכבר נשמרו לא משתנות.',
-    memberText:
-      'אפשר לחלק כאן כך שמי שמביא אנשים משלם גם עליהם. מארגנים יכולים להפעיל את זה לכל הטיול בלשונית ״ניהול״.',
-    forTrip: 'להפעיל לכל הטיול',
-    justHere: 'לחלק כאן לפי אנשים',
-    later: 'לא צריך',
-    done: 'מעכשיו מתחלקים בטיול לפי מספר האנשים.',
-    doneHere: 'כאן מתחלקים לפי מספר האנשים.',
+    missed: (people: number, shares: number) => `${people} אנשים, מתחלקים ל־${shares}`,
+    count: (people: number) => `לחלק ל־${people}`,
+    countLabel: (people: number) => `לחלק ל־${people} אנשים, לפי מספר האנשים של כל אחד`,
+    byPeople: (people: number) => `מתחלקים ל־${people}, לפי אנשים`,
+    wholeTrip: 'לכל הטיול',
+    wholeTripLabel: 'להפעיל חלוקה לפי אנשים לכל הטיול',
+    forTrip: 'מעכשיו הטיול לפי אנשים',
     undo: 'ביטול',
   },
   addExpense: {

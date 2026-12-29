@@ -35,7 +35,7 @@ import {
   type SplitChoice,
   type SplitMode,
 } from './peopleSplit';
-import { PeopleOffer } from './PeopleOffer';
+import { PeopleLine } from './PeopleLine';
 import { ReceiptField } from './ReceiptField';
 import { requestReveal } from './reveal';
 import { PersonPicker } from './PersonPicker';
@@ -97,7 +97,7 @@ export function ExpenseForm({
         }
       : {},
   );
-  // By people for this expense alone, while the trip splits equally (PeopleOffer).
+  // By people for this expense alone, while the trip splits equally (PeopleLine).
   const [here, setHere] = useState(false);
   const trip = peopleSplit(data, view, here);
   const people = expense ? undefined : car ? car.people : trip;
@@ -232,13 +232,29 @@ export function ExpenseForm({
       title={expense ? he.editExpense.title : he.addExpense.title}
       onClose={close}
       footer={
-        <PillButton
-          label={expense ? he.editExpense.save : he.addExpense.save}
-          size="lg"
-          wide
-          onPress={save}
-          {...testId('expense-save')}
-        />
+        <>
+          {!expense && !car && (
+            <PeopleLine
+              data={data}
+              view={view}
+              shares={shares}
+              equal={mode === 'equal'}
+              here={here && byPeople && mode === 'weights'}
+              onChange={(only) => {
+                setHere(only);
+                // Weights typed by hand before would count over the trip's numbers.
+                setChoice({});
+              }}
+            />
+          )}
+          <PillButton
+            label={expense ? he.editExpense.save : he.addExpense.save}
+            size="lg"
+            wide
+            onPress={save}
+            {...testId('expense-save')}
+          />
+        </>
       }
     >
       <AmountField
@@ -306,21 +322,6 @@ export function ExpenseForm({
           </View>
         )}
       </View>
-
-      {!expense && !car && (
-        <PeopleOffer
-          data={data}
-          view={view}
-          shares={shares}
-          equal={mode === 'equal' && !here}
-          here={here && byPeople && mode === 'weights'}
-          onChange={(only) => {
-            setHere(only);
-            // Weights typed by hand before would count over the trip's numbers.
-            setChoice({});
-          }}
-        />
-      )}
 
       <PersonPicker
         view={view}

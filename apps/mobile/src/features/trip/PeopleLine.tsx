@@ -1,23 +1,33 @@
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import {
+  AccessibilityInfo,
+  Platform,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
-import { Callout } from '@/components/Callout';
+import { PillButton } from '@/components/PillButton';
 import { he } from '@/i18n/he';
 import { testId } from '@/lib/testId';
-import { useDismissed } from '@/lib/useDismissed';
 import { useMe } from '@/state/store';
 import { useTripAction } from '@/state/trips';
 import type { TripData } from '@/state/types';
+import { colors, space, type } from '@/theme';
 
 import type { TripView } from './derive';
 import { splitSetting, uncounted } from './peopleSplit';
 
+/** Shorter than this, the keyboard is up and the field being typed needs the room. */
+const MIN_HEIGHT = 420;
+
 /**
- * Offers to split by people where an equal split misses those someone brings: the trip's setting
- * for an organizer, and this one expense for anyone else. Either can be taken back here. Turned down
- * once, it stays away on this device.
+ * Beside Save: an equal split that misses those someone brings says so, and one tap counts them,
+ * for this expense alone. An organizer can then make it the trip's rule. Either can be taken back
+ * here.
  */
-export function PeopleOffer({
+export function PeopleLine({
   data,
   view,
   shares,
@@ -32,59 +42,114 @@ export function PeopleOffer({
   equal: boolean;
   /** Whether this expense alone is split by people now. */
   here: boolean;
-  /** Start the split over, following the trip's setting; `here` when only this expense is by people. */
+  /** Start the split over, following the trip's setting; `here` when this expense is by people. */
   onChange: (here: boolean) => void;
 }) {
-  const tripId = data.trip.id;
   const me = useMe().userId;
-  const act = useTripAction(tripId);
-  const [dismissed, dismiss] = useDismissed(`people-offer/${tripId}`);
+  const act = useTripAction(data.trip.id);
+  const { height } = useWindowDimensions();
   const [turnedOn, setTurnedOn] = useState(false);
   const words = he.peopleOffer;
 
-  // Only while the setting holds: a refusal rolls it back, and then the offer returns.
-  const forTrip = turnedOn && splitSetting(data);
-  if (forTrip || here) {
-    return (
-      <View accessibilityLiveRegion="polite" {...testId('people-offer-done')}>
-        <Callout
-          title={forTrip ? words.done : words.doneHere}
-          second={{
-            label: words.undo,
-            onPress: () => {
-              setTurnedOn(false);
-              dismiss();
-              if (forTrip) act({ type: 'setSplitByPeople', on: false });
-              onChange(false);
-            },
-            testID: 'people-offer-undo',
-          }}
-        />
-      </View>
-    );
-  }
+  // Only while the setting holds: a refusal rolls it back, and this expense stays by people.
+  const forTrip = turnedOn && !!splitSetting(data);
+  const found = uncounted(data, view, shares);
+  const state = forTrip
+    ? 'trip'
+    : !found
+      ? undefined
+      : here
+        ? 'here'
+        : equal
+          ? 'before'
+          : undefined;
 
-  const found = equal && dismissed === false ? uncounted(data, view, shares) : undefined;
-  if (!found) return null;
-  const organizer = view.memberById.get(me)?.role === 'organizer';
+  const line = useRef<ComponentRef<typeof View>>(null);
+  // The button goes as it's used: focus follows to the line that says what it did.
+  const asked = useRef(false);
+  useEffect(() => {
+    const target = line.current;
+    if (!asked.current || !target) return;
+    asked.current = false;
+    if (Platform.OS === 'web') target.focus();
+    else AccessibilityInfo.sendAccessibilityEvent(target, 'focus');
+  }, [state]);
+
+  if (!state || height < MIN_HEIGHT) return null;
+  const people = found?.people ?? 0;
+  const undo = () => {
+    asked.current = true;
+    if (forTrip) act({ type: 'setSplitByPeople', on: false });
+    setTurnedOn(false);
+    onChange(false);
+  };
   return (
-    <View {...testId('people-offer')}>
-      <Callout
-        title={words.title(found.shares, found.people)}
-        text={organizer ? words.organizerText : words.memberText}
-        action={{
-          label: organizer ? words.forTrip : words.justHere,
-          onPress: () => {
-            if (organizer) {
+    <View
+      style={styles.row}
+      accessibilityLiveRegion="polite"
+      {...testId(state === 'before' ? 'people-offer' : 'people-offer-done')}
+    >
+      <View ref={line} accessible tabIndex={-1} style={styles.says}>
+        <Text style={styles.text}>
+          {state === 'trip'
+            ? words.forTrip
+            : state === 'here'
+              ? words.byPeople(people)
+              : words.missed(people, shares.length)}
+        </Text>
+      </View>
+      <View style={styles.actions}>
+        {state === 'before' && (
+          <PillButton
+            label={words.count(people)}
+            accessibilityLabel={words.countLabel(people)}
+            variant="quiet"
+            size="sm"
+            onPress={() => {
+              asked.current = true;
+              onChange(true);
+            }}
+            {...testId('people-offer-accept')}
+          />
+        )}
+        {state === 'here' && view.memberById.get(me)?.role === 'organizer' && (
+          <PillButton
+            label={words.wholeTrip}
+            accessibilityLabel={words.wholeTripLabel}
+            variant="quiet"
+            size="sm"
+            onPress={() => {
+              asked.current = true;
               setTurnedOn(true);
               act({ type: 'setSplitByPeople', on: true });
-            }
-            onChange(!organizer);
-          },
-          testID: 'people-offer-accept',
-        }}
-        second={{ label: words.later, onPress: dismiss, testID: 'people-offer-later' }}
-      />
+            }}
+            {...testId('people-offer-trip')}
+          />
+        )}
+        {state !== 'before' && (
+          <PillButton
+            label={words.undo}
+            variant="quiet"
+            size="sm"
+            onPress={undo}
+            {...testId('people-offer-undo')}
+          />
+        )}
+      </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space[2],
+    minHeight: space.touch,
+    marginBottom: space[1],
+  },
+  says: { flexGrow: 1, flexShrink: 1 },
+  text: { ...type.caption, color: colors.ink },
+  actions: { flexDirection: 'row', gap: space[2], marginStart: 'auto' },
+});

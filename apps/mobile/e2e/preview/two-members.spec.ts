@@ -479,17 +479,37 @@ test('an equal split that misses who someone brings offers to count them', async
   await expect(noa.locator('#people-offer-done')).toBeVisible();
   await expect(noa.locator('#expense-split-why')).toBeVisible();
   await expect(noa.locator('#expense-weights-reset')).toHaveCount(0);
+  await expect(noa.locator('#people-offer-trip')).toHaveCount(0);
   await noa.locator('#people-offer-undo').click();
   await expect(noa.locator(extra)).toHaveCount(0);
+  // It states a fact, so taking it back leaves it there.
+  await expect(noa.locator('#people-offer')).toBeVisible();
 
-  // An organizer: for the trip, and back.
+  // An organizer: this expense, then the trip, and back.
   await open(dana);
+  const changes: unknown[] = [];
+  dana.on('request', (r) => {
+    if (r.method() === 'PATCH') changes.push(r.postDataJSON());
+  });
   await dana.locator('#people-offer-accept').click();
-  await expect(dana.locator('#people-offer-done')).toBeVisible();
+  await expect(dana.locator('#people-offer-done')).toContainText('מתחלקים ל־3');
   await expect(dana.locator(extra)).toHaveCount(1);
+  expect(changes).toEqual([]);
+  await dana.locator('#people-offer-trip').click();
+  await expect(dana.locator('#people-offer-done')).toContainText('מעכשיו הטיול לפי אנשים');
   await dana.locator('#people-offer-undo').click();
   await expect(dana.locator(extra)).toHaveCount(0);
-  await expect(dana.locator('#people-offer')).toBeHidden();
+  await expect(dana.locator('#people-offer')).toBeVisible();
+  await expect.poll(() => changes).toEqual([{ splitByPeople: true }, { splitByPeople: false }]);
+
+  // Saved in one tap from beside Save: Noa pays for two of the three.
+  await dana.locator('#expense-amount').fill('90');
+  await dana.locator('#expense-what').fill('Gas');
+  await dana.locator('#people-offer-accept').click();
+  const saved = dana.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/expenses'));
+  await dana.locator('#expense-save').click();
+  const { weights } = (await saved).postDataJSON() as { weights: Record<string, number> };
+  expect(Object.values(weights)).toEqual([2]);
 });
 
 test('going again offers the invite to the last group, and adds nobody by itself', async ({

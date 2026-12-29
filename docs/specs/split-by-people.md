@@ -45,13 +45,21 @@ Builds on [headcount](headcount.md): the same number, `rides.companions`. A sett
 
 **New testIDs:** `people-split`, `people-split-switch`, `people-split-note`, `expense-split-why`, `expense-weights-reset`, `weight-extra-${id}`, `item-split-why`, `shop-finish-mode`.
 
-**Found where the money is** (`PeopleOffer`). A new expense and the end of a shopping run offer it when the setting is off, the split is "שווה", at least two share it and one of them brings others. Not on a car's fuel, a saved expense, or an API without the setting. It is a `Callout` with two buttons, between "על מה?" and "מי שילם?", where it is seen before saving, and under the run's split summary: "מתחלקים ל־8, אבל יש כאן 11 אנשים".
+**Found where the money is** (`PeopleLine`). While the setting is off, the split is "שווה", at least two share it and one of them brings others, a new expense and the end of a shopping run say so in one line beside Save: "7 אנשים, מתחלקים ל־4". Not on a car's fuel, a saved expense, or an API without the setting. Equal stays the default. It states a fact, so nothing turns it down.
 
-- **An organizer** gets "להפעיל לכל הטיול". It turns the trip's setting on at once, also if the form is then closed, and the form moves to "לפי משקל". The card then says "מעכשיו מתחלקים בטיול לפי מספר האנשים." with "ביטול", which turns it off.
-- **Anyone else** gets "לחלק כאן לפי אנשים", for this expense or run alone, and a line that organizers can make it the rule. The card then says "כאן מתחלקים לפי מספר האנשים." with "ביטול"; "שווה" takes it back too.
-- Accepting starts the split over: weights typed by hand before it don't count.
-- "לא צריך", or "ביטול", hides it for good on this device, for this trip. The switch stays in the manage tab.
-- testIDs: `people-offer`, `people-offer-accept`, `people-offer-later`, `people-offer-done`, `people-offer-undo`.
+| State               | Text                     | Buttons              |
+| ------------------- | ------------------------ | -------------------- |
+| Before              | "7 אנשים, מתחלקים ל־4"   | "לחלק ל־7"           |
+| After, member       | "מתחלקים ל־7, לפי אנשים" | "ביטול"              |
+| After, organizer    | "מתחלקים ל־7, לפי אנשים" | "לכל הטיול", "ביטול" |
+| The trip's rule now | "מעכשיו הטיול לפי אנשים" | "ביטול"              |
+
+- "לחלק ל־7" splits this expense or run alone, for everyone. It starts the split over: weights typed by hand before it don't count.
+- "לכל הטיול" turns the trip's setting on at once, also if the form is then closed. Refused, it rolls back with a toast, and this expense stays by people.
+- "ביטול" goes back to "שווה", and turns the setting off if it was turned on here.
+- The numbers follow the ticks. A weight stepped by hand, or "חלקים", has no line. With parts in a run, they count those who share what the parts leave.
+- `type.caption` and quiet small buttons, no card. At 320px an organizer's buttons wrap to a second row. Under a window height of 420px (a keyboard on a short screen) it hides, to leave room for the field.
+- testIDs: `people-offer`, `people-offer-accept`, `people-offer-done`, `people-offer-trip`, `people-offer-undo`.
 
 ## 3. Edges
 

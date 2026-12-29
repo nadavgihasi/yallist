@@ -12,7 +12,7 @@ import { showToast } from '@/components/Toast';
 import { useCloseSheet } from '@/features/trip/closeSheet';
 import { deriveTrip } from '@/features/trip/derive';
 import { perPersonText } from '@/features/trip/labels';
-import { PeopleOffer } from '@/features/trip/PeopleOffer';
+import { PeopleLine } from '@/features/trip/PeopleLine';
 import {
   keepMode,
   peopleSplit,
@@ -73,7 +73,7 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
   const { agorot, error: amountError } = typedAmount(amount, RUN_MAX_AGOROT);
   // An API without the setting drops weights: it gets, and the screen shows, an equal split.
   const canWeigh = splitSetting(data) !== undefined;
-  // By people for this run alone, while the trip splits equally (PeopleOffer).
+  // By people for this run alone, while the trip splits equally (PeopleLine).
   const [here, setHere] = useState(false);
   const people = peopleSplit(data, view, here);
   const { mode, weights, used, byPeople, canReset } = splitNow(
@@ -141,14 +141,28 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
             <PillButton label={he.shop.cancel} variant="quiet" wide onPress={cancel} />
           </>
         ) : (
-          <PillButton
-            label={he.shop.finish.save}
-            size="lg"
-            wide
-            disabled={!valid}
-            onPress={save}
-            {...testId('shop-finish-save')}
-          />
+          <>
+            <PeopleLine
+              data={data}
+              view={view}
+              shares={shares}
+              equal={!weighted}
+              here={here && byPeople && weighted}
+              onChange={(only) => {
+                setHere(only);
+                // Weights typed by hand before would count over the trip's numbers.
+                setChoice({});
+              }}
+            />
+            <PillButton
+              label={he.shop.finish.save}
+              size="lg"
+              wide
+              disabled={!valid}
+              onPress={save}
+              {...testId('shop-finish-save')}
+            />
+          </>
         )
       }
     >
@@ -217,20 +231,6 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
           </Pressable>
         }
       />
-      {inCart.length > 0 && (
-        <PeopleOffer
-          data={data}
-          view={view}
-          shares={shares}
-          equal={!weighted && !here}
-          here={here && byPeople && weighted}
-          onChange={(only) => {
-            setHere(only);
-            // Weights typed by hand before would count over the trip's numbers.
-            setChoice({});
-          }}
-        />
-      )}
       {editShares && (
         <>
           {canWeigh && (people || weighted) && (
