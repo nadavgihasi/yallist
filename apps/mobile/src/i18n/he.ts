@@ -1377,7 +1377,6 @@ export const he = {
     failed: 'השליחה לא הצליחה, נסו שוב',
     tooMany: 'שלחת הרבה בקשות. אפשר לנסות שוב בעוד שעה.',
   },
-  /** Adding many items at once (the add-item sheet's bulk mode). */
   /** Splitting what's left among the people on the trip (specs/split-whats-left.md). */
   split: {
     offer: 'חלוקת החסר',
@@ -1427,6 +1426,7 @@ export const he = {
       link: (link: string) => `כל הרשימה כאן: ${link}`,
     },
   },
+  /** Adding many items at once (the add-item sheet's bulk mode). */
   bulk: {
     open: 'הוספת כמה פריטים בבת אחת',
     title: 'כמה פריטים בבת אחת',
