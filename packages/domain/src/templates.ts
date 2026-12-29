@@ -172,8 +172,9 @@ const warmClothes: Swap = { name: 'בגדים חמים', ...each };
  */
 const COLD: Partial<Record<TemplateId, Record<string, Swap>>> = {
   camp: { צילייה: warmClothes },
-  grill: { צילייה: warmClothes, קרח: { name: 'תה' } },
-  zimmer: { 'בגד ים': warmClothes, פחמים: { name: 'שוקו' } },
+  grill: { צילייה: { ...warmClothes, category: 'כללי' }, קרח: { name: 'תה' } },
+  // The swimsuit stays: a cabin's hot tub is for winter.
+  zimmer: { פחמים: { name: 'שוקו' } },
   beach: { 'קרם הגנה': warmClothes, אבטיח: { name: 'אגוזים' }, קרח: { name: 'תה' } },
   hike: { 'קרם הגנה': { name: 'מעיל גשם', ...each }, קרח: { name: 'תה' } },
 };

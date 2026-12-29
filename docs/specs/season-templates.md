@@ -1,6 +1,6 @@
 # Templates that know the season
 
-A new trip's template offers the same things all year: a cabin in January starts with a swimsuit and coal. The list should fit the trip's month, so nobody deletes silly things from it first.
+A new trip's template offers the same things all year: a cabin in January starts with coal, a beach day with a watermelon. The list should fit the trip's month, so nobody deletes silly things from it first.
 
 Part of the milestone "Sorted in one go".
 
@@ -11,6 +11,7 @@ Part of the milestone "Sorted in one go".
 - Flights and ski trips don't change: the first can go anywhere, the second is always cold. A trek already takes a raincoat.
 - On the new trip page, "what goes into the lists" follows the dates while they are changed.
 - The API decides by the dates it is sent, so an older app gets the right list too. Only its preview is the old one.
+- A cabin keeps its swimsuit: many have a hot tub or a heated pool.
 - An existing trip never changes when its dates do, and a trip started from an old one copies that trip's lists.
 
 ## Swaps
@@ -19,7 +20,7 @@ Part of the milestone "Sorted in one go".
 | -------- | -------------------- | ----------------------------- |
 | camp     | צילייה               | בגדים חמים (each)             |
 | grill    | צילייה, קרח          | בגדים חמים (each), תה         |
-| zimmer   | בגד ים, פחמים        | בגדים חמים (each), שוקו       |
+| zimmer   | פחמים                | שוקו                          |
 | beach    | קרם הגנה, אבטיח, קרח | בגדים חמים (each), אגוזים, תה |
 | hike     | קרם הגנה, קרח        | מעיל גשם (each), תה           |
 

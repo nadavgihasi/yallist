@@ -71,18 +71,22 @@ describe('templateFor', () => {
     expect(cold).toEqual([1, 2, 3, 11, 12]);
   });
 
-  it('offers a cabin in January warm clothes, not a swimsuit and coal', () => {
+  it('offers a cabin in January cocoa, not coal, and keeps the swimsuit', () => {
     const january = names('zimmer', '2027-01-15');
-    expect(january).toEqual(expect.arrayContaining(['בגדים חמים', 'שוקו']));
-    expect(january).not.toEqual(expect.arrayContaining(['בגד ים']));
+    expect(january).toEqual(expect.arrayContaining(['בגד ים', 'שוקו']));
     expect(january).not.toEqual(expect.arrayContaining(['פחמים']));
-    expect(templateFor('zimmer', '2027-01-15').find((i) => i.name === 'בגדים חמים')).toEqual({
+    expect(templateFor('beach', '2027-01-15').find((i) => i.name === 'בגדים חמים')).toEqual({
       list: 'bring',
       category: 'כללי',
       name: 'בגדים חמים',
       kind: 'each',
       quantityNeeded: 1,
     });
+  });
+
+  it('puts warm clothes with the general things, not with the chairs', () => {
+    const clothes = templateFor('grill', '2027-01-15').find((i) => i.name === 'בגדים חמים');
+    expect(clothes?.category).toBe('כללי');
   });
 
   it.each(ids)('keeps %s as it is in summer, and as long in winter, with nothing twice', (id) => {
