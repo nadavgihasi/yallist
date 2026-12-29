@@ -314,6 +314,7 @@ export const he = {
       title: (trip: string, dates: string) =>
         `מי מביא מה ל${/^[א-ת]/.test(trip) ? '' : '־'}${trip} (${dates}):`,
       place: (place: string) => `נקודת מפגש: ${place}`,
+      navigate: 'ניווט לנקודת המפגש:',
       person: (name: string, bring: string, buy: string) =>
         !buy
           ? `${name}: ${bring}`

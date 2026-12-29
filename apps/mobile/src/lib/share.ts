@@ -55,14 +55,19 @@ function someNames(names: string[]) {
 /** `עוד חסר: …`, on the split's result. */
 export const splitMissingLine = (missing: string[]) => he.split.missing(someNames(missing));
 
-/** `פחמים (2 ק״ג), קרח ×2`: what someone buys. The amount is inside the name's own run. */
+/** `פחמים (2 ק״ג), קרח ×2`: what someone buys. The amount is inside the name's own run, in one piece. */
 const buyItems = (items: { name: string; quantity: number; amount?: string }[]) =>
-  items.map((i) => (i.amount ? rtl(`${i.name} (${i.amount})`) : splitItems([i]))).join(', ');
+  items
+    .map((i) =>
+      i.amount ? rtl(`${i.name} (${i.amount.replaceAll(' ', '\u00a0')})`) : splitItems([i]),
+    )
+    .join(', ');
 
 /**
  * The WhatsApp message with everyone's part: where we meet, what each brings and buys, what
- * everyone brings for themselves, what's still missing and the trip's link. People's names go in
- * bare, as in `settleMessage`. `covered`: nothing is missing, also not what isn't sent here.
+ * everyone brings for themselves, what's still missing and the trip's link. The way to the meeting
+ * place comes last: WhatsApp previews the first link, and that should be the trip. People's names go
+ * in bare, as in `settleMessage`. `covered`: nothing is missing, also not what isn't sent here.
  */
 export function partsMessage(
   trip: {
@@ -89,11 +94,10 @@ export function partsMessage(
   const target = meetupTarget(trip.meetupText, trip.meetupPoint);
   // A pasted link is no name to read.
   const place = trip.meetupText && !parseMapLink(trip.meetupText) ? trip.meetupText : undefined;
-  const url = target && ltr(target.url);
   const blocks = [
     [
       words.title(trip.name, days(trip.startsOn, trip.endsOn)),
-      ...(!url ? [] : place ? [words.place(isolate(place)), url] : [words.place(url)]),
+      ...(place ? [words.place(isolate(place))] : []),
     ],
     people.map((p) => words.person(p.name, splitItems(p.bring), buyItems(p.buy))),
     [
@@ -105,6 +109,7 @@ export function partsMessage(
           : []),
     ],
     [words.link(ltr(link))],
+    target ? [words.navigate, ltr(target.url)] : [],
   ];
   return (
     blocks

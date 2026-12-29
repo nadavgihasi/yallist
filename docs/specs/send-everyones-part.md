@@ -9,7 +9,7 @@ Part of the milestone "Everyone carries their share", after [splitting what's le
 - One button shares a Hebrew message grouped by person, with quantities.
 - It also says what is still missing, the dates and, when one is set, the meeting place.
 - Former members and people waiting for approval don't appear.
-- It ends with the invite link.
+- It has the invite link, before any other link.
 - There is no button once the trip has ended.
 
 ## The message
@@ -17,11 +17,12 @@ Part of the milestone "Everyone carries their share", after [splitting what's le
 In this order, a part left out when it has nothing to say:
 
 1. The title, with the trip's name and dates.
-2. The meeting place: its name with a map link. A pasted link goes in as it is, and a point with no name is only the link.
+2. The meeting place's name, when it has one.
 3. A line per person who has something, in joining order: what they bring, then what they buy. A quantity shows from 2 up. Not what a shopping run already bought.
 4. What everyone brings for themselves: up to five names, then how many more.
 5. What is still missing on both lists: up to five names, then how many more.
 6. The invite link.
+7. The way to the meeting place: a map link, or a pasted link as it is. It comes last because WhatsApp previews the first link, which should be the trip, and because a Hebrew name makes it long.
 
 Someone with nothing isn't named: the message reminds, it doesn't point at anyone. Rides and the menu have messages of their own, and no money appears.
 
@@ -51,7 +52,6 @@ Every non-empty line starts with a right-to-left mark. Blank lines separate the 
 ```
 מי מביא מה לקמפינג בכנרת (8–9 בנובמבר):
 נקודת מפגש: חניון דוגית
-https://waze.com/ul?q=…&navigate=yes
 
 דנה: אוהל, כיסאות ×4 · לקנות: פחמים (2 ק״ג)
 רון: צידנית
@@ -61,20 +61,24 @@ Alexandra, לקנות: קרח ×2, Coca Cola
 עוד חסר: גזייה, קפה. מי מביא?
 
 כל הרשימה כאן: https://…/join/…
+
+ניווט לנקודת המפגש:
+https://waze.com/ul?q=…&navigate=yes
 ```
 
-| Part                                 | Line                                                                                                 |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Title                                | `מי מביא מה ל{trip} ({dates}):`, with `ל־` when the name doesn't start with a Hebrew letter          |
-| Place with a name                    | `נקודת מפגש: {name}`, then the link on its own line (`meetupTarget`, from the point if there is one) |
-| Pasted link, or a point with no name | `נקודת מפגש: {link}`, a pasted one as it is                                                          |
-| No place                             | nothing                                                                                              |
-| Brings only                          | `{name}: {items}`                                                                                    |
-| Brings and buys                      | `{name}: {items} · לקנות: {items}`                                                                   |
-| Buys only                            | `{name}, לקנות: {items}`                                                                             |
-| For themselves                       | `כל אחד מביא לעצמו: {names}`, one or many                                                            |
-| Missing, one or many                 | `עוד חסר: {names}. מי מביא?`; with nothing missing, `הכול מכוסה! 🎉`                                 |
-| Link                                 | `כל הרשימה כאן: {link}`                                                                              |
+| Part                                 | Line                                                                                                                         |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Title                                | `מי מביא מה ל{trip} ({dates}):`, with `ל־` when the name doesn't start with a Hebrew letter                                  |
+| Place with a name                    | `נקודת מפגש: {name}`, and the link in the last block                                                                         |
+| Pasted link, or a point with no name | only the last block                                                                                                          |
+| The way there                        | `ניווט לנקודת המפגש:`, then the link on its own line (`meetupTarget`, from the point if there is one; a pasted one as it is) |
+| No place                             | nothing                                                                                                                      |
+| Brings only                          | `{name}: {items}`                                                                                                            |
+| Brings and buys                      | `{name}: {items} · לקנות: {items}`                                                                                           |
+| Buys only                            | `{name}, לקנות: {items}`                                                                                                     |
+| For themselves                       | `כל אחד מביא לעצמו: {names}`, one or many                                                                                    |
+| Missing, one or many                 | `עוד חסר: {names}. מי מביא?`; with nothing missing, `הכול מכוסה! 🎉`                                                         |
+| Link                                 | `כל הרשימה כאן: {link}`                                                                                                      |
 
 - Items: joined by `, `, in list order, `×N` from 2 up (`splitItems`). The `each` and missing lines take five names, then `ועוד {n}`; a person's line is never cut.
 - Both lists' `each` items share one line.

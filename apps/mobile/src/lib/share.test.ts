@@ -392,9 +392,8 @@ describe('partsMessage', () => {
       [
         `${RLM}מי מביא מה לקמפינג בכנרת (${LRI}8–9${PDI} בנובמבר):`,
         `${RLM}נקודת מפגש: ${fsi('חניון דוגית')}`,
-        `${RLM}${LRI}${waze}${PDI}`,
         '',
-        `${RLM}דנה: ${rli('אוהל')}, ${rli('כיסאות')} ${LRI}×4${PDI} · לקנות: ${rli('פחמים (2 ק״ג)')}`,
+        `${RLM}דנה: ${rli('אוהל')}, ${rli('כיסאות')} ${LRI}×4${PDI} · לקנות: ${rli('פחמים (2\u00a0ק״ג)')}`,
         `${RLM}Avi: ${rli('gas stove')}`,
         `${RLM}Alexandra, לקנות: ${rli('Coca Cola')} ${LRI}×2${PDI}`,
         '',
@@ -402,6 +401,9 @@ describe('partsMessage', () => {
         `${RLM}עוד חסר: ${rli('גזייה')}, ${rli('קפה')}. מי מביא?`,
         '',
         `${RLM}כל הרשימה כאן: ${LRI}${link}${PDI}`,
+        '',
+        `${RLM}ניווט לנקודת המפגש:`,
+        `${RLM}${LRI}${waze}${PDI}`,
       ].join('\n'),
     );
   });
@@ -417,12 +419,17 @@ describe('partsMessage', () => {
 
   it('gives only the link of a pasted link or a point with no name', () => {
     const url = 'https://maps.app.goo.gl/abc';
-    const place = (meetup: object) => partsMessage({ ...trip, ...meetup }, nothing, link);
-    expect(place({ meetupText: url })).toContain(`נקודת מפגש: ${LRI}${url}${PDI}\n`);
+    const place = (meetup: object) => {
+      const text = partsMessage({ ...trip, ...meetup }, nothing, link);
+      expect(text).not.toContain('נקודת מפגש:');
+      return text.split('\n\n').at(-1);
+    };
+    const way = (to: string) => `${RLM}ניווט לנקודת המפגש:\n${RLM}${to}`;
+    expect(place({ meetupText: url })).toBe(way(`${LRI}${url}${PDI}`));
     const point = { lat: 31.5, lng: 35.25 };
     const waze = `${LRI}https://waze.com/ul?ll=31.5,35.25&navigate=yes${PDI}`;
-    expect(place({ meetupPoint: point })).toContain(`נקודת מפגש: ${waze}\n`);
-    expect(place({ meetupText: url, meetupPoint: point })).toContain(`נקודת מפגש: ${waze}\n`);
+    expect(place({ meetupPoint: point })).toBe(way(waze));
+    expect(place({ meetupText: url, meetupPoint: point })).toBe(way(waze));
   });
 
   it('sets an English trip name apart', () => {
