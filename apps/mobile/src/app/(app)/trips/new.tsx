@@ -415,8 +415,9 @@ const styles = StyleSheet.create({
   h3: { ...type.itemTitle, color: colors.ink },
   hint: { ...type.caption, color: colors.inkMuted },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  // Strict two columns, so a lone last tile stays half width (NewTripV2 grid).
-  tile: { width: '48.8%' },
+  // Strict two columns, so a lone last tile stays half width (NewTripV2 grid). Any wider and the
+  // two don't fit beside their gap at 320px.
+  tile: { width: '48.5%' },
   card: { ...surface, padding: space[5], gap: space[3] },
   field: { gap: space[2] },
   lastMeetup: { alignSelf: 'flex-start', maxWidth: '100%' },
