@@ -44,7 +44,7 @@ No place: organizer gets `איפה נפגשים?` with pill `הוספה` (`trip-
 
 - When nobody waits, a waiting count reads `כולם מסודרים`.
 - Tap: `RidesCard` (`brief`) opens right under the plan card, fading in; tap again to hide it. Its own header does the same.
-- `יש לי רכב` goes straight to the car sheet; the rest of the row opens the card. While open, the row drops its pill.
+- `יש לי רכב` goes straight to the car sheet; the rest of the row opens the card. While open, the row drops `בחירה`; `יש לי רכב` stays, as nothing under it offers a car.
   With no cars, only who comes with me opens there; where that can't show, the row goes to the car sheet.
   `בחירה` shows only where a car has room for me and whoever comes with me. Alone with no cars, or an old API: no row.
 
