@@ -10,7 +10,7 @@ Fix the design doc in the same commit.
 2. **Bag cards.** `BagCards` has a card that exists only after the trip (`bag-end`: add what I brought to my bag). Keep it, in `הרשימה שלי`. With `ended` it already hides its offers; also hide its `bag-marked` line.
 3. **An open shopping run.** If I still have one, its banner is the only way to finish or cancel it. Show `ShopBanner` after the trip only while `view.myRun` exists.
 4. **`radius.icon` doesn't exist.** Use `56 * radius.iconRatio`, as `TripTile` does.
-5. **The headcount on a home row is members only.** `GET /trips` leaves `companions` out, so the row may say `5 משתתפים` where the recap says `8 אנשים`. Impossible without an API change; accept it.
+5. **The headcount on a home row** was members only when this was written. `GET /trips` now sends `peopleCount`, so it matches the recap.
 6. **My transfers net to zero but are open.** Can't come from today's matcher (nobody both pays and receives). If it does, the recap uses the "I'm square, others aren't" row.
 7. **Opening a tab** uses `router.setParams` in place, as the hero does, not a new page. Same URL as the design's.
 8. **`לרשימה המלאה`** opens ציוד, or קניות when nothing from ציוד was taken.

@@ -115,8 +115,8 @@ switch). None with reduced motion. No confetti, sound or looping.
 `PastTripRow` stays one compact row under `טיולים שהיו`, and the whole row opens the recap.
 
 - A 56px square of the trip's `Cover` scene (`radius.icon`) replaces `TripTile`, so the row and recap match.
-- Name; then `דצמבר · 5 משתתפים`, with the year when it isn't this one. The count is members only (`GET /trips`
-  leaves companions out), so it may be lower than the card's.
+- Name; then `דצמבר · 5 משתתפים`, with the year when it isn't this one. The count is
+  everyone coming, as on the card (`4 אנשים` once someone brings others; [headcount.md](headcount.md)).
 - Third line, only while I have an open transfer, as on an upcoming card: `עליך להעביר ₪120` (`brandStrong`) or
   `מגיע לך ₪80` (`owed`). If they net to zero, `openTransfers(n)`.
 - With none, the done check as today. No `היה טיול!` on rows: the heading says it.
