@@ -34,8 +34,11 @@ function StartRunBody({ data }: { data: TripData }) {
   const close = useCloseSheet(tripId);
   const view = deriveTrip(data, me);
   const free = view.runEligible;
-  // Every free item starts selected; ones that stop being free drop out.
-  const [unpicked, setUnpicked] = useState<ReadonlySet<string>>(new Set());
+  // Every free item starts selected, but for those I marked as already with me; ones that stop
+  // being free drop out.
+  const [unpicked, setUnpicked] = useState<ReadonlySet<string>>(
+    () => new Set(data.claims.filter((c) => c.userId === me && c.packed).map((c) => c.itemId)),
+  );
   const [starting, setStarting] = useState(false);
   const picked = free.filter((i) => !unpicked.has(i.id));
   const allPicked = picked.length === free.length;

@@ -45,8 +45,8 @@ export function TodayCard({
   return (
     <View {...testId('today-card')}>
       <Card gap={space[2]} style={styles.card}>
-        <View style={styles.band}>
-          <Text style={styles.title} accessibilityRole="header" {...testId('today-title')}>
+        <View style={rowStyles.band}>
+          <Text style={rowStyles.bandTitle} accessibilityRole="header" {...testId('today-title')}>
             {today.lastDay ? `${title} · ${he.today.lastDay}` : title}
           </Text>
           {meals && (
@@ -187,16 +187,6 @@ export function TodayCard({
 
 const styles = StyleSheet.create({
   card: { padding: 0, overflow: 'hidden', paddingBottom: space[2] },
-  // The one warm fill on the screen: "we're out", not another form.
-  band: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[2],
-    minHeight: space.touch,
-    paddingHorizontal: space[4],
-    backgroundColor: colors.illustration.sky,
-  },
-  title: { ...type.itemTitle, color: colors.ink, flex: 1 },
   menu: {
     flexDirection: 'row',
     alignItems: 'center',

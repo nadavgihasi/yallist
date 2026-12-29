@@ -10,11 +10,23 @@ export async function signIn(page: Page, name: string) {
   await expect(page.locator('#home-new-trip')).toBeVisible({ timeout: 30_000 });
 }
 
-/** From home: a blank trip, ending on its screen. */
-export async function newTrip(page: Page, name = 'E2E trip') {
+/** The date (YYYY-MM-DD) in the test's own time zone, `days` from today. */
+export function dateIn(days: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** From home: a blank trip, ending on its screen. `startsOn`: otherwise the form's own date. */
+export async function newTrip(page: Page, name = 'E2E trip', startsOn?: string) {
   await page.locator('#home-new-trip').click();
   await page.locator('#new-trip-template-blank').click();
   await page.locator('#new-trip-name').fill(name);
+  if (startsOn) {
+    const dates = page.locator('input[type=date]').filter({ visible: true });
+    await dates.nth(0).fill(startsOn);
+  }
   await page.locator('#new-trip-create').click();
   await expect(page.locator('#trip-title')).toHaveText(name);
 }

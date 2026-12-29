@@ -15,9 +15,14 @@ import { toAvatar, type TripView } from './derive';
 import type { ListTarget, Plan, PlanLists } from './plan';
 import { CoveredFaces, PillLook, RideRow, rowStyles } from './PlanRows';
 import { ShareMissing } from './ShareMissing';
+import type { ThingRow } from './tomorrow';
+import { TomorrowThings } from './TomorrowThings';
 import { MeetupRow } from './TripLinks';
 
-/** Before the trip's days: where we meet, what's missing, who I ride with and what we eat. */
+/**
+ * Before the trip's days: where we meet, what's missing, who I ride with and what we eat. The
+ * evening before it says so, and lists what I still have to pack or buy.
+ */
 export function PlanCard({
   data,
   view,
@@ -26,6 +31,7 @@ export function PlanCard({
   ridesOpen,
   onRide,
   onMeetup,
+  onTick,
   onOpenList,
 }: {
   data: TripData;
@@ -36,18 +42,79 @@ export function PlanCard({
   ridesOpen: boolean;
   onRide: () => void;
   onMeetup: () => void;
+  /** Ticks or unticks something of mine, the evening before. */
+  onTick: (row: ThingRow) => void;
   onOpenList: (target: ListTarget) => void;
 }) {
   const narrow = useWindowDimensions().width < 360;
   const tripId = data.trip.id;
-  const { place, organizer, lists, ride, meals } = plan;
+  const { eve, things, place, organizer, lists, ride, meals } = plan;
   // Only on the web: natively, a labelled parent would swallow the rows' buttons.
   const group =
     Platform.OS === 'web' ? ({ role: 'group', 'aria-label': he.plan.label } as object) : {};
 
+  const listsRow = lists && (
+    // Side by side: a button inside another can't be reached by screen readers.
+    <View style={styles.pair}>
+      <ListsRow
+        lists={lists}
+        faces={settled ? view.active : undefined}
+        narrow={narrow}
+        onPress={() => onOpenList(lists.open)}
+      />
+      {lists.mine && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={he.hero.openMine(he.status.mineQty(lists.mine.count))}
+          onPress={() => onOpenList(lists.mine!.open)}
+          style={({ pressed }) => [styles.mineTarget, pressed && rowStyles.pressed]}
+          {...testId('trip-hero-mine')}
+        >
+          <Text style={styles.mine}>{he.status.mineQty(lists.mine.count)}</Text>
+        </Pressable>
+      )}
+      {lists.share && <ShareMissing data={data} view={view} />}
+    </View>
+  );
+  const rideRow = ride && (
+    <View style={ride.noCars ? styles.pair : undefined}>
+      <View style={ride.noCars && rowStyles.grow}>
+        <RideRow
+          ride={ride}
+          id="plan-ride"
+          choose={ride.choose}
+          open={ride.expands ? ridesOpen : undefined}
+          beside={ride.noCars}
+          label={ride.noCars ? `${he.rides.title} ${he.rides.empty}` : undefined}
+          onPress={onRide}
+        />
+      </View>
+      {ride.noCars && (
+        <PillButton
+          label={he.rides.offer}
+          variant="soft"
+          size="sm"
+          onPress={() => router.push({ pathname: '/trips/[tripId]/car', params: { tripId } })}
+          {...testId('rides-offer')}
+        />
+      )}
+    </View>
+  );
+
   return (
     <View {...group} {...testId('plan-card')}>
-      <Card gap={space[2]} style={styles.card}>
+      <Card gap={space[2]} style={[styles.card, eve && styles.eve]}>
+        {eve && (
+          <View style={rowStyles.band}>
+            <Text
+              style={rowStyles.bandTitle}
+              accessibilityRole="header"
+              {...testId('plan-tomorrow')}
+            >
+              {he.tomorrow.title}
+            </Text>
+          </View>
+        )}
         {place === 'set' && (
           <MeetupRow bare showHour trip={data.trip} organizer={organizer} onOpen={onMeetup} />
         )}
@@ -67,53 +134,18 @@ export function PlanCard({
             />
           </View>
         )}
-        {lists && (
-          // Side by side: a button inside another can't be reached by screen readers.
-          <View style={styles.pair}>
-            <ListsRow
-              lists={lists}
-              faces={settled ? view.active : undefined}
-              narrow={narrow}
-              onPress={() => onOpenList(lists.open)}
-            />
-            {lists.mine && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={he.hero.openMine(he.status.mineQty(lists.mine.count))}
-                onPress={() => onOpenList(lists.mine!.open)}
-                style={({ pressed }) => [styles.mineTarget, pressed && rowStyles.pressed]}
-                {...testId('trip-hero-mine')}
-              >
-                <Text style={styles.mine}>{he.status.mineQty(lists.mine.count)}</Text>
-              </Pressable>
-            )}
-            {lists.share && <ShareMissing data={data} view={view} />}
-          </View>
+        {/* The evening before, who I ride with and what's mine come before what's missing. */}
+        {!eve && listsRow}
+        {rideRow}
+        {things && (
+          <TomorrowThings
+            tripId={tripId}
+            things={things}
+            onToggle={onTick}
+            onOpenList={onOpenList}
+          />
         )}
-        {ride && (
-          <View style={ride.noCars ? styles.pair : undefined}>
-            <View style={ride.noCars && rowStyles.grow}>
-              <RideRow
-                ride={ride}
-                id="plan-ride"
-                choose={ride.choose}
-                open={ride.expands ? ridesOpen : undefined}
-                beside={ride.noCars}
-                label={ride.noCars ? `${he.rides.title} ${he.rides.empty}` : undefined}
-                onPress={onRide}
-              />
-            </View>
-            {ride.noCars && (
-              <PillButton
-                label={he.rides.offer}
-                variant="soft"
-                size="sm"
-                onPress={() => router.push({ pathname: '/trips/[tripId]/car', params: { tripId } })}
-                {...testId('rides-offer')}
-              />
-            )}
-          </View>
-        )}
+        {eve && listsRow}
         {meals && (
           <Pressable
             accessibilityRole="button"
@@ -223,6 +255,8 @@ function ListsRow({
 
 const styles = StyleSheet.create({
   card: { padding: 0, paddingVertical: space[2] },
+  // The band fills the card's top.
+  eve: { paddingTop: 0, overflow: 'hidden' },
   // A row and what's beside it: the row brings its own side at the start.
   pair: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingEnd: space[4] },
   lists: {

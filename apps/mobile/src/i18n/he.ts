@@ -1329,6 +1329,19 @@ export const he = {
     place: 'איפה נפגשים?',
     addItems: 'מוסיפים מה להביא ומה לקנות',
   },
+  /** The plan card on the evening before (docs/specs/tomorrow-card.md). */
+  tomorrow: {
+    title: 'מחר יוצאים',
+    heading: 'לפני שיוצאים',
+    buy: 'לקנות',
+    pack: (name: string) => `סימון כארוז: ${name}`,
+    /** On something to buy: it records no money. */
+    have: (name: string) => `סימון שיש לי: ${name}`,
+    untick: (name: string) => `ביטול הסימון: ${name}`,
+    more: (n: number) => `ועוד ${n}`,
+    moreLabel: (n: number) => `ועוד ${n} פריטים ברשימה`,
+    done: 'אין לך מה לארוז או לקנות',
+  },
   /** The trip, once, right after joining it: who comes with me, what I'll bring (JoinedPrompt). */
   joined: {
     title: 'ברוכים הבאים לטיול!',

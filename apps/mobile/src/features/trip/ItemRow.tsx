@@ -163,9 +163,12 @@ export function ItemRow({
 
   const row = (
     <View style={styles.row}>
-      {/* My claim on a bring item: the ring packs it. Bought items are packed from my bag. Once the
-          trip is over there's no ring: nothing is left to take or pack. */}
-      {ended ? null : !pending && myClaim && item.list === 'bring' ? (
+      {/* My claim on a bring item: the ring packs it. Bought items are packed from my bag; one to
+          buy that I marked as mine already is unmarked here. Once the trip is over there's no
+          ring: nothing is left to take or pack. */}
+      {ended ? null : !pending &&
+        myClaim &&
+        (item.list === 'bring' || (myClaim.packed && !bought)) ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={myClaim.packed ? he.trip.unpack : he.trip.pack}

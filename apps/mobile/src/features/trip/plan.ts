@@ -8,6 +8,7 @@ import { mealsStatus } from './meals';
 import type { BringPart } from './parts';
 import { ridesShown, type RidesView } from './rides';
 import { rideLine, rideRow, type TodayRide } from './today';
+import { deriveTomorrow, isEve } from './tomorrow';
 
 /** The names of what's missing on each list, in list order. */
 export function missingByList(view: TripView): Record<ListKind, string[]> {
@@ -120,14 +121,25 @@ function planRide(rides: RidesView, view: TripView, control: boolean): PlanRide 
 /**
  * What the plan card shows before the trip's days: the place, the lists, my ride and the meals.
  * Undefined from the first day on, or with nothing to tell. `hideLists`: the card after joining
- * or the covered postcard shows, and says itself how the lists stand. `rides` and `meals` are missing from an older API.
+ * or the covered postcard shows, and says itself how the lists stand. `welcoming`: the first of them
+ * does, so what's mine waits too. `ticks`: what I ticked off on the evening before. `rides` and `meals` are missing from an older API.
  */
 export function derivePlan(
   data: TripData,
   view: TripView,
   rides: RidesView | undefined,
   day: string,
-  { hideLists, control }: { hideLists: boolean; control: boolean },
+  {
+    hideLists,
+    welcoming,
+    ticks,
+    control,
+  }: {
+    hideLists: boolean;
+    welcoming: boolean;
+    ticks: ReadonlySet<string>;
+    control: boolean;
+  },
 ) {
   const { trip } = data;
   if (day >= trip.startsOn) return undefined;
@@ -140,7 +152,11 @@ export function derivePlan(
       : organizer
         ? 'add'
         : undefined;
-  const lists = hideLists ? undefined : planLists(view);
+  const eve = isEve(day, trip.startsOn);
+  const things = eve && !welcoming ? deriveTomorrow(data, view, ticks) : undefined;
+  const standing = hideLists ? undefined : planLists(view);
+  // The things say what's mine.
+  const lists = standing && things ? { ...standing, mine: undefined } : standing;
   const ride = rides && ridesShown(rides, view, false) ? planRide(rides, view, control) : undefined;
   const all = data.meals as Meal[] | undefined;
   const status = mealsStatus(all, trip, day, alone);
@@ -153,8 +169,8 @@ export function derivePlan(
           mine: alone ? 0 : all.filter((m) => m.cooks.includes(view.me)).length,
         }
       : undefined;
-  if (!place && !lists && !ride && !meals) return undefined;
-  return { place, organizer, lists, ride, meals };
+  if (!place && !things && !lists && !ride && !meals) return undefined;
+  return { eve, things, place, organizer, lists, ride, meals };
 }
 
 export type Plan = NonNullable<ReturnType<typeof derivePlan>>;

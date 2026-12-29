@@ -61,6 +61,7 @@ import { RidesCard } from '@/features/trip/RidesCard';
 import { deriveToday } from '@/features/trip/today';
 import { TodayCard } from '@/features/trip/TodayCard';
 import { useCovered } from '@/features/trip/useCovered';
+import { useTomorrow } from '@/features/trip/useTomorrow';
 import { AlbumPill, MeetupRow } from '@/features/trip/TripLinks';
 import { he, headcount, peopleNames } from '@/i18n/he';
 import { countdown, formatRange } from '@/lib/dates';
@@ -375,6 +376,7 @@ export default function TripScreen() {
   const joined = !ended && !!params.joined;
   // The toast's button: a request, so under a sheet it waits and after leaving it does nothing.
   const [wantCard, setWantCard] = useState(false);
+  const tomorrow = useTomorrow(tripId);
   const covered = useCovered({
     tripId,
     me: me.userId,
@@ -507,6 +509,8 @@ export default function TripScreen() {
   const welcoming = shown.card || (joined && joinedDone === undefined);
   const plan = derivePlan(data, view, rides, now, {
     hideLists: welcoming || covered.state === 'postcard',
+    welcoming,
+    ticks: tomorrow.ticks,
     control: shown.ridesControl,
   });
   const openList = ({ tab: next, part, filter: nextFilter }: ListTarget) => {
@@ -562,6 +566,7 @@ export default function TripScreen() {
           : () => router.push({ pathname: '/trips/[tripId]/car', params: { tripId } })
       }
       onMeetup={openMeetupTab}
+      onTick={(row) => tomorrow.toggle(data, view, row)}
       onOpenList={openList}
     />
   );

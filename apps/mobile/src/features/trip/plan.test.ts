@@ -52,6 +52,8 @@ interface Setup {
   companions?: Record<string, number> | null;
   meals?: Meal[];
   hideLists?: boolean;
+  welcoming?: boolean;
+  ticks?: string[];
   control?: boolean;
   /** An API from before them. */
   old?: ('rides' | 'meals')[];
@@ -70,6 +72,8 @@ function see({
   companions = {},
   meals = [],
   hideLists = false,
+  welcoming = false,
+  ticks = [],
   control = true,
   old = [],
 }: Setup = {}) {
@@ -87,7 +91,12 @@ function see({
     meals: old.includes('meals') ? undefined : meals,
   } as unknown as TripData;
   const view = deriveTrip(data, 'me');
-  return derivePlan(data, view, deriveRides(data, view, 'me'), day, { hideLists, control });
+  return derivePlan(data, view, deriveRides(data, view, 'me'), day, {
+    hideLists,
+    welcoming,
+    ticks: new Set(ticks),
+    control,
+  });
 }
 
 describe('derivePlan', () => {
@@ -158,14 +167,16 @@ describe('the lists row', () => {
     expect(lists({ items: [milk] })?.labelled).toBe(false);
   });
 
-  it('opens mine where I have more', () => {
+  it('opens mine where I have more, on any day but the last', () => {
     const items = [item('אוהל'), item('חלב', 'buy'), item('ביצים', 'buy')];
-    expect(lists({ items })?.mine).toBeUndefined();
-    expect(lists({ items, claims: [claim('אוהל')] })?.mine).toEqual({
+    expect(lists({ day: '2026-12-28', items })?.mine).toBeUndefined();
+    expect(lists({ day: '2026-12-28', items, claims: [claim('אוהל')] })?.mine).toEqual({
       count: 1,
       open: { tab: 'bring', part: 'mine', filter: 'all' },
     });
-    expect(lists({ items, claims: [claim('חלב'), claim('ביצים')] })?.mine).toEqual({
+    expect(
+      lists({ day: '2026-12-28', items, claims: [claim('חלב'), claim('ביצים')] })?.mine,
+    ).toEqual({
       count: 2,
       open: { tab: 'buy', filter: 'mine' },
     });
@@ -255,5 +266,29 @@ describe('the meals row', () => {
 
   it('is not there from an old API', () => {
     expect(see({ old: ['meals'] })?.meals).toBeUndefined();
+  });
+});
+
+describe('the evening before', () => {
+  const items = [item('אוהל'), item('חלב', 'buy')];
+  const claims = [claim('אוהל')];
+
+  it('is only one day before, and then says what is mine in place of the count', () => {
+    const eve = see({ items, claims });
+    expect(eve).toMatchObject({ eve: true, things: { done: false, rows: [{ ticked: false }] } });
+    expect(eve?.lists).toMatchObject({ state: 'missing', mine: undefined });
+    const earlier = see({ items, claims, day: '2026-12-28' });
+    expect(earlier).toMatchObject({ eve: false, things: undefined, lists: { mine: { count: 1 } } });
+  });
+
+  it('waits while the card after joining shows, and stays under the postcard', () => {
+    expect(see({ items, claims, hideLists: true, welcoming: true })?.things).toBeUndefined();
+    const postcard = see({ items, claims, hideLists: true });
+    expect(postcard?.lists).toBeUndefined();
+    expect(postcard?.things?.rows).toHaveLength(1);
+  });
+
+  it('is enough for the card to show', () => {
+    expect(see({ items, hideLists: true, old: ['rides', 'meals'] })?.things?.done).toBe(true);
   });
 });

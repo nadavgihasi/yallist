@@ -160,6 +160,16 @@ export const rowStyles = StyleSheet.create({
     minHeight: space.touch,
     paddingHorizontal: space[4],
   },
+  // The one warm fill on the screen, on the evening before and on the trip's days: "we're out", not another form.
+  band: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    minHeight: space.touch,
+    paddingHorizontal: space[4],
+    backgroundColor: colors.illustration.sky,
+  },
+  bandTitle: { ...type.itemTitle, color: colors.ink, flex: 1 },
   pressed: { opacity: 0.75 },
   grow: { flex: 1, minWidth: 0 },
   name: { ...type.itemTitle, color: colors.ink },
