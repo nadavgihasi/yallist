@@ -53,8 +53,14 @@ export function AgainOffer({ data, ended }: { data: TripData; ended: boolean }) 
   useEffect(() => {
     if (settled && dismissed === false) dismiss();
   }, [settled, dismissed, dismiss]);
-  // The done card goes with the screen, the tab or the view.
-  useEffect(() => forgetTaken, []);
+  // The done card goes with the screen, the tab or the view. While claims still wait for a
+  // connection it stays: forgotten now, the offer would return with what was left unticked.
+  useEffect(
+    () => () => {
+      if (queryClient.isMutating({ mutationKey: tripKey(tripId) }) === 0) forgetTaken();
+    },
+    [queryClient, tripId],
+  );
 
   if (state.kind === 'none') return null;
   const words = he.bringAgain;

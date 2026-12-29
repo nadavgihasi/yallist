@@ -41,7 +41,7 @@ In ציוד, view `משותף`, directly under the view switch and above the pro
 - One `setClaim` per item through `useTripAction`: shown at once, sent in order, also offline. Both ways of taking dismiss the offer; unticked items aren't offered again.
 - The card becomes, in the same place: `<name> אצלך` for one, `3 פריטים אצלך` for more, with a quiet `ביטול`.
 - `ביטול` sets those claims to 0 (a packed one stays) and brings the offer back (`useDismissed` gains `restore`).
-- The done card goes when the screen is left or the tab changes. Later, release an item from its row, as usual.
+- The done card goes when the screen is left or the tab changes; with claims still waiting to be sent, it is there on the way back, and goes the next time. Later, release an item from its row, as usual.
 
 ## When it goes away
 

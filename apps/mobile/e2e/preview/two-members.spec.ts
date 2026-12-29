@@ -28,9 +28,10 @@ const sessionToken = (page: Page) =>
   );
 
 /** Does what claims, and waits for the API to have it. */
-async function claimed(page: Page, tap: () => Promise<void>) {
+async function claimed(page: Page, tap: () => Promise<void>, times = 1) {
+  let left = times;
   const saved = page.waitForResponse(
-    (r) => r.request().method() === 'PUT' && r.url().endsWith('/claim'),
+    (r) => r.request().method() === 'PUT' && r.url().endsWith('/claim') && --left === 0,
   );
   await tap();
   expect((await saved).ok()).toBe(true);
@@ -504,6 +505,8 @@ test('going again offers the invite to the last group, and adds nobody by itself
     await expect(noa.getByText('Stove', { exact: true })).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 45_000 });
   await claimed(noa, () => noa.locator('#item-claim').click());
+  await addItem(noa, 'Lamp');
+  await claimed(noa, () => noa.locator('#item-claim').click());
   // Over: through the API, as a new trip's form takes no past dates.
   const res = await dana.evaluate(
     async ([api, tripId, token]) =>
@@ -552,8 +555,23 @@ test('going again offers the invite to the last group, and adds nobody by itself
   await noa.locator('#joined-later').click();
   await expect(noa.locator('#again-offer')).toContainText('Stove');
   await expect(noa.locator('#again-offer')).not.toContainText('Tent');
-  await claimed(noa, () => noa.locator('#again-offer-accept').click());
-  await expect(noa.locator('#again-offer-done')).toContainText('Stove');
-  await claimed(noa, () => noa.locator('#again-offer-undo').click());
+  await claimed(noa, () => noa.locator('#again-offer-accept').click(), 2);
+  await expect(noa.locator('#again-offer-done')).toContainText('2 פריטים אצלך');
+  await claimed(noa, () => noa.locator('#again-offer-undo').click(), 2);
   await expect(noa.locator('#again-offer')).toContainText('Stove');
+
+  // Only one of the two, with no signal, and off to another tab: the other isn't offered again.
+  await noa.context().setOffline(true);
+  await noa.locator('#again-offer-pick').click();
+  await noa.getByRole('checkbox', { name: 'Lamp' }).click();
+  await noa.locator('#again-pick-save').click();
+  await expect(noa.locator('#again-offer-done')).toContainText('Stove');
+  await noa.locator('#trip-tab-money').click();
+  await claimed(noa, () => noa.context().setOffline(false));
+  await noa.locator('#trip-tab-bring').click();
+  await expect(noa.locator('#item-release')).toBeVisible();
+  await noa.locator('#trip-tab-money').click();
+  await noa.locator('#trip-tab-bring').click();
+  await expect(noa.locator('#item-release')).toBeVisible();
+  await expect(noa.locator('#again-offer, #again-offer-done')).toHaveCount(0);
 });
