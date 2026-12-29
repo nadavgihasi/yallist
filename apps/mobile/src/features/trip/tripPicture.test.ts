@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ltr } from '@/lib/bidi';
 
-import { nameLines, PICTURE_W, tripPicture, type PictureInput } from './tripPicture';
+import { cutTo, nameLines, PICTURE_W, tripPicture, type PictureInput } from './tripPicture';
 
 const people = (n: number) =>
   Array.from({ length: n }, (_, i) => ({
@@ -22,9 +22,9 @@ const input = (more: Partial<PictureInput> = {}): PictureInput => ({
 });
 
 describe('tripPicture', () => {
-  it('puts me first, on the right, with first names cut to fit', () => {
+  it('puts me first, on the right, with first names', () => {
     const { faces } = tripPicture(input());
-    expect(faces.map((f) => f.name)).toEqual(['דנה', 'דנה', 'Alexand…']);
+    expect(faces.map((f) => f.name)).toEqual(['דנה', 'דנה', 'Alexandra']);
     expect(faces.map((f) => f.x)).toEqual([716, 540, 364]);
     expect(faces[0]!.color).toBe('#fff');
     expect(faces[1]!.color).toBeUndefined();
@@ -63,6 +63,13 @@ describe('tripPicture', () => {
     expect(kicker('today')).toBe('אנחנו בטיול!');
     expect(kicker('after')).toBe('היה טיול!');
   });
+});
+
+it('cuts a text to a width, and only when it must', () => {
+  const letters = (t: string) => [...t].length;
+  expect(cutTo('Alexandra', 9, letters)).toBe('Alexandra');
+  expect(cutTo('Alexandra', 8, letters)).toBe('Alexand…');
+  expect(cutTo('🦄🦄🦄', 2, letters)).toBe('🦄…');
 });
 
 describe('nameLines', () => {

@@ -1,4 +1,11 @@
-import { nameLines, PICTURE_H, PICTURE_W, type Face } from '@/features/trip/tripPicture';
+import {
+  cutTo,
+  FACE_NAME_W,
+  nameLines,
+  PICTURE_H,
+  PICTURE_W,
+  type Face,
+} from '@/features/trip/tripPicture';
 import { startsLtr } from '@/lib/bidi';
 import { colors, fonts } from '@/theme';
 
@@ -68,12 +75,13 @@ export const drawPicture: DrawPicture = async (picture, scene) => {
     font: string,
     fill: string,
     baseline: CanvasTextBaseline = 'alphabetic',
+    ltr = startsLtr(text),
   ) => {
     ctx.font = `${size}px ${font}`;
     ctx.fillStyle = fill;
     ctx.textAlign = 'center';
     ctx.textBaseline = baseline;
-    ctx.direction = startsLtr(text) ? 'ltr' : 'rtl';
+    ctx.direction = ltr ? 'ltr' : 'rtl';
     ctx.fillText(text, x, y);
   };
   const circle = (at: Pick<Face, 'x' | 'y' | 'size'>, text: string, fill: string, ink: string) => {
@@ -90,12 +98,17 @@ export const drawPicture: DrawPicture = async (picture, scene) => {
   box(340, 270, 400, 96, 48, picture.ended ? colors.illustration.sun : colors.card);
   write(picture.kicker, MIDDLE, 334, 44, fonts.extraBold, colors.ink);
 
-  const { size, lines } = nameLines(picture.name, (text, px) => {
-    ctx.font = `${px}px ${fonts.extraBold}`;
+  const widthOf = (text: string, px: number, font: string) => {
+    ctx.font = `${px}px ${font}`;
     return ctx.measureText(text).width;
-  });
+  };
+  const { size, lines } = nameLines(picture.name, (t, px) => widthOf(t, px, fonts.extraBold));
   const tops = lines.length > 1 ? [1056, 1150] : [1124];
-  lines.forEach((line, i) => write(line, MIDDLE, tops[i]!, size, fonts.extraBold, colors.ink));
+  // The whole name's direction: a second line can start with an English word of a Hebrew name.
+  const ltr = startsLtr(picture.name);
+  lines.forEach((line, i) =>
+    write(line, MIDDLE, tops[i]!, size, fonts.extraBold, colors.ink, 'alphabetic', ltr),
+  );
   write(picture.dates, MIDDLE, 1230, 44, fonts.regular, colors.inkMuted);
 
   for (const face of picture.faces) {
@@ -105,7 +118,10 @@ export const drawPicture: DrawPicture = async (picture, scene) => {
       face.color ?? colors.primary,
       face.color ? colors.ink : colors.onPrimary,
     );
-    if (face.name) write(face.name, face.x, 1474, 32, fonts.bold, colors.ink);
+    if (face.name) {
+      const name = cutTo(face.name, FACE_NAME_W, (t) => widthOf(t, 32, fonts.bold));
+      write(name, face.x, 1474, 32, fonts.bold, colors.ink, 'alphabetic', startsLtr(face.name));
+    }
   }
   if (picture.more)
     circle(picture.more, picture.more.text, colors.primaryTint, colors.primaryStrong);

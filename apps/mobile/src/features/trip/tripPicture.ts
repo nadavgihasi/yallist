@@ -10,6 +10,9 @@ import { initial } from './derive';
 export const PICTURE_W = 1080;
 export const PICTURE_H = 1920;
 
+/** The widest a name under a circle may be, so two side by side stay apart. */
+export const FACE_NAME_W = 160;
+
 /** The widest a line may be: the rest is margin. */
 const TEXT_W = 920;
 
@@ -60,12 +63,23 @@ const PER_ROW = 5;
 /** A letter or a digit, as emoji and symbols aren't. */
 const LETTER = /[0-9A-Za-z\u00C0-\u1FFF\u3040-\uD7FF]/;
 
-/** A first name, cut to fit under its circle: `Moon` of `🦄 Moon`. */
-const shorten = (name: string, max = 8) => {
+/** A first name, to go under its circle: `Moon` of `🦄 Moon`. */
+const firstName = (name: string) => {
   const words = name.trim().split(/\s+/);
-  const letters = [...(words.find((w) => LETTER.test(w)) ?? words[0]!)];
-  return letters.length > max ? `${letters.slice(0, max - 1).join('')}…` : letters.join('');
+  return words.find((w) => LETTER.test(w)) ?? words[0]!;
 };
+
+type WidthOf = (text: string) => number;
+
+/** As much of the text as `width` holds, ending in "…" if that isn't all of it. */
+export function cutTo(text: string, width: number, widthOf: WidthOf): string {
+  if (widthOf(text) <= width) return text;
+  const letters = [...text];
+  let end = letters.length - 1;
+  const cut = () => `${letters.slice(0, end).join('').trimEnd()}…`;
+  while (end > 1 && widthOf(cut()) > width) end--;
+  return cut();
+}
 
 /** `n` circles in centered rows of five, the first of each row on the right. */
 function places(n: number): { x: number; y: number; size: number }[] {
@@ -103,7 +117,7 @@ export function tripPicture(input: PictureInput): TripPicture {
       ...spots[at]!,
       initial: initial(m.displayName),
       ...(m.color && { color: m.color }),
-      ...(members.length <= NAMED && { name: shorten(m.displayName) }),
+      ...(members.length <= NAMED && { name: firstName(m.displayName) }),
     })),
     ...(last && { more: { ...last, text: ltr(`+${members.length - shown.length}`) } }),
     count: headcount(members.length, extra),
@@ -130,9 +144,5 @@ export function nameLines(
   if (n === 0) while (cut > 1 && !fits(letters.slice(0, cut).join(''))) cut--;
   const first = n > 0 ? words.slice(0, n).join(' ') : letters.slice(0, cut).join('');
   const rest = text.slice(first.length).trim();
-  if (fits(rest)) return { size, lines: [first, rest] };
-  const left = [...rest];
-  let end = left.length;
-  while (end > 1 && !fits(`${left.slice(0, end).join('').trimEnd()}…`)) end--;
-  return { size, lines: [first, `${left.slice(0, end).join('').trimEnd()}…`] };
+  return { size, lines: [first, cutTo(rest, TEXT_W, (t) => widthOf(t, size))] };
 }

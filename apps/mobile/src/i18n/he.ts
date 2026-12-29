@@ -1348,7 +1348,6 @@ export const he = {
     mineAnd: 'אצלך · עם',
     noMeal: 'עוד אין ארוחה להיום',
   },
-  /** A finished trip (RecapCard). */
   /** The trip as a picture for a story. */
   picture: {
     title: 'תמונה לסטוריז',
@@ -1360,6 +1359,7 @@ export const he = {
     saved: 'התמונה נשמרה בהורדות',
     failed: 'לא הצלחנו להכין את התמונה',
   },
+  /** A finished trip (RecapCard). */
   recap: {
     title: 'היה טיול!',
     took: 'מי לקח מה',

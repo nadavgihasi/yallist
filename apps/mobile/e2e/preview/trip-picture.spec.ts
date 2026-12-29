@@ -17,8 +17,14 @@ const stubShare = (page: Page, closes: boolean) =>
       if (!navigator.userActivation.isActive) throw new DOMException('', 'NotAllowedError');
       const extra = Object.keys(data ?? {}).join();
       for (const f of data?.files ?? []) {
-        const { width, height } = await createImageBitmap(f);
-        files.push(`${extra} ${f.type} ${width}x${height}`);
+        const image = await createImageBitmap(f);
+        const { width, height } = image;
+        const ctx = new OffscreenCanvas(width, height).getContext('2d')!;
+        ctx.drawImage(image, 0, 0);
+        const at = (x: number, y: number) => ctx.getImageData(x, y, 1, 1).data.join();
+        // The cover is there: its sky and its ground aren't the paper under the text.
+        const art = [at(20, 20), at(20, 900)].every((c) => c !== at(20, 1800)) ? 'art' : 'blank';
+        files.push(`${extra} ${f.type} ${width}x${height} ${art}`);
       }
       if (refuse) throw new DOMException('', 'AbortError');
     };
@@ -40,7 +46,7 @@ test('the trip is a picture to share, with nothing beside it', async ({ page }) 
     /^יוצאים!, Galilee weekend, .*משתתף אחד$/,
   );
   await page.locator('#picture-share').click();
-  await expect.poll(() => shared(page)).toEqual(['files image/png 1080x1920']);
+  await expect.poll(() => shared(page)).toEqual(['files image/png 1080x1920 art']);
   await expect(page.getByText('התמונה נשמרה בהורדות')).toHaveCount(0);
 });
 
