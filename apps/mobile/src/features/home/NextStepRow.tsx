@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
@@ -21,6 +22,19 @@ function open(kind: NextStep['kind'], tripId: string) {
 
 /** The bottom of the next trip's card: the one thing to do about it, and a way there. */
 export function NextStepRow({ tripId, step }: { tripId: string; step: NextStep }) {
+  // A double tap opens it once: a second trip and sheet would wait under the first. The row works
+  // again when the home screen is back.
+  const opened = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      opened.current = false;
+    }, []),
+  );
+  const press = () => {
+    if (opened.current) return;
+    opened.current = true;
+    open(step.kind, tripId);
+  };
   const leaving = step.kind === 'tomorrow' || step.kind === 'today';
   const title =
     step.kind === 'tomorrow'
@@ -30,7 +44,7 @@ export function NextStepRow({ tripId, step }: { tripId: string; step: NextStep }
         : he.home.step[step.kind];
   return (
     <Pressable
-      onPress={() => open(step.kind, tripId)}
+      onPress={press}
       style={({ pressed }) => [styles.row, leaving && styles.leaving, pressed && styles.pressed]}
       accessibilityRole="link"
       {...testId('home-next-step')}

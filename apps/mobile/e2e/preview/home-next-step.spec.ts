@@ -27,6 +27,25 @@ test('the next trip says what to do about it, and leads there', async ({ page })
   await expect(page.locator('#trip-title').filter({ visible: true })).toHaveText('Kinneret');
 });
 
+test('a double tap on the step opens it once, and it works again after coming back', async ({
+  page,
+}) => {
+  await signIn(page, 'Dana');
+  await newTrip(page, 'Kinneret', dateIn(5));
+  await addItem(page, 'Tent');
+  const step = page.locator('#home-next-step');
+
+  await home(page);
+  await step.dblclick();
+  await expect(page.locator('#invite-message')).toHaveCount(1);
+  await page.locator('#sheet-close').click();
+  await expect(page.locator('#trip-title').filter({ visible: true })).toHaveText('Kinneret');
+  await page.goBack();
+  await expect(step).toBeVisible();
+  await step.click();
+  await expect(page.locator('#invite-message')).toBeVisible();
+});
+
 test('the day before, it says when and where we leave', async ({ page }) => {
   await signIn(page, 'Dana');
   await newTrip(page, 'Kinneret', dateIn(1));
