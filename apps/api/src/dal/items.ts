@@ -1,4 +1,4 @@
-import { storedQuantity, TEMPLATES, type TemplateId } from '@yallist/domain';
+import { storedQuantity, templateFor, type TemplateId } from '@yallist/domain';
 import { and, asc, eq, inArray, isNull, max } from 'drizzle-orm';
 
 import { fail } from '../access';
@@ -66,16 +66,17 @@ export async function appendItem(tx: Executor, tripId: string, createdBy: string
 
 /**
  * Copies the template's categories and items into the trip: the bring list, then the buy list,
- * each in TEMPLATES order, with its position in its list.
+ * each in the template's order, with its position in its list. What fits the season of `startsOn`.
  */
 export async function seedItems(
   tx: Executor,
   tripId: string,
   createdBy: string,
   template: TemplateId,
+  startsOn: string,
 ) {
   const seed = (['bring', 'buy'] as const).flatMap((list) =>
-    TEMPLATES[template]
+    templateFor(template, startsOn)
       .filter((item) => item.list === list)
       .map((item, position) => ({ ...item, position })),
   );

@@ -23,7 +23,7 @@ function group(list: ListKind, category: string, specs: Spec[]): TemplateItem[] 
 
 const each = { kind: 'each' } as const;
 
-/** SPEC Appendix A. Positions are the array order within each list. */
+/** SPEC Appendix A, for the warm months (`templateFor`). Positions are the array order within each list. */
 export const TEMPLATES: Record<TemplateId, TemplateItem[]> = {
   camp: [
     ...group('bring', 'בישול ועל האש', [
@@ -161,6 +161,34 @@ export const TEMPLATES: Record<TemplateId, TemplateItem[]> = {
   ],
   blank: [],
 };
+
+type Swap = Pick<TemplateItem, 'name'> & Partial<TemplateItem>;
+
+const warmClothes: Swap = { name: 'בגדים חמים', ...each };
+
+/**
+ * What takes the place of a thing for the heat in cold months, by its name. One for one, so the
+ * count on a template's tile holds all year (docs/specs/season-templates.md).
+ */
+const COLD: Partial<Record<TemplateId, Record<string, Swap>>> = {
+  camp: { צילייה: warmClothes },
+  grill: { צילייה: warmClothes, קרח: { name: 'תה' } },
+  zimmer: { 'בגד ים': warmClothes, פחמים: { name: 'שוקו' } },
+  beach: { 'קרם הגנה': warmClothes, אבטיח: { name: 'אגוזים' }, קרח: { name: 'תה' } },
+  hike: { 'קרם הגנה': { name: 'מעיל גשם', ...each }, קרח: { name: 'תה' } },
+};
+
+/** Whether a trip that starts on this ISO date is in Israel's cold months, November to March. */
+export function isCold(startsOn: string): boolean {
+  const month = Number(startsOn.slice(5, 7));
+  return month >= 11 || month <= 3;
+}
+
+/** A template's items for a trip that starts on this ISO date. */
+export function templateFor(template: TemplateId, startsOn: string): TemplateItem[] {
+  const swaps = isCold(startsOn) ? COLD[template] : undefined;
+  return TEMPLATES[template].map((item) => ({ ...item, ...swaps?.[item.name] }));
+}
 
 export const QUICK_SUGGESTIONS: Record<ListKind, string[]> = {
   bring: ['מלקחיים', 'קרש חיתוך', 'צלחות וסכו״ם', 'מטקות', 'גפרורים'],

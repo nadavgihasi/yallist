@@ -323,7 +323,7 @@ Ask before deciding these:
 
 ## Appendix A — Template contents
 
-`kind` defaults to `single`. Quantities are defaults the organizer can edit.
+`kind` defaults to `single`. Quantities are defaults the organizer can edit. From November to March a few things for the heat give their place to things for the cold ([season-templates.md](specs/season-templates.md)).
 
 **camp (קמפינג)**
 

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import {
   COVER_IDS,
   PERSON_NAME_MAX,
+  templateFor,
   TEMPLATES,
   TRIP_NAME_MAX,
   type CoverId,
@@ -43,6 +44,8 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
     extra: {
       requireApproval?: boolean;
       template?: TemplateId;
+      startsOn?: string;
+      endsOn?: string;
       cover?: CoverId;
       meetupText?: string;
     } = {},
@@ -102,27 +105,37 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
       expect(data.members).toEqual([
         expect.objectContaining({ userId: dana.id, role: 'organizer', status: 'active' }),
       ]);
-      expect(data.items).toHaveLength(TEMPLATES.camp.length);
+      const camp = templateFor('camp', data.trip.startsOn);
+      expect(data.items).toHaveLength(camp.length);
       // The template's categories, in order, each holding its items.
       const names = (list: string) =>
         data.categories.filter((cat) => cat.list === list).map((cat) => cat.name);
       const templateNames = (list: string) => [
-        ...new Set(TEMPLATES.camp.filter((t) => t.list === list).map((t) => t.category)),
+        ...new Set(camp.filter((t) => t.list === list).map((t) => t.category)),
       ];
       expect(names('bring')).toEqual(templateNames('bring'));
       expect(names('buy')).toEqual(templateNames('buy'));
       const first = data.categories[0]!;
       expect(data.items.filter((i) => i.categoryId === first.id).map((i) => i.name)).toEqual(
-        TEMPLATES.camp.filter((t) => t.category === first.name).map((t) => t.name),
+        camp.filter((t) => t.category === first.name).map((t) => t.name),
       );
       expect(await activityTypes(data.trip.id)).toEqual(['trip_created']);
     });
 
     // `blank` seeds nothing.
-    it.each(Object.keys(TEMPLATES) as TemplateId[])(
-      "seeds the %s template's items, list by list in template order, with their fields",
-      async (template) => {
-        const { trip } = await createTrip(await guest('seed'), { template });
+    it.each(
+      (Object.keys(TEMPLATES) as TemplateId[]).flatMap((template) => [
+        [template, '2027-01-15'] as const,
+        [template, '2027-07-15'] as const,
+      ]),
+    )(
+      "seeds the %s template's items for %s, list by list in template order, with their fields",
+      async (template, day) => {
+        const { trip } = await createTrip(await guest('seed'), {
+          template,
+          startsOn: day,
+          endsOn: day,
+        });
 
         const rows = await sql`
           select i.list, i.position, c.name as category, i.name, i.kind,
@@ -131,7 +144,7 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
           from items i left join trip_categories c on c.id = i.category_id
           where i.trip_id = ${trip.id} order by i.list, i.position`;
         const expected = (['bring', 'buy'] as const).flatMap((list) =>
-          TEMPLATES[template]
+          templateFor(template, day)
             .filter((t) => t.list === list)
             .map((t, position) => ({
               list,

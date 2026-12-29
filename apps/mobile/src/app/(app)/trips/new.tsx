@@ -1,5 +1,6 @@
 import {
   coverFor,
+  isCold,
   isMeetupPlace,
   MEETUP_MAX,
   TRIP_NAME_MAX,
@@ -66,6 +67,12 @@ const coverLabelBlur = (Platform.OS === 'web' ? { backdropFilter: 'blur(14px)' }
 
 /** Keeps the desktop cover preview in view while the form scrolls (web only). */
 const sticky = (Platform.OS === 'web' ? { position: 'sticky', top: 24 } : {}) as ViewStyle;
+
+/** What a template puts in the two lists, by the season of the trip's first day. */
+function previewOf(template: Exclude<TemplateId, 'blank'>, startsOn: string) {
+  const cold: Partial<Record<TemplateId, readonly string[]>> = he.newTrip.coldPreviews;
+  return (isCold(startsOn) && cold[template]) || he.newTrip.previews[template];
+}
 
 /** `?from=<trip>` goes again: the same form, filled from that trip. */
 export default function NewTrip() {
@@ -321,11 +328,11 @@ function NewTripForm({ source }: { source?: TripData }) {
                     <>
                       <Text style={styles.previewLine}>
                         <Text style={styles.strong}>{he.newTrip.previewBring}</Text>
-                        {he.newTrip.previews[template][0]}
+                        {previewOf(template, startsOn)[0]}
                       </Text>
                       <Text style={styles.previewLine}>
                         <Text style={styles.strong}>{he.newTrip.previewBuy}</Text>
-                        {he.newTrip.previews[template][1]}
+                        {previewOf(template, startsOn)[1]}
                       </Text>
                     </>
                   )}

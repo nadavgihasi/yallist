@@ -196,7 +196,7 @@ export const tripRoutes = (auth: Auth, db: Db, photos: ReceiptStore) =>
           template,
           cover: cover ?? coverFor(template),
         });
-        await seedItems(tx, tripId, user.id, template);
+        await seedItems(tx, tripId, user.id, template, input.startsOn);
         await logActivity(tx, tripId, user.id, 'trip_created', { template });
         return (await loadTrips(tx, [tripId], photos))[0]!;
       });
