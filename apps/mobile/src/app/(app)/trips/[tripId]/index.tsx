@@ -60,6 +60,7 @@ import { canSetCompanions, deriveRides, welcome } from '@/features/trip/rides';
 import { RidesCard } from '@/features/trip/RidesCard';
 import { deriveToday } from '@/features/trip/today';
 import { TodayCard } from '@/features/trip/TodayCard';
+import { justClaimed } from '@/features/trip/useClaim';
 import { useCovered } from '@/features/trip/useCovered';
 import { useTomorrow } from '@/features/trip/useTomorrow';
 import { AlbumPill, MeetupRow } from '@/features/trip/TripLinks';
@@ -993,7 +994,8 @@ export default function TripScreen() {
             payNext ? he.trip.fab.payment : he.trip.fab[tab as 'bring' | 'buy' | 'money']
           }
           testID="trip-add"
-          onPress={add}
+          // It comes back as the numbers close, under the second tap of a double tap on one.
+          onPress={() => !justClaimed() && add()}
         />
       )}
     </View>
