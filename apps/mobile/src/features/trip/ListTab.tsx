@@ -7,6 +7,7 @@ import {
   type ListKind,
 } from '@yallist/domain';
 import { router } from 'expo-router';
+import type { Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FilterChip, SuggestionChip } from '@/components/Chips';
@@ -29,7 +30,7 @@ import { CopyFromTripButton } from './bulk/AddManyLinks';
 import type { TripView } from './derive';
 import { ItemRow } from './ItemRow';
 import { itemKey } from './reveal';
-import { RevealTarget } from './RevealTarget';
+import { RevealTarget, type ViewNode } from './RevealTarget';
 import { groupSummary } from './labels';
 import { BRING_PARTS, myItems, myPackedCount, sharedItems, type BringPart } from './parts';
 import { ShopBanner } from './ShopBanner';
@@ -52,6 +53,7 @@ export function ListTab({
   filter: listFilter,
   onFilter,
   onPart,
+  controlsRef,
 }: {
   list: ListKind;
   part?: BringPart;
@@ -61,6 +63,8 @@ export function ListTab({
   filter: ListFilter;
   onFilter: (filter: ListFilter) => void;
   onPart?: (part: BringPart) => void;
+  /** The last control above the list, which the floating button must not cover. */
+  controlsRef?: Ref<ViewNode>;
 }) {
   const tripId = data.trip.id;
   const act = useTripAction(tripId);
@@ -120,15 +124,17 @@ export function ListTab({
   return (
     <View style={[styles.wrap, tight && styles.wrapTight]}>
       {bring && onPart && (
-        <SubTabs
-          options={BRING_PARTS.map((p) => ({
-            value: p,
-            label: he.trip.tabCount(he.trip.parts[p], (p === 'mine' ? mine : shared).length),
-          }))}
-          value={part}
-          onChange={onPart}
-          testID="trip-part"
-        />
+        <View ref={filters.length === 0 ? controlsRef : undefined} collapsable={false}>
+          <SubTabs
+            options={BRING_PARTS.map((p) => ({
+              value: p,
+              label: he.trip.tabCount(he.trip.parts[p], (p === 'mine' ? mine : shared).length),
+            }))}
+            value={part}
+            onChange={onPart}
+            testID="trip-part"
+          />
+        </View>
       )}
       {list === 'buy' && <ShopBanner data={data} view={view} me={me} />}
       {mineView && <BagCards data={data} view={view} me={me} bag={bag} />}
@@ -155,22 +161,24 @@ export function ListTab({
         </View>
       )}
       {filters.length > 0 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filters}
-          accessibilityRole="radiogroup"
-        >
-          {filters.map((f) => (
-            <FilterChip
-              key={f}
-              label={he.trip.filters[f]}
-              count={shown(f).length}
-              selected={filter === f}
-              onPress={() => onFilter(f)}
-            />
-          ))}
-        </ScrollView>
+        <View ref={controlsRef} collapsable={false}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filters}
+            accessibilityRole="radiogroup"
+          >
+            {filters.map((f) => (
+              <FilterChip
+                key={f}
+                label={he.trip.filters[f]}
+                count={shown(f).length}
+                selected={filter === f}
+                onPress={() => onFilter(f)}
+              />
+            ))}
+          </ScrollView>
+        </View>
       )}
       {groups.length === 0 &&
         (mineView ? (

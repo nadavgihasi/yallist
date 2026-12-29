@@ -29,7 +29,7 @@ import { ListTab } from '@/features/trip/ListTab';
 import { MoneyTab } from '@/features/trip/MoneyTab';
 import { bringPart, moneyPart, myItems, partOf } from '@/features/trip/parts';
 import { PeopleTab } from '@/features/trip/PeopleTab';
-import { addClearsTabs, pinOffset, tabsMinHeight } from '@/features/trip/pin';
+import { addClears, pinOffset, TABS as TABS_HEIGHT, tabsMinHeight } from '@/features/trip/pin';
 import { derivePlan, mineTarget, missingTarget, type ListTarget } from '@/features/trip/plan';
 import { FadeIn } from '@/features/trip/PlanRows';
 import { PlanCard } from '@/features/trip/PlanCard';
@@ -131,18 +131,20 @@ export default function TripScreen() {
   // Phone and tablet: room under the tabs for a short tab, so switching to it while pinned
   // stays pinned instead of jumping the page back down.
   const [viewport, setViewport] = useState(0);
-  // Phone and tablet: the floating button waits until the tabs are above it, or on a small phone it
-  // would cover them, or a button of the cards over them.
+  // Phone and tablet: the floating button waits until the last control above the list (its filters,
+  // else the tabs) is above it, or it would cover them, or a button of the cards over them.
   const [addFits, setAddFits] = useState(false);
   const scrollY = useRef(0);
   const viewportNow = useRef(0);
+  const controlsBottom = useRef(0);
   const placeAdd = () =>
     setAddFits(
-      addClearsTabs({
-        tabsY: tabsY.current,
+      addClears({
+        controlsBottom: controlsBottom.current,
         scrollY: scrollY.current,
         viewport: viewportNow.current,
         insetBottom: insets.bottom,
+        pinAt: pinOffset(tabsY.current, insets.top, BAR_ABOVE_TABS),
       }),
     );
   const reduced = useReducedMotion();
@@ -156,6 +158,30 @@ export default function TripScreen() {
   const [flashing, setFlashing] = useState<string>();
   const reveals = useMemo(() => ({ register, flashing }), [register, flashing]);
   const tabsRef = useRef<ViewNode>(null);
+  const controlsRef = useRef<ViewNode>(null);
+  /** Finds the tabs and the last control above the list on the page now, then places the button. */
+  const measure = () => {
+    const content = scrollRef.current?.getInnerViewNode();
+    if (!content) return;
+    tabsRef.current?.measureLayout(content, (_x, y) => {
+      tabsY.current = y;
+      const controls = controlsRef.current;
+      if (!controls) {
+        controlsBottom.current = y + TABS_HEIGHT;
+        placeAdd();
+        return;
+      }
+      controls.measureLayout(content, (_cx, top, _w, height) => {
+        controlsBottom.current = top + height;
+        placeAdd();
+      });
+    });
+  };
+  // After every render: another view of the list, or a shopping run's banner, moves the filters
+  // while the page keeps its size. The state is a boolean, so this settles at once.
+  useEffect(() => {
+    if (!desktop) measure();
+  });
   // Phone and tablet: the pinned bar's height, which covers the top of the page once it shows.
   const pinnedHeight = useRef(0);
   /** Scrolls to `node`, measured on the page now, so after whatever just changed above it. */
@@ -482,14 +508,7 @@ export default function TripScreen() {
           placeAdd();
         }}
         // On the web the tabs' `onLayout` misses a card that appears above them: they only move.
-        onContentSizeChange={() => {
-          const content = scrollRef.current?.getInnerViewNode();
-          if (!content) return;
-          tabsRef.current?.measureLayout(content, (_x, y) => {
-            tabsY.current = y;
-            placeAdd();
-          });
-        }}
+        onContentSizeChange={measure}
         // The hero scrolls away under a bar with the name and the tabs (phone and tablet).
         onScroll={
           desktop
@@ -631,7 +650,7 @@ export default function TripScreen() {
           style={desktop ? styles.columns : { minHeight }}
           onLayout={(e) => {
             tabsY.current = e.nativeEvent.layout.y;
-            placeAdd();
+            measure();
           }}
         >
           <View style={[styles.main, desktop && styles.mainDesktop]}>
@@ -658,6 +677,7 @@ export default function TripScreen() {
                   filter={filter}
                   onFilter={setFilter}
                   onPart={tab === 'bring' ? setPart : undefined}
+                  controlsRef={controlsRef}
                 />
               )}
               {tab === 'people' && (

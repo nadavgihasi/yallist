@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { addClearsTabs, pinOffset, tabsMinHeight } from './pin';
+import { addClears, pinOffset, tabsMinHeight } from './pin';
 
 describe('pinOffset', () => {
   it('is where the tabs reach the pinned bar, never above the top', () => {
@@ -37,18 +37,24 @@ describe('tabsMinHeight', () => {
   });
 });
 
-describe('addClearsTabs', () => {
-  const at = { tabsY: 555, scrollY: 0, viewport: 640, insetBottom: 0 };
+describe('addClears', () => {
+  const at = { controlsBottom: 700, scrollY: 0, viewport: 664, insetBottom: 0, pinAt: 400 };
 
-  it('waits on a small phone until the tabs scroll above the floating button', () => {
-    expect(addClearsTabs(at)).toBe(false);
-    expect(addClearsTabs({ ...at, scrollY: 58 })).toBe(false);
-    expect(addClearsTabs({ ...at, scrollY: 59 })).toBe(true);
-    expect(addClearsTabs({ ...at, scrollY: 59, insetBottom: 24 })).toBe(false);
+  it('waits until the last control is above the button', () => {
+    expect(addClears(at)).toBe(false);
+    expect(addClears({ ...at, scrollY: 123 })).toBe(false);
+    expect(addClears({ ...at, scrollY: 124 })).toBe(true);
+    expect(addClears({ ...at, scrollY: 124, insetBottom: 24 })).toBe(false);
+    expect(addClears({ ...at, viewport: 844 })).toBe(true);
   });
 
-  it('shows at once where there is room, and not before the page is laid out', () => {
-    expect(addClearsTabs({ ...at, viewport: 844 })).toBe(true);
-    expect(addClearsTabs({ ...at, tabsY: 0, viewport: 0 })).toBe(false);
+  it('shows once pinned on a short screen, where a short list scrolls no further', () => {
+    const short = { ...at, viewport: 360, pinAt: 400 };
+    expect(addClears({ ...short, scrollY: 399 })).toBe(false);
+    expect(addClears({ ...short, scrollY: 400 })).toBe(true);
+  });
+
+  it('waits for the page to be laid out', () => {
+    expect(addClears({ ...at, controlsBottom: 0, viewport: 0, pinAt: 0 })).toBe(false);
   });
 });

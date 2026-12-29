@@ -23,13 +23,20 @@ export const tabsMinHeight = (p: {
   Math.max(0, p.viewport - p.insetTop - p.barAboveTabs - p.gapBelow - p.clearance - p.insetBottom);
 
 /** The tabs' height, and how much of the bottom the floating button takes, with room around it. */
-const TABS = 56;
+export const TABS = 56;
 const FLOATING = 88;
 
-/** Whether the floating button, at the bottom of the view, is clear of the tabs above it. */
-export const addClearsTabs = (p: {
-  tabsY: number;
+/**
+ * Whether the floating button, at the bottom of the view, is clear of the controls above the list,
+ * whose end is `controlsBottom` down the page. Always once the tabs are pinned (from `pinAt`): on a
+ * short screen a short list scrolls no further, and the button would never show.
+ */
+export const addClears = (p: {
+  controlsBottom: number;
   scrollY: number;
   viewport: number;
   insetBottom: number;
-}) => p.tabsY > 0 && p.tabsY + TABS - p.scrollY <= p.viewport - p.insetBottom - FLOATING;
+  pinAt: number;
+}) =>
+  p.controlsBottom > 0 &&
+  (p.controlsBottom - p.scrollY <= p.viewport - p.insetBottom - FLOATING || p.scrollY >= p.pinAt);
