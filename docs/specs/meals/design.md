@@ -128,4 +128,4 @@ there is no meal from today on within the trip's dates. Alone, it shows.
 - Days in order, meals in slot order, snacks included. Days before today, meals outside the dates, empty days and empty
   slots are left out. Every cook is named (`joinNames`), never "אני".
 - `menuMessage` in `lib/share.ts`, words in `he.share`. As `ridesMessage`: every non-empty line starts with RLM, cooks' names
-  go in bare, meal names are `isolate()`d, the link is `ltr(tripInviteUrl(...))`.
+  go in bare, meal names are `rtl()`, the link is `ltr(tripInviteUrl(...))`.

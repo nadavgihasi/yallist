@@ -2,7 +2,7 @@ import { formatShekel } from '@yallist/domain';
 
 import { andMore, he, joinNames } from '@/i18n/he';
 
-import { isolate, ltr } from './bidi';
+import { isolate, ltr, rtl } from './bidi';
 import { parseDate } from './dates';
 
 const MAX_NAMES = 5;
@@ -152,7 +152,7 @@ export function menuMessage(
         ...meals.map((m) =>
           words.menuMeal(
             m.slot,
-            isolate(m.name),
+            rtl(m.name),
             m.cooks.length > 0 ? he.meals.cooks(joinNames(m.cooks)) : he.meals.whoCooks,
           ),
         ),

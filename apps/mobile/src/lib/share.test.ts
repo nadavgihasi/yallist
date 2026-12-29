@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { he } from '@/i18n/he';
 
-import { isolate } from './bidi';
+import { isolate, rtl } from './bidi';
 import {
   inviteMessage,
   menuMessage,
@@ -242,7 +242,7 @@ describe('menuMessage', () => {
         day: 'יום ראשון, 8 בנובמבר',
         meals: [
           { slot: 'צהריים', name: '2 פיצות', cooks: ['Maya'] },
-          { slot: 'ערב', name: 'פויקה', cooks: [] },
+          { slot: 'ערב', name: 'BBQ על האש', cooks: [] },
         ],
       },
       {
@@ -255,11 +255,11 @@ describe('menuMessage', () => {
         'התפריט לקמפינג בכנרת:',
         '',
         'יום ראשון, 8 בנובמבר',
-        `צהריים: ${isolate('2 פיצות')}, מבשלים: Maya`,
-        `ערב: ${isolate('פויקה')}, מי מבשל?`,
+        `צהריים: ${rtl('2 פיצות')}, מבשלים: Maya`,
+        `ערב: ${rtl('BBQ על האש')}, מי מבשל?`,
         '',
         'יום שני, 9 בנובמבר',
-        `בוקר: ${isolate('שקשוקה')}, מבשלים: נועה ודנה`,
+        `בוקר: ${rtl('שקשוקה')}, מבשלים: נועה ודנה`,
         '',
         `ארוחה אחת מחכה למבשלים. נרשמים כאן: ${url}`,
       ),
