@@ -4,7 +4,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
-import { he } from '@/i18n/he';
+import { andMore, he } from '@/i18n/he';
+import type { Picked } from '@/lib/joinPicks';
+import { splitItems } from '@/lib/share';
 import { testId } from '@/lib/testId';
 import { useTripAction } from '@/state/trips';
 import { colors, space, type } from '@/theme';
@@ -16,13 +18,15 @@ import type { RidesView } from './rides';
 /**
  * Right after joining a trip, once: who comes with me, what still has no one bringing it, and a
  * way to pick from those. `onPick` opens the list with more of them, filtered to what's missing;
- * any button calls `onClose`, which puts the card away for good on this device.
+ * any button calls `onClose`, which puts the card away for good on this device. To someone who
+ * ticked things before joining it says what became of them instead of asking again.
  */
 export function JoinedPrompt({
   tripId,
   view,
   rides,
   canSet,
+  picked,
   live,
   onCompanions,
   onPick,
@@ -33,6 +37,7 @@ export function JoinedPrompt({
   rides: RidesView | undefined;
   /** Whether I can say who comes with me (`canSetCompanions`). */
   canSet: boolean;
+  picked: Picked | undefined;
   /** Whether my count is the one read out when it changes. */
   live: boolean;
   onCompanions: () => void;
@@ -44,6 +49,17 @@ export function JoinedPrompt({
   const [stepper, setStepper] = useState(false);
   const missing = view.glance.missing.length;
   const bring = view.glance.missing.filter((i) => i.list === 'bring').length;
+  const has = picked === 'all' || picked === 'some';
+  // Whoever already took something is done unless they want more.
+  const asking = missing > 0 && !has;
+  const mine = view.glance.mine.map((i) => ({
+    name: i.name,
+    quantity: view.myQuantity(i.id),
+  }));
+  const pick = () => {
+    onClose();
+    onPick(bring >= missing - bring ? 'bring' : 'buy');
+  };
   // One tree whether or not something is missing, so the stepper and its focus stay as that changes.
   return (
     <Card gap={space[3]}>
@@ -51,8 +67,8 @@ export function JoinedPrompt({
         <Icon name="userPlus" size={20} color={colors.primaryStrong} />
         <View style={styles.texts}>
           <Text style={styles.title}>{he.joined.title}</Text>
-          <Text style={styles.text}>
-            {missing > 0 ? he.joined.text(missing) : he.joined.nothingMissing}
+          <Text style={styles.text} {...testId(picked && 'joined-mine')}>
+            {text(picked, missing, mine)}
           </Text>
         </View>
       </View>
@@ -72,25 +88,42 @@ export function JoinedPrompt({
       )}
       <View style={styles.actions}>
         <PillButton
-          label={missing > 0 ? he.joined.pick : he.joined.done}
-          {...testId(missing > 0 ? 'joined-pick' : 'joined-done')}
-          onPress={() => {
-            onClose();
-            if (missing > 0) onPick(bring >= missing - bring ? 'bring' : 'buy');
-          }}
+          label={asking ? he.joined.pick : he.joined.done}
+          {...testId(asking ? 'joined-pick' : 'joined-done')}
+          onPress={asking ? pick : onClose}
           style={styles.grow}
         />
         {missing > 0 && (
           <PillButton
-            label={he.joined.later}
+            label={has ? he.joined.more : he.joined.later}
             variant="quiet"
-            {...testId('joined-later')}
-            onPress={onClose}
+            {...testId(has ? 'joined-more' : 'joined-later')}
+            onPress={has ? pick : onClose}
           />
         )}
       </View>
     </Card>
   );
+}
+
+/** Past this many of my things, the card only counts the rest. */
+const NAMED = 3;
+
+function text(
+  picked: Picked | undefined,
+  missing: number,
+  mine: { name: string; quantity: number }[],
+) {
+  const words = he.joined;
+  const today = missing > 0 ? words.text(missing) : words.nothingMissing;
+  if (!picked) return today;
+  if (picked === 'all' || picked === 'some') {
+    const more = mine.length > NAMED ? ` ${andMore(mine.length - NAMED)}` : '';
+    const items = words.mine(`${splitItems(mine.slice(0, NAMED))}${more}`);
+    return picked === 'all' ? items : `${items}. ${words.someTaken}`;
+  }
+  if (missing === 0) return words.allTakenNoMore;
+  return picked === 'failed' ? words.picksFailed : `${words.allTaken} ${today}`;
 }
 
 const styles = StyleSheet.create({

@@ -150,6 +150,13 @@ describe('welcome', () => {
     expect(welcome(true, true, 2, true)).toEqual(both(false, true));
   });
 
+  it('tells what came of the picks, also when nothing is missing or it was put away before', () => {
+    expect(welcome(true, false, 0, false, true)).toEqual(both(true, false));
+    expect(welcome(true, true, 0, true, true)).toEqual(both(true, false));
+    expect(welcome(true, undefined, 2, true, true)).toEqual(both(false, false));
+    expect(welcome(false, true, 2, true, true)).toEqual(both(false, true));
+  });
+
   it('is only for who just joined', () => {
     expect(welcome(false, false, 2, true)).toEqual(both(false, true));
     expect(welcome(false, undefined, 2, true)).toEqual(both(false, true));

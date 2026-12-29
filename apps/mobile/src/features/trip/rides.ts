@@ -71,16 +71,20 @@ export const canSetCompanions = (rides: RidesView | undefined, ended: boolean) =
 /**
  * Right after joining: whether the welcome card shows, and whether the rides card may show its own
  * control for who comes with me, so the screen asks once. `dismissed`: undefined until known.
+ * `picked`: things were ticked before joining, so the card has their result to tell, also to
+ * someone who put it away before they left and came back.
  */
 export function welcome(
   joined: boolean,
   dismissed: boolean | undefined,
   missing: number,
   canSet: boolean,
+  picked = false,
 ) {
   return {
-    card: joined && dismissed === false && (canSet || missing > 0),
-    ridesControl: !joined || dismissed === true,
+    card:
+      joined && (picked ? dismissed !== undefined : dismissed === false && (canSet || missing > 0)),
+    ridesControl: !joined || (dismissed === true && !picked),
   };
 }
 

@@ -68,6 +68,7 @@ import { AlbumPill, MeetupRow } from '@/features/trip/TripLinks';
 import { he, headcount, peopleNames } from '@/i18n/he';
 import { countdown, formatRange } from '@/lib/dates';
 import { statusOf } from '@/lib/api';
+import { pickedToSay } from '@/lib/joinPicks';
 import { testId } from '@/lib/testId';
 import { useDismissed } from '@/lib/useDismissed';
 import { useReducedMotion } from '@/lib/useReducedMotion';
@@ -104,6 +105,8 @@ export default function TripScreen() {
     categoryId?: string;
     /** Set by the join page: we just got in, so ask once who comes along and what we'll bring. */
     joined?: string;
+    /** Beside `joined`: what became of the things ticked on the join page (lib/joinPicks.ts). */
+    picked?: string;
     /** Set after going again: the invite sheet opens over the new trip, once. */
     offer?: string;
   }>();
@@ -376,6 +379,7 @@ export default function TripScreen() {
   const ended = !!data && countdown(data.trip.startsOn, data.trip.endsOn, now).phase === 'after';
   // After the trip there's no one to ask who's coming and what they'll bring.
   const joined = !ended && !!params.joined;
+  const picked = joined ? pickedToSay(params.picked, derived?.glance.mine.length ?? 0) : undefined;
   // The toast's button: a request, so under a sheet it waits and after leaving it does nothing.
   const [wantCard, setWantCard] = useState(false);
   const tomorrow = useTomorrow(tripId);
@@ -388,7 +392,7 @@ export default function TripScreen() {
       members: derived.active.length,
     },
     ended,
-    welcoming: joined && joinedDone !== true,
+    welcoming: joined && (joinedDone !== true || !!picked),
     // The saved copy can hold a claim that never left the phone: only the API's answer counts.
     answered: query.isFetchedAfterMount && !query.isFetching && !query.isError,
     focused,
@@ -489,7 +493,7 @@ export default function TripScreen() {
   const { trip } = data;
   const organizer = view.memberById.get(me.userId)?.role === 'organizer';
   const canSet = canSetCompanions(rides, ended);
-  const shown = welcome(joined, joinedDone, view.glance.missing.length, canSet);
+  const shown = welcome(joined, joinedDone, view.glance.missing.length, canSet, !!picked);
   // On the trip's own days.
   const today = deriveToday(data, view, rides, clock);
   // Before the trip and on its days a ride row stands in for the rides card until tapped.
@@ -867,6 +871,7 @@ export default function TripScreen() {
             view={view}
             rides={rides}
             canSet={canSet}
+            picked={picked}
             live={spoken === 'joined-companions'}
             onCompanions={() => setSpoken('joined-companions')}
             onPick={(next) => {
@@ -876,7 +881,7 @@ export default function TripScreen() {
             }}
             onClose={() => {
               dismissJoined();
-              router.setParams({ joined: undefined });
+              router.setParams({ joined: undefined, picked: undefined });
             }}
           />
         )}

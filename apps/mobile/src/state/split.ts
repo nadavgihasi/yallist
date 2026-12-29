@@ -2,7 +2,8 @@ import { onlineManager, useMutation, useQueryClient } from '@tanstack/react-quer
 import { parseResponse, type InferRequestType } from 'hono/client';
 import { useSyncExternalStore } from 'react';
 
-import { api } from '@/lib/api';
+import { api, statusOf } from '@/lib/api';
+import { pickResult, type Picked } from '@/lib/joinPicks';
 
 import { tripKey, tripsKey } from './trips';
 
@@ -31,6 +32,37 @@ export function useSplitClaims(tripId: string) {
     onSuccess: refetch,
     onError: refetch,
   });
+}
+
+/** Joining waits for this answer, so both tries together get no longer. */
+const PICKS_MS = 10_000;
+
+/**
+ * Takes what a guest ticked before joining, once they're in. Never throws: they are in the trip
+ * either way, and it says how this went. A lost answer or a server error is tried once more,
+ * which gives nothing twice (`held`).
+ */
+export async function takePicks(tripId: string, lines: Lines): Promise<Picked> {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), PICKS_MS);
+  const send = () =>
+    parseResponse(
+      api.trips[':tripId'].claims.$post(
+        { param: { tripId }, json: { lines } },
+        { init: { signal: stop.signal } },
+      ),
+    );
+  try {
+    const { given } = await send().catch((error: unknown) => {
+      if (stop.signal.aborted || (statusOf(error) ?? 500) < 500) throw error;
+      return send();
+    });
+    return pickResult(lines, given);
+  } catch {
+    return 'failed';
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export const useOnline = () =>

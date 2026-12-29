@@ -47,7 +47,7 @@ export const policy: Record<'he' | 'en', Policy> = {
         title: 'מי רואה מה',
         lines: [
           'החברים בטיול רואים את השם, התמונה או הצבע שלך, ואת מה שעשית בטיול: פריטים שלקחת, הוצאות, קבלות ותשלומים.',
-          'מי שיש לו קישור הזמנה לטיול רואה תצוגה מקדימה: שם הטיול, התאריכים, מספר החברים, השמות והצבעים של החברים (לא התמונות שלהם) וכמה פריטים חסרים.',
+          'מי שיש לו קישור הזמנה לטיול רואה תצוגה מקדימה: שם הטיול, התאריכים, מספר החברים, השמות והצבעים של החברים (לא התמונות שלהם), וכמה פריטים חסרים וכמה חסר מכל אחד.',
           'ספקים שמפעילים את השירות בשבילנו: Amazon Web Services (שרתים, מסד נתונים ותמונות), Google (רק בכניסה עם Google), ו-Sentry (דיווחי שגיאות). התראות על שגיאות, מנוקות כמו למעלה, מגיעות למפתח ב-Telegram.',
           'אף אחד אחר. אנחנו לא מוכרים ולא משתפים מידע לפרסום.',
         ],
@@ -115,7 +115,7 @@ export const policy: Record<'he' | 'en', Policy> = {
         title: 'Who sees what',
         lines: [
           'Members of your trips see your name, photo or color, and what you do in the trip: items you take, expenses, receipts and payments.',
-          "Anyone with a trip's invite link sees a preview: the trip's name, dates, number of members, the members' names and colors (not their photos) and some missing items.",
+          "Anyone with a trip's invite link sees a preview: the trip's name, dates, number of members, the members' names and colors (not their photos), and some missing items with how many of each are missing.",
           'Providers that run the service for us: Amazon Web Services (servers, database and photos), Google (only with Google sign-in), and Sentry (error reports). Error alerts, scrubbed as above, reach the developer on Telegram.',
           "No one else. We don't sell or share data for advertising.",
         ],

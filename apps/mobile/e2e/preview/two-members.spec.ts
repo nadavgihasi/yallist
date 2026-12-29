@@ -892,3 +892,92 @@ test('what is missing is split between the two, and hers is hers to release', as
     await expect(dana.locator('#split-open')).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 45_000 });
 });
+
+test('a guest picks what to bring before joining, and takes what is still free', async ({
+  page: dana,
+  noa,
+  browser,
+  baseURL,
+}) => {
+  await signIn(dana, 'Dana');
+  await newTrip(dana);
+  const trip = `${API_URL}/trips/${new URL(dana.url()).pathname.split('/').at(-1)!}`;
+  const as = async (page: Page) => ({ authorization: `Bearer ${await sessionToken(page)}` });
+  const add = async (name: string, list: string, quantityNeeded = 1) => {
+    const res = await dana.request.post(`${trip}/items`, {
+      headers: await as(dana),
+      data: { name, list, kind: quantityNeeded > 1 ? 'qty' : 'single', quantityNeeded },
+    });
+    return ((await res.json()) as { id: string }).id;
+  };
+  const [tent, stove, coal] = [
+    await add('Tent', 'bring'),
+    await add('Stove', 'bring'),
+    await add('Coal', 'buy', 5),
+  ];
+  await dana.locator('#trip-invite').click();
+  await dana.locator('#invite-copy-link').click();
+  const link = await dana.evaluate(() => navigator.clipboard.readText());
+
+  await noa.goto(link);
+  for (const id of [tent, stove, coal]) await noa.locator(`#join-pick-${id}`).click();
+  await noa.locator('#join-amount-4').click();
+  // Dana is faster with one of them.
+  const claimed = await dana.request.put(`${trip}/items/${stove}/claim`, {
+    headers: await as(dana),
+    data: { quantity: 1 },
+  });
+  expect(claimed.ok()).toBe(true);
+
+  const sent: string[] = [];
+  noa.on('request', (r) => {
+    if (r.method() === 'POST') sent.push(new URL(r.url()).pathname.split('/').at(-1)!);
+  });
+  // Signing in asks for the preview again. Here it answers once she's in and before her picks are
+  // taken, saying she's already a member: that must not open the trip without them.
+  const isIn = noa.waitForResponse((r) => r.url().endsWith('/join') && r.ok());
+  let toldMember = () => {};
+  const told = new Promise<void>((resolve) => (toldMember = resolve));
+  await noa.route('**/invites/*', async (route) => {
+    if (!route.request().headers().authorization) return route.continue();
+    await isIn;
+    const response = await route.fetch();
+    expect(((await response.json()) as { membership: object }).membership).toMatchObject({
+      status: 'active',
+    });
+    await route.fulfill({ response });
+    toldMember();
+  });
+  await noa.route('**/claims', async (route) => {
+    await told;
+    await noa.waitForTimeout(500);
+    await route.continue();
+  });
+  await noa.locator('#join-name').fill('Noa');
+  await noa.locator('#join-submit').dblclick();
+
+  const result = noa.locator('#joined-mine');
+  await expect(result).toContainText('Tent');
+  await expect(result).toContainText('Coal\u2069 \u2066×4');
+  await expect(result).toContainText('כבר נלקח');
+  await expect(result).not.toContainText('Stove');
+  await expect(noa.getByText('כבר יש לך מקום בטיול הזה')).toHaveCount(0);
+  expect(sent.filter((p) => p === 'anonymous')).toHaveLength(1);
+  expect(sent.filter((p) => p === 'claims')).toHaveLength(1);
+  await noa.reload();
+  await expect(result).toContainText('Tent');
+  await noa.locator('#joined-done').click();
+  await expect(result).toHaveCount(0);
+
+  // Someone whose picks can't be saved is in all the same, and told.
+  const context = await browser.newContext({ baseURL });
+  const ron = await context.newPage();
+  await ron.route('**/claims', (route) => route.abort());
+  await ron.goto(link);
+  await ron.locator(`#join-pick-${coal}`).click();
+  await ron.locator('#join-name').fill('Ron');
+  await ron.locator('#join-submit').click();
+  await expect(ron.locator('#joined-mine')).toContainText('לא נרשמו');
+  await expect(ron.locator('#joined-pick')).toBeVisible();
+  await context.close();
+});

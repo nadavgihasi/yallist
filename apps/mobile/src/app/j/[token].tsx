@@ -13,17 +13,28 @@ import { Loader } from '@/components/Loader';
 import { PillButton } from '@/components/PillButton';
 import { showToast } from '@/components/Toast';
 import { GoogleButton } from '@/features/auth/GoogleButton';
+import { JoinPicks } from '@/features/join/JoinPicks';
 import { andMore, headcountOf, he, joiningAs, missingItems } from '@/i18n/he';
 import { initial } from '@/features/trip/derive';
 import { signInAsGuest, signInWithGoogle, statusOf, type AuthResult } from '@/lib/api';
 import { rtl } from '@/lib/bidi';
-import { formatRange } from '@/lib/dates';
+import { countdown, formatRange } from '@/lib/dates';
 import { inviteToken, takenName, whoIsIn } from '@/lib/invite';
+import { keepPicks, pickLines, type Offered, type Pick, type Picked } from '@/lib/joinPicks';
 import { testId } from '@/lib/testId';
 import { useReducedMotion } from '@/lib/useReducedMotion';
+import { takePicks } from '@/state/split';
 import { useSession } from '@/state/store';
 import { joinTrip, tripsKey, useInvite } from '@/state/trips';
 import { avatarSize, colors, layout, space, surface, type } from '@/theme';
+
+type Preview = NonNullable<ReturnType<typeof useInvite>['data']>;
+
+/** What can be ticked: nothing once the trip is over, or on an API from before picking. */
+const offeredIn = (trip: Preview | undefined): Offered[] => {
+  if (!trip || countdown(trip.startsOn, trip.endsOn).phase === 'after') return [];
+  return (trip as { picks?: Offered[] }).picks ?? [];
+};
 
 /** Invite links land here (JoinV2): a preview anyone can see, then sign in and join. */
 export default function Join() {
@@ -33,6 +44,12 @@ export default function Join() {
   const invite = useInvite(token);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  // Beside `busy`, which a fast double tap gets past: two guests would sign in.
+  const sending = useRef(false);
+  const [chosen, setChosen] = useState<Pick[]>([]);
+  // The page as it was when join was pressed: signing in clears the preview, and the one that
+  // comes back may say "already in" before the picks are taken.
+  const [attempt, setAttempt] = useState<{ trip: Preview; guest: boolean; userId?: string }>();
   // Whether we've asked "is that you?" about the typed name.
   const [asked, setAsked] = useState(false);
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -54,12 +71,15 @@ export default function Join() {
     gcTime: 0,
   });
 
-  /** To the trip; `joined` when we just got in, so it asks once who comes along and what we'll bring. */
-  const open = (tripId: string, joined = false) => {
+  /**
+   * To the trip; `joined` when we just got in, so it asks once who comes along and what we'll
+   * bring, or says what became of what we ticked (`picked`).
+   */
+  const open = (tripId: string, joined = false, picked?: Picked) => {
     void queryClient.invalidateQueries({ queryKey: tripsKey });
     router.replace({
       pathname: '/trips/[tripId]',
-      params: joined ? { tripId, joined: '1' } : { tripId },
+      params: { tripId, ...(joined && { joined: '1' }), ...(picked && { picked }) },
     });
   };
 
@@ -70,27 +90,56 @@ export default function Join() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `open` is new every render
   }, [approvedTrip]);
 
-  // Opening the link to a trip we're already in goes straight to it (#125).
+  /** In: takes what was ticked, then opens the trip. */
+  const enter = async (tripId: string, trip: Preview, userId: string | undefined) => {
+    const offered = offeredIn(trip);
+    const lines = userId ? pickLines(keepPicks(chosen, offered), offered, userId) : [];
+    open(tripId, true, lines.length > 0 ? await takePicks(tripId, lines) : undefined);
+  };
+
+  // Opening the link to a trip we're already in goes straight to it (#125), once joining here is
+  // over: it opens the trip itself, unless only its answer got lost.
   const memberOf = membership?.status === 'active' ? membership.tripId : undefined;
   useEffect(() => {
-    if (!memberOf) return;
+    if (!memberOf || sending.current) return;
+    if (attempt?.userId) {
+      sending.current = true;
+      void enter(memberOf, attempt.trip, attempt.userId);
+      return;
+    }
     showToast(he.join.alreadyIn);
     open(memberOf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `open` is new every render
-  }, [memberOf]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `open` and `enter` are new every render
+  }, [memberOf, busy]);
 
   const join = async (signingIn?: () => Promise<AuthResult>) => {
-    if (busy) return;
+    const trip = invite.data;
+    if (sending.current || !trip) return;
+    sending.current = true;
     setBusy(true);
-    try {
-      if (signingIn) await signIn(await signingIn());
-    } catch {
+    const stop = () => {
+      sending.current = false;
       setBusy(false);
+    };
+    let userId = me?.userId;
+    setAttempt({ trip, guest: !me, userId });
+    try {
+      if (signingIn) {
+        const result = await signingIn();
+        userId = result.user.id;
+        await signIn(result);
+        setAttempt({ trip, guest: !me, userId });
+      }
+    } catch {
+      stop();
       return showToast(he.errors.signIn, 'error');
     }
     try {
       const result = await joinTrip(token);
-      if (result.status === 'active') return open(result.tripId, true);
+      if (result.status === 'active') return await enter(result.tripId, trip, userId);
+      // An organizer approves first now: what was ticked waits for nobody.
+      setChosen([]);
+      setAttempt(undefined);
       setState('pending');
     } catch (error) {
       const status = statusOf(error);
@@ -98,7 +147,7 @@ export default function Join() {
       // 401: the session expired; the store says so and this page asks for a name again.
       else if (status !== 401) showToast(he.errors.failed, 'error');
     }
-    setBusy(false);
+    stop();
   };
   const taken = takenName(invite.data?.members.map((m) => m.name) ?? [], name);
   // The question pushes the button off a small screen: bring both into view, once, and only when
@@ -116,13 +165,14 @@ export default function Join() {
     void join(() => signInAsGuest(trimmed));
   };
 
-  if (invite.isPending || memberOf) return <Loader line={he.states.joinLoading} />;
+  const trip = busy && attempt ? attempt.trip : invite.data;
+  if (!trip ? invite.isPending : !busy && memberOf) return <Loader line={he.states.joinLoading} />;
 
   const leave = {
     label: me ? he.join.toTrips : he.join.toStart,
     onPress: () => router.replace('/'),
   };
-  if (!invite.data) {
+  if (!trip) {
     return (statusOf(invite.error) ?? 500) < 500 ? (
       <StateScreen
         spot="signpost"
@@ -148,7 +198,6 @@ export default function Join() {
       />
     );
 
-  const trip = invite.data;
   if (pending)
     return (
       <View style={styles.screen} accessibilityLiveRegion="polite">
@@ -168,6 +217,16 @@ export default function Join() {
         <Callout title={he.states.tip} text={he.join.pendingTip} />
       </View>
     );
+
+  const offered = offeredIn(trip);
+  const picks = keepPicks(chosen, offered);
+  const joinLabel = busy
+    ? he.join.joining
+    : picks.length > 0
+      ? he.join.joinWith(picks.length)
+      : he.join.join;
+  // While joining as a guest the form stays, though signing in already made us someone.
+  const asGuest = busy && attempt ? attempt.guest : !me;
 
   return (
     <ScrollView
@@ -208,30 +267,41 @@ export default function Join() {
         {trip.missingCount > 0 && (
           <View style={styles.missing}>
             <Text style={styles.missingTitle}>{missingItems(trip.missingCount)}</Text>
-            <Text style={styles.meta}>
-              {/* Each name isolated, so `סוללות AA, Tent גדול` keeps its order. */}
-              {(trip.missingCount > trip.missingItems.length
-                ? [
-                    ...trip.missingItems.map(rtl),
-                    andMore(trip.missingCount - trip.missingItems.length),
-                  ]
-                : trip.missingItems.map(rtl)
-              ).join(', ')}
-            </Text>
+            {offered.length > 0 ? (
+              <JoinPicks
+                offered={offered}
+                picks={picks}
+                more={trip.missingCount - offered.length}
+                disabled={busy}
+                onChange={setChosen}
+              />
+            ) : (
+              <Text style={styles.meta}>
+                {/* Each name isolated, so `סוללות AA, Tent גדול` keeps its order. */}
+                {(trip.missingCount > trip.missingItems.length
+                  ? [
+                      ...trip.missingItems.map(rtl),
+                      andMore(trip.missingCount - trip.missingItems.length),
+                    ]
+                  : trip.missingItems.map(rtl)
+                ).join(', ')}
+              </Text>
+            )}
           </View>
         )}
       </View>
 
-      {me ? (
+      {!asGuest ? (
         <>
           <PillButton
-            label={busy ? he.join.joining : he.join.join}
+            label={joinLabel}
             size="lg"
             wide
             disabled={busy}
+            {...testId('join-submit')}
             onPress={() => join()}
           />
-          <Text style={styles.note}>{joiningAs(me.name)}</Text>
+          {me && <Text style={styles.note}>{joiningAs(me.name)}</Text>}
         </>
       ) : (
         <>
@@ -256,7 +326,7 @@ export default function Join() {
             </View>
           )}
           <PillButton
-            label={busy ? he.join.joining : asked && taken ? he.join.notMe : he.join.join}
+            label={asked && taken && !busy ? he.join.notMe : joinLabel}
             size="lg"
             wide
             disabled={!name.trim() || busy}

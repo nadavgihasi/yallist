@@ -1084,6 +1084,14 @@ export const he = {
     nameLabel: 'איך קוראים לך?',
     join: 'הצטרפות לטיול',
     joining: 'מצטרפים…',
+    /** The button once things are ticked: how many things, not units. */
+    joinWith: (n: number) => (n === 1 ? 'הצטרפות, ופריט אחד עליי' : `הצטרפות, ו־${n} פריטים עליי`),
+    /** Over what can be ticked before joining. */
+    pickHint: 'מסמנים מה לקחת, או פשוט מצטרפים',
+    pickGroup: { bring: 'מה להביא', buy: 'מה לקנות' },
+    pickLabel: (name: string, left: number) => `${name}, חסרים ${left}`,
+    pickedLabel: (name: string, n: number, left: number) => `${name}, ${n} מתוך ${left}`,
+    pickAmount: (name: string, question: string) => `${isolate(name)}: ${question}`,
     noAccount: 'בלי הורדה ובלי סיסמה. אפשר להתקין את האפליקציה אחר כך.',
     /** Joining as a guest under a member's name: it may be them, signed out. */
     sameNameTitle: (name: string) => `כבר יש בטיול ${isolate(name)}`,
@@ -1373,6 +1381,13 @@ export const he = {
     pick: 'בחירת מה להביא',
     later: 'אחר כך',
     done: 'סיימתי',
+    /** After ticking things on the join page: what became of them. */
+    mine: (items: string) => `אצלך: ${items}`,
+    someTaken: 'חלק ממה שסימנת כבר נלקח בינתיים.',
+    allTaken: 'בינתיים לקחו את מה שסימנת.',
+    allTakenNoMore: 'בינתיים לקחו את מה שסימנת, ועכשיו כבר יש מי שמביא הכול.',
+    picksFailed: 'ההצטרפות הצליחה, אבל הפריטים לא נרשמו. אפשר לקחת אותם מהרשימה.',
+    more: 'עוד מהרשימה',
   },
   profile: {
     title: 'הפרופיל שלי',
