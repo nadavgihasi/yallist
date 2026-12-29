@@ -477,6 +477,7 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
         'missingItems',
         'name',
         'peopleCount',
+        'picks',
         'startsOn',
       ]);
       // The camp list has items everyone brings for themselves, which nobody else can cover.
@@ -488,6 +489,78 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
         missingCount: shared.length,
       });
       expect(preview.missingItems).toEqual(shared.slice(0, 6).map((i) => i.name));
+      // Of what can be picked: the same six, and nothing about who holds what.
+      expect(preview.picks).toEqual(
+        shared
+          .slice(0, 6)
+          .map(({ id, name, list, quantityNeeded }) => ({ id, name, list, left: quantityNeeded })),
+      );
+    });
+
+    it('offers a guest only what the claims request would give', async () => {
+      const organizer = await guest('organizer');
+      const data = await createTrip(organizer, { template: 'blank' });
+      const tripId = data.trip.id;
+      const add = async (
+        name: string,
+        list: 'bring' | 'buy',
+        kind: 'single' | 'qty' | 'each' = 'single',
+      ) => {
+        const res = await client.trips[':tripId'].items.$post(
+          {
+            param: { tripId },
+            json: { name, list, kind, ...(kind === 'qty' && { quantityNeeded: 5 }) },
+          },
+          as(organizer),
+        );
+        return (await res.json()).id;
+      };
+      const claim = async (itemId: string, quantity: number) =>
+        expect(
+          (
+            await client.trips[':tripId'].items[':itemId'].claim.$put(
+              { param: { tripId, itemId }, json: { quantity } },
+              as(organizer),
+            )
+          ).status,
+        ).toBe(200);
+      const preview = async () =>
+        (await client.invites[':token'].$get({ param: { token: data.inviteToken } })).json();
+
+      const chairs = await add('chairs', 'bring', 'qty');
+      const tent = await add('tent', 'bring');
+      await add('bag', 'bring', 'each');
+      const water = await add('water', 'buy', 'qty');
+      for (const n of [1, 2, 3, 4]) await add(`thing ${n}`, 'bring');
+      await claim(chairs, 2);
+      await claim(tent, 1);
+      const before = await preview();
+      expect(before.picks.find((p) => p.id === chairs)?.left).toBe(3);
+      expect(before.picks.map((p) => p.name)).toEqual(before.missingItems);
+      expect(before.picks.map((p) => p.name)).not.toContain('tent');
+      expect(before.picks.map((p) => p.name)).not.toContain('bag');
+
+      // Partly in a run: still missing, and nothing takes its place.
+      await claim(water, 2);
+      const run = await client.trips[':tripId'].runs.$post(
+        { param: { tripId }, json: { itemIds: [water] } },
+        as(organizer),
+      );
+      expect(run.status).toBe(200);
+      await sql`update claims set quantity = 2 where item_id = ${water}`;
+      const during = await preview();
+      expect(during.missingItems).toContain('water');
+      expect(during.picks.map((p) => p.name)).toEqual(
+        during.missingItems.filter((n) => n !== 'water'),
+      );
+
+      await client.trips[':tripId'].$patch(
+        { param: { tripId }, json: { requireApproval: true } },
+        as(organizer),
+      );
+      const closed = await preview();
+      expect(closed.picks).toEqual([]);
+      expect(closed.missingItems).toEqual(during.missingItems);
     });
 
     it("names who's in to anyone with the link: display names and colors, nothing else", async () => {

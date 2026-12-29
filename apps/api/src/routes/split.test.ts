@@ -116,6 +116,53 @@ describe.skipIf(!DATABASE_URL)("splitting what's left", () => {
       order by payload->>'itemId', to_user`;
   const total = (claims: { quantity: number }[]) => claims.reduce((n, c) => n + c.quantity, 0);
 
+  it('takes what a guest picked on the invite once they join, and only once', async () => {
+    const { a, b, tripId } = await trip();
+    const { inviteToken } = await (
+      await client.trips[':tripId'].$get({ param: { tripId } }, as(a))
+    ).json();
+    // Leave little enough missing for the preview to name both lists.
+    const all = await (await client.trips[':tripId'].$get({ param: { tripId } }, as(a))).json();
+    const keep = ['bring', 'buy'].flatMap((list) =>
+      all.items.filter((i) => i.list === list && i.kind !== 'each').slice(0, 2),
+    );
+    for (const i of all.items)
+      if (!keep.some((k) => k.id === i.id))
+        await client.trips[':tripId'].items[':itemId'].$delete(
+          { param: { tripId, itemId: i.id } },
+          as(a),
+        );
+    const preview = await (
+      await client.invites[':token'].$get({ param: { token: inviteToken } })
+    ).json();
+    expect(new Set(preview.picks.map((p) => p.list))).toEqual(new Set(['bring', 'buy']));
+    expect(preview.picks).toHaveLength(4);
+
+    const guest = await signInAsGuest(app, 'guest');
+    const lines: Line[] = preview.picks.map((p) => ({
+      itemId: p.id,
+      list: p.list,
+      userId: guest.id,
+      held: 0,
+      add: p.left,
+    }));
+    expect((await send(guest, tripId, lines)).status).toBe(404);
+    await client.invites[':token'].join.$post(
+      { param: { token: inviteToken }, json: {} },
+      as(guest),
+    );
+    const gone = preview.picks[0]!;
+    expect((await claim(b, tripId, gone.id, gone.left)).status).toBe(200);
+    const first = await split(guest, tripId, lines);
+    expect(first.skipped.map((l) => l.itemId)).toEqual([gone.id]);
+    expect(first.given).toHaveLength(3);
+    const logged = async () =>
+      Number((await sql`select count(*) from activity where trip_id = ${tripId}`)[0]!.count);
+    const before = await logged();
+    expect(await split(guest, tripId, lines)).toEqual(first);
+    expect(await logged()).toBe(before);
+  });
+
   it('hands out many items at once, as ordinary claims given by the caller', async () => {
     const { a, b, c, tripId, single, other, qty } = await trip();
     published = [];

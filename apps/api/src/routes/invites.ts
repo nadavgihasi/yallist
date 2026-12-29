@@ -1,4 +1,10 @@
-import { activeMemberIds, peopleComing, PERSON_NAME_MAX, tripGlance } from '@yallist/domain';
+import {
+  activeMemberIds,
+  claimedQuantity,
+  peopleComing,
+  PERSON_NAME_MAX,
+  tripGlance,
+} from '@yallist/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -19,6 +25,9 @@ type Membership = { status: 'active' | 'pending'; tripId: string } | { status: '
 
 /** How many members the invite preview names; `memberCount` counts them all. */
 const PREVIEW_MEMBERS = 8;
+
+/** How many missing things it names; `missingCount` counts them all. */
+const PREVIEW_MISSING = 6;
 
 const tokenParam = z.object({ token: z.string().min(1).max(64) });
 
@@ -43,6 +52,9 @@ export const inviteRoutes = (auth: Auth, db: Db, notify: Publish) =>
           ? { status, tripId: data.trip.id }
           : { status: 'none' };
       const { missing } = tripGlance(data.items, data.claims, data.expenses, activeIds);
+      const named = missing.slice(0, PREVIEW_MISSING);
+      // Someone is out buying these: the claims request would skip them.
+      const inRun = new Set(data.claims.filter((cl) => cl.runId).map((cl) => cl.itemId));
       return c.json({
         name: data.trip.name,
         startsOn: data.trip.startsOn,
@@ -52,7 +64,18 @@ export const inviteRoutes = (auth: Auth, db: Db, notify: Publish) =>
         /** Those who come with them too, as the trip counts them. */
         peopleCount: peopleComing(activeIds, data.rides.companions),
         missingCount: missing.length,
-        missingItems: missing.slice(0, 6).map((i) => i.name),
+        missingItems: named.map((i) => i.name),
+        // Those of them a guest can say they'll bring before joining (docs/specs/join-and-bring.md):
+        // the app takes them with POST /trips/:id/claims once in, which only members can. None
+        // where an organizer approves first.
+        picks: (data.trip.requireApproval ? [] : named)
+          .filter((i) => i.list !== 'buy' || !inRun.has(i.id))
+          .map((i) => ({
+            id: i.id,
+            name: i.name,
+            list: i.list,
+            left: i.quantityNeeded - claimedQuantity(i.id, data.claims),
+          })),
         // Who's in, so a joiner sees whose trip it is: display names and avatar colors only (no
         // ids, no photos, which only trip-mates see), the first few to join.
         members: data.members
