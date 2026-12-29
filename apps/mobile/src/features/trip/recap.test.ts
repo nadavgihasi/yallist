@@ -235,7 +235,7 @@ describe('recapShareText', () => {
       expenses: [expense(64000)],
       transfers: [transfer('noa', 'me', 12300)],
     });
-    expect(text).toContain('3 משתתפים: me, dana וnoa');
+    expect(text).toContain('3 משתתפים: me, dana ו־noa');
     expect(text).toContain('me: \u2067אוהל\u2069');
     expect(text).toContain('₪640');
     expect(text).not.toContain('123');

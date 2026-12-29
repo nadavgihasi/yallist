@@ -486,7 +486,7 @@ function Footer({
   );
 }
 
-/** `ברכב: אני, נועה +2 וMaya`: every name, "אני" for mine. */
+/** `ברכב: אני, נועה +2 ו־Maya`: every name, "אני" for mine. */
 function Names({
   line,
   ids,

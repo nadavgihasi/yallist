@@ -1504,10 +1504,13 @@ export function peopleNames(names: string[]): string {
     : `${names.slice(0, 2).join(', ')} ${andMore(names.length - 2)}`;
 }
 
-/** `דנה` / `דנה ורון` / `דנה, רון ושירה` */
+/** `דנה` / `דנה ורון` / `דנה, רון ושירה`; before anything but a Hebrew letter, `דנה ו־Bob`. */
 export function joinNames(names: string[]): string {
   if (names.length <= 1) return names.join('');
-  return `${names.slice(0, -1).join(', ')} ו${names[names.length - 1]}`;
+  const last = names[names.length - 1]!;
+  // The names may come wrapped in the marks of lib/bidi.ts.
+  const and = /^[\u200E\u200F\u2066-\u2069]*[א-ת]/.test(last) ? 'ו' : 'ו־';
+  return `${names.slice(0, -1).join(', ')} ${and}${last}`;
 }
 
 /**

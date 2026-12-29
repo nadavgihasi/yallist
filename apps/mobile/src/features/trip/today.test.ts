@@ -128,7 +128,7 @@ describe('my ride', () => {
     expect(see({ cars: [car('me', ['dana', 'noa'])] })?.ride).toEqual({
       state: 'driving',
       line: he.rides.myCar,
-      second: `${RLM}ברכב: ${isolate('dana')} ו${isolate('noa')}`,
+      second: `${RLM}ברכב: ${isolate('dana')} ו־${isolate('noa')}`,
     });
     expect(see({ cars: [car('me')] })?.ride?.second).toBe(
       `${RLM}${he.rides.free(3)} · ${he.rides.missing(2)}`,

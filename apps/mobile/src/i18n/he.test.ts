@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { bagLine, fitNames, headcount, missingNames, peopleCount, removeWarning } from './he';
+import { isolate, rtl } from '@/lib/bidi';
+
+import {
+  bagLine,
+  fitNames,
+  headcount,
+  joinNames,
+  missingNames,
+  peopleCount,
+  removeWarning,
+} from './he';
 
 const RLI = '⁧';
 const PDI = '⁩';
@@ -13,6 +23,24 @@ describe('item names in a sentence', () => {
   it('isolates each name in the home card list', () => {
     expect(missingNames(names, 2)).toBe(isolated);
     expect(missingNames(names, 5)).toBe(`${isolated} ועוד 3`);
+  });
+});
+
+describe('joinNames', () => {
+  it.each([
+    [['דנה'], 'דנה'],
+    [['Bob'], 'Bob'],
+    [['דנה', 'רון'], 'דנה ורון'],
+    [['דנה', 'Bob', 'שירה'], 'דנה, Bob ושירה'],
+    [['דנה', 'רון', 'Bob'], 'דנה, רון ו־Bob'],
+    [['אוהל', '2 גזיות'], 'אוהל ו־2 גזיות'],
+  ])('joins %j', (names, expected) => {
+    expect(joinNames(names)).toBe(expected);
+  });
+
+  it('looks past the direction marks around a name', () => {
+    expect(joinNames(['דנה', isolate('רון')])).toBe(`דנה ו${isolate('רון')}`);
+    expect(joinNames(['דנה', rtl('Bob')])).toBe(`דנה ו־${rtl('Bob')}`);
   });
 });
 
