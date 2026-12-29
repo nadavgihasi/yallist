@@ -223,9 +223,11 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
           view={view}
           shares={shares}
           equal={!weighted && !here}
-          onAccept={(only) => {
+          here={here && byPeople && weighted}
+          onChange={(only) => {
             setHere(only);
-            setChoice({ ...choice, mode: undefined });
+            // Weights typed by hand before would count over the trip's numbers.
+            setChoice({});
           }}
         />
       )}

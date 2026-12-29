@@ -14,23 +14,26 @@ import { splitSetting, uncounted } from './peopleSplit';
 
 /**
  * Offers to split by people where an equal split misses those someone brings: the trip's setting
- * for an organizer, who can also take it back here, and this one expense for anyone else. Turned
- * down once, it stays away on this device.
+ * for an organizer, and this one expense for anyone else. Either can be taken back here. Turned down
+ * once, it stays away on this device.
  */
 export function PeopleOffer({
   data,
   view,
   shares,
   equal,
-  onAccept,
+  here,
+  onChange,
 }: {
   data: TripData;
   view: TripView;
   shares: readonly string[];
   /** Whether it's split equally now: any other way was chosen on purpose. */
   equal: boolean;
-  /** Follow the trip's numbers from here on; `here` when only this expense does. */
-  onAccept: (here: boolean) => void;
+  /** Whether this expense alone is split by people now. */
+  here: boolean;
+  /** Start the split over, following the trip's setting; `here` when only this expense is by people. */
+  onChange: (here: boolean) => void;
 }) {
   const tripId = data.trip.id;
   const me = useMe().userId;
@@ -40,17 +43,19 @@ export function PeopleOffer({
   const words = he.peopleOffer;
 
   // Only while the setting holds: a refusal rolls it back, and then the offer returns.
-  if (turnedOn && splitSetting(data)) {
+  const forTrip = turnedOn && splitSetting(data);
+  if (forTrip || here) {
     return (
       <View accessibilityLiveRegion="polite" {...testId('people-offer-done')}>
         <Callout
-          title={words.done}
+          title={forTrip ? words.done : words.doneHere}
           second={{
             label: words.undo,
             onPress: () => {
               setTurnedOn(false);
               dismiss();
-              act({ type: 'setSplitByPeople', on: false });
+              if (forTrip) act({ type: 'setSplitByPeople', on: false });
+              onChange(false);
             },
             testID: 'people-offer-undo',
           }}
@@ -74,7 +79,7 @@ export function PeopleOffer({
               setTurnedOn(true);
               act({ type: 'setSplitByPeople', on: true });
             }
-            onAccept(!organizer);
+            onChange(!organizer);
           },
           testID: 'people-offer-accept',
         }}

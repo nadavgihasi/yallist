@@ -307,6 +307,21 @@ export function ExpenseForm({
         )}
       </View>
 
+      {!expense && !car && (
+        <PeopleOffer
+          data={data}
+          view={view}
+          shares={shares}
+          equal={mode === 'equal' && !here}
+          here={here && byPeople && mode === 'weights'}
+          onChange={(only) => {
+            setHere(only);
+            // Weights typed by hand before would count over the trip's numbers.
+            setChoice({});
+          }}
+        />
+      )}
+
       <PersonPicker
         view={view}
         ids={payers}
@@ -362,18 +377,6 @@ export function ExpenseForm({
           </Text>
         )}
       </View>
-      {!expense && !car && (
-        <PeopleOffer
-          data={data}
-          view={view}
-          shares={shares}
-          equal={mode === 'equal' && !here}
-          onAccept={(only) => {
-            setHere(only);
-            setChoice({ ...choice, mode: undefined });
-          }}
-        />
-      )}
 
       {!byAmount && (
         <>

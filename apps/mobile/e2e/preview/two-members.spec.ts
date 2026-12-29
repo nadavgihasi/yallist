@@ -453,9 +453,18 @@ test('an equal split that misses who someone brings offers to count them', async
 
   // A member: for this expense alone.
   await open(noa);
+  // Weights typed by hand before accepting don't count.
+  await noa.locator('#expense-split-weights').click();
+  await noa.locator('[id^="weight-more-"]').first().click();
+  await noa.locator('#expense-split-equal').click();
   await noa.locator('#people-offer-accept').click();
   await expect(noa.locator(extra)).toHaveCount(1);
   await expect(noa.locator('#people-offer')).toBeHidden();
+  await expect(noa.locator('#people-offer-done')).toBeVisible();
+  await expect(noa.locator('#expense-split-why')).toBeVisible();
+  await expect(noa.locator('#expense-weights-reset')).toHaveCount(0);
+  await noa.locator('#people-offer-undo').click();
+  await expect(noa.locator(extra)).toHaveCount(0);
 
   // An organizer: for the trip, and back.
   await open(dana);
