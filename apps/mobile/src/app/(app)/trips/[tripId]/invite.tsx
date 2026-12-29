@@ -140,7 +140,8 @@ function LastGroup({ name, members }: NonNullable<ReturnType<typeof lastGroup>>)
       </View>
       {/* Wraps before it cuts: the old trip's name, then the names. */}
       <View style={styles.who}>
-        <Text style={[styles.names, styles.from]} numberOfLines={1}>
+        {/* Two lines: cut in one, a long English name would lose its start, not its end. */}
+        <Text style={[styles.names, styles.from]} numberOfLines={2}>
           {he.invite.lastGroup(name)}
         </Text>
         <View style={styles.list}>
