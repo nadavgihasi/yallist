@@ -29,6 +29,7 @@ import type { TripView } from './derive';
 import { dayLabel, expenseDays, expenseEffect, type ExpenseEffect } from './expenseDays';
 import { FitAmount } from './FitAmount';
 import { MONEY_PARTS, type MoneyPart } from './parts';
+import { PayNumberAsk } from './PayNumberAsk';
 import { PayRow } from './PayRow';
 import { expenseKey } from './reveal';
 import { RevealTarget } from './RevealTarget';
@@ -123,8 +124,6 @@ export function MoneyTab({
   };
   // Square: nothing open either way (what I paid is already in the transfers).
   const square = myOpen.length === 0 && toMe.length === 0;
-  // Owed money with nowhere to receive it: ask for a number once there's something to receive.
-  const needsPhone = toMe.length > 0 && !view.memberById.get(me)?.paymentPhone;
 
   const tabs = (
     <SubTabs
@@ -145,7 +144,13 @@ export function MoneyTab({
     return (
       <View style={styles.wrap}>
         {tabs}
-        <Expenses data={data} view={view} me={me} onSettle={() => onPart('settle')} />
+        <Expenses
+          data={data}
+          view={view}
+          me={me}
+          owed={toMe.length > 0}
+          onSettle={() => onPart('settle')}
+        />
         <HistoryLink tripId={data.trip.id} />
       </View>
     );
@@ -247,13 +252,7 @@ export function MoneyTab({
         </Card>
       )}
 
-      {needsPhone && (
-        <Callout
-          title={he.settle.addPhoneTitle}
-          text={he.settle.addPhoneText}
-          action={{ label: he.settle.addPhone, onPress: () => router.push('/profile') }}
-        />
-      )}
+      {toMe.length > 0 && <PayNumberAsk tripId={data.trip.id} canDecline={false} />}
 
       {view.transfers.length > 0 && (
         <PillButton
@@ -399,15 +398,19 @@ function Expenses({
   data,
   view,
   me,
+  owed,
   onSettle,
 }: {
   data: TripData;
   view: TripView;
   me: string;
+  /** Someone has money to send me: a chance to say where to. */
+  owed: boolean;
   onSettle: () => void;
 }) {
   const balance = data.balances[me] ?? 0;
   const state = balanceState(balance);
+  const askNumber = owed && <PayNumberAsk tripId={data.trip.id} canDecline />;
   return data.expenses.length === 0 ? (
     <>
       <EmptyState
@@ -425,7 +428,7 @@ function Expenses({
           },
         ]}
       />
-      <Callout title={he.states.tip} text={he.money.tip} />
+      {askNumber || <Callout title={he.states.tip} text={he.money.tip} />}
     </>
   ) : (
     <>
@@ -462,6 +465,7 @@ function Expenses({
           </Pressable>
         )}
       </Card>
+      {askNumber}
       {expenseDays(data.expenses, data.payments).map(({ day, expenses, payments, totalAgorot }) => (
         <ListGroup key={day} title={dayLabel(day, today())} aside={formatShekel(totalAgorot)}>
           {expenses.map((e) => (
