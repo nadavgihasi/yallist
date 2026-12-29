@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { TripData } from '@/state/types';
 
 import { deriveTrip } from './derive';
-import { buyItemText, perPersonText, statusLine } from './labels';
+import { buyItemText, endedLine, perPersonText, statusLine } from './labels';
 
 // The theme pulls in react-native, which these unit tests don't run.
 vi.mock('@/theme', () => ({ colors: {} }));
@@ -108,5 +108,35 @@ describe('buyItemText', () => {
 
   it('is the name alone without an amount', () => {
     expect(buyItemText(buy({}), ' ')).toBe('Coca Cola');
+  });
+});
+
+describe('endedLine', () => {
+  const line = { label: 'x', detail: 'דנה 2', tone: 'missing' } as const;
+
+  it('says nothing of an item nobody took', () => {
+    expect(endedLine(line, { kind: 'missing' })).toBeUndefined();
+  });
+
+  it('says who has some of it, not how many are left', () => {
+    expect(endedLine(line, { kind: 'partial', missing: 3 })).toEqual({
+      label: 'דנה 2',
+      tone: 'ok',
+    });
+    // Someone's open shopping run says nothing of who has it.
+    expect(endedLine({ label: 'x', tone: 'ok' }, { kind: 'partial', missing: 3 })).toBeUndefined();
+  });
+
+  it("counts a per-person item without naming who didn't", () => {
+    expect(endedLine(line, { kind: 'each', have: 3, total: 5, missingIds: ['me'] })).toEqual({
+      label: 'x',
+      tone: 'ok',
+    });
+  });
+
+  it('keeps the rest as it is', () => {
+    const mine = { label: 'עליך', tone: 'mine' } as const;
+    expect(endedLine(mine, { kind: 'mine' })).toBe(mine);
+    expect(endedLine(mine, { kind: 'covered', holderIds: ['me'] })).toBe(mine);
   });
 });

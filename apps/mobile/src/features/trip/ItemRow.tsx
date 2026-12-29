@@ -23,7 +23,7 @@ import { colors, space, type } from '@/theme';
 
 import type { TripView } from './derive';
 import { ClaimStepper } from './ClaimStepper';
-import { TONE_COLOR, packedText, quantityText, statusLine } from './labels';
+import { TONE_COLOR, endedLine, packedText, quantityText, statusLine } from './labels';
 import { noteLine, ringClaim } from './rowActions';
 
 /** Dashed while something is still missing, a ring once covered, a brand check once packed. */
@@ -47,6 +47,7 @@ export function ItemRow({
   onPack,
   accent,
   showMeal = true,
+  ended = false,
 }: {
   item: Item;
   claims: readonly Claim[];
@@ -63,12 +64,14 @@ export function ItemRow({
   accent?: string;
   /** Says which meal it's an ingredient of: not on the meal's own sheet. */
   showMeal?: boolean;
+  /** The trip is over: who took it or what it cost, with nothing to claim or pack. */
+  ended?: boolean;
 }) {
   // Shown before the API made it: to read only, as there's no id to send yet.
   const pending = isPending(item.id);
   const meal = showMeal ? view.mealOf(item.mealId) : undefined;
   const status = view.status(item);
-  const line = bagLine(
+  const planned = bagLine(
     item,
     statusLine(item, status, claims, view, me),
     status.kind,
@@ -76,8 +79,9 @@ export function ItemRow({
     me,
     claims,
   );
+  const line = ended ? endedLine(planned, status) : planned;
   const qty = quantityText(item, claims);
-  const packed = packedText(item, claims, view.activeIds);
+  const packed = ended ? undefined : packedText(item, claims, view.activeIds);
   const mine = view.myQuantity(item.id);
   const myClaim = claims.find((c) => c.itemId === item.id && c.userId === me);
   // Nobody has it (or not all of it) and I have none of it: the dashed ring claims it.
@@ -91,8 +95,14 @@ export function ItemRow({
   let action = null;
   // In my bag, a per-person item is mine by itself: what's left is packing it (the ring).
   const fromBag = item.kind === 'each' && !!myClaim && inMyBag(item, bag);
+  const holders = () => {
+    const people = claims.filter((c) => c.itemId === item.id).map((c) => view.avatarOf(c.userId));
+    return people.length > 0 ? <AvatarStack people={people} size={32} /> : null;
+  };
   if (pending) {
     // Nothing to do with it yet.
+  } else if (ended && !(bought && onOpenExpense)) {
+    action = holders();
   } else if (item.kind === 'each' && !bought) {
     action = fromBag ? null : (
       <PillButton
@@ -142,14 +152,13 @@ export function ItemRow({
       />
     );
   } else {
-    const holders = claims.filter((c) => c.itemId === item.id).map((c) => view.avatarOf(c.userId));
-    if (holders.length > 0) action = <AvatarStack people={holders} size={32} />;
+    action = holders();
   }
 
   return (
     <View style={styles.row}>
       {/* My claim on a bring item: the ring packs it. Bought items are packed from my bag. */}
-      {!pending && myClaim && item.list === 'bring' ? (
+      {!ended && !pending && myClaim && item.list === 'bring' ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={myClaim.packed ? he.trip.unpack : he.trip.pack}
@@ -160,7 +169,7 @@ export function ItemRow({
         >
           <StatusRing state={myClaim.packed ? 'done' : ring} label={he.status.packed} />
         </Pressable>
-      ) : !pending && ringQuantity !== undefined ? (
+      ) : !ended && !pending && ringQuantity !== undefined ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={he.trip.ringClaim(claimLabel(item), item.name)}
@@ -171,7 +180,7 @@ export function ItemRow({
           <StatusRing state={ring} />
         </Pressable>
       ) : (
-        <StatusRing state={ring} label={line.label} />
+        <StatusRing state={ring} label={line?.label} />
       )}
       <ItemIcon name={item.name} list={item.list} color={accent} />
       <Pressable style={styles.main} onPress={onOpen} disabled={pending} accessibilityRole="button">
@@ -181,17 +190,19 @@ export function ItemRow({
               in one piece: `500 גרם` doesn't wrap between the number and its unit. */}
           {!!qty && <Text style={styles.qty}> {isolate(qty.replaceAll(' ', '\u00a0'))}</Text>}
         </Text>
-        <Text
-          style={[
-            styles.status,
-            { color: TONE_COLOR[line.tone] },
-            line.tone === 'mine' && styles.mine,
-          ]}
-        >
-          {line.label}
-          {!!line.detail && <Text style={styles.detail}> · {line.detail}</Text>}
-          {!!packed && <Text style={styles.detail}> · {packed}</Text>}
-        </Text>
+        {line && (
+          <Text
+            style={[
+              styles.status,
+              { color: TONE_COLOR[line.tone] },
+              line.tone === 'mine' && styles.mine,
+            ]}
+          >
+            {line.label}
+            {!!line.detail && <Text style={styles.detail}> · {line.detail}</Text>}
+            {!!packed && <Text style={styles.detail}> · {packed}</Text>}
+          </Text>
+        )}
         {meal ? (
           // One line with the note, so it costs no height where there's one already.
           <View style={styles.meal}>

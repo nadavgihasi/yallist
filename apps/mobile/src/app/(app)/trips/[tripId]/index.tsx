@@ -421,8 +421,9 @@ export default function TripScreen() {
     tab === 'money' &&
     moneyView === 'settle' &&
     (view.activeIds.length > 1 || view.transfers.length > 0);
+  // Nothing's added to the lists of a finished trip; expenses still are, as receipts turn up late.
   const add =
-    tab === 'people'
+    tab === 'people' || (ended && tab !== 'money')
       ? null
       : tab === 'money'
         ? payNext
@@ -679,6 +680,7 @@ export default function TripScreen() {
                   onFilter={setFilter}
                   onPart={tab === 'bring' ? setPart : undefined}
                   controlsRef={controlsRef}
+                  ended={ended}
                 />
               )}
               {tab === 'people' && (

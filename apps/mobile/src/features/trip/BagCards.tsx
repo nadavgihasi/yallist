@@ -62,7 +62,7 @@ export function BagCards({
   const brought = ended ? broughtNotInBag(view.items, data.claims, bag, me) : [];
   return (
     <>
-      {(marked > 0 || offers.length > 0) && (
+      {!ended && (marked > 0 || offers.length > 0) && (
         <BagLine tripId={data.trip.id} marked={marked} offers={offers} />
       )}
       {brought.length > 0 && <AddBrought tripId={data.trip.id} brought={brought} />}

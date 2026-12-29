@@ -1157,6 +1157,10 @@ export const he = {
     noMeal: 'עוד אין ארוחה להיום',
   },
   /** Before the trip: the place, what's missing, my ride and the meals, in one card (PlanCard). */
+  /** A finished trip. */
+  recap: {
+    noItems: 'לא היו פריטים ברשימה',
+  },
   plan: {
     label: 'לקראת הטיול',
     place: 'איפה נפגשים?',

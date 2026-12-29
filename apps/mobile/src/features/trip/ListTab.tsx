@@ -54,6 +54,7 @@ export function ListTab({
   onFilter,
   onPart,
   controlsRef,
+  ended = false,
 }: {
   list: ListKind;
   part?: BringPart;
@@ -65,6 +66,8 @@ export function ListTab({
   onPart?: (part: BringPart) => void;
   /** The last control above the list, which the floating button must not cover. */
   controlsRef?: Ref<ViewNode>;
+  /** The trip is over: who took what, with nothing left to plan or add. */
+  ended?: boolean;
 }) {
   const tripId = data.trip.id;
   const act = useTripAction(tripId);
@@ -80,7 +83,7 @@ export function ListTab({
   // What this view lists, before its filter.
   const scope = !bring ? listItems : mineView ? mine : shared;
   // My list is short and all mine: no filters. A filter the view lacks shows everything.
-  const filters = mineView ? [] : bring ? SHARED_FILTERS : FILTERS;
+  const filters = ended || mineView ? [] : bring ? SHARED_FILTERS : FILTERS;
   const filter = filters.includes(listFilter) ? listFilter : 'all';
   const shown = (f: ListFilter) =>
     filterItems(scope, f, data.claims, data.expenses, view.activeIds, me);
@@ -106,7 +109,10 @@ export function ListTab({
         items: all.filter((i) => visible.has(i.id)),
       };
     })
-    .filter((g) => g.items.length > 0 || (g.category && g.empty && filter === 'all' && !mineView));
+    .filter(
+      (g) =>
+        g.items.length > 0 || (!ended && g.category && g.empty && filter === 'all' && !mineView),
+    );
 
   const addItem = (categoryId: string) =>
     router.push({ pathname: '/trips/[tripId]/items/new', params: { tripId, list, categoryId } });
@@ -116,10 +122,10 @@ export function ListTab({
       params: { tripId, categoryId },
     });
 
-  const progress = bring && !mineView && listProgress(scope, data.claims, view.activeIds);
+  const progress = !ended && bring && !mineView && listProgress(scope, data.claims, view.activeIds);
   const packed = mineView ? myPackedCount(mine, data.claims, me) : 0;
   // Adding goes on the shared view: my list only shows what's already there.
-  const adds = filter === 'all' && !mineView;
+  const adds = !ended && filter === 'all' && !mineView;
 
   return (
     <View style={[styles.wrap, tight && styles.wrapTight]}>
@@ -136,9 +142,10 @@ export function ListTab({
           />
         </View>
       )}
-      {list === 'buy' && <ShopBanner data={data} view={view} me={me} />}
+      {/* After the trip, only a run I left open: the banner is how to finish or cancel it. */}
+      {list === 'buy' && (!ended || view.myRun) && <ShopBanner data={data} view={view} me={me} />}
       {mineView && <BagCards data={data} view={view} me={me} bag={bag} />}
-      {mineView && mine.length > 0 && (
+      {!ended && mineView && mine.length > 0 && (
         <View style={styles.progressWrap}>
           <Text style={styles.progress} {...testId('mine-packed')}>
             {he.trip.minePacked(packed, mine.length)}
@@ -181,7 +188,11 @@ export function ListTab({
         </View>
       )}
       {groups.length === 0 &&
-        (mineView ? (
+        (ended ? (
+          <Card>
+            <Text style={styles.progress}>{he.recap.noItems}</Text>
+          </Card>
+        ) : mineView ? (
           <EmptyState
             spot={data.trip.cover}
             {...he.trip.empty.mineList}
@@ -234,7 +245,8 @@ export function ListTab({
         ))}
       {groups.map(({ category, total, missing, items }, index) => (
         <Card key={category?.id ?? 'none'} gap={space[3]}>
-          {/* The card's small muted title (trip.html "ציוד"), with ✎ for the category sheet. */}
+          {/* The card's small muted title (trip.html "ציוד"), with ✎ for the category sheet until
+              the trip is over. */}
           <View style={styles.header}>
             <View
               style={[styles.dot, { backgroundColor: categoryAccent(category?.color, index) }]}
@@ -242,8 +254,8 @@ export function ListTab({
             <Text style={styles.title} accessibilityRole="header">
               {category?.name ?? he.trip.uncategorized}
             </Text>
-            {total > 0 && <Text style={styles.aside}>{groupSummary(missing)}</Text>}
-            {category && (
+            {!ended && total > 0 && <Text style={styles.aside}>{groupSummary(missing)}</Text>}
+            {!ended && category && (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={he.trip.editCategory(category.name)}
@@ -262,7 +274,8 @@ export function ListTab({
                 claims={data.claims}
                 view={view}
                 me={me}
-                bag={list === 'bring' ? bag : undefined}
+                bag={list === 'bring' && !ended ? bag : undefined}
+                ended={ended}
                 onOpen={() =>
                   router.push({
                     pathname: '/trips/[tripId]/items/[itemId]',

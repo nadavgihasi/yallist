@@ -60,8 +60,13 @@ If the trip has meals, a quiet `לתפריט` link ends the card, so the meals p
 
 ## Lists and money below
 
-- ציוד and קניות stay, with their rows and who took each. Gone: filter chips, progress and missing counts, claim
-  buttons, bag cards, shopping run banner, suggestions, copy from a trip, every add button (floating too), invite.
+- ציוד and קניות stay, with their rows and who took each. A row still opens its item. Gone: filter chips,
+  progress and missing counts, packing (the row's ring and `ארוז`), claim buttons, the category ✎, the bag's
+  offers, suggestions, copy from a trip, every add button (floating too), invite.
+- A row nobody took has no status line, one taken in part names who has some, and a per-person one says
+  `3 מתוך 5` with no `עוד לא`.
+- Two things stay because nothing else does their job: `הרשימה שלי` still offers to add what I brought to my
+  bag, and a shopping run I left open keeps its banner, the only way to finish or cancel it.
 - An empty list says `לא היו פריטים ברשימה`.
 - כסף is unchanged, adding expenses and payments included: receipts turn up late.
 - ניהול is unchanged: dates, album and members are managed there.

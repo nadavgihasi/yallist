@@ -99,6 +99,27 @@ export function statusLine(
   }
 }
 
+/**
+ * A row's status once the trip is over: who took it, never what's missing. Nothing where nobody
+ * did.
+ */
+export function endedLine(
+  line: ReturnType<typeof statusLine>,
+  status: ItemStatus,
+): ReturnType<typeof statusLine> | undefined {
+  switch (status.kind) {
+    case 'missing':
+      return undefined;
+    case 'partial':
+      // Who has some of it, in place of how many are left.
+      return line.detail ? { label: line.detail, tone: 'ok' } : undefined;
+    case 'each':
+      return { label: line.label, tone: 'ok' };
+    default:
+      return line;
+  }
+}
+
 /** Appended to the status line: `ארוז` once every claim is packed, `ארזו 2 מתוך 3` before. */
 export function packedText(
   item: Item,
