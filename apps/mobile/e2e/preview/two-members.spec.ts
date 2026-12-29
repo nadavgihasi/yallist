@@ -480,6 +480,7 @@ test('an equal split that misses who someone brings offers to count them', async
   await expect(noa.locator('#expense-split-why')).toBeVisible();
   await expect(noa.locator('#expense-weights-reset')).toHaveCount(0);
   await expect(noa.locator('#people-offer-trip')).toHaveCount(0);
+  await noa.waitForTimeout(500);
   await noa.locator('#people-offer-undo').click();
   await expect(noa.locator(extra)).toHaveCount(0);
   // It states a fact, so taking it back leaves it there.
@@ -491,17 +492,22 @@ test('an equal split that misses who someone brings offers to count them', async
   dana.on('request', (r) => {
     if (r.method() === 'PATCH') changes.push(r.postDataJSON());
   });
-  await dana.locator('#people-offer-accept').click();
+  // A double tap counts once: the button to take it back comes up in the same place.
+  await dana.locator('#people-offer-accept').dblclick();
   await expect(dana.locator('#people-offer-done')).toContainText('מתחלקים ל־3');
   await expect(dana.locator(extra)).toHaveCount(1);
   expect(changes).toEqual([]);
+  // Longer than a double tap.
+  await dana.waitForTimeout(500);
   await dana.locator('#people-offer-trip').click();
   await expect(dana.locator('#people-offer-done')).toContainText('מעכשיו הטיול לפי אנשים');
+  await dana.waitForTimeout(500);
   await dana.locator('#people-offer-undo').click();
   await expect(dana.locator(extra)).toHaveCount(0);
   await expect(dana.locator('#people-offer')).toBeVisible();
   await expect.poll(() => changes).toEqual([{ splitByPeople: true }, { splitByPeople: false }]);
 
+  await dana.waitForTimeout(500);
   // Saved in one tap from beside Save: Noa pays for two of the three.
   await dana.locator('#expense-amount').fill('90');
   await dana.locator('#expense-what').fill('Gas');
@@ -770,6 +776,45 @@ test('covered while on the shopping list: a toast leads to the postcard', async 
   await noa.locator('#item-release').click();
   await expect(dana.locator('#trip-hero-missing')).toBeVisible({ timeout: 10_000 });
   await expect(dana.locator('#covered-postcard')).toHaveCount(0);
+});
+
+test('a refused setting is not mine to undo once someone else turns it on', async ({
+  page: dana,
+  noa,
+}) => {
+  await join(dana, noa);
+  await noa.locator('#plan-ride').click();
+  const counted = noa.waitForResponse((r) => r.url().endsWith('/rides/companions'));
+  await noa.locator('#rides-companions-add').click();
+  expect((await counted).ok()).toBe(true);
+  await dana.reload();
+  await dana.locator('#trip-tab-money').click();
+  await dana.locator('#trip-add').click();
+  await dana.locator('#people-offer-accept').click();
+  const tripPath = /\/trips\/[0-9a-f-]{36}$/;
+  await dana.route(tripPath, async (route) => {
+    const method = route.request().method();
+    if (method === 'PATCH') return route.fulfill({ status: 403, json: {} });
+    if (method !== 'GET' || route.request().resourceType() === 'document') return route.fallback();
+    const response = await route.fetch();
+    const data = (await response.json()) as { trip: object };
+    // Off until it was refused, then another organizer's.
+    if (refused) data.trip = { ...data.trip, splitByPeople: true };
+    return route.fulfill({ response, json: data });
+  });
+  let refused = false;
+  await dana.waitForTimeout(500);
+  await dana.locator('#people-offer-trip').click();
+  await expect(dana.getByText('רק מארגנים יכולים לשנות את זה')).toBeVisible();
+  await expect(dana.locator('#people-offer-done')).toContainText('מתחלקים ל־3');
+  refused = true;
+
+  // As if she came back to the app, until the trip is stale and fetched again.
+  await expect(async () => {
+    await dana.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+    await expect(dana.locator('#people-offer-done')).toHaveCount(0, { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await dana.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test('the shopping is split too, from its own list, and with the equipment', async ({

@@ -22,6 +22,9 @@ import { splitSetting, uncounted } from './peopleSplit';
 /** Shorter than this, the keyboard is up and the field being typed needs the room. */
 const MIN_HEIGHT = 420;
 
+/** The buttons trade places under the finger: a double tap's second tap isn't meant for the next. */
+const SECOND_TAP_MS = 400;
+
 /**
  * Beside Save: an equal split that misses those someone brings says so, and one tap counts them,
  * for this expense alone. An organizer can then make it the trip's rule. Either can be taken back
@@ -51,8 +54,15 @@ export function PeopleLine({
   const [turnedOn, setTurnedOn] = useState(false);
   const words = he.peopleOffer;
 
-  // Only while the setting holds: a refusal rolls it back, and this expense stays by people.
-  const forTrip = turnedOn && !!splitSetting(data);
+  // Only while the setting holds: a refusal rolls it back, and this expense stays by people. If
+  // it's on again later, that was someone else, and isn't mine to undo.
+  const on = !!splitSetting(data);
+  const [wasOn, setWasOn] = useState(on);
+  if (on !== wasOn) {
+    setWasOn(on);
+    if (!on) setTurnedOn(false);
+  }
+  const forTrip = turnedOn && on;
   const found = uncounted(data, view, shares);
   const state = forTrip
     ? 'trip'
@@ -75,14 +85,22 @@ export function PeopleLine({
     else AccessibilityInfo.sendAccessibilityEvent(target, 'focus');
   }, [state]);
 
+  const tappedAt = useRef(0);
+  const tap = (then: () => void) => () => {
+    const now = Date.now();
+    if (now - tappedAt.current < SECOND_TAP_MS) return;
+    tappedAt.current = now;
+    asked.current = true;
+    then();
+  };
+
   if (!state || height < MIN_HEIGHT) return null;
   const people = found?.people ?? 0;
-  const undo = () => {
-    asked.current = true;
+  const undo = tap(() => {
     if (forTrip) act({ type: 'setSplitByPeople', on: false });
     setTurnedOn(false);
     onChange(false);
-  };
+  });
   return (
     <View
       style={styles.row}
@@ -105,10 +123,7 @@ export function PeopleLine({
             accessibilityLabel={words.countLabel(people)}
             variant="quiet"
             size="sm"
-            onPress={() => {
-              asked.current = true;
-              onChange(true);
-            }}
+            onPress={tap(() => onChange(true))}
             {...testId('people-offer-accept')}
           />
         )}
@@ -118,11 +133,10 @@ export function PeopleLine({
             accessibilityLabel={words.wholeTripLabel}
             variant="quiet"
             size="sm"
-            onPress={() => {
-              asked.current = true;
+            onPress={tap(() => {
               setTurnedOn(true);
               act({ type: 'setSplitByPeople', on: true });
-            }}
+            })}
             {...testId('people-offer-trip')}
           />
         )}

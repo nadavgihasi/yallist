@@ -57,7 +57,7 @@ Builds on [headcount](headcount.md): the same number, `rides.companions`. A sett
 - "לחלק ל־7" splits this expense or run alone, for everyone. It starts the split over: weights typed by hand before it don't count.
 - "לכל הטיול" turns the trip's setting on at once, also if the form is then closed. Refused, it rolls back with a toast, and this expense stays by people.
 - "ביטול" goes back to "שווה", and turns the setting off if it was turned on here.
-- The numbers follow the ticks. A weight stepped by hand, or "חלקים", has no line. With parts in a run, they count those who share what the parts leave.
+- The numbers follow the ticks. A weight stepped by hand, or "חלקים", has no line, except that the trip's rule can be undone there in any mode. With parts in a run, they count those who share what the parts leave.
 - `type.caption` and quiet small buttons, no card. At 320px an organizer's buttons wrap to a second row. Under a window height of 420px (a keyboard on a short screen) it hides, to leave room for the field.
 - testIDs: `people-offer`, `people-offer-accept`, `people-offer-done`, `people-offer-trip`, `people-offer-undo`.
 
