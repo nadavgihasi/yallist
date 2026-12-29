@@ -23,6 +23,7 @@ import { colors, space, type } from '@/theme';
 
 import type { TripView } from './derive';
 import { ClaimStepper } from './ClaimStepper';
+import { isRunPurchase } from './receipts';
 import { TONE_COLOR, endedLine, packedText, quantityText, statusLine } from './labels';
 import { noteLine, ringClaim } from './rowActions';
 
@@ -101,6 +102,8 @@ export function ItemRow({
   };
   if (pending) {
     // Nothing to do with it yet.
+  } else if (status.kind === 'bought' && isRunPurchase(status.expense)) {
+    // The amount is the whole run's, so no one item of it shows it as a price.
   } else if (ended && !(bought && onOpenExpense)) {
     action = holders();
   } else if (item.kind === 'each' && !bought) {
