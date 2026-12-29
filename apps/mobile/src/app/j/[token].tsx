@@ -20,7 +20,7 @@ import { signInAsGuest, signInWithGoogle, statusOf, type AuthResult } from '@/li
 import { rtl } from '@/lib/bidi';
 import { countdown, formatRange } from '@/lib/dates';
 import { inviteToken, takenName, whoIsIn } from '@/lib/invite';
-import { keepPicks, pickLines, type Offered, type Pick, type Picked } from '@/lib/joinPicks';
+import { keepPicks, pickLines, type Offered, type Pick, type PickOutcome } from '@/lib/joinPicks';
 import { testId } from '@/lib/testId';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { takePicks } from '@/state/split';
@@ -80,7 +80,7 @@ export default function Join() {
    * To the trip; `joined` when we just got in, so it asks once who comes along and what we'll
    * bring, or says what became of what we ticked (`picked`).
    */
-  const open = (tripId: string, joined = false, picked?: Picked) => {
+  const open = (tripId: string, joined = false, picked?: PickOutcome) => {
     void queryClient.invalidateQueries({ queryKey: tripsKey });
     router.replace({
       pathname: '/trips/[tripId]',

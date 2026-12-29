@@ -13,9 +13,14 @@ export interface Pick {
   quantity: number;
 }
 
-/** How the picks went, for the welcome card. */
-export const PICKED = ['all', 'some', 'none', 'failed'] as const;
-export type Picked = (typeof PICKED)[number];
+/**
+ * How the picks went, for the welcome card. `failedHeld`: failed, for someone who may have held
+ * things before, so having some doesn't mean that only the answer got lost.
+ */
+export const PICKED = ['all', 'some', 'none', 'failed', 'failedHeld'] as const;
+export type PickOutcome = (typeof PICKED)[number];
+/** What the card says of it. */
+export type Picked = Exclude<PickOutcome, 'failedHeld'>;
 
 /**
  * The picks that still hold. What is gone from the preview drops off and an amount comes down to
@@ -60,5 +65,6 @@ export function pickResult(
 export function pickedToSay(param: string | undefined, mine: number): Picked | undefined {
   const picked = PICKED.find((p) => p === param);
   if (picked === 'all' || picked === 'some') return mine > 0 ? picked : undefined;
+  if (picked === 'failedHeld') return 'failed';
   return picked === 'failed' && mine > 0 ? 'all' : picked;
 }

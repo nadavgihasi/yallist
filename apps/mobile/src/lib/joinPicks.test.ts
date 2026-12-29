@@ -77,6 +77,8 @@ describe('pickedToSay', () => {
   it('believes the trip over the address', () => {
     expect(pickedToSay('failed', 2)).toBe('all');
     expect(pickedToSay('failed', 0)).toBe('failed');
+    // What someone back in their trip holds says nothing of what they ticked.
+    expect(pickedToSay('failedHeld', 2)).toBe('failed');
     expect(pickedToSay('all', 0)).toBeUndefined();
     expect(pickedToSay('some', 1)).toBe('some');
     expect(pickedToSay('none', 0)).toBe('none');

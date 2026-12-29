@@ -3,7 +3,7 @@ import { parseResponse, type InferRequestType } from 'hono/client';
 import { useSyncExternalStore } from 'react';
 
 import { api, statusOf } from '@/lib/api';
-import { pickResult, type Picked } from '@/lib/joinPicks';
+import { pickResult, type PickOutcome } from '@/lib/joinPicks';
 
 import { tripKey, tripsKey } from './trips';
 
@@ -45,7 +45,11 @@ const PICKS_MS = 10_000;
  * `mayHold`: they may have been in the trip all along (signed in just now, on a new device), so
  * what they already hold is read first. Without it the API would take that for these picks.
  */
-export async function takePicks(tripId: string, picks: Lines, mayHold = false): Promise<Picked> {
+export async function takePicks(
+  tripId: string,
+  picks: Lines,
+  mayHold = false,
+): Promise<PickOutcome> {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), PICKS_MS);
   const init = { signal: stop.signal };
@@ -69,7 +73,7 @@ export async function takePicks(tripId: string, picks: Lines, mayHold = false): 
     });
     return pickResult(lines, given);
   } catch {
-    return 'failed';
+    return mayHold ? 'failedHeld' : 'failed';
   } finally {
     clearTimeout(timer);
   }

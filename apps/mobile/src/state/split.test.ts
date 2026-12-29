@@ -45,6 +45,13 @@ describe('takePicks', () => {
     expect(bodies()[1]).toBe(JSON.stringify({ lines: [{ ...lines[0], held: 2 }] }));
   });
 
+  it('says a failure apart for someone who may hold things', async () => {
+    mocks.fetch.mockImplementation(async () => refused(500));
+    expect(await takePicks('trip', lines, true)).toBe('failedHeld');
+    // The trip didn't load, so nothing was sent.
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('gives up after the second, and at once when refused', async () => {
     mocks.fetch.mockImplementation(async () => refused(500));
     expect(await takePicks('trip', lines)).toBe('failed');
