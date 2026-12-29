@@ -10,6 +10,8 @@ The look of slice 2 of [glance.md](glance.md), by the Designer, checked in a sta
   Suffix "ועוד {total - shown}" (`andMore`), omitted at 0. maxChars by window width (<360 / else) below.
 - The ring is removed from the hero, home card and past row.
 
+Before the trip the hero is a row of the plan card ([before-trip.md](before-trip.md)).
+
 ## Trip hero (`ReadinessHero`), Card gap space[3]
 
 Row 1: line (flex 1, row, wrap, columnGap space[4]) + share button (unchanged, 44, `trip-hero-share`, at end).

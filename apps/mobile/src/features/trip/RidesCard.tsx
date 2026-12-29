@@ -61,7 +61,10 @@ export function RidesCard({
   /** Whether my count is the one read out when it changes. */
   live: boolean;
   onCompanions: () => void;
-  /** Under the today card, whose ride row already says the status. */
+  /**
+   * Under the today or the plan card, whose ride row already says the status. Without cars that
+   * row also offers one, so only who comes with me is left to ask here.
+   */
   brief?: boolean;
 }) {
   const act = useTripAction(data.trip.id);
@@ -118,7 +121,7 @@ export function RidesCard({
               </View>
             )}
           </Pressable>
-        ) : (
+        ) : brief ? null : (
           <View style={styles.header}>
             {texts}
             <PillButton

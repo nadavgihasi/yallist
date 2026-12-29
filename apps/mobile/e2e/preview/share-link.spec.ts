@@ -2,13 +2,13 @@ import { expect, test } from '@playwright/test';
 
 import { addItem, newTrip, signIn } from './helpers';
 
-// #210: the trip hero's WhatsApp message carried `yallist:///j/<token>` instead of the invite
+// #210: the trip's WhatsApp message carried `yallist:///j/<token>` instead of the invite
 // link, so no one could open it. Every link the app shares must be the invite sheet's https link,
 // and opening it must land on the trip's join page.
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
-test("the hero's WhatsApp message and the invite sheet share the same working link", async ({
+test("the plan card's WhatsApp message and the invite sheet share the same working link", async ({
   page,
   browser,
   viewport,
@@ -18,14 +18,14 @@ test("the hero's WhatsApp message and the invite sheet share the same working li
   await addItem(page, 'Tent');
 
   // The invite sheet's link.
-  await page.locator('#trip-hero-invite').click();
+  await page.locator('#trip-invite').click();
   await page.locator('#invite-copy-link').click();
   const link = await page.evaluate(() => navigator.clipboard.readText());
   await expect(page.locator('#invite-message')).toContainText(link);
   await page.keyboard.press('Escape');
   expect(link.startsWith(new URL('j/', process.env.E2E_WEB_URL).href)).toBe(true);
 
-  // The hero's share button opens WhatsApp in a new tab: its message carries the same link.
+  // The plan card's share button opens WhatsApp in a new tab: its message carries the same link.
   // Caught at window.open, so the test doesn't depend on wa.me.
   await page.evaluate(() => {
     const opened: string[] = [];

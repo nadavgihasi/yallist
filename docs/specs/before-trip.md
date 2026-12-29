@@ -7,8 +7,8 @@ Before the trip's days, the meeting place row, `ReadinessHero`, `RidesCard` and 
 **Where:** under the dates and the welcome card (desktop: top of the side panel). For an organizer only row 1 differs.
 
 **Anatomy:** `Card`, padding 0 with `space[2]` top and bottom, gap `space[2]`, `testID plan-card`. No band (the sky band
-means "we're out") and no dividers. Rows: min height 48, sides `space[4]`, icon 20 `inkMuted`, first line `itemTitle`
-`ink`, second `caption` `inkMuted`, and at the end a soft `sm` pill or `chevronEnd` 16. Below 360 the icons go
+means "we're out") and no dividers. Rows: min height 44, sides `space[4]`, icon 20 `inkMuted`, first line `itemTitle`
+`ink`, second `caption` `inkMuted`, and at the end a soft `sm` pill, `chevronEnd` 16 where it leads elsewhere, or `chevronDown` 20 where it opens in place. Below 360 the icons go
 (the pin stays with `MeetupRow`). A row and a button beside it are siblings, never nested.
 
 ## Rows, in order
@@ -22,14 +22,14 @@ No place: organizer gets `איפה נפגשים?` with pill `הוספה` (`trip-
 | State         | First line          | Second line                  | Tap                            |
 | ------------- | ------------------- | ---------------------------- | ------------------------------ |
 | No items      | `עוד אין פריטים`    | `מוסיפים מה להביא ומה לקנות` | ציוד tab                       |
-| Only personal | `כל אחד מביא לעצמו` |                              | ציוד tab                       |
+| Only personal | `כל אחד מביא לעצמו` |                              | my own list                    |
 | Missing       | `חסרים 21`          | `להביא: אוהלים, קפה ועוד 9`  | that list, filtered to missing |
 | All covered   | `הכול מכוסה`        |                              | ציוד, shared                   |
 
 - Mine: `אצלך 3` (`itemTitle` `brandStrong`), its own 44 target beside the row (`trip-hero-mine`), as the hero's does today.
 - Share: the hero's 44 round button at the end, only when something is shared. Keep the three `trip-hero-*` testIDs.
-- Names come from the list that misses more, one line, `fitNames` (12 characters below 360, else 24). Its `להביא:` / `לקנות:`
-  shows only when both lists miss something. `ועוד N` is its own text, never cut.
+- Names come from the list that misses more, one line, `fitNames` (18 characters; 12 below 360, in the desktop panel and with a label). Its `להביא:` / `לקנות:`
+  shows only when both lists miss something, and not below 360, where it's only read out. `ועוד N` is its own text, never cut.
 
 **3. Rides** (icon `car`): the words of the today card's ride row (`todayRide` with `firstDay`).
 
@@ -45,7 +45,8 @@ No place: organizer gets `איפה נפגשים?` with pill `הוספה` (`trip-
 - When nobody waits, a waiting count reads `כולם מסודרים`.
 - Tap: `RidesCard` (`brief`) opens right under the plan card, fading in; tap again to hide it. Its own header does the same.
 - `יש לי רכב` goes straight to the car sheet; the rest of the row opens the card. While open, the row drops its pill.
-  Alone with no cars, or an old API: no row.
+  With no cars, only who comes with me opens there; where that can't show, the row goes to the car sheet.
+  `בחירה` shows only where a car has room for me and whoever comes with me. Alone with no cars, or an old API: no row.
 
 **4. Meals** (icon `utensils`): `מה אוכלים?` over `mealsStatus`. No meals: `מתכננים יחד מי מבשל מה` (alone:
 `מתכננים את התפריט`), pill `תכנון`. Partial: `3 ארוחות · 2 מחכות למבשלים`. Full: `3 ארוחות · לכולן יש מבשלים`. Mine: add
@@ -55,7 +56,7 @@ No place: organizer gets `איפה נפגשים?` with pill `הוספה` (`trip-
 
 - **Just joined:** `JoinedPrompt` stays above the card and owns "how many come with me". While it shows, hide the lists row
   and keep `control={shown.ridesControl}` false on `RidesCard`. No row has a stepper, so the control never shows twice.
-- **Alone:** place, lists and meals. No invite row: `הזמנת חברים` is already on the cover. **Loading:** cover, title, a card skeleton with four 48 rows, tabs. One query, so no row loads alone.
+- **Alone:** place, lists and meals. No invite row: `הזמנת חברים` is already on the cover. **Loading:** cover, title, a card skeleton with four 44 rows, tabs. One query, so no row loads alone.
 - **Long and English names:** `isolate()` every name, place and item; a line that may open in English starts with RLM; a
   name after Hebrew words is its own one-line text, cut at its end. The ride's second line may take two lines, time first.
 

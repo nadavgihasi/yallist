@@ -30,7 +30,9 @@ import { MoneyTab } from '@/features/trip/MoneyTab';
 import { bringPart, moneyPart, myItems, partOf } from '@/features/trip/parts';
 import { PeopleTab } from '@/features/trip/PeopleTab';
 import { addClearsTabs, pinOffset, tabsMinHeight } from '@/features/trip/pin';
+import { derivePlan, mineTarget, missingTarget, type ListTarget } from '@/features/trip/plan';
 import { FadeIn } from '@/features/trip/PlanRows';
+import { PlanCard } from '@/features/trip/PlanCard';
 import { ReadinessHero } from '@/features/trip/ReadinessHero';
 import { clearReveal, pendingReveal, revealOffset, revealTarget } from '@/features/trip/reveal';
 import { RevealProvider, type ViewNode } from '@/features/trip/RevealTarget';
@@ -293,9 +295,11 @@ export default function TripScreen() {
   const ended = countdown(trip.startsOn, trip.endsOn, now).phase === 'after';
   const canSet = canSetCompanions(rides, ended);
   const shown = welcome(!!params.joined, joinedDone, view.glance.missing.length, canSet);
-  // On the trip's own days; its ride row stands in for the rides card until tapped.
+  // On the trip's own days.
   const today = deriveToday(data, view, rides, clock);
-  const ridesInToday = today?.ride !== undefined;
+  // Before the trip and on its days a ride row stands in for the rides card until tapped.
+  const before = now < trip.startsOn;
+  const ridesUnder = before || today?.ride !== undefined;
   const openMeetupTab = () => {
     pickTab('people');
     focusList();
@@ -308,32 +312,46 @@ export default function TripScreen() {
     { value: 'people' as const, label: he.trip.tabs.people },
   ];
 
-  // Phone and tablet: above the tabs. Desktop: at the top of the side panel.
-  const hero = (
+  // Until it's known whether the welcome card was put away, the lists row waits too.
+  const welcoming = shown.card || (!!params.joined && joinedDone === undefined);
+  const plan = derivePlan(data, view, rides, now, {
+    welcome: welcoming,
+    control: shown.ridesControl,
+  });
+  const openList = ({ tab: next, part, filter: nextFilter }: ListTarget) => {
+    setTab(next, part);
+    setFilter(nextFilter);
+    focusList();
+  };
+
+  // Before the trip the plan card says all of this. Phone and tablet: above the tabs. Desktop: in
+  // the side panel.
+  const hero = !before && (
     <ReadinessHero
       data={data}
       view={view}
       me={me.userId}
       now={now}
-      onMissing={(l) => {
-        if (l === 'bring') setTab('bring', 'shared');
-        else setTab('buy');
-        setFilter('missing');
-        focusList();
-      }}
-      onMine={() => {
-        const mineIn = (l: 'bring' | 'buy') => view.glance.mine.filter((i) => i.list === l).length;
-        if (mineIn('bring') >= mineIn('buy')) {
-          // My own list is the bring list's "mine".
-          setTab('bring', 'mine');
-          setFilter('all');
-        } else {
-          setTab('buy');
-          setFilter('mine');
-        }
-        focusList();
-      }}
+      onMissing={(l) => openList(missingTarget(l))}
+      onMine={() => openList(mineTarget(view))}
       onInvite={invite}
+    />
+  );
+
+  const toggleRides = () => setRidesOpen((was) => !was);
+  const planCard = plan && (
+    <PlanCard
+      data={data}
+      view={view}
+      plan={plan}
+      ridesOpen={ridesOpen}
+      onRide={
+        plan.ride?.expands
+          ? toggleRides
+          : () => router.push({ pathname: '/trips/[tripId]/car', params: { tripId } })
+      }
+      onMeetup={openMeetupTab}
+      onOpenList={openList}
     />
   );
 
@@ -344,13 +362,14 @@ export default function TripScreen() {
       view={view}
       today={today}
       ridesOpen={ridesOpen}
-      onRide={() => setRidesOpen((was) => !was)}
+      onRide={toggleRides}
       onMeetup={openMeetupTab}
     />
   );
 
-  // Under the hero, in the side panel on desktop. With the today card: right under it, once asked.
-  const rideDetails = (!ridesInToday || ridesOpen) && (
+  // Under the hero, in the side panel on desktop. With a ride row in a card: right under that card,
+  // once asked.
+  const rideDetails = (!ridesUnder || (ridesOpen && (!plan || plan.ride?.expands))) && (
     <RidesCard
       data={data}
       view={view}
@@ -358,17 +377,17 @@ export default function TripScreen() {
       me={me.userId}
       now={now}
       open={ridesOpen}
-      onToggle={() => setRidesOpen((was) => !was)}
+      onToggle={toggleRides}
       control={shown.ridesControl}
       live={spoken === 'rides-companions'}
       onCompanions={() => setSpoken('rides-companions')}
-      brief={ridesInToday}
+      brief={ridesUnder}
     />
   );
-  const ridesCard = ridesInToday && rideDetails ? <FadeIn>{rideDetails}</FadeIn> : rideDetails;
+  const ridesCard = ridesUnder && rideDetails ? <FadeIn>{rideDetails}</FadeIn> : rideDetails;
 
-  // Under the rides, wherever they are. The today card has the meals on the trip's days.
-  const mealsCard = !today && <MealsCard data={data} view={view} now={now} />;
+  // After the trip, under the rides. Until then the plan card and the today card have the meals.
+  const mealsCard = !today && !before && <MealsCard data={data} view={view} now={now} />;
 
   // Settling up with someone to settle with: the floating button records a payment.
   const payNext =
@@ -577,7 +596,7 @@ export default function TripScreen() {
                   .filter(Boolean)
                   .join(' · ')}
               </Text>
-              {!today?.meetup && (
+              {!before && !today?.meetup && (
                 <MeetupRow trip={trip} organizer={organizer} ended={ended} onOpen={openMeetupTab} />
               )}
             </View>
@@ -603,10 +622,10 @@ export default function TripScreen() {
             }}
           />
         )}
-        {!desktop && !compact && todayCard}
-        {!desktop && !compact && ridesInToday && ridesCard}
+        {!desktop && !compact && (planCard || todayCard)}
+        {!desktop && !compact && ridesUnder && ridesCard}
         {!desktop && !compact && hero}
-        {!desktop && !compact && !ridesInToday && ridesCard}
+        {!desktop && !compact && !ridesUnder && ridesCard}
         {!desktop && !compact && mealsCard}
         <View
           style={desktop ? styles.columns : { minHeight }}
@@ -667,10 +686,10 @@ export default function TripScreen() {
           {desktop && (
             // Not sticky with the cars open: a panel taller than the window would hide its end.
             <View style={[styles.side, !ridesOpen && sticky]}>
-              {todayCard}
-              {ridesInToday && ridesCard}
+              {planCard || todayCard}
+              {ridesUnder && ridesCard}
               {hero}
-              {!ridesInToday && ridesCard}
+              {!ridesUnder && ridesCard}
               {mealsCard}
               {/* Beside the expenses too: that view has no balance of its own. */}
               {view.totalSpent > 0 && (tab !== 'money' || moneyView === 'expenses') && (
@@ -721,7 +740,7 @@ export default function TripScreen() {
   );
 }
 
-/** The trip while it loads: cover and title, the hero, then a list. */
+/** The trip while it loads: cover and title, the plan's rows, then a list. */
 function TripSkeleton({ top }: { top: number }) {
   return (
     <View style={styles.screen}>
@@ -731,12 +750,11 @@ function TripSkeleton({ top }: { top: number }) {
           <Skeleton.Line width="40%" />
         </Skeleton.Card>
         <Skeleton.Card>
-          <View style={styles.skeletonRow}>
-            <View style={styles.skeletonLines}>
-              <Skeleton.Line width="45%" height={24} />
-              <Skeleton.Line width="70%" />
+          {[55, 70, 45, 60].map((w) => (
+            <View key={w} style={[styles.skeletonRow, styles.skeletonPlan]}>
+              <Skeleton.Line width={`${w}%`} />
             </View>
-          </View>
+          ))}
         </Skeleton.Card>
         <Skeleton.Card>
           {[70, 50, 60].map((w) => (
@@ -754,7 +772,7 @@ function TripSkeleton({ top }: { top: number }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.ground },
   skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  skeletonLines: { flex: 1, gap: space[3] },
+  skeletonPlan: { minHeight: space.touch },
   page: {
     width: '100%',
     maxWidth: contentMaxWidth,

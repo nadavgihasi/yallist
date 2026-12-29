@@ -1156,6 +1156,12 @@ export const he = {
     mineAnd: 'אצלך · עם',
     noMeal: 'עוד אין ארוחה להיום',
   },
+  /** Before the trip: the place, what's missing, my ride and the meals, in one card (PlanCard). */
+  plan: {
+    label: 'לקראת הטיול',
+    place: 'איפה נפגשים?',
+    addItems: 'מוסיפים מה להביא ומה לקנות',
+  },
   /** The trip, once, right after joining it: who comes with me, what I'll bring (JoinedPrompt). */
   joined: {
     title: 'ברוכים הבאים לטיול!',

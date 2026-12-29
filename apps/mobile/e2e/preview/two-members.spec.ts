@@ -55,9 +55,9 @@ async function join(dana: Page, noa: Page, onTrip?: (tripId: string) => Promise<
   expect(res).toBe(200);
   await onTrip?.(tripId);
 
-  // While alone, the hero invites: the invite sheet shows the message with the link in it, and
+  // The cover invites: the invite sheet shows the message with the link in it, and
   // copies the link alone too.
-  await dana.locator('#trip-hero-invite').click();
+  await dana.locator('#trip-invite').click();
   await dana.locator('#invite-copy-link').click();
   const link = await dana.evaluate(() => navigator.clipboard.readText());
   await expect(dana.locator('#invite-message')).toContainText(link);
@@ -90,27 +90,30 @@ async function join(dana: Page, noa: Page, onTrip?: (tripId: string) => Promise<
   await noa.locator('#join-check').click();
   await expect(noa.locator('#trip-title')).toHaveText('E2E trip');
   // Once in, asked once who comes with her and what she'll bring: the Tent has no one yet. The
-  // rides card right below doesn't ask too, until the welcome card is dismissed.
+  // plan card's ride row offers nothing of the kind until the welcome card is dismissed.
   await expect(noa.locator('#joined-pick')).toBeVisible();
   await expect(noa.locator('#joined-companions-add')).toBeVisible();
   await expect(noa.locator('#rides-companions-add')).toHaveCount(0);
   await noa.locator('#joined-later').click();
   await expect(noa.locator('#joined-pick')).toBeHidden();
   await expect(noa.locator('#joined-companions-add')).toHaveCount(0);
+  await noa.locator('#plan-ride').click();
   await expect(noa.locator('#rides-companions-add')).toBeVisible();
+  await noa.locator('#plan-ride').click();
+  await expect(noa.locator('#rides-companions-add')).toHaveCount(0);
   return tripId;
 }
 
 test.skip(!API_URL, 'E2E_API_URL (the preview stage output `api`) not set');
 
-test('join through an invite link; the hero then points at what is missing', async ({
+test('join through an invite link; the plan card then points at what is missing', async ({
   page: dana,
   noa,
 }) => {
   await join(dana, noa);
   // Only organizers are asked to add a meetup point.
   await expect(noa.locator('#trip-bar-add-meetup')).toHaveCount(0);
-  // Not alone any more: the hero's call to action opens the missing list.
+  // The plan card opens the missing list.
   await dana.locator('#trip-hero-missing').click();
   await expect(dana.getByText('Tent', { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(dana.locator('#item-claim')).toBeVisible();
@@ -348,15 +351,15 @@ test('a seat in a car reaches the driver, and deleting the car frees it', async 
   await dana.locator('#car-seats-minus').click();
   await dana.locator('#car-seats-minus').click();
   await dana.locator('#car-save').click();
-  await expect(dana.locator('#rides-status')).toHaveText('הרכב שלך · מקום פנוי אחד');
+  await expect(dana.locator('#plan-ride')).toContainText('מקום פנוי אחד');
 
   // Noa brings someone: one seat is too few for both, until Dana offers two.
-  await noa.locator('#rides-toggle').click();
+  await noa.locator('#plan-ride').click();
   await noa.locator('#rides-companions-add').click();
   await expect(noa.locator('[id^="rides-noroom-"]')).toBeVisible();
   // The trip now counts people, over AppSync Events for Dana.
   await expect(dana.locator('#trip-caption')).toContainText('3 אנשים', { timeout: 10_000 });
-  await dana.locator('#rides-toggle').click();
+  await dana.locator('#plan-ride').click();
   await dana.locator('#rides-edit').click();
   await dana.locator('#car-seats-plus').click();
   await dana.locator('#car-save').click();
@@ -364,12 +367,12 @@ test('a seat in a car reaches the driver, and deleting the car frees it', async 
   await expect(noa.locator('[id^="rides-leave-"]')).toBeVisible();
 
   // Over AppSync Events: no reload.
-  await expect(dana.locator('#rides-status')).toHaveText('הרכב שלך · מלא', { timeout: 10_000 });
+  await expect(dana.locator('#plan-ride')).toContainText('Noa', { timeout: 10_000 });
 
   await dana.locator('#rides-edit').click();
   await dana.locator('#car-delete').click();
   await dana.locator('#car-delete-confirm').click();
-  await expect(noa.locator('#rides-status')).toHaveText('באים עם רכב? מציעים מקומות', {
+  await expect(noa.locator('#plan-ride')).toContainText('באים עם רכב? מציעים מקומות', {
     timeout: 10_000,
   });
   await expect(noa.locator('[id^="rides-leave-"]')).toHaveCount(0);
@@ -389,6 +392,7 @@ test('an organizer splits the trip by how many people each one brings', async ({
 }) => {
   test.skip(!REALTIME_HOST, 'E2E_REALTIME_HOST (the preview stage output `realtime`) not set');
   await join(dana, noa);
+  await noa.locator('#plan-ride').click();
   await noa.locator('#rides-companions-add').click();
   await expect(dana.locator('#trip-caption')).toContainText('3 אנשים', { timeout: 10_000 });
 

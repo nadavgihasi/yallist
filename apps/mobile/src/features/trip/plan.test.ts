@@ -1,0 +1,245 @@
+import type { Car, Claim, Item, Meal, Rides } from '@yallist/domain';
+import { describe, expect, it } from 'vitest';
+
+import { he } from '@/i18n/he';
+import { isolate, ltr } from '@/lib/bidi';
+import type { TripData, TripMember } from '@/state/types';
+
+import { deriveTrip } from './derive';
+import { derivePlan } from './plan';
+import { deriveRides } from './rides';
+
+const RLM = '\u200F';
+const FIRST = '2026-12-30';
+const BEFORE = '2026-12-29';
+
+const member = (userId: string, role: TripMember['role'] = 'member'): TripMember => ({
+  userId,
+  displayName: userId,
+  role,
+  status: 'active',
+  joinedAt: '2026-11-01T10:00:00Z',
+  color: '#FFD9C2',
+});
+const car = (driverId: string, riders: string[] = [], extra: Partial<Car> = {}): Car => ({
+  driverId,
+  seats: 3,
+  riders,
+  ...extra,
+});
+const item = (name: string, list: Item['list'] = 'bring', kind: Item['kind'] = 'single') =>
+  ({ id: name, name, list, kind, quantityNeeded: 1, position: 0 }) as Item;
+const claim = (itemId: string, userId = 'me') =>
+  ({ itemId, userId, quantity: 1, packed: false }) as Claim;
+const meal = (name: string, cooks: string[] = []): Meal => ({
+  id: name,
+  day: FIRST,
+  slot: 'dinner',
+  name,
+  cooks,
+});
+
+interface Setup {
+  day?: string;
+  names?: string[];
+  organizer?: boolean;
+  place?: string;
+  items?: Item[];
+  claims?: Claim[];
+  cars?: Car[];
+  own?: string[];
+  companions?: Record<string, number> | null;
+  meals?: Meal[];
+  welcome?: boolean;
+  control?: boolean;
+  /** An API from before them. */
+  old?: ('rides' | 'meals')[];
+}
+
+function see({
+  day = BEFORE,
+  names = ['dana', 'me', 'noa'],
+  organizer = false,
+  place,
+  items = [],
+  claims = [],
+  cars = [],
+  own = [],
+  companions = {},
+  meals = [],
+  welcome = false,
+  control = true,
+  old = [],
+}: Setup = {}) {
+  const rides = { cars, own, ...(companions && { companions }) } as Rides;
+  const data = {
+    trip: { startsOn: FIRST, endsOn: '2027-01-01', meetupText: place },
+    members: names.map((n) => member(n, organizer && n === 'me' ? 'organizer' : 'member')),
+    items,
+    claims,
+    expenses: [],
+    payments: [],
+    runs: [],
+    transfers: [],
+    rides: old.includes('rides') ? undefined : rides,
+    meals: old.includes('meals') ? undefined : meals,
+  } as unknown as TripData;
+  const view = deriveTrip(data, 'me');
+  return derivePlan(data, view, deriveRides(data, view, 'me'), day, { welcome, control });
+}
+
+describe('derivePlan', () => {
+  it('is there only before the first day', () => {
+    expect(see()).toBeDefined();
+    expect(see({ day: FIRST })).toBeUndefined();
+    expect(see({ day: '2027-01-05' })).toBeUndefined();
+  });
+
+  it('is not there with nothing to show', () => {
+    const bare: Setup = { welcome: true, old: ['rides', 'meals'] };
+    expect(see(bare)).toBeUndefined();
+    expect(see({ ...bare, organizer: true })?.place).toBe('add');
+  });
+
+  it('asks only an organizer for a place', () => {
+    expect(see()?.place).toBeUndefined();
+    expect(see({ organizer: true })?.place).toBe('add');
+    expect(see({ place: 'חניון' })?.place).toBe('set');
+  });
+});
+
+describe('the lists row', () => {
+  const lists = (setup: Setup) => see(setup)?.lists;
+
+  it('tells nothing, only personal, all covered and missing apart', () => {
+    expect(lists({})).toMatchObject({ state: 'empty', share: false });
+    expect(lists({ items: [item('שק שינה', 'bring', 'each')] })).toMatchObject({
+      state: 'personal',
+      share: false,
+      open: { tab: 'bring', part: 'mine', filter: 'all' },
+    });
+    expect(lists({ items: [item('אוהל')], claims: [claim('אוהל', 'dana')] })).toMatchObject({
+      state: 'covered',
+      share: true,
+      open: { tab: 'bring', part: 'shared', filter: 'all' },
+    });
+    expect(lists({ items: [item('אוהל')] })).toMatchObject({ state: 'missing', missing: 1 });
+  });
+
+  it('names and opens the list that misses more, bring on a tie', () => {
+    const tent = item('אוהל');
+    const milk = item('חלב', 'buy');
+    expect(lists({ items: [milk, tent] })).toMatchObject({
+      missing: 2,
+      list: 'bring',
+      names: ['אוהל'],
+      labelled: true,
+      open: { tab: 'bring', part: 'shared', filter: 'missing' },
+    });
+    expect(lists({ items: [tent, milk, item('ביצים', 'buy')] })).toMatchObject({
+      list: 'buy',
+      names: ['חלב', 'ביצים'],
+      open: { tab: 'buy', filter: 'missing' },
+    });
+    expect(lists({ items: [milk] })?.labelled).toBe(false);
+  });
+
+  it('opens mine where I have more', () => {
+    const items = [item('אוהל'), item('חלב', 'buy'), item('ביצים', 'buy')];
+    expect(lists({ items })?.mine).toBeUndefined();
+    expect(lists({ items, claims: [claim('אוהל')] })?.mine).toEqual({
+      count: 1,
+      open: { tab: 'bring', part: 'mine', filter: 'all' },
+    });
+    expect(lists({ items, claims: [claim('חלב'), claim('ביצים')] })?.mine).toEqual({
+      count: 2,
+      open: { tab: 'buy', filter: 'mine' },
+    });
+  });
+
+  it('is hidden while the welcome card shows', () => {
+    expect(lists({ items: [item('אוהל')], welcome: true })).toBeUndefined();
+  });
+});
+
+describe('the ride row', () => {
+  const ride = (setup: Setup) => see(setup)?.ride;
+
+  it('offers a car while there are none, also to who comes on their own', () => {
+    const row = {
+      line: he.rides.title,
+      second: RLM + he.rides.empty,
+      noCars: true,
+      choose: false,
+      expands: true,
+    };
+    expect(ride({})).toEqual({ state: 'none', ...row });
+    expect(ride({ own: ['me'] })).toEqual({ state: 'own', ...row });
+  });
+
+  it('opens nothing without cars when the control cannot show', () => {
+    expect(ride({ control: false })?.expands).toBe(false);
+    expect(ride({ companions: null })?.expands).toBe(false);
+    expect(ride({ control: false, cars: [car('dana')] })?.expands).toBe(true);
+  });
+
+  it('says how the group stands while I have no ride', () => {
+    expect(ride({ cars: [car('dana')] })).toEqual({
+      state: 'none',
+      line: he.today.noRide,
+      second: `${RLM}${he.rides.missing(2)} · ${he.rides.free(3)}`,
+      noCars: false,
+      choose: true,
+      expands: true,
+    });
+  });
+
+  it('offers a choice only where my party fits', () => {
+    const cars = [car('dana', [], { seats: 1 })];
+    expect(ride({ cars })?.choose).toBe(true);
+    expect(ride({ cars, companions: { me: 1 } })?.choose).toBe(false);
+  });
+
+  it('says when and where my ride leaves, and not who else waits', () => {
+    const leaving = { leavesAt: '08:30', place: 'תל אביב' };
+    expect(ride({ cars: [car('dana', ['me'], leaving)] })).toMatchObject({
+      state: 'seated',
+      line: he.today.inCarOf,
+      driver: 'dana',
+      second: `${RLM}${ltr('08:30')} · ${isolate('תל אביב')}`,
+      choose: false,
+    });
+    expect(ride({ cars: [car('dana', ['me'])] })?.second).toBeUndefined();
+  });
+
+  it('names who rides with me, or the free seats', () => {
+    expect(ride({ cars: [car('me', ['dana'])] })?.second).toBe(
+      RLM + he.rides.riders(isolate('dana')),
+    );
+    expect(ride({ cars: [car('me')] })?.second).toBe(RLM + he.rides.free(3));
+  });
+
+  it('on my own, says who still waits, or that all is sorted', () => {
+    const cars = [car('dana')];
+    expect(ride({ cars, own: ['me'] })?.second).toBe(RLM + he.rides.missing(1));
+    expect(ride({ cars, own: ['me', 'noa'] })?.second).toBe(RLM + he.rides.allSorted);
+  });
+
+  it('is not there alone or from an old API', () => {
+    expect(ride({ names: ['me'] })).toBeUndefined();
+    expect(ride({ old: ['rides'] })).toBeUndefined();
+  });
+});
+
+describe('the meals row', () => {
+  it('counts the meals I cook, not when alone', () => {
+    const meals = [meal('פויקה', ['me', 'dana']), meal('פסטה')];
+    expect(see({ meals })?.meals).toMatchObject({ mine: 1, empty: false });
+    expect(see({ meals, names: ['me'] })?.meals?.mine).toBe(0);
+    expect(see()?.meals).toEqual({ status: he.meals.start, mine: 0, empty: true });
+  });
+
+  it('is not there from an old API', () => {
+    expect(see({ old: ['meals'] })?.meals).toBeUndefined();
+  });
+});

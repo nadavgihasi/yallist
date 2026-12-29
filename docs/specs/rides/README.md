@@ -14,6 +14,8 @@ chevronDown: ['M6 9l6 6 6-6']     // up = the same icon rotated 180°
 
 ## 1. Where and when
 
+Before the trip and on its days the card shows only once the ride row above it is tapped ([before-trip.md](../before-trip.md), [today.md](../meals/today.md)). What follows is how it looks after the trip.
+
 - New `features/trip/RidesCard.tsx`.
 - Phone and tablet: in the trip screen, right after `{!desktop && !compact && hero}` (after `JoinedPrompt` and hero, above the tabs). Page gap stays `COLUMN_GAP`.
 - Desktop: in the side column, right under `{hero}`.

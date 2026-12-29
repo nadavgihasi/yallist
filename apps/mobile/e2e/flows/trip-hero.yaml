@@ -1,4 +1,4 @@
-# The trip opens on its readiness hero: a share button, and while alone, the invite nudge.
+# A trip still ahead opens on its plan card, which sends what's missing; the cover invites.
 appId: app.yallist
 url: ${WEB_URL}
 # A video per flow, kept even when it fails (onFlowComplete always runs).
@@ -17,7 +17,7 @@ tags: [trip]
 - assertVisible:
     id: trip-hero-share
 - tapOn:
-    id: trip-hero-invite
+    id: trip-invite
 # The invite sheet, with the message it will send and its link.
 - assertVisible:
     id: invite-message

@@ -1,0 +1,233 @@
+import { router } from 'expo-router';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+
+import { Icon } from '@/components/Icon';
+import { Card } from '@/components/ListGroup';
+import { PillButton } from '@/components/PillButton';
+import { andMore, fitNames, he, missingCount, missingNames } from '@/i18n/he';
+import { rtl } from '@/lib/bidi';
+import { testId } from '@/lib/testId';
+import type { TripData } from '@/state/types';
+import { colors, radius, space, type } from '@/theme';
+import { useBreakpoint } from '@/theme/breakpoint';
+
+import type { TripView } from './derive';
+import type { ListTarget, Plan, PlanLists } from './plan';
+import { PillLook, RideRow, rowStyles } from './PlanRows';
+import { ShareMissing } from './ShareMissing';
+import { MeetupRow } from './TripLinks';
+
+/** Before the trip's days: where we meet, what's missing, who I ride with and what we eat. */
+export function PlanCard({
+  data,
+  view,
+  plan,
+  ridesOpen,
+  onRide,
+  onMeetup,
+  onOpenList,
+}: {
+  data: TripData;
+  view: TripView;
+  plan: Plan;
+  ridesOpen: boolean;
+  onRide: () => void;
+  onMeetup: () => void;
+  onOpenList: (target: ListTarget) => void;
+}) {
+  const narrow = useWindowDimensions().width < 360;
+  const tripId = data.trip.id;
+  const { place, lists, ride, meals } = plan;
+  // Only on the web: natively, a labelled parent would swallow the rows' buttons.
+  const group =
+    Platform.OS === 'web' ? ({ role: 'group', 'aria-label': he.plan.label } as object) : {};
+
+  return (
+    <View {...group} {...testId('plan-card')}>
+      <Card gap={space[2]} style={styles.card}>
+        {place === 'set' && (
+          <MeetupRow bare trip={data.trip} organizer={false} ended={false} onOpen={onMeetup} />
+        )}
+        {place === 'add' && (
+          <View style={rowStyles.row}>
+            {!narrow && <Icon name="pin" size={20} color={colors.inkMuted} />}
+            <Text style={[rowStyles.name, rowStyles.grow]}>{he.plan.place}</Text>
+            <PillButton
+              label={he.links.add}
+              accessibilityLabel={he.links.addMeetup}
+              variant="soft"
+              size="sm"
+              onPress={() =>
+                router.push({ pathname: '/trips/[tripId]/meetup', params: { tripId } })
+              }
+              {...testId('trip-bar-add-meetup')}
+            />
+          </View>
+        )}
+        {lists && (
+          // Side by side: a button inside another can't be reached by screen readers.
+          <View style={styles.pair}>
+            <ListsRow lists={lists} narrow={narrow} onPress={() => onOpenList(lists.open)} />
+            {lists.mine && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={he.hero.openMine(he.status.mineQty(lists.mine.count))}
+                onPress={() => onOpenList(lists.mine!.open)}
+                style={({ pressed }) => [styles.mineTarget, pressed && rowStyles.pressed]}
+                {...testId('trip-hero-mine')}
+              >
+                <Text style={styles.mine}>{he.status.mineQty(lists.mine.count)}</Text>
+              </Pressable>
+            )}
+            {lists.share && <ShareMissing data={data} view={view} />}
+          </View>
+        )}
+        {ride && (
+          <View style={ride.noCars ? styles.pair : undefined}>
+            <View style={ride.noCars && rowStyles.grow}>
+              <RideRow
+                ride={ride}
+                id="plan-ride"
+                choose={ride.choose}
+                open={ride.expands ? ridesOpen : undefined}
+                beside={ride.noCars}
+                label={ride.noCars ? `${he.rides.title} ${he.rides.empty}` : undefined}
+                onPress={onRide}
+              />
+            </View>
+            {ride.noCars && (
+              <PillButton
+                label={he.rides.offer}
+                variant="soft"
+                size="sm"
+                onPress={() => router.push({ pathname: '/trips/[tripId]/car', params: { tripId } })}
+                {...testId('rides-offer')}
+              />
+            )}
+          </View>
+        )}
+        {meals && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={[
+              he.meals.title,
+              meals.status,
+              meals.mine > 0 && `· ${he.status.mineQty(meals.mine)}`,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            onPress={() => router.push({ pathname: '/trips/[tripId]/meals', params: { tripId } })}
+            style={({ pressed }) => [rowStyles.row, pressed && rowStyles.pressed]}
+            {...testId('meals-card')}
+          >
+            {!narrow && <Icon name="utensils" size={20} color={colors.inkMuted} />}
+            <View style={rowStyles.grow}>
+              <Text style={rowStyles.name}>{he.meals.title}</Text>
+              <View style={styles.wrap}>
+                <Text style={rowStyles.caption} {...testId('meals-status')}>
+                  {meals.status}
+                </Text>
+                {meals.mine > 0 && (
+                  <Text style={[rowStyles.caption, styles.mineCaption]}>
+                    {/* It wraps on a small phone, where a dot would open its line. */}
+                    {narrow ? he.status.mineQty(meals.mine) : `· ${he.status.mineQty(meals.mine)}`}
+                  </Text>
+                )}
+              </View>
+            </View>
+            {meals.empty ? (
+              <PillLook label={he.meals.plan} />
+            ) : (
+              <Icon name="chevronEnd" size={16} color={colors.inkMuted} />
+            )}
+          </Pressable>
+        )}
+      </Card>
+    </View>
+  );
+}
+
+/** How the lists stand, with the first missing names of the one that misses more. */
+function ListsRow({
+  lists,
+  narrow,
+  onPress,
+}: {
+  lists: PlanLists;
+  narrow: boolean;
+  onPress: () => void;
+}) {
+  const panel = useBreakpoint() === 'desktop';
+  const { state, missing, list, names, labelled } = lists;
+  const shown = fitNames(names, narrow || panel || labelled ? 12 : 18);
+  const more = names.length - shown.length;
+  const said = missingNames(shown, names.length);
+  const count = missingCount(missing);
+  const line =
+    state === 'missing'
+      ? count
+      : state === 'empty'
+        ? he.home.noItems
+        : state === 'personal'
+          ? he.trip.onlyPersonal
+          : he.trip.allCovered;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        state === 'missing'
+          ? `${he.hero.openMissing(count)}. ${labelled ? he.hero.missingIn[list](said) : said}`
+          : state === 'empty'
+            ? `${line}. ${he.plan.addItems}`
+            : line
+      }
+      onPress={onPress}
+      style={({ pressed }) => [styles.lists, pressed && rowStyles.pressed]}
+      {...testId(state === 'missing' ? 'trip-hero-missing' : 'plan-lists')}
+    >
+      {!narrow && <Icon name="bag" size={20} color={colors.inkMuted} />}
+      <View style={rowStyles.grow}>
+        <Text style={rowStyles.name}>{line}</Text>
+        {state === 'empty' && <Text style={rowStyles.caption}>{he.plan.addItems}</Text>}
+        {state === 'missing' && (
+          <View style={rowStyles.nameLine}>
+            {labelled && !narrow && (
+              <Text style={[rowStyles.caption, rowStyles.lead]}>{he.hero.list[list]}</Text>
+            )}
+            <Text style={[rowStyles.caption, rowStyles.cut]} numberOfLines={1}>
+              {/* One name keeps its own direction, so an English one is cut at its end. */}
+              {shown.length === 1 ? rtl(shown[0]!) : missingNames(shown, shown.length)}
+            </Text>
+            {/* Apart from the names, so a long one is cut and the count never is. */}
+            {more > 0 && <Text style={[rowStyles.caption, rowStyles.lead]}>{andMore(more)}</Text>}
+          </View>
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { padding: 0, paddingVertical: space[2] },
+  // A row and what's beside it: the row brings its own side at the start.
+  pair: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingEnd: space[4] },
+  lists: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    minHeight: space.touch,
+    paddingStart: space[4],
+  },
+  mineTarget: {
+    minWidth: space.touch,
+    minHeight: space.touch,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.input,
+  },
+  mine: { ...type.itemTitle, color: colors.brandStrong },
+  mineCaption: { fontFamily: type.itemTitle.fontFamily, color: colors.brandStrong },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[1] },
+});

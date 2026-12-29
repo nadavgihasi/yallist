@@ -84,8 +84,8 @@ siblings, never one inside the other.
 
 ## Done when
 
-`deriveToday` has unit tests for the states, hours, last and only day and both old APIs. At 390, with a place, a
-ride and two meals, the tabs sit no lower than the day before. At 320 nothing overlaps and targets are at least 44.
+`deriveToday` has unit tests for the states, hours, last and only day and both old APIs. The tabs sit lower than the
+day before, as the hero returns under the card. At 320 nothing overlaps and targets are at least 44.
 The `trip-top` spec and `DESIGN.md` say where the place and rides go on trip days.
 
 **Can wait:** tomorrow’s plan in the evening, the drive home, sharing the card, weather, the card on home.

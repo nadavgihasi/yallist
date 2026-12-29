@@ -27,6 +27,7 @@ export function RideRow({
   id,
   choose,
   open,
+  beside = false,
   label,
   onPress,
 }: {
@@ -36,6 +37,8 @@ export function RideRow({
   choose: boolean;
   /** Undefined where the row leads elsewhere, with nothing to open under it. */
   open: boolean | undefined;
+  /** A button sits at its end, so it draws nothing there. */
+  beside?: boolean;
   /** Read out instead of the ride's own words. */
   label?: string;
   onPress: () => void;
@@ -49,7 +52,11 @@ export function RideRow({
       accessibilityLabel={label ?? he.today.rideLabel([said, second].filter(Boolean).join('. '))}
       aria-expanded={open}
       onPress={onPress}
-      style={({ pressed }) => [rowStyles.row, pressed && rowStyles.pressed]}
+      style={({ pressed }) => [
+        rowStyles.row,
+        beside && styles.beside,
+        pressed && rowStyles.pressed,
+      ]}
       {...testId(id)}
     >
       {!narrow && <Icon name="car" size={20} color={colors.inkMuted} />}
@@ -70,7 +77,8 @@ export function RideRow({
       {choose && !open ? (
         <PillLook label={he.rides.choose} />
       ) : (
-        open !== undefined && (
+        open !== undefined &&
+        !beside && (
           <View style={open && styles.chevronOpen}>
             <Icon name="chevronDown" size={20} color={colors.inkMuted} />
           </View>
@@ -147,6 +155,7 @@ export const rowStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  beside: { paddingEnd: 0 },
   // Lower than a button, as the row is the target: it stays clear of the pill in the next row.
   pill: {
     minHeight: 36,
