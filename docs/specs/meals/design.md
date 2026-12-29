@@ -11,7 +11,7 @@ feast together: warm and quick, not a table. Tokens from `@/theme`. All layout s
 
 ## Entry: `MealsCard`
 
-Before the trip it's a row of the plan card, with the same words ([before-trip.md](../before-trip.md)).
+Since replaced: before the trip it's a row of the plan card, with the same words ([before-trip.md](../before-trip.md)), on its days the today card has the meals, and after it the recap card ends with `לתפריט` when there are meals ([trip-recap.md](../trip-recap.md)). There is no `MealsCard` any more; what follows is its first design.
 
 Where `RidesCard` shows (phone: under it; desktop: side column, under it; hidden on the compact money tab).
 `Card`, row, gap space[2], minHeight 44: [icon `utensils` 24 `inkMuted`, new in `Icon`; none under 360]

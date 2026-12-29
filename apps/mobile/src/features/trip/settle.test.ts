@@ -4,7 +4,7 @@ import { he } from '@/i18n/he';
 import type { TripMember } from '@/state/types';
 
 import type { TripView } from './derive';
-import { localPhone, partialAmount, settleShareText } from './settle';
+import { localPhone, myBalance, partialAmount, settleShareText } from './settle';
 
 describe('localPhone', () => {
   it('turns the stored number into the one Bit and PayBox take', () => {
@@ -60,5 +60,16 @@ describe('settleShareText', () => {
     expect(text).toContain('₪15 מנועה לדנה');
     expect(text).toContain(`₪5 מ${he.unknownPerson} לדנה`);
     expect(text).not.toContain(he.me);
+  });
+});
+
+describe('myBalance', () => {
+  const t = (from: string, to: string, amountAgorot: number) => ({ from, to, amountAgorot });
+
+  it('is what I am owed less what I owe, leaving others out', () => {
+    expect(myBalance([t('ron', 'me', 8000), t('dana', 'noa', 100)], 'me')).toBe(8000);
+    expect(myBalance([t('me', 'ron', 12000), t('me', 'dana', 500)], 'me')).toBe(-12500);
+    expect(myBalance([t('me', 'ron', 500), t('dana', 'me', 500)], 'me')).toBe(0);
+    expect(myBalance([], 'me')).toBe(0);
   });
 });

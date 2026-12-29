@@ -9,9 +9,8 @@ import {
 
 import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
-import { andMore, fitNames, he, missingCount, missingNames, openTransfers } from '@/i18n/he';
+import { andMore, fitNames, he, missingCount, missingNames } from '@/i18n/he';
 import { rtl } from '@/lib/bidi';
-import { countdown } from '@/lib/dates';
 import { testId } from '@/lib/testId';
 import type { TripData } from '@/state/types';
 import { colors, radius, size, space, type } from '@/theme';
@@ -24,42 +23,26 @@ type WebState = PressableStateCallbackType & { focused?: boolean };
 type List = 'bring' | 'buy';
 
 /**
- * The top of a trip from its first day on (before it, `PlanCard`): one line with what's missing and
+ * The top of a trip on its days (before them `PlanCard`, after them `RecapCard`): one line with what's missing and
  * what's mine, each opening its list, then the first missing names (or an invite, while you're
  * alone). The share button sends what's missing to WhatsApp. Who's in is beside the trip's name, and the countdown on its cover.
  */
 export function ReadinessHero({
   data,
   view,
-  me,
-  now,
   onMissing,
   onMine,
   onInvite,
 }: {
   data: TripData;
   view: TripView;
-  me: string;
-  now: string;
   /** Opens what's missing on that list. */
   onMissing: (list: List) => void;
   onMine: () => void;
   onInvite: () => void;
 }) {
   const narrow = useWindowDimensions().width < 360;
-  const { trip } = data;
   const { shared, missing, mine } = view.glance;
-
-  if (countdown(trip.startsOn, trip.endsOn, now).phase === 'after') {
-    const mineOpen = view.transfers.filter((t) => t.from === me || t.to === me).length;
-    return (
-      <Card>
-        <Text style={styles.state}>
-          {mineOpen > 0 ? openTransfers(mineOpen) : he.money.settled}
-        </Text>
-      </Card>
-    );
-  }
 
   const names = missingByList(view);
   const lists = (['bring', 'buy'] as const).filter((l) => names[l].length > 0);

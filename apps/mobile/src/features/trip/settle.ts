@@ -5,6 +5,13 @@ import { settleMessage } from '@/lib/share';
 
 import type { TripView } from './derive';
 
+/** What I'm owed less what I owe: below 0 when I'm the one to pay. */
+export const myBalance = (transfers: TripView['transfers'], me: string) =>
+  transfers.reduce(
+    (sum, t) => sum + (t.to === me ? t.amountAgorot : t.from === me ? -t.amountAgorot : 0),
+    0,
+  );
+
 /** "+972501234567" → "0501234567": what Bit and PayBox take when it's pasted. */
 export const localPhone = (e164: string) => `0${e164.replace(/^\+972/, '')}`;
 

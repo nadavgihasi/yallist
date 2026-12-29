@@ -27,16 +27,17 @@ import { deriveTrip, toAvatar } from '@/features/trip/derive';
 import { JoinedPrompt } from '@/features/trip/JoinedPrompt';
 import { ListTab } from '@/features/trip/ListTab';
 import { MoneyTab } from '@/features/trip/MoneyTab';
-import { bringPart, moneyPart, myItems, partOf } from '@/features/trip/parts';
+import { bringPart, moneyPart, myItems, partOf, type MoneyPart } from '@/features/trip/parts';
 import { PeopleTab } from '@/features/trip/PeopleTab';
 import { addClears, pinOffset, TABS as TABS_HEIGHT, tabsMinHeight } from '@/features/trip/pin';
 import { derivePlan, mineTarget, missingTarget, type ListTarget } from '@/features/trip/plan';
 import { FadeIn } from '@/features/trip/PlanRows';
 import { PlanCard } from '@/features/trip/PlanCard';
 import { ReadinessHero } from '@/features/trip/ReadinessHero';
+import { deriveRecap } from '@/features/trip/recap';
+import { RecapCard } from '@/features/trip/RecapCard';
 import { clearReveal, pendingReveal, revealOffset, revealTarget } from '@/features/trip/reveal';
 import { RevealProvider, type ViewNode } from '@/features/trip/RevealTarget';
-import { MealsCard } from '@/features/trip/MealsCard';
 import { canSetCompanions, deriveRides, welcome } from '@/features/trip/rides';
 import { RidesCard } from '@/features/trip/RidesCard';
 import { deriveToday } from '@/features/trip/today';
@@ -320,7 +321,9 @@ export default function TripScreen() {
   const organizer = view.memberById.get(me.userId)?.role === 'organizer';
   const ended = countdown(trip.startsOn, trip.endsOn, now).phase === 'after';
   const canSet = canSetCompanions(rides, ended);
-  const shown = welcome(!!params.joined, joinedDone, view.glance.missing.length, canSet);
+  // After the trip there's no one to ask who's coming and what they'll bring.
+  const joined = !ended && !!params.joined;
+  const shown = welcome(joined, joinedDone, view.glance.missing.length, canSet);
   // On the trip's own days.
   const today = deriveToday(data, view, rides, clock);
   // Before the trip and on its days a ride row stands in for the rides card until tapped.
@@ -339,7 +342,7 @@ export default function TripScreen() {
   ];
 
   // Until it's known whether the welcome card was put away, the lists row waits too.
-  const welcoming = shown.card || (!!params.joined && joinedDone === undefined);
+  const welcoming = shown.card || (joined && joinedDone === undefined);
   const plan = derivePlan(data, view, rides, now, {
     welcome: welcoming,
     control: shown.ridesControl,
@@ -350,14 +353,17 @@ export default function TripScreen() {
     focusList();
   };
 
-  // Before the trip the plan card says all of this. Phone and tablet: above the tabs. Desktop: in
-  // the side panel.
-  const hero = !before && (
+  const openMoney = (part: MoneyPart) => {
+    setTab('money', part);
+    focusList();
+  };
+
+  // Before the trip the plan card says all of this, and after it there's nothing left to take.
+  // Phone and tablet: above the tabs. Desktop: in the side panel.
+  const hero = !before && !ended && (
     <ReadinessHero
       data={data}
       view={view}
-      me={me.userId}
-      now={now}
       onMissing={(l) => openList(missingTarget(l))}
       onMine={() => openList(mineTarget(view))}
       onInvite={invite}
@@ -393,9 +399,25 @@ export default function TripScreen() {
     />
   );
 
+  // Once it's over, in the plan and today cards' place.
+  const recap = deriveRecap(data, view, rides, now);
+  const recapCard = recap && (
+    <RecapCard
+      key={trip.id}
+      data={data}
+      view={view}
+      recap={recap}
+      onOpenList={openList}
+      onOpenMoney={openMoney}
+    />
+  );
+
   // Under the hero, in the side panel on desktop. With a ride row in a card: right under that card,
-  // once asked.
-  const rideDetails = (!ridesUnder || (ridesOpen && (!plan || plan.ride?.expands))) && (
+  // once asked. After the trip only where a car's fuel may still be added, under the recap.
+  const ridesShow = ended
+    ? (rides?.myCar?.riders.length ?? 0) > 0
+    : !ridesUnder || (ridesOpen && (!plan || plan.ride?.expands));
+  const rideDetails = ridesShow && (
     <RidesCard
       data={data}
       view={view}
@@ -412,9 +434,6 @@ export default function TripScreen() {
     />
   );
   const ridesCard = ridesUnder && rideDetails ? <FadeIn>{rideDetails}</FadeIn> : rideDetails;
-
-  // After the trip, under the rides. Until then the plan card and the today card have the meals.
-  const mealsCard = !today && !before && <MealsCard data={data} view={view} now={now} />;
 
   // Settling up with someone to settle with: the floating button records a payment.
   const payNext =
@@ -555,7 +574,7 @@ export default function TripScreen() {
             {desktop && (
               <View style={styles.topBar}>
                 {back}
-                {inviteButton}
+                {!ended && inviteButton}
               </View>
             )}
             <Cover
@@ -570,22 +589,24 @@ export default function TripScreen() {
                   {back}
                   <View style={styles.coverActions}>
                     {coverEdit}
-                    {inviteButton}
+                    {!ended && inviteButton}
                   </View>
                 </View>
               )}
               <View style={[styles.coverRow, desktop && styles.coverRowDesktop]}>
                 {/* Its own box: the pill's `alignSelf` would otherwise lift it to the row's top. */}
                 <View>
-                  <Countdown
-                    startsOn={trip.startsOn}
-                    endsOn={trip.endsOn}
-                    now={now}
-                    testID="trip-countdown"
-                  />
+                  {!ended && (
+                    <Countdown
+                      startsOn={trip.startsOn}
+                      endsOn={trip.endsOn}
+                      now={now}
+                      testID="trip-countdown"
+                    />
+                  )}
                 </View>
                 <View style={styles.coverActions}>
-                  <AlbumPill trip={trip} />
+                  {!ended && <AlbumPill trip={trip} />}
                   {desktop && coverEdit}
                 </View>
               </View>
@@ -600,7 +621,7 @@ export default function TripScreen() {
                   {trip.name}
                 </Text>
                 {/* Who's in, beside the name: not a row of its own in the hero. */}
-                {view.active.length > 1 && (
+                {!ended && view.active.length > 1 && (
                   <View
                     accessible
                     accessibilityLabel={peopleNames(view.active.map((m) => m.displayName))}
@@ -612,13 +633,14 @@ export default function TripScreen() {
               <Text style={styles.caption} {...testId('trip-caption')}>
                 {[
                   formatRange(trip.startsOn, trip.endsOn),
-                  headcount(view.activeIds.length, rides?.extra ?? 0),
+                  // The recap card has the people.
+                  !ended && headcount(view.activeIds.length, rides?.extra ?? 0),
                 ]
                   .filter(Boolean)
                   .join(' · ')}
               </Text>
-              {!before && !today?.meetup && (
-                <MeetupRow trip={trip} organizer={organizer} ended={ended} onOpen={openMeetupTab} />
+              {!before && !ended && !today?.meetup && (
+                <MeetupRow trip={trip} organizer={organizer} onOpen={openMeetupTab} />
               )}
             </View>
           </>
@@ -643,11 +665,10 @@ export default function TripScreen() {
             }}
           />
         )}
-        {!desktop && !compact && (planCard || todayCard)}
+        {!desktop && !compact && (planCard || todayCard || recapCard)}
         {!desktop && !compact && ridesUnder && ridesCard}
         {!desktop && !compact && hero}
         {!desktop && !compact && !ridesUnder && ridesCard}
-        {!desktop && !compact && mealsCard}
         <View
           style={desktop ? styles.columns : { minHeight }}
           onLayout={(e) => {
@@ -707,15 +728,15 @@ export default function TripScreen() {
             </RevealProvider>
           </View>
           {desktop && (
-            // Not sticky with the cars open: a panel taller than the window would hide its end.
-            <View style={[styles.side, !ridesOpen && sticky]}>
-              {planCard || todayCard}
+            // Not sticky with the cars open, or with the recap: a panel taller than the window would
+            // hide its end.
+            <View style={[styles.side, !ridesOpen && !ended && sticky]}>
+              {planCard || todayCard || recapCard}
               {ridesUnder && ridesCard}
               {hero}
               {!ridesUnder && ridesCard}
-              {mealsCard}
               {/* Beside the expenses too: that view has no balance of its own. */}
-              {view.totalSpent > 0 && (tab !== 'money' || moneyView === 'expenses') && (
+              {!ended && view.totalSpent > 0 && (tab !== 'money' || moneyView === 'expenses') && (
                 <Card gap={space[1]}>
                   <Text style={styles.sideTitle}>{he.trip.tabs.money}</Text>
                   <Text style={styles.caption}>

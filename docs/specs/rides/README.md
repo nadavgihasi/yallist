@@ -14,15 +14,15 @@ chevronDown: ['M6 9l6 6 6-6']     // up = the same icon rotated 180°
 
 ## 1. Where and when
 
-Before the trip and on its days the card shows only once the ride row above it is tapped ([before-trip.md](../before-trip.md), [today.md](../meals/today.md)). What follows is how it looks after the trip.
+Before the trip and on its days the card shows only once the ride row above it is tapped ([before-trip.md](../before-trip.md), [today.md](../meals/today.md)). What follows is how it looks after the trip, where it shows only for someone in a car with a rider (for its fuel), closed, under the recap card ([trip-recap.md](../trip-recap.md)).
 
 - New `features/trip/RidesCard.tsx`.
 - Phone and tablet: in the trip screen, right after `{!desktop && !compact && hero}` (after `JoinedPrompt` and hero, above the tabs). Page gap stays `COLUMN_GAP`.
 - Desktop: in the side column, right under `{hero}`.
 - Phone money tab (`compact`): hidden, like the hero.
 - Phone's pinned bar: unchanged; the card scrolls away with the hero.
-- Shown when: there is at least one car, **or** (the trip hasn't ended **and** active members ≥ 2).
-- After the trip (`countdown().phase === 'after'`): read-only if there are cars, hidden if none.
+- Shown when: there is at least one car, **or** (the trip hasn't ended **and** active members ≥ 2). After the trip: only when my car has a rider.
+- After the trip (`countdown().phase === 'after'`): read-only.
 - During the trip: fully editable.
 - A car belongs to an active member. A driver who leaves or is removed: their car is deleted. A rider who leaves or is removed: their seat is freed.
 

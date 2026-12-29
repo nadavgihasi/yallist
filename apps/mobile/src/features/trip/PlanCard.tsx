@@ -45,9 +45,7 @@ export function PlanCard({
   return (
     <View {...group} {...testId('plan-card')}>
       <Card gap={space[2]} style={styles.card}>
-        {place === 'set' && (
-          <MeetupRow bare trip={data.trip} organizer={false} ended={false} onOpen={onMeetup} />
-        )}
+        {place === 'set' && <MeetupRow bare trip={data.trip} organizer={false} onOpen={onMeetup} />}
         {place === 'add' && (
           <View style={rowStyles.row}>
             {!narrow && <Icon name="pin" size={20} color={colors.inkMuted} />}

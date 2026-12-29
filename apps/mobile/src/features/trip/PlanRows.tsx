@@ -120,8 +120,8 @@ export function NameLine({
   );
 }
 
-/** Fades in what a tap brought up; at once with reduced motion. */
-export function FadeIn({ children }: { children: ReactNode }) {
+/** Fades in what just came up, rising `rise` px into place; at once with reduced motion. */
+export function FadeIn({ children, rise = 0 }: { children: ReactNode; rise?: number }) {
   const reduced = useReducedMotion();
   const [opacity] = useState(() => new Animated.Value(reduced ? 1 : 0));
   useEffect(() => {
@@ -133,7 +133,8 @@ export function FadeIn({ children }: { children: ReactNode }) {
     fade.start();
     return () => fade.stop();
   }, [opacity, reduced]);
-  return <Animated.View style={{ opacity }}>{children}</Animated.View>;
+  const translateY = opacity.interpolate({ inputRange: [0, 1], outputRange: [rise, 0] });
+  return <Animated.View style={{ opacity, transform: [{ translateY }] }}>{children}</Animated.View>;
 }
 
 export const rowStyles = StyleSheet.create({

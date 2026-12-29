@@ -4,7 +4,7 @@ Builds on [rides](README.md) and [splitting by people](../split-by-people.md). I
 
 ## 1. What it does
 
-- **Where:** a button on a car's tile on the rides card, for the people in that car only (the driver and the riders), once there is at least one rider. A driver with only people of their own would owe it all to themselves. It stays after the trip ends: that is when people settle.
+- **Where:** a button on a car's tile on the rides card, for the people in that car only (the driver and the riders), once there is at least one rider. A driver with only people of their own would owe it all to themselves. It stays after the trip ends: that is when people settle, and why the rides card stays for the car's people, under the recap card.
 - **The form opens with** the description "דלק", the driver as the payer, and the car's people ticked. Everything stays editable, and nothing is saved until the amount is typed and saved.
 - **The weights** are 1 plus who comes with each one, the driver's too. This holds also when the trip doesn't split by people: in a car, a seat is what costs. With nobody in the car bringing anyone, the split is equal. Someone else who is ticked weighs with their people too.
 - **What I haven't touched follows the car** while the form is open, as in any new expense. If the car is deleted meanwhile, the form keeps the last people it had. A driver who left the trip stays ticked and the payer. The API takes neither from a former member, so the form says who left, under the payer and under the split, and doesn't save until that is changed. Any new expense does the same.

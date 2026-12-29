@@ -402,7 +402,6 @@ export const he = {
     paidPair: (from: string, to: string) => `${from} ← ${to}`,
     /** The expense log's link to settling up, coloured like the balance. */
     balanceLink: (state: string, amount: string) => `${state} ${amount} · להתחשבנות`,
-    settled: 'אין העברות פתוחות',
     settledText: 'כולם מסודרים.',
     expenses: 'הוצאות',
     noExpenses: 'עוד אין הוצאות',
@@ -1065,7 +1064,6 @@ export const he = {
     waiting: (n: number, total: number) =>
       n === 1 ? (total === 1 ? 'מחכה למבשלים' : 'אחת מחכה למבשלים') : `${n} מחכות למבשלים`,
     covered: (total: number) => (total === 1 ? 'יש מי שמבשל' : 'לכולן יש מבשלים'),
-    today: (names: string[]) => `היום: ${names.map(rtl).join(', ')}`,
     todayPill: 'היום',
     first: 'מתחילים מארוחה אחת, והשאר מצטרפים',
     outside: 'מחוץ לתאריכים',
@@ -1159,6 +1157,14 @@ export const he = {
   /** Before the trip: the place, what's missing, my ride and the meals, in one card (PlanCard). */
   /** A finished trip. */
   recap: {
+    title: 'היה טיול!',
+    took: 'מי לקח מה',
+    fullList: 'לרשימה המלאה',
+    morePeople: (n: number) => (n === 1 ? 'ועוד אדם אחד' : `ועוד ${n} אנשים`),
+    spent: 'ההוצאות בטיול',
+    toSettle: 'להתחשבנות',
+    allSettled: 'כולם מסודרים',
+    noExpenses: 'לא נרשמו הוצאות',
     noItems: 'לא היו פריטים ברשימה',
   },
   plan: {

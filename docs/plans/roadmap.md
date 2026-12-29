@@ -113,10 +113,12 @@ Phases after money batch 2 (#221), from a product, UI/UX and customer comparison
 
 ## Phase 8 — After the trip
 
-| PR                                     | Status | Ref                            | Scope                                                                                                                                                           | Depends           | Size |
-| -------------------------------------- | ------ | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ---- |
-| `feat(api): trip lifecycle, duplicate` | M      | §3 status, §5 `duplicate_trip` | `ended` derived from `ends_on`, archive; duplicate copies items and re-invites members (no claims, expenses or payments), within DSQL's 3,000-row limit.        | #21, #22          | M    |
-| `feat(app): trip summary`              | P      | §8 `TripSummaryV2`             | `/trips/[tripId]/summary`: settle-up progress, transfers with status and actions, stats, highlights, duplicate with new dates, archive. Past-trip rows open it. | Previous, Phase 5 | M    |
+Built: the trip screen of a finished trip closes with a recap card ([trip-recap](../specs/trip-recap.md)). Past-trip rows open it.
+
+| PR                                     | Status | Ref                            | Scope                                                                                                                                                    | Depends           | Size |
+| -------------------------------------- | ------ | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ---- |
+| `feat(api): trip lifecycle, duplicate` | M      | §3 status, §5 `duplicate_trip` | `ended` derived from `ends_on`, archive; duplicate copies items and re-invites members (no claims, expenses or payments), within DSQL's 3,000-row limit. | #21, #22          | M    |
+| `feat(app): trip summary`              | P      | §8 `TripSummaryV2`             | `/trips/[tripId]/summary`: settle-up progress, transfers with status and actions, stats, highlights, duplicate with new dates, archive.                  | Previous, Phase 5 | M    |
 
 ## Phase 9 — Release and operations
 

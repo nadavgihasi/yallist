@@ -6,14 +6,14 @@ Built. The top of the trip shows when it is and where people meet, with Waze one
 
 - Phone and tablet: 128px high (was 80). Desktop stays 220. The buttons at the top are unchanged. The cover itself can't be tapped.
 - A row at the bottom, inset `space[3]`, space-between:
-  - Start: `Countdown` inline, the `onCover` pill with a `colors.hairline` border. `הסתיים` once the trip ended. It leaves `ReadinessHero`.
+  - Start: `Countdown` inline, the `onCover` pill with a `colors.hairline` border. Once the trip ended the row is gone, album too: the recap card has it ([trip-recap.md](../trip-recap.md)). It leaves `ReadinessHero`.
   - End: the album, a 28px pill (`primaryTint`, `primaryStrong`, image icon 16, `type.buttonSm`) inside a 44px `Pressable`: `אלבום`. Violet says it can be tapped; the white countdown can't. On desktop it sits beside "כיסוי". It behaves as the album button does today.
 
 128 and not 144, and the album on the cover and not in a row of its own, so the tabs don't move far down.
 
 ## 2. The place
 
-Before the trip the place is a row of the plan card, for an organizer also when there is none ([before-trip.md](../before-trip.md)). What follows is how it looks after the trip.
+Before the trip the place is a row of the plan card, for an organizer also when there is none ([before-trip.md](../before-trip.md)). What follows is the row under the dates, which no longer shows once the trip is over.
 
 On the trip's own days the place is a row of the today card instead, and only an organizer of a trip without one still gets the add button here ([today.md](../meals/today.md)).
 
@@ -24,9 +24,8 @@ Below the dates, `marginTop` `space[1]`: a `surface` row, `minHeight` 60, paddin
 | A named place              | the place      | `Waze`                           |
 | A point or link, no name   | `מיקום במפה`   | `Waze`                           |
 | A pasted link, not of Waze | as above       | `מפה`, opens that link           |
-| Ended                      | the place      | none                             |
 | No place, organizer        | none           | `הוספת נקודת מפגש` (`card` `sm`) |
-| No place, member or ended  | nothing at all | none                             |
+| No place, member           | nothing at all | none                             |
 
 - The place has a line of its own in its own direction (`startsLtr`), so a long English one is cut at its end. The caption stays: a bare name reads as the destination.
 - Tapping the place opens the manage tab, for everyone. That tab is unchanged: Waze, Maps and editing are there.

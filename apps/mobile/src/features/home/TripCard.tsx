@@ -9,6 +9,7 @@ import { Cover } from '@/components/Cover';
 import { StatusRing } from '@/components/StatusRing';
 import { TripTile } from '@/components/TripTile';
 import { toAvatar } from '@/features/trip/derive';
+import { myBalance } from '@/features/trip/settle';
 import {
   fitNames,
   he,
@@ -46,10 +47,7 @@ export function TripCard({
   const narrow = useWindowDimensions().width < 360;
   const me = useMe().userId;
   // The transfers here are only mine: what I'm owed less what I owe.
-  const balance = data.transfers.reduce(
-    (sum, t) => sum + (t.to === me ? t.amountAgorot : t.from === me ? -t.amountAgorot : 0),
-    0,
-  );
+  const balance = myBalance(data.transfers, me);
   return (
     <Link href={{ pathname: '/trips/[tripId]', params: { tripId: trip.id } }} asChild>
       <Pressable

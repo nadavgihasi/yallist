@@ -20,7 +20,7 @@ type Trip = TripData['trip'];
  * The native app where one is installed (Waze, Google Maps, Photos); a new tab on web, where
  * expo-linking would replace the app's page instead.
  */
-function open(url: string) {
+export function openLink(url: string) {
   if (Platform.OS === 'web') return void window.open(url, '_blank', 'noopener');
   Linking.openURL(url).catch(() => showToast(he.errors.failed, 'error'));
 }
@@ -136,7 +136,7 @@ export function MeetupSection({ trip, organizer }: { trip: Trip; organizer: bool
             label={he.links.openLink}
             variant="soft"
             {...testId('trip-meetup-link')}
-            onPress={() => open(links.link)}
+            onPress={() => openLink(links.link)}
           />
         ) : (
           <View style={styles.row}>
@@ -144,14 +144,14 @@ export function MeetupSection({ trip, organizer }: { trip: Trip; organizer: bool
               label={he.links.waze}
               variant="soft"
               {...testId('trip-meetup-waze')}
-              onPress={() => open(links.waze)}
+              onPress={() => openLink(links.waze)}
               style={styles.grow}
             />
             <PillButton
               label={he.links.maps}
               variant="soft"
               {...testId('trip-meetup-maps')}
-              onPress={() => open(links.maps)}
+              onPress={() => openLink(links.maps)}
               style={styles.grow}
             />
           </View>
@@ -182,7 +182,7 @@ export function AlbumSection({ trip, organizer }: { trip: Trip; organizer: boole
           variant="soft"
           icon={<Icon name="image" size={18} color={colors.primaryStrong} />}
           {...testId('trip-album-open')}
-          onPress={() => open(albumUrl)}
+          onPress={() => openLink(albumUrl)}
         />
       )}
     </Section>
@@ -191,18 +191,17 @@ export function AlbumSection({ trip, organizer }: { trip: Trip; organizer: boole
 
 /**
  * Where the group meets, at the top of the trip, with the way there one tap away. The place opens
- * the ניהול tab (`onOpen`). Unset, only an organizer of a trip still ahead is asked to add one.
+ * the ניהול tab (`onOpen`). Unset, only an organizer is asked to add one. Not shown once the trip
+ * is over.
  */
 export function MeetupRow({
   trip,
   organizer,
-  ended,
   onOpen,
   bare = false,
 }: {
   trip: Trip;
   organizer: boolean;
-  ended: boolean;
   onOpen: () => void;
   /** Inside the today or the plan card: no surface or margin of its own. */
   bare?: boolean;
@@ -211,7 +210,7 @@ export function MeetupRow({
   const pin = !(useWindowDimensions().width < 360 && bare);
   const target = meetupTarget(trip.meetupText, trip.meetupPoint);
   if (!target) {
-    if (!organizer || ended) return null;
+    if (!organizer) return null;
     return (
       <PillButton
         label={he.links.addMeetup}
@@ -244,16 +243,14 @@ export function MeetupRow({
           </Text>
         </View>
       </Pressable>
-      {!ended && (
-        <PillButton
-          label={waze ? he.links.wazeShort : he.links.mapShort}
-          accessibilityLabel={waze ? he.links.navigateWaze : he.links.openOnMap}
-          variant="soft"
-          size="sm"
-          {...testId(waze ? 'trip-bar-waze' : 'trip-bar-map')}
-          onPress={() => open(target.url)}
-        />
-      )}
+      <PillButton
+        label={waze ? he.links.wazeShort : he.links.mapShort}
+        accessibilityLabel={waze ? he.links.navigateWaze : he.links.openOnMap}
+        variant="soft"
+        size="sm"
+        {...testId(waze ? 'trip-bar-waze' : 'trip-bar-map')}
+        onPress={() => openLink(target.url)}
+      />
     </View>
   );
 }
@@ -267,7 +264,7 @@ export function AlbumPill({ trip }: { trip: Trip }) {
       accessibilityRole="button"
       accessibilityLabel={he.links.album}
       {...testId('trip-bar-album')}
-      onPress={() => open(albumUrl)}
+      onPress={() => openLink(albumUrl)}
       style={({ pressed }) => [styles.albumTarget, pressed && styles.pressed]}
     >
       <View style={styles.albumPill}>

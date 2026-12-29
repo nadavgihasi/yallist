@@ -1,7 +1,7 @@
 import { MEAL_SLOTS, type Meal, type MealSlot } from '@yallist/domain';
 
 import { he } from '@/i18n/he';
-import { addDays, countdown, formatRange } from '@/lib/dates';
+import { addDays, formatRange } from '@/lib/dates';
 import { menuMessage } from '@/lib/share';
 import type { CookChanges, MealChanges } from '@/state/reducer';
 
@@ -53,7 +53,7 @@ export function spotFrom(
   return slot && day ? { day, slot } : nextSpot(meals, dates, now);
 }
 
-/** The card's line, or undefined where there's no card: nothing was planned and the trip is over. */
+/** Where the menu stands, on the plan card before the trip. */
 export function mealsStatus(
   meals: Meal[] | undefined,
   dates: Dates,
@@ -62,15 +62,8 @@ export function mealsStatus(
 ): string | undefined {
   // An API from before meals sends none.
   if (!meals) return undefined;
-  const { phase } = countdown(dates.startsOn, dates.endsOn, now);
-  const ended = phase === 'after';
-  if (meals.length === 0) {
-    return ended ? undefined : alone ? he.meals.startAlone : he.meals.start;
-  }
+  if (meals.length === 0) return alone ? he.meals.startAlone : he.meals.start;
   const count = he.meals.count(meals.length);
-  if (ended) return count;
-  const today = meals.filter((m) => m.day === now);
-  if (today.length > 0 && !isOutside(now, dates)) return he.meals.today(today.map((m) => m.name));
   if (alone) return count;
   // Nobody has to cook a meal that was already eaten.
   const waiting = meals.filter((m) => m.cooks.length === 0 && m.day >= now).length;

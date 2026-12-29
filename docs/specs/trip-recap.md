@@ -12,10 +12,15 @@ and no one's debts but the viewer's own.
 
 Top to bottom (desktop: the card is first in the side panel):
 
-1. Cover, without the countdown, album pill or invite. Back and the organizer's cover button stay.
+1. Cover, without the countdown, album pill or invite (the desktop top bar's too). Back and the organizer's cover button stay.
 2. Name and dates. No avatars, headcount or meeting place: the card has the people.
 3. **The recap card**, in place of the readiness, today, rides and meals cards and the joined prompt.
 4. The tabs, as today.
+
+Under the card, closed, the rides card stays for someone in a car with a rider: its `דלק` is the only way to add
+the car's fuel, which [rides/fuel.md](rides/fuel.md) keeps after the trip. Desktop drops the side panel's money
+card (same total, and a share this screen doesn't want), and the panel doesn't stick: the recap can be taller
+than the window.
 
 One `Card` (`trip-recap`), `padding: 0`, `space[4]` between blocks. Its band is like the today card's
 (`colors.illustration.sky`, `space[4]` at the sides, at least `space.touch` high) with `היה טיול!` in
@@ -34,7 +39,7 @@ One `Card` (`trip-recap`), `padding: 0`, `space[4]` between blocks. Its band is 
   (with a linked expense).
 - One row per person who has any, in member order (no ranking), at most 4: avatar `sm`, the name (`itemTitle`, one
   line), and under it the first items (`fitNames`, 30 characters, 22 under 360px) with `ועוד N` apart, never cut.
-- Then one link (`space.touch`): `לרשימה המלאה`, or `ועוד 3 אנשים · לרשימה המלאה`. Opens `tab=bring&part=shared`.
+- Then one link (`space.touch`): `לרשימה המלאה`, or `ועוד 3 אנשים · לרשימה המלאה`. Opens `tab=bring&part=shared`, or קניות when nothing from ציוד was taken. Tabs open in place (`router.setParams`).
 
 ### 3. Money
 
@@ -49,6 +54,8 @@ One `Card` (`trip-recap`), `padding: 0`, `space[4]` between blocks. Its band is 
 | I'm owed                  | `מגיע לך ₪80`                                               | `owed`        |
 | I'm square, others aren't | `החשבון שלך סגור · העברה אחת פתוחה` / `… · 2 העברות פתוחות` | `ink`         |
 | Nothing open              | `כולם מסודרים`, after a small `brand` done check            | `ink`         |
+
+Transfers of mine that net to zero but are open take the "I'm square, others aren't" row.
 
 ### 4. Album
 
@@ -68,7 +75,8 @@ If the trip has meals, a quiet `לתפריט` link ends the card, so the meals p
 - Two things stay because nothing else does their job: `הרשימה שלי` still offers to add what I brought to my
   bag, and a shopping run I left open keeps its banner, the only way to finish or cancel it.
 - An empty list says `לא היו פריטים ברשימה`.
-- כסף is unchanged, adding expenses and payments included: receipts turn up late.
+- כסף is unchanged, adding expenses and payments included: receipts turn up late. The phone's money tab has no
+  recap card, as it has no card; it and the pinned bar still say `הסתיים`.
 - ניהול is unchanged: dates, album and members are managed there.
 
 ## Edges
@@ -100,7 +108,8 @@ leaves a gap yet. A shared picture or message must leave out the settle row.
 `PastTripRow` stays one compact row under `טיולים שהיו`, and the whole row opens the recap.
 
 - A 56px square of the trip's `Cover` scene (`radius.icon`) replaces `TripTile`, so the row and recap match.
-- Name; then `דצמבר · 5 משתתפים`, with the year when it isn't this one.
+- Name; then `דצמבר · 5 משתתפים`, with the year when it isn't this one. The count is members only (`GET /trips`
+  leaves companions out), so it may be lower than the card's.
 - Third line, only while I have an open transfer, as on an upcoming card: `עליך להעביר ₪120` (`brandStrong`) or
   `מגיע לך ₪80` (`owed`). If they net to zero, `openTransfers(n)`.
 - With none, the done check as today. No `היה טיול!` on rows: the heading says it.

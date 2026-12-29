@@ -70,9 +70,8 @@ describe('the card', () => {
   const status = (meals: Meal[] | undefined, now = BEFORE, alone = false) =>
     mealsStatus(meals, dates, now, alone);
 
-  it('is not there without meals in the API, or with none planned once the trip is over', () => {
+  it('is not there without meals in the API', () => {
     expect(status(undefined)).toBeUndefined();
-    expect(status([], '2027-01-02')).toBeUndefined();
   });
 
   it('invites to plan', () => {
@@ -92,16 +91,6 @@ describe('the card', () => {
     expect(status([c])).toBe('ארוחה אחת · יש מי שמבשל');
     expect(status([c, meal('2027-01-01', 'lunch', ['me'])])).toBe('2 ארוחות · לכולן יש מבשלים');
     expect(status([a, b], BEFORE, true)).toBe('2 ארוחות');
-    expect(status([a, b], '2027-01-05')).toBe('2 ארוחות');
-  });
-
-  it("says today's meals on a day of the trip, and doesn't ask for cooks of eaten ones", () => {
-    const eaten = meal('2026-12-30', 'dinner');
-    const today = [meal('2026-12-31', 'breakfast', [], 'שקשוקה'), meal('2026-12-31', 'dinner')];
-    expect(status([eaten, ...today], '2026-12-31')).toBe(
-      'היום: \u2067שקשוקה\u2069, \u2067פויקה\u2069',
-    );
-    expect(status([eaten], '2026-12-31')).toBe('ארוחה אחת');
   });
 });
 
