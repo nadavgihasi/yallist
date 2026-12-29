@@ -268,13 +268,17 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
     const tripItems = itemRows.filter((i) => i.tripId === trip.id);
     return [...stored, ...bagClaims(trip, activeIdsOf(trip.id), tripItems, stored, bagRows)];
   };
-  const peopleOf = (tripId: string) =>
-    peopleComing(
-      activeIdsOf(tripId),
-      Object.fromEntries(
-        memberRows.filter((m) => m.tripId === tripId).map((m) => [m.userId, m.companions ?? 0]),
+  const people = new Map(
+    tripRows.map(({ id }) => [
+      id,
+      peopleComing(
+        activeIdsOf(id),
+        Object.fromEntries(
+          memberRows.filter((m) => m.tripId === id).map((m) => [m.userId, m.companions ?? 0]),
+        ),
       ),
-    );
+    ]),
+  );
   return tripRows.map((trip) => ({
     trip: toTrip(trip),
     inviteToken: trip.inviteToken,
@@ -306,7 +310,7 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
       .map((i) =>
         toItem(
           mealRows.some((m) => m.id === i.mealId) ? i : { ...i, mealId: null },
-          peopleOf(trip.id),
+          people.get(trip.id)!,
         ),
       ),
     claims: claimsOf(trip),
