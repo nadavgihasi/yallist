@@ -119,6 +119,8 @@ export function ListTab({
       const all = scope.filter(inGroup);
       return {
         category,
+        // Its place among all the list's, so a filter doesn't change its accent.
+        at: category ? categories.indexOf(category) : categories.length,
         empty: !listItems.some(inGroup),
         total: all.length,
         missing: all.filter((i) => !view.done(i)).length,
@@ -265,18 +267,28 @@ export function ListTab({
         ) : (
           <EmptyState {...he.trip.empty.missing} />
         ))}
-      {groups.map(({ category, total, missing, items }, index) => (
+      {groups.map(({ category, at, total, missing, items, folds }) => (
         <Card key={category?.id ?? 'none'} gap={space[3]}>
           {/* The card's small muted title (trip.html "ציוד"), with ✎ for the category sheet until
               the trip is over. */}
           <View style={styles.header}>
-            <View
-              style={[styles.dot, { backgroundColor: categoryAccent(category?.color, index) }]}
-            />
+            <View style={[styles.dot, { backgroundColor: categoryAccent(category?.color, at) }]} />
             <Text style={styles.title} accessibilityRole="header">
               {category?.name ?? he.trip.uncategorized}
             </Text>
             {!ended && total > 0 && <Text style={styles.aside}>{groupSummary(missing)}</Text>}
+            {/* All bought: the header alone, so what was bought isn't pushed down by empty cards. */}
+            {category && adds && folds && items.length === 0 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={he.trip.addToCategoryLabel(category.name)}
+                onPress={() => addItem(category.id)}
+                hitSlop={4} // 36px circle, 44px target
+                style={styles.edit}
+              >
+                <Icon name="plus" size={18} color={colors.primaryStrong} />
+              </Pressable>
+            )}
             {!ended && category && (
               <Pressable
                 accessibilityRole="button"
@@ -312,11 +324,11 @@ export function ListTab({
                 }
                 onClaim={(quantity) => act({ type: 'setClaim', itemId: item.id, quantity })}
                 onPack={(packed) => act({ type: 'setPacked', itemId: item.id, packed })}
-                accent={categoryAccent(category?.color, index)}
+                accent={categoryAccent(category?.color, at)}
               />
             </RevealTarget>
           ))}
-          {category && adds && (
+          {category && adds && !(folds && items.length === 0) && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={he.trip.addToCategoryLabel(category.name)}

@@ -75,21 +75,18 @@ export function ReceiptsCard({
                 <Text style={styles.name}>
                   {`${he.shop.receipt.row(count)} ·`.replaceAll(' ', '\u00a0')} {amount}
                 </Text>
-                <View style={styles.sub}>
-                  <Text style={styles.who} numberOfLines={1}>
-                    {who}
-                    {!!description && ' ·'}
+                <Text style={styles.sub} numberOfLines={2}>
+                  {who}
+                </Text>
+                {/* On its own line, so an English one is cut at its end. */}
+                {!!description && (
+                  <Text
+                    style={[styles.sub, startsLtr(description) && rowStyles.ltr]}
+                    numberOfLines={1}
+                  >
+                    {isolate(description)}
                   </Text>
-                  {/* On its own, so an English one is cut at its end. */}
-                  {!!description && (
-                    <Text
-                      style={[styles.description, startsLtr(description) && rowStyles.ltr]}
-                      numberOfLines={1}
-                    >
-                      {isolate(description)}
-                    </Text>
-                  )}
-                </View>
+                )}
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -107,7 +104,7 @@ export function ReceiptsCard({
             </View>
             {shown && (
               <FadeIn>
-                <View style={styles.receipt}>
+                <View style={styles.items}>
                   {items.map((item) => {
                     // As on a meal's sheet: by its place among all the list's categories.
                     const at = categories.findIndex((c) => c.id === item.categoryId);
@@ -153,13 +150,12 @@ const styles = StyleSheet.create({
   header: { justifyContent: 'center', minHeight: 36 },
   title: { ...type.itemTitle, color: colors.ink },
   receipt: { gap: space[3] },
+  // Indented, so where one run ends and the next starts is clear.
+  items: { gap: space[3], paddingStart: space[5] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   main: { flex: 1, minWidth: 0, gap: space[1], justifyContent: 'center', minHeight: space.touch },
   name: { ...type.itemTitle, color: colors.ink },
-  sub: { flexDirection: 'row', gap: space[1] },
-  // Only the description gives way: a name shrunk by even a fraction of a pixel gets a "…".
-  who: { ...type.caption, color: colors.inkMuted, flexShrink: 0, maxWidth: '100%' },
-  description: { ...type.caption, color: colors.inkMuted, flexShrink: 1, minWidth: 0 },
+  sub: { ...type.caption, color: colors.inkMuted },
   toggle: {
     width: space.touch,
     height: space.touch,

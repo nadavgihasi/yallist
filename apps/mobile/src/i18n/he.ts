@@ -809,7 +809,7 @@ export const he = {
     buying: (name: string) => `${name} קונה עכשיו`,
     /** A run's items on the buy list, under one row. `who` is `mine` or `by(name)`. */
     receipt: {
-      row: (n: number) => `נקנו ${itemsCount(n)}`,
+      row: (n: number) => itemsCount(n),
       mine: 'בקנייה שלך',
       by: (name: string) => `בקנייה של ${isolate(name)}`,
       open: (n: number, amount: string, who: string, description?: string) =>

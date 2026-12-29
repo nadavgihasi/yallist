@@ -117,7 +117,7 @@ describe('he.shop.receipt', () => {
   });
 
   it('says the count, the amount and whose, and a description only when there is one', () => {
-    expect(t.row(8)).toBe('נקנו 8 פריטים');
+    expect(t.row(8)).toBe('8 פריטים');
     expect(t.open(8, '₪640', t.mine)).toBe('פרטי הקנייה: 8 פריטים, ₪640, בקנייה שלך');
     expect(t.open(8, '₪640', theirs, 'Shufersal')).toBe(
       `פרטי הקנייה: 8 פריטים, ₪640, ${theirs}, ${isolate('Shufersal')}`,
