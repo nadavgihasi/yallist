@@ -2,6 +2,12 @@ import { formatShekel } from '@yallist/domain';
 
 import { isolate, ltr, rtl } from '@/lib/bidi';
 
+/** A rule, `אחד לכל 2 אנשים`, and the number it gives (per-person-quantities.md). */
+const perPeopleRule = (n: number) => (n === 1 ? 'אחד לכל אדם' : `אחד לכל ${n} אנשים`);
+const needText = (need: number) => `צריך ${need === 1 ? 'אחד' : need}`;
+const ruleAndPeople = (n: number, people: number) =>
+  `${perPeopleRule(n)}, ויש ${people === 1 ? 'אדם אחד' : people} בטיול`;
+
 /** All user-facing strings. Hebrew only for v1; another locale is a sibling file with the same shape. */
 export const he = {
   appName: 'Yallist',
@@ -537,6 +543,11 @@ export const he = {
     inBring: 'ברשימת ההבאה',
     inBuy: 'ברשימת הקניות',
     releaseMine: 'לא אני, לשחרר',
+    /** A rule item's quantity: `אחד לכל 2 אנשים · 9 אנשים בטיול, צריך 5`. */
+    ruleLine: (n: number, people: number, need: number) =>
+      `${perPeopleRule(n)} · ${peopleCount(people)} בטיול, ${needText(need)}`,
+    /** More is taken than the rule needs: `יש כבר 6, וצריך 4`. */
+    overClaimed: (claimed: number, need: number) => `יש כבר ${claimed}, ו${needText(need)}`,
     whoBrings: 'מי מביא?',
     whoBuys: 'מי קונה?',
     assignHint: 'בוחרים מי לוקח את זה. לחיצה נוספת מבטלת',
@@ -596,6 +607,17 @@ export const he = {
       each: ['לכל אחד', 'כל אחד מביא משלו'],
     },
     total: 'כמה בסך הכול',
+    /** The switch for a quantity that follows who's coming, and how a screen reader names it. */
+    byPeople: 'לפי מספר האנשים',
+    byPeopleSwitch: 'כמות לפי מספר האנשים',
+    perPeople: 'אנשים לכל אחד',
+    morePerPeople: 'עוד אדם לכל אחד',
+    lessPerPeople: 'אדם פחות לכל אחד',
+    need: needText,
+    ruleAndPeople,
+    /** The answer as one line for a screen reader. */
+    answer: (need: number, n: number, people: number) =>
+      `${needText(need)}, ${ruleAndPeople(n, people)}`,
     amount: 'כמות',
     amountPlaceholder: 'למשל: 2',
     unit: 'יחידה',

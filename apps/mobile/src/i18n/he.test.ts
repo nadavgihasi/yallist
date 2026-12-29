@@ -129,3 +129,20 @@ describe('he.shop.receipt', () => {
     expect(t.hide(8, t.mine, '₪640')).toBe('להסתיר את 8 הפריטים בקנייה שלך, ₪640');
   });
 });
+
+describe('a quantity that follows the group', () => {
+  it('says the number and why, in the form', () => {
+    expect(he.addItem.need(5)).toBe('צריך 5');
+    expect(he.addItem.need(1)).toBe('צריך אחד');
+    expect(he.addItem.ruleAndPeople(1, 1)).toBe('אחד לכל אדם, ויש אדם אחד בטיול');
+    expect(he.addItem.answer(5, 2, 9)).toBe('צריך 5, אחד לכל 2 אנשים, ויש 9 בטיול');
+  });
+
+  it('says them on the item, and when more is taken than needed', () => {
+    expect(he.item.ruleLine(2, 9, 5)).toBe('אחד לכל 2 אנשים · 9 אנשים בטיול, צריך 5');
+    expect(he.item.ruleLine(3, 1, 1)).toBe('אחד לכל 3 אנשים · אדם אחד בטיול, צריך אחד');
+    expect(he.item.overClaimed(6, 4)).toBe('יש כבר 6, וצריך 4');
+    expect(he.item.overClaimed(2, 1)).toBe('יש כבר 2, וצריך אחד');
+    expect(he.bulk.qtyByPeople(1)).toBe('כמות: 1 · לפי מספר האנשים');
+  });
+});

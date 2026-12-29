@@ -43,10 +43,11 @@ export function buyDisplayQty(item: Item | undefined, value: BuyAmount): string 
  * Whether the form keeps counting the item the bring list's way (one / quantity / per person)
  * instead of by amount: a quantity or per-person item someone already took. Its kind can't change
  * (the API refuses), and an amount next to a count that stays would say something else (`2/4` on
- * its row, `8 יח׳` in the store).
+ * its row, `8 יח׳` in the store). So does a shopping item with a rule, which counting by amount
+ * would drop on any save.
  */
 export const countedByKind = (item: Item | undefined, claimed: boolean) =>
-  !!item && item.kind !== 'single' && claimed;
+  !!item && item.kind !== 'single' && (claimed || (item.list === 'buy' && !!item.perPeople));
 
 /**
  * What the form saves about how much, over the rest of the item. By amount: one item for the
@@ -59,8 +60,11 @@ export function amountFields(
   list: ListKind,
   byAmount: boolean,
   displayQty: string | null,
-): Pick<NewItemInput, 'displayQty'> & Partial<Pick<NewItemInput, 'kind' | 'quantityNeeded'>> {
-  if (list === 'buy' && byAmount) return { kind: 'single', quantityNeeded: 1, displayQty };
+): Pick<NewItemInput, 'displayQty'> &
+  Partial<Pick<NewItemInput, 'kind' | 'quantityNeeded' | 'perPeople'>> {
+  // By amount there's nothing to count, so no rule either.
+  if (list === 'buy' && byAmount)
+    return { kind: 'single', quantityNeeded: 1, perPeople: undefined, displayQty };
   if (item?.list === 'buy' && list === 'bring') return { displayQty: null };
   return {};
 }

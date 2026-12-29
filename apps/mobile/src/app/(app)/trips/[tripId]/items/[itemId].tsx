@@ -1,7 +1,9 @@
 import {
   claimCap,
+  claimedQuantity,
   linkedExpense,
   parseShekel,
+  peopleComing,
   purchasedCount,
   shekelInput,
   type Expense,
@@ -30,7 +32,7 @@ import { isPending } from '@/state/reducer';
 import { useMe } from '@/state/store';
 import { useTripAction, useTripQuery } from '@/state/trips';
 import type { TripData } from '@/state/types';
-import { colors, fonts } from '@/theme';
+import { colors, fonts, type } from '@/theme';
 
 export default function ItemSheet() {
   const { tripId, itemId, fromMeal } = useLocalSearchParams<{
@@ -132,6 +134,8 @@ function ItemSheetBody({
       ? he.item.byPeople
       : undefined;
 
+  const coming = peopleComing(view.activeIds, data.rides?.companions);
+  const taken = claimedQuantity(item.id, data.claims);
   const isBuy = item.list === 'buy';
   const qty = quantityText(item, data.claims);
   const amount = parseShekel(price);
@@ -282,6 +286,16 @@ function ItemSheetBody({
         )}
       </View>
       {!!line.detail && <Text style={styles.detail}>{line.detail}</Text>}
+      {!!item.perPeople && (
+        <View style={styles.rule} {...testId('item-rule')}>
+          <Text style={styles.ruleText}>
+            {he.item.ruleLine(item.perPeople, coming, item.quantityNeeded)}
+          </Text>
+          {taken > item.quantityNeeded && (
+            <Text style={styles.ruleText}>{he.item.overClaimed(taken, item.quantityNeeded)}</Text>
+          )}
+        </View>
+      )}
 
       {meal && (
         <Pressable
@@ -373,6 +387,8 @@ const styles = StyleSheet.create({
   },
   chipText: { fontFamily: fonts.bold, fontSize: 15 },
   detail: { fontFamily: fonts.regular, fontSize: 14, color: colors.inkMuted, marginTop: -8 },
+  rule: { gap: 4, marginTop: -8 },
+  ruleText: { ...type.caption, color: colors.inkMuted },
   field: { gap: 8 },
   meal: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   pressed: { opacity: 0.75 },

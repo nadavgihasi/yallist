@@ -135,3 +135,26 @@ describe('buyAmountError', () => {
     expect(buyAmountError({ amount: ' ', unit: 'ק״ג' })).toBe(he.addItem.noAmount);
   });
 });
+
+describe('a shopping item with a rule', () => {
+  const water: Item = {
+    id: 'w',
+    list: 'buy',
+    position: 0,
+    name: 'מים',
+    kind: 'qty',
+    quantityNeeded: 4,
+    perPeople: 2,
+  };
+
+  it('keeps being counted by kind, and a bring item moved there is counted by amount', () => {
+    expect(countedByKind(water, false)).toBe(true);
+    expect(countedByKind({ ...water, list: 'bring' }, false)).toBe(false);
+  });
+
+  it('has no rule once counted by amount', () => {
+    const fields = amountFields(water, 'buy', true, '6');
+    expect(fields).toMatchObject({ kind: 'single', quantityNeeded: 1 });
+    expect('perPeople' in fields && fields.perPeople).toBeUndefined();
+  });
+});

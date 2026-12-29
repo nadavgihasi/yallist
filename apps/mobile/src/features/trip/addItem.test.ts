@@ -6,6 +6,7 @@ import type { Action } from '@/state/reducer';
 import {
   duplicateOf,
   fillFromCatalog,
+  fixedQuantity,
   NEW,
   saved,
   toSave,
@@ -56,7 +57,7 @@ const light: Category = { id: 'light', list: 'bring', name: 'תאורה וניו
 /** What saving sends for a draft, filled in by the catalog name it has, as the sheet does. */
 const saving = (draft: Draft, categories: Category[]) => {
   const entry = typedCatalogItem(draft);
-  return toSave(entry ? fillFromCatalog(draft, entry, categories) : draft, categories);
+  return toSave(entry ? fillFromCatalog(draft, entry, categories) : draft, categories, 1);
 };
 
 describe('typedCatalogItem', () => {
@@ -111,8 +112,38 @@ describe('toSave', () => {
 
   it('puts a new category named as one the list has into that one', () => {
     const draft = { ...typed('פנס'), category: NEW, newName: ' תאורה וניווט ' };
-    expect(toSave(draft, [light]).item.categoryId).toBe('light');
-    expect(toSave(draft, [light]).newCategory).toBeUndefined();
+    expect(toSave(draft, [light], 1).item.categoryId).toBe('light');
+    expect(toSave(draft, [light], 1).newCategory).toBeUndefined();
+  });
+});
+
+describe('a quantity that follows the group', () => {
+  const tent: Draft = { ...typed('גזייה'), name: 'גזייה', kind: 'qty', qty: 6 };
+
+  it('sends the rule, with a number an API from before rules takes', () => {
+    expect(toSave({ ...tent, perPeople: 2 }, [], 9).item).toMatchObject({
+      quantityNeeded: 5,
+      perPeople: 2,
+    });
+    expect(toSave({ ...tent, perPeople: 8 }, [], 3).item.quantityNeeded).toBe(2);
+    expect(toSave(tent, [], 9).item).toMatchObject({ quantityNeeded: 6, perPeople: null });
+  });
+
+  it('sends none for another kind', () => {
+    const { item } = toSave({ ...tent, kind: 'single', perPeople: 2 }, [], 9);
+    expect(item.quantityNeeded).toBe(1);
+    expect(item).not.toHaveProperty('perPeople');
+  });
+
+  it('leaves a fixed number when turned off, never under what is taken', () => {
+    expect(fixedQuantity(2, 9, 0)).toBe(5);
+    expect(fixedQuantity(8, 3, 0)).toBe(2);
+    expect(fixedQuantity(2, 4, 6)).toBe(6);
+  });
+
+  it('is turned off by a catalog pick', () => {
+    const next = fillFromCatalog({ ...tent, perPeople: 2 }, findCatalogItem('גריל')!, []);
+    expect(next.perPeople).toBeUndefined();
   });
 });
 

@@ -1,6 +1,8 @@
 import {
   findCatalogItem,
+  neededFor,
   sameItem,
+  storedQuantity,
   type CatalogItem,
   type Category,
   type Item,
@@ -40,6 +42,8 @@ export interface Draft {
   name: string;
   kind: ItemKind;
   qty: number;
+  /** The quantity follows who's coming, one for every this many; absent: `qty` is it. */
+  perPeople?: number;
   category?: string;
   /** The name for a `NEW` category. */
   newName: string;
@@ -69,6 +73,8 @@ export function fillFromCatalog(
     list: entry.list,
     kind: entry.kind,
     qty: entry.kind === 'qty' ? entry.quantityNeeded : draft.qty,
+    // The catalog's counts are fixed numbers.
+    perPeople: undefined,
   };
   if (own) return { ...next, category: own.id };
   if (picked === undefined) return { ...next, category: NEW, newName: entry.category };
@@ -85,10 +91,22 @@ export function typedCatalogItem(draft: Draft): CatalogItem | undefined {
   return entry?.list === draft.list ? entry : undefined;
 }
 
-/** What saving the draft sends. `newCategory` is the name of a category to create for it. */
+/** The number a rule leaves when turned off: at least 2, and never under what's already taken. */
+export const fixedQuantity = (perPeople: number, people: number, taken: number) =>
+  Math.max(2, neededFor(perPeople, people), taken);
+
+/** A qty draft's number as sent; with a rule, the stand-in an API from before rules accepts. */
+const quantityOf = ({ qty, perPeople }: Draft, people: number) =>
+  perPeople ? storedQuantity(perPeople, people) : qty;
+
+/**
+ * What saving the draft sends. `newCategory` is the name of a category to create for it.
+ * `people`: everyone coming, which a rule follows.
+ */
 export function toSave(
   d: Draft,
   categories: readonly Category[],
+  people: number,
 ): { item: NewItemInput; newCategory?: string } {
   const picked = pickedCategory(d, categories);
   const newName = d.newName.trim();
@@ -102,7 +120,8 @@ export function toSave(
       list: d.list,
       name: d.name.trim(),
       kind: d.kind,
-      quantityNeeded: d.kind === 'qty' ? d.qty : 1,
+      quantityNeeded: d.kind !== 'qty' ? 1 : quantityOf(d, people),
+      ...(d.kind === 'qty' && { perPeople: d.perPeople ?? null }),
       categoryId,
     },
     newCategory: picked === NEW && !existing ? newName : undefined,
