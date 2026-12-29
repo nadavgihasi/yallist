@@ -11,7 +11,7 @@ Eight chairs means eight taps on plus. And a thing taken from a filtered list va
 
 ## Rules
 
-- **The choices** open when I have none of the item and 3 or more are missing (`claimCap`). Otherwise plus adds one, as today. So does minus.
+- **The choices** open when I have none of the item and 3 or more are missing (`claimCap`). Since [one-tap-buying.md](one-tap-buying.md) the button `אני אביא` / `אני אקנה` opens them, in the place of the first plus; "plus" below means that button.
 - **Numbers**: 1, 2 and 4 where smaller than what's missing, then all. With 3 or 4 missing: 1, 2, all. With 5 or more: 1, 2, 4, all.
 - **The dashed ring** still takes exactly one, with no choices. It is the one-tap way; plus is the "how many" way.
 - **It closes** on a choice, on plus again, on any claim of mine, and once fewer than 3 are free. A tap elsewhere doesn't close it, and there is no scrim.

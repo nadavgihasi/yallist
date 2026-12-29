@@ -1,5 +1,5 @@
 import { claimCap, type Claim, type Item } from '@yallist/domain';
-import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
@@ -12,7 +12,7 @@ import { colors, space, type } from '@/theme';
 import { useCountStrip } from './openStrips';
 import { claimChoices } from './take';
 
-/** The numbers the first plus offers on `item`, under its row or its sheet's stepper. */
+/** How I take `item`: one button while I have none, and the numbers it offers under it. */
 export function useChoices(
   item: Item,
   claims: readonly Claim[],
@@ -21,40 +21,75 @@ export function useChoices(
 ) {
   const [opened, setOpened] = useState(false);
   const minus = useRef<ComponentRef<typeof View>>(null);
+  const take = useRef<ComponentRef<typeof View>>(null);
   const mine = claims.find((c) => c.itemId === item.id && c.userId === me)?.quantity ?? 0;
   const cap = claimCap(item, claims, me);
   const choices = item.kind === 'qty' && mine === 0 ? claimChoices(cap) : [];
   // Taken, by me or by others: it doesn't open again by itself once some are free.
   if (opened && choices.length === 0) setOpened(false);
+  // What had the keyboard is gone. The phone's reader is busy with the toast.
+  const focusNext = (next: typeof minus) => {
+    if (Platform.OS === 'web') setTimeout(() => focusOn(next.current));
+  };
+  const choose = (quantity: number) => {
+    setOpened(false);
+    onClaim(quantity, true);
+    focusNext(minus);
+  };
   return {
     mine,
     cap,
     choices,
     open: opened && choices.length > 0,
     minus,
-    onPlus: () => (choices.length > 0 ? setOpened(!opened) : onClaim(mine + 1)),
-    onMinus: () => onClaim(mine - 1),
-    choose: (quantity: number) => {
-      setOpened(false);
-      onClaim(quantity, true);
-      // The number that had the keyboard is gone. The phone's reader is busy with the toast.
-      if (Platform.OS === 'web') setTimeout(() => focusOn(minus.current));
+    take,
+    // With one or two free there's nothing to ask: the tap takes what's missing.
+    onTake: () => (choices.length > 0 ? setOpened(!opened) : choose(cap)),
+    onPlus: () => onClaim(mine + 1),
+    onMinus: () => {
+      onClaim(mine - 1);
+      if (mine === 1) focusNext(take);
     },
+    choose,
   };
 }
 type Choices = ReturnType<typeof useChoices>;
 
-/** "+ 2 −" stepper for my share of a qty item. */
-export function ClaimStepper({ item, from }: { item: Item; from: Choices }) {
-  const { mine, cap, choices, open, minus, onPlus, onMinus } = from;
-  const asks = choices.length > 0;
+/**
+ * My share of a qty item: a button that takes it while I have none, then "+ 2 −". `full` stands
+ * in when others have it all.
+ */
+export function ClaimStepper({
+  item,
+  from,
+  full = null,
+}: {
+  item: Item;
+  from: Choices;
+  full?: ReactNode;
+}) {
+  const { mine, cap, choices, open, minus, take, onTake, onPlus, onMinus } = from;
+  if (mine === 0) {
+    if (cap <= 0) return full;
+    const action = item.list === 'buy' ? he.trip.claimBuy : he.trip.claimBring;
+    return (
+      <PillButton
+        ref={take}
+        label={action}
+        accessibilityLabel={he.trip.take.one(action, item.name)}
+        variant={open ? 'solid' : 'soft'}
+        aria-expanded={choices.length > 0 ? open : undefined}
+        onPress={onTake}
+        {...testId('item-take')}
+      />
+    );
+  }
   return (
     <View style={stepperStyles.stepper}>
       <StepButton
         icon="plus"
-        label={asks ? he.trip.take.howMany[item.list] : he.trip.plusOne}
+        label={he.trip.plusOne}
         disabled={cap <= mine}
-        expanded={asks ? open : undefined}
         onPress={onPlus}
         testID="item-plus"
       />
@@ -63,7 +98,7 @@ export function ClaimStepper({ item, from }: { item: Item; from: Choices }) {
         ref={minus}
         icon="minus"
         label={he.trip.minusOne}
-        disabled={mine === 0}
+        disabled={false}
         onPress={onMinus}
       />
     </View>
@@ -107,7 +142,6 @@ export function StepButton({
   icon,
   label,
   disabled,
-  expanded,
   onPress,
   testID,
   ref,
@@ -115,8 +149,6 @@ export function StepButton({
   icon: 'plus' | 'minus';
   label: string;
   disabled: boolean;
-  /** For one that opens something: whether it's open. */
-  expanded?: boolean;
   onPress: () => void;
   testID?: string;
   ref?: Ref<ComponentRef<typeof View>>;
@@ -126,13 +158,12 @@ export function StepButton({
       ref={ref}
       accessibilityRole="button"
       accessibilityLabel={label}
-      aria-expanded={expanded}
       disabled={disabled}
       onPress={onPress}
       {...testId(testID)}
-      style={[stepperStyles.step, expanded && stepperStyles.stepOpen, disabled && { opacity: 0.3 }]}
+      style={[stepperStyles.step, disabled && { opacity: 0.3 }]}
     >
-      <Icon name={icon} size={20} color={expanded ? colors.onPrimary : colors.primaryStrong} />
+      <Icon name={icon} size={20} color={colors.primaryStrong} />
     </Pressable>
   );
 }
@@ -146,8 +177,7 @@ export const stepperStyles = StyleSheet.create({
     backgroundColor: colors.primaryTint,
   },
   step: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  stepOpen: { borderRadius: 22, backgroundColor: colors.primary },
-  // At the row's end, under the stepper; a long number wraps.
+  // At the row's end, under the button; a long number wraps.
   strip: {
     flexDirection: 'row',
     flexWrap: 'wrap',

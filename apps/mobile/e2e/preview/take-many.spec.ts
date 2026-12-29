@@ -25,9 +25,9 @@ test('takes several at once from what is missing, and takes it back', async ({ p
   const sent = claimsSent(page);
   const said = page.getByRole('status').filter({ hasText: 'אצלך' });
 
-  const plus = page.locator('#item-plus');
-  await plus.click();
-  await expect(plus).toHaveAttribute('aria-expanded', 'true');
+  const take = page.locator('#item-take');
+  await take.click();
+  await expect(take).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#take-1')).toBeFocused();
   await expect(page.getByRole('group', { name: 'כמה להביא?' }).getByRole('button')).toHaveText([
     '1',
@@ -35,15 +35,15 @@ test('takes several at once from what is missing, and takes it back', async ({ p
     'הכול (4)',
   ]);
   await page.locator('#take-4').click();
-  await expect(plus).toHaveCount(0);
+  await expect(take).toHaveCount(0);
   await expect(said).toContainText('Chairs');
   await page.locator('#toast-action').click();
-  await expect(plus).toHaveAttribute('aria-expanded', 'false');
+  await expect(take).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByText('בוטל', { exact: true })).toBeVisible();
   await expect.poll(() => sent).toEqual([4, 0]);
 
   // Taken again another way, on the item's sheet: the undo of the first would take that back too.
-  await plus.click();
+  await take.click();
   await page.locator('#take-2').click();
   await expect(page.locator('#toast-action')).toBeVisible();
   // Past the moment in which a row ignores the second tap of a double tap.
@@ -68,7 +68,7 @@ async function takeTwo(page: Page) {
   await page.locator('#item-form-name').fill('Chairs');
   await page.getByRole('radio', { name: /^כמות/ }).click();
   await page.locator('#item-form-save').click();
-  await page.locator('#item-plus').click();
+  await page.locator('#item-take').click();
   await page.locator('#take-2').click();
   await expect(page.locator('#toast-action')).toBeVisible();
 }
@@ -110,17 +110,46 @@ test('the add button makes room for the numbers, and a double tap opens nothing'
     await page.locator('#item-form-save').click();
   }
   await page.getByRole('radio', { name: /^חסר/ }).click();
-  const plus = page.locator('#item-plus').first();
+  const take = page.locator('#item-take').first();
   await expect(page.locator('#trip-add')).toBeVisible();
-  await plus.click();
+  await take.click();
   await expect(page.locator('#trip-add')).toHaveCount(0);
-  await plus.click();
+  await take.click();
   await expect(page.locator('#trip-add')).toBeVisible();
 
-  await plus.click();
+  await take.click();
   // The strip closes on the first tap, and the next row moves up under the second.
   const one = (await page.locator('#take-1').boundingBox())!;
   await page.mouse.dblclick(one.x + one.width / 2, one.y + one.height / 2, { delay: 50 });
   await expect(page.locator('#toast-action')).toBeVisible();
   await expect(page).not.toHaveURL(/items/);
+});
+
+test('one tap takes the last two, and the stepper comes after it', async ({ page }) => {
+  await signIn(page, 'Dana');
+  await newTrip(page);
+  await page.locator('#trip-add').click();
+  await page.locator('#item-form-name').fill('Tents');
+  await page.getByRole('radio', { name: /^כמות/ }).click();
+  // Two, down from four.
+  const less = page.getByRole('button', { name: 'אחד פחות', exact: true });
+  await less.click();
+  await less.click();
+  await page.locator('#item-form-save').click();
+  const sent = claimsSent(page);
+
+  const take = page.getByRole('button', { name: 'אני אביא: Tents' });
+  const minus = page.getByRole('button', { name: 'אחד פחות' });
+  await expect(minus).toHaveCount(0);
+  await take.click();
+  await expect(page.locator('#take-1')).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'אצלך' })).toContainText('Tents');
+  await expect(take).toHaveCount(0);
+  await expect(minus).toBeFocused();
+  await minus.click();
+  await minus.click();
+  // Down to none, the button is back and has the keyboard.
+  await expect(take).toBeFocused();
+  await expect(minus).toHaveCount(0);
+  await expect.poll(() => sent).toEqual([2, 1, 0]);
 });

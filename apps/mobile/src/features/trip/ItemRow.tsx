@@ -60,7 +60,7 @@ export function ItemRow({
   onOpen: () => void;
   /** A bought item's price opens its purchase. */
   onOpenExpense?: (expenseId: string) => void;
-  /** `picked`: chosen from the numbers the first plus offers. */
+  /** `picked`: taken with the button of a qty item, which says so and offers to undo. */
   onClaim: (quantity: number, picked?: boolean) => void;
   onPack: (packed: boolean) => void;
   /** Its category card's accent, for the item's icon. */
@@ -135,7 +135,7 @@ export function ItemRow({
       />
     );
   } else if (item.kind === 'qty' && !bought) {
-    action = <ClaimStepper item={item} from={choices} />;
+    action = <ClaimStepper item={item} from={choices} full={holders()} />;
   } else if (status.kind === 'missing') {
     action = (
       <PillButton
@@ -243,7 +243,7 @@ export function ItemRow({
       {action}
     </View>
   );
-  // Only on what can be taken: a pending, bought or past item has no plus to open it.
+  // Only on what can be taken: a pending, bought or past item has no button to open it.
   if (item.kind !== 'qty' || pending || bought || ended) return row;
   return (
     <View>

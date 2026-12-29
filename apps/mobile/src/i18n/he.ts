@@ -247,6 +247,7 @@ export const he = {
     take: {
       howMany: { bring: 'כמה להביא?', buy: 'כמה לקנות?' },
       all: (n: number) => `הכול (${n})`,
+      one: (action: string, name: string) => `${action}: ${name}`,
       some: (action: string, n: number, name: string) => `${action} ${n}: ${name}`,
       allLabel: (action: string, n: number, name: string) =>
         `${action} את כל מה שחסר, ${n}: ${name}`,
