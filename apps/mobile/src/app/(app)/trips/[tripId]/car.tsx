@@ -201,6 +201,7 @@ function Form({
         <View style={styles.timeRow}>
           <TimeField
             label={he.rides.sheet.time(formatShort(data.trip.startsOn))}
+            said={he.rides.sheet.timeValue(leavesAt)}
             value={leavesAt}
             onChange={setLeavesAt}
             testID="car-time"

@@ -380,7 +380,7 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
     it('is set and cleared by organizers, seen by all, and left alone by a change without it', async () => {
       const { organizer, member, data } = await tripWithMember();
       const tripId = data.trip.id;
-      expect(data.trip.meetupTime).toBeUndefined();
+      expect(data.trip.meetupTime).toBeNull();
       type Changes = {
         meetupTime?: string | null;
         meetupText?: string | null;
@@ -395,7 +395,7 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
       for (const meetupTime of ['8:30', '24:00', '08:60', '08:30:00', '', 'בבוקר']) {
         expect((await patch(organizer, { meetupTime })).status).toBe(400);
       }
-      expect(await seen()).toBeUndefined();
+      expect(await seen()).toBeNull();
 
       // Without a place.
       const res = await patch(organizer, { meetupTime: '08:30' });
@@ -409,7 +409,7 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
       expect(await seen()).toBe('08:30');
 
       expect((await patch(organizer, { meetupTime: null })).status).toBe(200);
-      expect(await seen()).toBeUndefined();
+      expect(await seen()).toBeNull();
     });
   });
 

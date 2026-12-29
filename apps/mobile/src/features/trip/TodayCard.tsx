@@ -62,7 +62,15 @@ export function TodayCard({
             </Pressable>
           )}
         </View>
-        {today.meetup && <MeetupRow bare trip={data.trip} organizer={false} onOpen={onMeetup} />}
+        {today.meetup && (
+          <MeetupRow
+            bare
+            showHour={today.showHour}
+            trip={data.trip}
+            organizer={view.memberById.get(view.me)?.role === 'organizer'}
+            onOpen={onMeetup}
+          />
+        )}
         {ride && (
           <RideRow
             ride={ride}

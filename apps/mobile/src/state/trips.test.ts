@@ -184,6 +184,19 @@ describe('leaving a trip', () => {
   });
 });
 
+describe('where and when to meet', () => {
+  it('sends only what changed, so an hour never puts back an old place', async () => {
+    const place = { meetupText: 'עין גדי', meetupPoint: null };
+    await run(change(), { type: 'setMeetup', meetupTime: '08:30' });
+    await run(change(), { type: 'setMeetup', meetupTime: null });
+    await run(change(), { type: 'setMeetup', place });
+    const bodies = [{ meetupTime: '08:30' }, { meetupTime: null }, place];
+    expect(mocks.requests).toEqual(
+      bodies.map((body) => ({ method: 'PATCH', path: '/trips/t1', body })),
+    );
+  });
+});
+
 describe('a new expense or payment', () => {
   const expense = { id: 'e1', description: 'קרח', amountAgorot: 900, paidBy: 'me', shares: ['me'] };
   const payment = { id: 'p1', toUser: 'u2', amountAgorot: 500 };

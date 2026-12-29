@@ -121,7 +121,12 @@ export type Action =
   // Only the fields the person changed: the rest may have changed on the server meanwhile.
   | ({ type: 'editTrip' } & Partial<TripFields>)
   /** Null clears it. */
-  | { type: 'setMeetup'; meetupText: string | null; meetupPoint: LatLng | null }
+  /** Only what changed: the place (its name and point together), the hour or both. */
+  | {
+      type: 'setMeetup';
+      place?: { meetupText: string | null; meetupPoint: LatLng | null };
+      meetupTime?: string | null;
+    }
   | { type: 'setAlbum'; albumUrl: string | null }
   // The value, never a toggle, so sending it twice changes nothing.
   | { type: 'setSplitByPeople'; on: boolean }
@@ -510,8 +515,11 @@ function changedBy(data: TripData, action: Action, me: string): TripData {
         ...data,
         trip: {
           ...data.trip,
-          meetupText: action.meetupText ?? undefined,
-          meetupPoint: action.meetupPoint ?? undefined,
+          ...(action.place && {
+            meetupText: action.place.meetupText ?? undefined,
+            meetupPoint: action.place.meetupPoint ?? undefined,
+          }),
+          ...(action.meetupTime !== undefined && { meetupTime: action.meetupTime }),
         },
       };
     case 'setAlbum':

@@ -133,11 +133,13 @@ export function derivePlan(
   if (day >= trip.startsOn) return undefined;
   const alone = view.activeIds.length === 1;
   const organizer = view.memberById.get(view.me)?.role === 'organizer';
-  const place: 'set' | 'add' | undefined = meetupTarget(trip.meetupText, trip.meetupPoint)
-    ? 'set'
-    : organizer
-      ? 'add'
-      : undefined;
+  // An hour on its own counts: the row then says when, and lets an organizer add where.
+  const place: 'set' | 'add' | undefined =
+    meetupTarget(trip.meetupText, trip.meetupPoint) || trip.meetupTime
+      ? 'set'
+      : organizer
+        ? 'add'
+        : undefined;
   const lists = hideLists ? undefined : planLists(view);
   const ride = rides && ridesShown(rides, view, false) ? planRide(rides, view, control) : undefined;
   const all = data.meals as Meal[] | undefined;
@@ -152,7 +154,7 @@ export function derivePlan(
         }
       : undefined;
   if (!place && !lists && !ride && !meals) return undefined;
-  return { place, lists, ride, meals };
+  return { place, organizer, lists, ride, meals };
 }
 
 export type Plan = NonNullable<ReturnType<typeof derivePlan>>;

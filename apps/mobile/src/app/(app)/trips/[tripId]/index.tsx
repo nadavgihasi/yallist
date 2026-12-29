@@ -844,7 +844,12 @@ export default function TripScreen() {
                   .join(' · ')}
               </Text>
               {!before && !ended && !today?.meetup && (
-                <MeetupRow trip={trip} organizer={organizer} onOpen={openMeetupTab} />
+                <MeetupRow
+                  showHour={now === trip.startsOn}
+                  trip={trip}
+                  organizer={organizer}
+                  onOpen={openMeetupTab}
+                />
               )}
             </View>
           </>

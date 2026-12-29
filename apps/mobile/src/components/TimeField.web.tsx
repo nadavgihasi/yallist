@@ -9,11 +9,14 @@ type TimeInput = HTMLInputElement & { showPicker?: () => void };
 /** Web: a native time input laid transparently over the whole tile, as DateField.web.tsx does. */
 export function TimeField({
   label,
+  said,
   value,
   onChange,
   testID,
 }: {
   label: string;
+  /** What it's read as: which time this is, and the one chosen. */
+  said: string;
   value?: string;
   onChange: (value: string) => void;
   testID?: string;
@@ -47,7 +50,7 @@ export function TimeField({
         type: 'time',
         value: value ?? '',
         id: testID,
-        'aria-label': he.rides.sheet.timeValue(value),
+        'aria-label': said,
         onClick: (e: { currentTarget: TimeInput }) => open(e.currentTarget),
         onKeyDown: (e: { key: string; currentTarget: TimeInput; preventDefault: () => void }) => {
           if (e.key === 'Enter' || e.key === ' ') {

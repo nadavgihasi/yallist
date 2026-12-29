@@ -204,6 +204,14 @@ describe('the whole card', () => {
     expect(see({ trip: { meetupText: undefined } })?.meetup).toBe(false);
   });
 
+  it('has the hour to meet on the first day only, also without a place', () => {
+    const trip = { meetupText: undefined, meetupTime: '08:30' };
+    expect(see({ day: FIRST, trip })).toMatchObject({ meetup: true, showHour: true });
+    expect(see({ trip })).toMatchObject({ meetup: false, showHour: false });
+    expect(see({ trip: { meetupTime: '08:30' } })).toMatchObject({ meetup: true, showHour: false });
+    expect(see({ day: FIRST, trip, old: ['rides', 'meals'] })?.meetup).toBe(true);
+  });
+
   it('is not there with nothing to show', () => {
     const none = { meetupText: undefined };
     expect(see({ trip: none, old: ['rides', 'meals'] })).toBeUndefined();

@@ -14,11 +14,14 @@ const OPENS_AT = '09:00';
  */
 export function TimeField({
   label,
+  said,
   value,
   onChange,
   testID,
 }: {
   label: string;
+  /** What it's read as: which time this is, and the one chosen. */
+  said: string;
   value?: string;
   onChange: (value: string) => void;
   testID?: string;
@@ -39,7 +42,7 @@ export function TimeField({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={he.rides.sheet.timeValue(value)}
+      accessibilityLabel={said}
       onPress={open}
       {...testId(testID)}
       style={({ pressed }) => [dateTileStyles.tile, pressed && dateTileStyles.active]}

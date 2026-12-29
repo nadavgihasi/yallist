@@ -326,6 +326,7 @@ export const he = {
       button: 'שליחת ״מי מביא מה״ בוואטסאפ',
       title: (trip: string, dates: string) =>
         `מי מביא מה ל${/^[א-ת]/.test(trip) ? '' : '־'}${trip} (${dates}):`,
+      time: (time: string) => `שעת מפגש: ${time}`,
       place: (place: string) => `נקודת מפגש: ${place}`,
       navigate: 'ניווט לנקודת המפגש:',
       person: (name: string, bring: string, buy: string) =>
@@ -969,13 +970,25 @@ export const he = {
     albumShort: 'אלבום',
     navigateWaze: 'ניווט ב־Waze',
     openOnMap: 'פתיחת המיקום במפה',
-    meetupRowLabel: (place: string) => `נקודת מפגש: ${place}. פתיחה בלשונית ניהול`,
+    meetupRowLabel: (place: string | undefined, time: string | undefined) =>
+      `${
+        place
+          ? `נקודת מפגש: ${place}${time ? `, בשעה ${ltr(time)}` : ''}`
+          : `שעת מפגש: ${time ? ltr(time) : ''}`
+      }. פתיחה בלשונית ניהול`,
+    /** The hour to meet, on the trip's first day. */
+    meetupTime: 'שעת מפגש',
+    meetupTimeField: (date: string) => `שעת מפגש · ${date}`,
+    meetupTimeValue: (time: string | undefined) => `שעת מפגש: ${time ? ltr(time) : 'לא נבחרה'}`,
+    meetupAt: (time: string) => `בשעה ${ltr(time)}`,
+    clearMeetupTime: 'בלי שעה',
+    addPlace: 'הוספת מקום',
     edit: 'עריכה',
     add: 'הוספה',
-    meetupEmpty: 'איפה כולם נפגשים, עם ניווט ב־Waze או במפות',
+    meetupEmpty: 'איפה ומתי כולם נפגשים, עם ניווט ב־Waze או במפות',
     addMeetup: 'הוספת נקודת מפגש',
     editMeetup: 'עריכת נקודת המפגש',
-    meetupSubtitle: 'כל המשתתפים יראו אותה בראש הטיול ובלשונית ״ניהול״',
+    meetupSubtitle: 'כל המשתתפים יראו את המקום והשעה בראש הטיול ובלשונית ״ניהול״',
     meetupName: 'שם המקום',
     meetupHint: 'או כתובת, או קישור מ־Google Maps או Waze',
     meetupPlaceholder: 'חניון עין גדי',

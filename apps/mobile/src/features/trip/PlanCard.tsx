@@ -40,7 +40,7 @@ export function PlanCard({
 }) {
   const narrow = useWindowDimensions().width < 360;
   const tripId = data.trip.id;
-  const { place, lists, ride, meals } = plan;
+  const { place, organizer, lists, ride, meals } = plan;
   // Only on the web: natively, a labelled parent would swallow the rows' buttons.
   const group =
     Platform.OS === 'web' ? ({ role: 'group', 'aria-label': he.plan.label } as object) : {};
@@ -48,7 +48,9 @@ export function PlanCard({
   return (
     <View {...group} {...testId('plan-card')}>
       <Card gap={space[2]} style={styles.card}>
-        {place === 'set' && <MeetupRow bare trip={data.trip} organizer={false} onOpen={onMeetup} />}
+        {place === 'set' && (
+          <MeetupRow bare showHour trip={data.trip} organizer={organizer} onOpen={onMeetup} />
+        )}
         {place === 'add' && (
           <View style={rowStyles.row}>
             {!narrow && <Icon name="pin" size={20} color={colors.inkMuted} />}

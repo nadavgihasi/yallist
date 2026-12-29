@@ -84,11 +84,13 @@ export function deriveToday(
   rides: RidesView | undefined,
   now: { day: string; hour: number },
 ) {
-  const { startsOn, endsOn, meetupText, meetupPoint } = data.trip;
+  const { startsOn, endsOn, meetupText, meetupPoint, meetupTime } = data.trip;
   const { day, hour } = now;
   if (day < startsOn || day > endsOn) return undefined;
   const firstDay = day === startsOn;
-  const meetup = meetupTarget(meetupText, meetupPoint) !== undefined;
+  // Later days still show where, but the hour was for the first one.
+  const meetup =
+    meetupTarget(meetupText, meetupPoint) !== undefined || (firstDay && Boolean(meetupTime));
   // After the way out, a ride nobody said anything about is no news.
   const ride =
     rides &&
@@ -121,6 +123,8 @@ export function deriveToday(
     weekday: he.dates.weekdays[parseDate(day).getDay()]!,
     lastDay: day === endsOn && !firstDay,
     meetup,
+    /** Whether the hour to meet is still news. */
+    showHour: firstDay,
     ride,
     meals,
     addTo,

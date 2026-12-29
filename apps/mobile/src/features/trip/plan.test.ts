@@ -44,6 +44,7 @@ interface Setup {
   names?: string[];
   organizer?: boolean;
   place?: string;
+  meetupTime?: string | null;
   items?: Item[];
   claims?: Claim[];
   cars?: Car[];
@@ -61,6 +62,7 @@ function see({
   names = ['dana', 'me', 'noa'],
   organizer = false,
   place,
+  meetupTime = null,
   items = [],
   claims = [],
   cars = [],
@@ -73,7 +75,7 @@ function see({
 }: Setup = {}) {
   const rides = { cars, own, ...(companions && { companions }) } as Rides;
   const data = {
-    trip: { startsOn: FIRST, endsOn: '2027-01-01', meetupText: place },
+    trip: { startsOn: FIRST, endsOn: '2027-01-01', meetupText: place, meetupTime },
     members: names.map((n) => member(n, organizer && n === 'me' ? 'organizer' : 'member')),
     items,
     claims,
@@ -105,6 +107,13 @@ describe('derivePlan', () => {
     expect(see()?.place).toBeUndefined();
     expect(see({ organizer: true })?.place).toBe('add');
     expect(see({ place: 'חניון' })?.place).toBe('set');
+  });
+
+  it('has the meeting row for an hour with no place, for everyone', () => {
+    expect(see({ meetupTime: '08:30' })?.place).toBe('set');
+    expect(see({ meetupTime: '08:30', organizer: true })?.place).toBe('set');
+    const bare: Setup = { hideLists: true, old: ['rides', 'meals'] };
+    expect(see({ ...bare, meetupTime: '08:30' })?.place).toBe('set');
   });
 });
 

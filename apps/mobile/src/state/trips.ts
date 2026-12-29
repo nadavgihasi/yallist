@@ -354,8 +354,8 @@ async function send(tripId: string, action: Action): Promise<unknown> {
       return parseResponse(trip.$patch({ param, json }));
     }
     case 'setMeetup': {
-      const { meetupText, meetupPoint } = action;
-      return parseResponse(trip.$patch({ param, json: { meetupText, meetupPoint } }));
+      const { place, meetupTime } = action;
+      return parseResponse(trip.$patch({ param, json: { ...place, meetupTime } }));
     }
     case 'setAlbum':
       return parseResponse(trip.$patch({ param, json: { albumUrl: action.albumUrl } }));

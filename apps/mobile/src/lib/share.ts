@@ -64,7 +64,7 @@ const buyItems = (items: { name: string; quantity: number; amount?: string }[]) 
     .join(', ');
 
 /**
- * The WhatsApp message with everyone's part: where we meet, what each brings and buys, what
+ * The WhatsApp message with everyone's part: when and where we meet, what each brings and buys, what
  * everyone brings for themselves, what's still missing and the trip's link. The way to the meeting
  * place comes last: WhatsApp previews the first link, and that should be the trip. People's names go
  * in bare, as in `settleMessage`. `covered`: nothing is missing, also not what isn't sent here.
@@ -76,6 +76,8 @@ export function partsMessage(
     endsOn: string;
     meetupText?: string;
     meetupPoint?: LatLng;
+    /** Missing from an older API. */
+    meetupTime?: string | null;
   },
   parts: {
     people: {
@@ -97,6 +99,8 @@ export function partsMessage(
   const blocks = [
     [
       words.title(trip.name, days(trip.startsOn, trip.endsOn)),
+      // A line of its own, so an English place never shares one with the digits.
+      ...(trip.meetupTime ? [words.time(ltr(trip.meetupTime))] : []),
       ...(place ? [words.place(isolate(place))] : []),
     ],
     people.map((p) => words.person(p.name, splitItems(p.bring), buyItems(p.buy))),

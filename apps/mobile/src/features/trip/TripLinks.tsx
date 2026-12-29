@@ -110,15 +110,15 @@ function Section({
   );
 }
 
-/** Where the group meets: the place, with buttons to navigate there in Waze or Google Maps. */
+/** When and where the group meets: the hour, and the place with buttons to navigate there in Waze or Google Maps. */
 export function MeetupSection({ trip, organizer }: { trip: Trip; organizer: boolean }) {
-  const { meetupText, meetupPoint } = trip;
+  const { meetupText, meetupPoint, meetupTime } = trip;
   const links = meetupLinks(meetupText, meetupPoint);
   return (
     <Section
       title={he.links.meetup}
       icon="pin"
-      set={links !== undefined}
+      set={links !== undefined || Boolean(meetupTime)}
       hint={he.links.meetupEmpty}
       addLabel={he.links.addMeetup}
       editLabel={he.links.editMeetup}
@@ -127,9 +127,16 @@ export function MeetupSection({ trip, organizer }: { trip: Trip; organizer: bool
       tripId={trip.id}
       id="trip-meetup"
     >
-      <Text style={styles.text} {...testId('trip-meetup-text')}>
-        {placeName(trip)}
-      </Text>
+      {meetupTime && (
+        <Text style={styles.title} {...testId('trip-meetup-hour')}>
+          {he.links.meetupAt(meetupTime)}
+        </Text>
+      )}
+      {links && (
+        <Text style={styles.text} {...testId('trip-meetup-text')}>
+          {placeName(trip)}
+        </Text>
+      )}
       {links &&
         ('link' in links ? (
           <PillButton
@@ -190,26 +197,30 @@ export function AlbumSection({ trip, organizer }: { trip: Trip; organizer: boole
 }
 
 /**
- * Where the group meets, at the top of the trip, with the way there one tap away. The place opens
- * the ניהול tab (`onOpen`). Unset, only an organizer is asked to add one. Not shown once the trip
- * is over.
+ * Where and when the group meets, at the top of the trip, with the way there one tap away. The row
+ * opens the ניהול tab (`onOpen`). With no place, only an organizer is asked to add one. Not shown
+ * once the trip is over.
  */
 export function MeetupRow({
   trip,
   organizer,
   onOpen,
+  showHour,
   bare = false,
 }: {
   trip: Trip;
   organizer: boolean;
   onOpen: () => void;
+  /** Before the trip and on its first day; later the hour is over. */
+  showHour: boolean;
   /** Inside the today or the plan card: no surface or margin of its own. */
   bare?: boolean;
 }) {
   // In a card it goes with the other rows' icons, so their texts stay in one line.
   const pin = !(useWindowDimensions().width < 360 && bare);
   const target = meetupTarget(trip.meetupText, trip.meetupPoint);
-  if (!target) {
+  const hour = (showHour && trip.meetupTime) || undefined;
+  if (!target && !hour) {
     if (!organizer) return null;
     return (
       <PillButton
@@ -223,34 +234,63 @@ export function MeetupRow({
       />
     );
   }
-  const name = placeName(trip);
-  const waze = target.app === 'waze';
+  const name = target && placeName(trip);
+  const waze = target?.app === 'waze';
   return (
     // Two targets side by side: one inside the other can't be reached by screen readers.
     <View style={bare ? styles.meetupBare : styles.meetup}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={he.links.meetupRowLabel(name)}
+        accessibilityLabel={he.links.meetupRowLabel(name, hour)}
         {...testId('trip-bar-meetup')}
         onPress={onOpen}
         style={({ pressed }) => [styles.place, pressed && styles.pressed]}
       >
         {pin && <Icon name="pin" size={20} color={colors.inkMuted} />}
         <View style={styles.placeTexts}>
-          <Text style={styles.text}>{he.links.meetup}</Text>
-          <Text style={[styles.placeText, startsLtr(name) && styles.ltr]} numberOfLines={2}>
-            {name}
+          {/* The hour is above the place, so a long name can't push it off. */}
+          <Text style={styles.text}>
+            {name ? he.links.meetup : he.links.meetupTime}
+            {name && hour && (
+              <>
+                {' · '}
+                <Text style={styles.placeText} {...testId('trip-bar-meetup-time')}>
+                  {hour}
+                </Text>
+              </>
+            )}
           </Text>
+          {name ? (
+            <Text style={[styles.placeText, startsLtr(name) && styles.ltr]} numberOfLines={2}>
+              {name}
+            </Text>
+          ) : (
+            <Text style={styles.placeText} {...testId('trip-bar-meetup-time')}>
+              {hour}
+            </Text>
+          )}
         </View>
       </Pressable>
-      <PillButton
-        label={waze ? he.links.wazeShort : he.links.mapShort}
-        accessibilityLabel={waze ? he.links.navigateWaze : he.links.openOnMap}
-        variant="soft"
-        size="sm"
-        {...testId(waze ? 'trip-bar-waze' : 'trip-bar-map')}
-        onPress={() => openLink(target.url)}
-      />
+      {target ? (
+        <PillButton
+          label={waze ? he.links.wazeShort : he.links.mapShort}
+          accessibilityLabel={waze ? he.links.navigateWaze : he.links.openOnMap}
+          variant="soft"
+          size="sm"
+          {...testId(waze ? 'trip-bar-waze' : 'trip-bar-map')}
+          onPress={() => openLink(target.url)}
+        />
+      ) : (
+        organizer && (
+          <PillButton
+            label={he.links.addPlace}
+            variant="soft"
+            size="sm"
+            {...testId('trip-bar-add-place')}
+            onPress={() => openMeetup(trip.id)}
+          />
+        )
+      )}
     </View>
   );
 }

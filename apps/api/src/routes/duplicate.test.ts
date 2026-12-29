@@ -120,7 +120,7 @@ describe.skipIf(!DATABASE_URL)('starting a trip from another', () => {
     expect(trip).toMatchObject({ ...next, template: 'camp', startedFrom: tripId });
     expect(trip.cover).toBe(before.trip.cover);
     expect(trip.meetupText).toBeUndefined();
-    expect(trip.meetupTime).toBeUndefined();
+    expect(trip.meetupTime).toBeNull();
 
     const after = await (await detail(dana, trip.id)).json();
     const lists = ({ items, categories }: Pick<typeof after, 'items' | 'categories'>) => ({

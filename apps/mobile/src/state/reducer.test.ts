@@ -45,7 +45,7 @@ function trip(overrides: Partial<TripData> = {}): TripData {
       splitByPeople: false,
       meetupText: undefined,
       meetupPoint: undefined,
-      meetupTime: undefined,
+      meetupTime: null,
       albumUrl: undefined,
       startedFrom: undefined,
       createdAt: '2026-10-24T00:00:00.000Z',
@@ -346,19 +346,30 @@ describe('trip', () => {
     const meetupPoint = { lat: 31.46, lng: 35.39 };
     const set = applyAction(
       trip({ trip: { ...trip().trip, albumUrl: 'https://photos.app.goo.gl/x' } }),
-      { type: 'setMeetup', meetupText: 'עין גדי', meetupPoint },
+      { type: 'setMeetup', place: { meetupText: 'עין גדי', meetupPoint } },
       'me',
     );
     expect(set.trip).toMatchObject({ meetupText: 'עין גדי', meetupPoint });
     const cleared = applyAction(
       set,
-      { type: 'setMeetup', meetupText: null, meetupPoint: null },
+      { type: 'setMeetup', place: { meetupText: null, meetupPoint: null } },
       'me',
     );
     expect(cleared.trip.meetupText).toBeUndefined();
     expect(cleared.trip.meetupPoint).toBeUndefined();
     // The album is its own setting.
     expect(cleared.trip.albumUrl).toBe('https://photos.app.goo.gl/x');
+  });
+
+  it('keeps the hour to meet when only the place changes, and the place when only the hour does', () => {
+    const meet = (data: TripData, change: Omit<Extract<Action, { type: 'setMeetup' }>, 'type'>) =>
+      applyAction(data, { type: 'setMeetup', ...change }, 'me');
+    const hour = meet(trip(), { meetupTime: '08:30' });
+    expect(hour.trip).toMatchObject({ meetupText: undefined, meetupTime: '08:30' });
+    const both = meet(hour, { place: { meetupText: 'עין גדי', meetupPoint: null } });
+    expect(both.trip).toMatchObject({ meetupText: 'עין גדי', meetupTime: '08:30' });
+    const noHour = meet(both, { meetupTime: null });
+    expect(noHour.trip).toMatchObject({ meetupText: 'עין גדי', meetupTime: null });
   });
 
   it('sets and clears the album at once', () => {

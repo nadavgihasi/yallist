@@ -417,6 +417,21 @@ describe('partsMessage', () => {
     ]);
   });
 
+  it('says when to meet on a line of its own, with a place or without one', () => {
+    const top = (meetup: object) =>
+      partsMessage({ ...trip, ...meetup }, nothing, link)
+        .split('\n\n')[0]!
+        .split('\n')
+        .slice(1);
+    const hour = `${RLM}שעת מפגש: ${LRI}08:30${PDI}`;
+    expect(top({ meetupTime: '08:30' })).toEqual([hour]);
+    expect(top({ meetupTime: '08:30', meetupText: 'Ein Gedi' })).toEqual([
+      hour,
+      `${RLM}נקודת מפגש: ${fsi('Ein Gedi')}`,
+    ]);
+    expect(top({ meetupTime: null })).toEqual([]);
+  });
+
   it('gives only the link of a pasted link or a point with no name', () => {
     const url = 'https://maps.app.goo.gl/abc';
     const place = (meetup: object) => {
