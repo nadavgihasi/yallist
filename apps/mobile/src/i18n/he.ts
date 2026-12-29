@@ -189,6 +189,13 @@ export const he = {
     doneOne: (name: string) => `\u200F${isolate(name)} אצלך`,
     done: (n: number) => `${n} פריטים אצלך`,
     undo: 'ביטול',
+    pick: 'בחירה',
+    sheetTitle: 'מה להביא גם הפעם?',
+    times: (n: number) => ltr(`×${n}`),
+    left: (n: number) => (n === 1 ? 'נשאר אחד' : `נשארו ${n}`),
+    takenTitle: 'כבר לקחו',
+    pickSave: (n: number) =>
+      n === 0 ? 'אני אביא' : n === 1 ? 'אני אביא: פריט אחד' : `אני אביא: ${n} פריטים`,
   },
   trip: {
     back: 'חזרה לכל הטיולים',

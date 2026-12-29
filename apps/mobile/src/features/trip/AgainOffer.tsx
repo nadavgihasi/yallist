@@ -1,4 +1,5 @@
 import { useIsMutating, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
@@ -27,7 +28,7 @@ export function AgainOffer({ data, ended }: { data: TripData; ended: boolean }) 
   const take = useTakeAgain(tripId);
   const taken = useTaken(tripId);
   const [dismissed, dismiss, restore] = useDismissed(`bring-again/${tripId}`);
-  const old = useOldTrip(data.trip.startedFrom, dismissed === false && !ended);
+  const { data: old } = useOldTrip(data.trip.startedFrom, dismissed === false && !ended);
   const matches = useMemo(
     () => (old ? matchAgain(old, data.items, data.categories, me) : []),
     [old, data.items, data.categories, me],
@@ -117,6 +118,16 @@ export function AgainOffer({ data, ended }: { data: TripData; ended: boolean }) 
             onPress: () => take(offered),
             testID: 'again-offer-accept',
           }}
+          second={
+            offered.length > 1
+              ? {
+                  label: words.pick,
+                  onPress: () =>
+                    router.push({ pathname: '/trips/[tripId]/again', params: { tripId } }),
+                  testID: 'again-offer-pick',
+                }
+              : undefined
+          }
           onClose={{ label: words.close, onPress: dismiss, testID: 'again-offer-close' }}
         />
       </View>

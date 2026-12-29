@@ -38,6 +38,7 @@ export default function TripLayout() {
       <Stack.Screen name="shop/start" options={sheet} />
       <Stack.Screen name="shop/finish" options={sheet} />
       <Stack.Screen name="bag" options={sheet} />
+      <Stack.Screen name="again" options={sheet} />
       <Stack.Screen name="car" options={sheet} />
       <Stack.Screen name="meals/index" />
       <Stack.Screen name="meals/new" options={sheet} />

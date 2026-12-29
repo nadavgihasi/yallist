@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from './Icon';
 
+import { testId } from '@/lib/testId';
 import { colors, space, type } from '@/theme';
 
 /** A row with a checkbox: the box, a name, and an optional muted detail at the end. */
@@ -24,7 +25,7 @@ export function CheckRow({
       accessibilityState={{ checked }}
       onPress={onToggle}
       style={styles.row}
-      testID={testID}
+      {...testId(testID)}
     >
       <View style={[styles.box, checked && styles.boxOn]}>
         {checked && <Icon name="check" size={14} color={colors.onPrimary} strokeWidth={3.5} />}

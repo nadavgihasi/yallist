@@ -42,7 +42,8 @@ export const useTripQuery = (tripId: string) => useQuery(tripOptions(tripId));
 
 /**
  * The trip this one was started from, to read what I brought then. Nothing if I'm not on it (the
- * API answers 404); offline, the copy saved on the device.
+ * API answers 404); offline, the copy saved on the device. `loading` while the answer may still
+ * come.
  */
 export function useOldTrip(tripId: string | undefined, enabled: boolean) {
   const query = useQuery({
@@ -53,7 +54,11 @@ export function useOldTrip(tripId: string | undefined, enabled: boolean) {
     // Or a 404 would be asked again on every tab switch.
     retryOnMount: false,
   });
-  return oldTripData(query.data, statusOf(query.error));
+  return {
+    data: oldTripData(query.data, statusOf(query.error)),
+    // Not while offline with nothing saved: that waits for no one.
+    loading: query.isLoading,
+  };
 }
 
 /**
