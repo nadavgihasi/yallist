@@ -29,6 +29,8 @@ A push goes out only when the profile switch **and** the trip's switch are on. W
 
 The person who made a change is never notified about it.
 
+Splitting what's left ([split-whats-left.md](../split-whats-left.md)) names the person an item was put on in the `toUser` column, not in the payload's `userId`.
+
 ### מחכה לך
 
 | Trigger (activity type)             | Who                   | Text                                                 | Buttons              | Tap opens              |
@@ -47,7 +49,7 @@ Sent to every active member except the actor, unless the row says otherwise.
 | Trigger                                                               | Who                      | Text                                  |
 | --------------------------------------------------------------------- | ------------------------ | ------------------------------------- |
 | `claim_set`                                                           | Everyone                 | דנה לקחה מצננת                        |
-| `claim_set` that assigns an item to someone (`userId`)                | The person it was put on | דנה שמה עליך מנגל                     |
+| `claim_set` that assigns an item to someone (`userId`, or `toUser`)   | The person it was put on | דנה שמה עליך מנגל                     |
 | `claim_set` that moves an item from someone (`from`)                  | The person who had it    | איתי לקח ממך את המצננת                |
 | Releasing a claim within 3 days of `starts_on`, so it's missing again | Everyone                 | הפחמים שוב חסרים                      |
 | `expense_added`                                                       | Its participants         | איתי הוסיף ״סופר״ ₪450 · החלק שלך ₪90 |

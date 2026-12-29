@@ -4,15 +4,47 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { claims, items } from '../db/schema';
 import type { Executor, Tx } from '../db/tx';
 
+const toClaim = (c: typeof claims.$inferSelect) => ({
+  ...c,
+  runId: c.runId ?? undefined,
+  heldQuantity: c.heldQuantity ?? undefined,
+  assignedBy: c.assignedBy ?? undefined,
+});
+
 /** The item's claims, locked. */
 export async function lockClaims(tx: Tx, itemId: string): Promise<Claim[]> {
   const rows = await tx.select().from(claims).where(eq(claims.itemId, itemId)).for('update');
-  return rows.map((c) => ({
-    ...c,
-    runId: c.runId ?? undefined,
-    heldQuantity: c.heldQuantity ?? undefined,
-    assignedBy: c.assignedBy ?? undefined,
-  }));
+  return rows.map(toClaim);
+}
+
+/**
+ * The claims on these items, not locked: whoever changes a claim locks its item first, so holding
+ * the items (`lockItems`) is enough.
+ */
+export async function listClaims(tx: Tx, itemIds: string[]): Promise<Claim[]> {
+  const rows = await tx.select().from(claims).where(inArray(claims.itemId, itemIds));
+  return rows.map(toClaim);
+}
+
+/**
+ * Sets several claims at once, each to more than it was, so the extra isn't packed yet. A row with
+ * no `assignedBy` (the writer's own) keeps the record there is. Not for claims in a shopping run.
+ */
+export async function raiseClaims(
+  tx: Executor,
+  rows: { itemId: string; userId: string; quantity: number; assignedBy?: string }[],
+) {
+  await tx
+    .insert(claims)
+    .values(rows)
+    .onConflictDoUpdate({
+      target: [claims.itemId, claims.userId],
+      set: {
+        quantity: sql`excluded.quantity`,
+        packedAt: null,
+        assignedBy: sql`coalesce(excluded.assigned_by, ${claims.assignedBy})`,
+      },
+    });
 }
 
 const mine = (itemId: string, userId: string) =>

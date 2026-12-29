@@ -21,6 +21,7 @@ import { receiptRoutes } from './routes/receipts';
 import { rideRoutes } from './routes/rides';
 import { runRoutes } from './routes/runs';
 import { sentryWebhookRoutes, type SentryWebhookConfig } from './routes/sentry-webhook';
+import { splitRoutes } from './routes/split';
 import { telegramWebhookRoutes } from './routes/telegram-webhook';
 import { tripRoutes } from './routes/trips';
 import { reportError, tracing } from './sentry';
@@ -72,6 +73,7 @@ export function createApp(
     .route('/trips', categoryRoutes(auth, db))
     .route('/trips', itemRoutes(auth, db))
     .route('/trips', bulkItemRoutes(auth, db))
+    .route('/trips', splitRoutes(auth, db))
     .route('/trips', moneyRoutes(auth, db, receipts))
     .route('/trips', activityRoutes(auth, db))
     .route('/trips', receiptRoutes(auth, db, receipts))

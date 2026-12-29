@@ -1,5 +1,5 @@
 import { TEMPLATES, type TemplateId } from '@yallist/domain';
-import { and, asc, eq, isNull, max } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, max } from 'drizzle-orm';
 
 import { fail } from '../access';
 import { items } from '../db/schema';
@@ -32,6 +32,18 @@ export async function lockItem(tx: Tx, tripId: string, itemId: string) {
   if (!item) throw fail(404, 'Item not found');
   return item;
 }
+
+/**
+ * The trip's live items among these, locked in id order, so two writes locking several of the
+ * same items can't deadlock. One that's gone is left out.
+ */
+export const lockItems = (tx: Tx, tripId: string, itemIds: string[]) =>
+  tx
+    .select()
+    .from(items)
+    .where(and(inArray(items.id, itemIds), eq(items.tripId, tripId), isNull(items.deletedAt)))
+    .orderBy(items.id)
+    .for('update');
 
 /** The position after the last item of the list. */
 export async function endOfList(tx: Executor, tripId: string, list: NewItem['list']) {

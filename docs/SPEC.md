@@ -78,7 +78,7 @@ Write these as migrations. Column names are suggestions; keep the semantics.
 
 **meal_cooks** — PK (`meal_id`, `user_id`), `since`. Who cooks; leaving the trip drops them.
 
-**activity** — `id`, `trip_id`, `actor` (nullable for system events), `type`, `payload` jsonb, `from_user`, `to_user` (nullable; a payment entry's payer and receiver, or in `to_user` the other person in a ride's entry), `created_at`. Written by the API in the same transaction as the change (`logActivity`), never by clients directly.
+**activity** — `id`, `trip_id`, `actor` (nullable for system events), `type`, `payload` jsonb, `from_user`, `to_user` (nullable; a payment entry's payer and receiver, or in `to_user` the other person in a ride's entry, or who a split gave an item to), `created_at`. Written by the API in the same transaction as the change (`logActivity`), never by clients directly.
 
 **template_items** — no longer used: new trips are seeded from `@yallist/domain` TEMPLATES (Appendix A). The table is dead and will be dropped.
 
@@ -113,6 +113,7 @@ Implement these as pure TypeScript functions in `@yallist/domain` (`packages/dom
 **Claiming**
 
 - Over-claiming is rejected server-side: claim changes go through one API transaction that locks the item row and its claims and checks the cap.
+- Splitting what's left hands out up to 200 lines in one request (`POST /trips/:tripId/claims`), each naming how many the person held and how many to add. It only adds what is still missing, and answers what was skipped. Each written line is an ordinary claim, given by the caller ([split-whats-left.md](specs/split-whats-left.md)).
 - Claim actions: single → "אני אביא" / "אני אקנה" (claims the full quantity) and "ביטול"; qty → +/− stepper for my share; each → "יש לי" toggle.
 
 **Money**

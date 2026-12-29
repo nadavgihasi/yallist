@@ -11,12 +11,23 @@ export async function logActivity(
   type: string,
   payload: Record<string, unknown> = {},
   /**
-   * A payment's two sides, or in `toUser` who a ride's or a cook's entry is about: user ids go in columns,
-   * never in the payload.
+   * A payment's two sides, or in `toUser` who a ride's or a cook's entry is about, or who a split
+   * gave an item to: user ids go in columns, never in the payload.
    */
   people: { fromUser?: string; toUser?: string } = {},
 ) {
   await tx.insert(activity).values({ tripId, actor, type, payload, ...people });
+}
+
+/** `logActivity` for several entries of one kind, in one insert. */
+export async function logActivities(
+  tx: Executor,
+  tripId: string,
+  actor: string,
+  type: string,
+  entries: { payload: Record<string, unknown>; toUser?: string }[],
+) {
+  await tx.insert(activity).values(entries.map((e) => ({ tripId, actor, type, ...e })));
 }
 
 /** The entries that move a balance: what money history lists. */

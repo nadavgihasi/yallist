@@ -615,7 +615,7 @@ export const activity = pgTable(
     payload: jsonb('payload').notNull().default({}),
     /**
      * A payment row's payer and receiver; on a ride's row, `toUser` is the driver whose seat was
-     * taken or left, or the rider who lost theirs; on a cook's row, the cook. In columns so that merging users moves them;
+     * taken or left, or the rider who lost theirs; on a cook's row, the cook; on a claim a split handed out, who got it. In columns so that merging users moves them;
      * null on other rows, and on payments logged before these existed.
      */
     fromUser: userRef('from_user'),
