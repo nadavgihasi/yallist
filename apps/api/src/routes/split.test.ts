@@ -280,21 +280,48 @@ describe.skipIf(!DATABASE_URL)("splitting what's left", () => {
     }
   });
 
-  it('gets along with an item being deleted and a member leaving meanwhile', async () => {
-    for (let round = 0; round < 5; round++) {
-      const { a, b, c, tripId, single, other } = await trip();
-      const [result, deleted, left] = await Promise.all([
-        send(a, tripId, [line(single, b), line(other, c)]),
-        client.trips[':tripId'].items[':itemId'].$delete(
-          { param: { tripId, itemId: single.id } },
-          as(b),
-        ),
-        client.trips[':tripId'].leave.$post({ param: { tripId } }, as(c)),
-      ]);
-      expect([result.status, deleted.status, left.status]).toEqual([200, 204, 200]);
-      // Whichever came first, the one who left holds nothing and the deleted item is gone.
-      expect((await claimsOf(a, tripId)).filter((cl) => cl.userId === c.id)).toEqual([]);
-      expect(await claimsOf(a, tripId, single.id)).toEqual([]);
-    }
+  it('waits for a claim being written on an item, and counts it', async () => {
+    const { a, b, c, tripId, qty } = await trip();
+    // As the claim route does, held open while the split arrives: the item locked, then the claim.
+    let write = () => {};
+    let locked = () => {};
+    const isLocked = new Promise<void>((resolve) => (locked = resolve));
+    const released = new Promise<void>((resolve) => (write = resolve));
+    const claiming = sql.begin(async (tx) => {
+      await tx`select id from items where id = ${qty.id} for update`;
+      locked();
+      await released;
+      await tx`insert into claims (item_id, user_id, quantity) values (${qty.id}, ${c.id}, 4)`;
+    });
+    await isLocked;
+    const splitting = split(a, tripId, [line(qty, b, 6)]);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    write();
+    await claiming;
+    expect((await splitting).given).toEqual([{ itemId: qty.id, userId: b.id, quantity: 2 }]);
   });
+
+  // Plain Postgres can deadlock the three, through the trip row that leaving locks and every
+  // activity row refers to: `transact` retries, after Postgres takes a second to notice.
+  it(
+    'gets along with an item being deleted and a member leaving meanwhile',
+    { timeout: 20_000 },
+    async () => {
+      for (let round = 0; round < 5; round++) {
+        const { a, b, c, tripId, single, other } = await trip();
+        const [result, deleted, left] = await Promise.all([
+          send(a, tripId, [line(single, b), line(other, c)]),
+          client.trips[':tripId'].items[':itemId'].$delete(
+            { param: { tripId, itemId: single.id } },
+            as(b),
+          ),
+          client.trips[':tripId'].leave.$post({ param: { tripId } }, as(c)),
+        ]);
+        expect([result.status, deleted.status, left.status]).toEqual([200, 204, 200]);
+        // Whichever came first, the one who left holds nothing and the deleted item is gone.
+        expect((await claimsOf(a, tripId)).filter((cl) => cl.userId === c.id)).toEqual([]);
+        expect(await claimsOf(a, tripId, single.id)).toEqual([]);
+      }
+    },
+  );
 });
