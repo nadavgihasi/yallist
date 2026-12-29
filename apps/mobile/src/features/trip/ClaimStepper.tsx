@@ -11,6 +11,7 @@ import { colors, space, type } from '@/theme';
 
 import { useCountStrip } from './openStrips';
 import { claimChoices } from './take';
+import { DOUBLE_TAP_MS } from './useClaim';
 
 /** How I take `item`: one button while I have none, and the numbers it offers under it. */
 export function useChoices(
@@ -22,19 +23,29 @@ export function useChoices(
   const [opened, setOpened] = useState(false);
   const minus = useRef<ComponentRef<typeof View>>(null);
   const take = useRef<ComponentRef<typeof View>>(null);
+  // The button and the stepper take each other's place under the finger: the next tap of a quick
+  // few would undo what the last one did.
+  const swappedAt = useRef(0);
+  const swap = () => (swappedAt.current = Date.now());
+  const settled = () => Date.now() - swappedAt.current >= DOUBLE_TAP_MS;
   const mine = claims.find((c) => c.itemId === item.id && c.userId === me)?.quantity ?? 0;
   const cap = claimCap(item, claims, me);
   const choices = item.kind === 'qty' && mine === 0 ? claimChoices(cap) : [];
   // Taken, by me or by others: it doesn't open again by itself once some are free.
   if (opened && choices.length === 0) setOpened(false);
-  // What had the keyboard is gone. The phone's reader is busy with the toast.
-  const focusNext = (next: typeof minus) => {
-    if (Platform.OS === 'web') setTimeout(() => focusOn(next.current));
-  };
+  // What had the keyboard is gone once the swap shows, which can be a moment after the tap. The
+  // phone's reader is busy with the toast.
+  const focusNext = useRef<typeof minus>(undefined);
+  const has = mine > 0;
+  useEffect(() => {
+    if (Platform.OS === 'web') focusOn(focusNext.current?.current);
+    focusNext.current = undefined;
+  }, [has]);
   const choose = (quantity: number) => {
+    swap();
     setOpened(false);
     onClaim(quantity, true);
-    focusNext(minus);
+    focusNext.current = minus;
   };
   return {
     mine,
@@ -44,11 +55,18 @@ export function useChoices(
     minus,
     take,
     // With one or two free there's nothing to ask: the tap takes what's missing.
-    onTake: () => (choices.length > 0 ? setOpened(!opened) : choose(cap)),
-    onPlus: () => onClaim(mine + 1),
+    onTake: () => {
+      if (!settled()) return;
+      if (choices.length > 0) setOpened(!opened);
+      else choose(cap);
+    },
+    onPlus: () => settled() && onClaim(mine + 1),
     onMinus: () => {
+      if (!settled()) return;
       onClaim(mine - 1);
-      if (mine === 1) focusNext(take);
+      if (mine > 1) return;
+      swap();
+      focusNext.current = take;
     },
     choose,
   };

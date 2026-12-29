@@ -16,7 +16,7 @@ let until = 0;
 let change = 0;
 
 /** Longer than a double tap. */
-const DOUBLE_TAP_MS = 400;
+export const DOUBLE_TAP_MS = 400;
 let saidAt = 0;
 
 /**
@@ -69,6 +69,7 @@ export function useClaim(
     saidAt = Date.now();
     const undo = () => {
       until = 0;
+      saidAt = 0;
       takeDown = undefined;
       const undone = ++change;
       const back: Action = { type: 'setClaim', itemId: item.id, quantity: was.quantity };

@@ -17,8 +17,9 @@ button. The stepper is for changing a number I already have. App only: no API, d
 | 3 or more | opens the strip of [take-many-at-once.md](take-many-at-once.md): 1, 2, 4, all | `0/8` → `[1] [2] [4] [הכול (8)]` |
 
 - **Mine is 1 or more**: the stepper, as today. Minus is never dead. Minus down to 0 brings the button back.
-- **Mine is 0 and nothing is free**: no control, only the holders' `AvatarStack`, as on a single item (today
-  both stepper buttons are dead).
+- **Mine is 0 and nothing is free**: no control, only the holders' `AvatarStack` in a row, as on a single item (today
+  both stepper buttons are dead). The item's sheet lists the people below, so nothing takes its place there.
+- **Quick taps**: the button and the stepper take each other's place, so for 0.4s after a swap neither takes a tap. The second of a double tap doesn't release, and one minus too many doesn't take it all again. For as long after a confirmation, no row takes a tap on its claim controls: the next row may have moved up under the finger.
 - **The dashed ring** still takes exactly 1.
 - Trip over, bought, unsaved, "each" and single items: as today.
 

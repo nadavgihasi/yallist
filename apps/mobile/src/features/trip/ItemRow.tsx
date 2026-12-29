@@ -44,7 +44,7 @@ export function ItemRow({
   bag = [],
   onOpen,
   onOpenExpense,
-  onClaim,
+  onClaim: claim,
   onPack,
   accent,
   showMeal = true,
@@ -88,6 +88,11 @@ export function ItemRow({
   const qty = quantityText(item, claims, ended);
   const packed = ended ? undefined : packedText(item, claims, view.activeIds);
   const mine = view.myQuantity(item.id);
+  // Not the second tap of a double tap: the row it was meant for may have left the list, or its
+  // numbers closed, and this one moved up under the finger.
+  const onClaim = (quantity: number, picked?: boolean) => {
+    if (!justClaimed()) claim(quantity, picked);
+  };
   const choices = useChoices(item, claims, me, onClaim);
   const myClaim = claims.find((c) => c.itemId === item.id && c.userId === me);
   // Nobody has it (or not all of it) and I have none of it: the dashed ring claims it.
