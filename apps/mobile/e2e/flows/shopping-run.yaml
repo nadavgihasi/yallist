@@ -55,7 +55,21 @@ tags: [shopping]
     id: trip-title
 - assertVisible:
     id: shop-start
-- assertVisible: .*45\.5.*
+# The run's two items are under one row, below the categories, and neither has a price of its own.
+- assertNotVisible:
+    id: item-expense
+- scrollUntilVisible:
+    element:
+      id: receipt-toggle-.*
+# `.` for the spaces, which don't break in the row's title.
+- assertVisible: .*2.פריטים.*45\.5.*
+- tapOn:
+    id: receipt-toggle-.*
+- scrollUntilVisible:
+    element:
+      text: .*Milk.*
+- assertNotVisible:
+    id: item-expense
 - tapOn:
     id: trip-tab-money
 - assertVisible: קניות · 2 פריטים

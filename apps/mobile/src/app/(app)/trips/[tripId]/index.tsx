@@ -127,6 +127,14 @@ export default function TripScreen() {
   const [filter, setFilter] = useState<ListFilter>('all');
   // Here, so the rides card stays open across tab switches.
   const [ridesOpen, setRidesOpen] = useState(false);
+  // Which shops show their items on the buy list, here for the same reason.
+  const [openReceipts, setOpenReceipts] = useState<ReadonlySet<string>>(new Set());
+  const toggleReceipt = (expenseId: string) =>
+    setOpenReceipts((was) => {
+      const next = new Set(was);
+      if (!next.delete(expenseId)) next.add(expenseId);
+      return next;
+    });
   // The same count may show in two places: only the last one pressed reads its change out.
   const [spoken, setSpoken] = useState<CompanionsPlace>();
   // The welcome card after joining, here so it and the rides card change together.
@@ -886,6 +894,8 @@ export default function TripScreen() {
                   onPart={tab === 'bring' ? setPart : undefined}
                   controlsRef={controlsRef}
                   ended={ended}
+                  openReceipts={openReceipts}
+                  onToggleReceipt={toggleReceipt}
                 />
               )}
               {tab === 'people' && (

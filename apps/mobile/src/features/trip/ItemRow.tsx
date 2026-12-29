@@ -49,6 +49,7 @@ export function ItemRow({
   accent,
   showMeal = true,
   ended = false,
+  folded = false,
 }: {
   item: Item;
   claims: readonly Claim[];
@@ -67,6 +68,8 @@ export function ItemRow({
   showMeal?: boolean;
   /** The trip is over: who took it or what it cost, with nothing to claim or pack. */
   ended?: boolean;
+  /** Listed under its purchase's row, which already says who bought it and for how much. */
+  folded?: boolean;
 }) {
   // Shown before the API made it: to read only, as there's no id to send yet.
   const pending = isPending(item.id);
@@ -80,7 +83,7 @@ export function ItemRow({
     me,
     claims,
   );
-  const line = ended ? endedLine(planned, status) : planned;
+  const line = folded ? undefined : ended ? endedLine(planned, status) : planned;
   const qty = quantityText(item, claims, ended);
   const packed = ended ? undefined : packedText(item, claims, view.activeIds);
   const mine = view.myQuantity(item.id);
@@ -184,7 +187,7 @@ export function ItemRow({
           <StatusRing state={ring} />
         </Pressable>
       ) : (
-        <StatusRing state={ring} label={line?.label} />
+        <StatusRing state={ring} label={folded ? he.status.bought : line?.label} />
       )}
       <ItemIcon name={item.name} list={item.list} color={accent} />
       <Pressable style={styles.main} onPress={onOpen} disabled={pending} accessibilityRole="button">

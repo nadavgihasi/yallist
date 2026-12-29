@@ -30,6 +30,8 @@ import { BagCards } from './BagCards';
 import { CopyFromTripButton } from './bulk/AddManyLinks';
 import type { TripView } from './derive';
 import { ItemRow } from './ItemRow';
+import { ReceiptsCard } from './ReceiptsCard';
+import { foldPurchases } from './receipts';
 import { itemKey } from './reveal';
 import { RevealTarget, type ViewNode } from './RevealTarget';
 import { groupSummary } from './labels';
@@ -57,6 +59,8 @@ export function ListTab({
   onPart,
   controlsRef,
   ended = false,
+  openReceipts,
+  onToggleReceipt,
 }: {
   list: ListKind;
   part?: BringPart;
@@ -70,6 +74,9 @@ export function ListTab({
   controlsRef?: Ref<ViewNode>;
   /** The trip is over: who took what, with nothing left to plan or add. */
   ended?: boolean;
+  /** The runs showing their items, by expense id. */
+  openReceipts: ReadonlySet<string>;
+  onToggleReceipt: (expenseId: string) => void;
 }) {
   const tripId = data.trip.id;
   const act = useTripAction(tripId);
@@ -98,6 +105,13 @@ export function ListTab({
     .filter((c) => c.list === list)
     .sort((a, b) => a.position - b.position);
   const known = new Set(categories.map((c) => c.id));
+  // A shop's items go under its own row, after the categories. Counts still take them all.
+  const { receipts, folded } = foldPurchases(
+    list === 'buy' ? listItems : [],
+    visible,
+    categories,
+    data.expenses,
+  );
   const groups = [...categories, undefined]
     .map((category) => {
       const inGroup = (i: Item) =>
@@ -108,12 +122,14 @@ export function ListTab({
         empty: !listItems.some(inGroup),
         total: all.length,
         missing: all.filter((i) => !view.done(i)).length,
-        items: all.filter((i) => visible.has(i.id)),
+        folds: all.some((i) => folded.has(i.id)),
+        items: all.filter((i) => visible.has(i.id) && !folded.has(i.id)),
       };
     })
     .filter(
       (g) =>
-        g.items.length > 0 || (!ended && g.category && g.empty && filter === 'all' && !mineView),
+        g.items.length > 0 ||
+        (!ended && g.category && (g.empty || g.folds) && filter === 'all' && !mineView),
     );
 
   const addItem = (categoryId: string) =>
@@ -193,6 +209,7 @@ export function ListTab({
         </View>
       )}
       {groups.length === 0 &&
+        receipts.length === 0 &&
         (ended ? (
           <Card>
             <Text style={styles.progress}>{he.recap.noItems}</Text>
@@ -314,6 +331,18 @@ export function ListTab({
           )}
         </Card>
       ))}
+      {receipts.length > 0 && (
+        <ReceiptsCard
+          receipts={receipts}
+          categories={categories}
+          data={data}
+          view={view}
+          me={me}
+          ended={ended}
+          open={openReceipts}
+          onToggle={onToggleReceipt}
+        />
+      )}
       {adds && (
         <PillButton
           label={he.trip.addCategory}

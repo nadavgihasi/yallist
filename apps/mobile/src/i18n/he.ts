@@ -807,6 +807,18 @@ export const he = {
     waiting: 'ממתין לחיבור',
     others: (name: string, n: number) => `${name} בסופר עכשיו · ${itemsCount(n)}`,
     buying: (name: string) => `${name} קונה עכשיו`,
+    /** A run's items on the buy list, under one row. `who` is `mine` or `by(name)`. */
+    receipt: {
+      row: (n: number) => `נקנו ${itemsCount(n)}`,
+      mine: 'בקנייה שלך',
+      by: (name: string) => `בקנייה של ${isolate(name)}`,
+      open: (n: number, amount: string, who: string, description?: string) =>
+        [`פרטי הקנייה: ${itemsCount(n)}`, amount, who, description && isolate(description)]
+          .filter(Boolean)
+          .join(', '),
+      show: (n: number, who: string, amount: string) => `להציג את ${n} הפריטים ${who}, ${amount}`,
+      hide: (n: number, who: string, amount: string) => `להסתיר את ${n} הפריטים ${who}, ${amount}`,
+    },
     title: 'בסופר',
     subtitle: (trip: string) => `קניות ל${trip}`,
     back: 'חזרה לטיול',

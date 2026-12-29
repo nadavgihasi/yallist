@@ -5,6 +5,7 @@ import { isolate, rtl } from '@/lib/bidi';
 import {
   bagLine,
   fitNames,
+  he,
   headcount,
   joinNames,
   missingNames,
@@ -103,5 +104,28 @@ describe('peopleCount', () => {
   it('counts one person and several', () => {
     expect(peopleCount(1)).toBe('אדם אחד');
     expect(peopleCount(8)).toBe('8 אנשים');
+  });
+});
+
+describe('he.shop.receipt', () => {
+  const t = he.shop.receipt;
+  const theirs = t.by('AA 2');
+
+  it('isolates the name of whoever paid', () => {
+    expect(theirs).toBe(`בקנייה של ${isolate('AA 2')}`);
+    expect(t.mine).toBe('בקנייה שלך');
+  });
+
+  it('says the count, the amount and whose, and a description only when there is one', () => {
+    expect(t.row(8)).toBe('נקנו 8 פריטים');
+    expect(t.open(8, '₪640', t.mine)).toBe('פרטי הקנייה: 8 פריטים, ₪640, בקנייה שלך');
+    expect(t.open(8, '₪640', theirs, 'Shufersal')).toBe(
+      `פרטי הקנייה: 8 פריטים, ₪640, ${theirs}, ${isolate('Shufersal')}`,
+    );
+  });
+
+  it('tells two runs apart by name and amount on the chevron', () => {
+    expect(t.show(8, theirs, '₪640')).toBe(`להציג את 8 הפריטים ${theirs}, ₪640`);
+    expect(t.hide(8, t.mine, '₪640')).toBe('להסתיר את 8 הפריטים בקנייה שלך, ₪640');
   });
 });
