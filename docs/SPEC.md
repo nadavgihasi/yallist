@@ -146,7 +146,7 @@ On the shopping list, the items of one purchase of several (a shopping run) sit 
 - A meal has ingredients: ordinary items that carry it (`meal_id`). Typing them on the meal's sheet adds them to the buy list (to the equipment list where the catalog puts them), with the quantity or amount as typed. One a list already has is never added twice: on no meal it is linked to this one; on another meal a second is offered. The lists and the item sheet name the meal, and an item's edit form changes or removes it. Deleting the meal keeps its items. Screens in [specs/meals/ingredients.md](specs/meals/ingredients.md).
 - After the trip the app only shows them; the API doesn't refuse changes.
 
-**Filters on the list tabs:** `הכול` / `חסר` / `אצלי`, each with a count.
+**Filters on the list tabs:** `הכול` / `חסר` / `אצלי`, each with a count. The tabs themselves count only what is missing, so together they match the top of the trip ([specs/counts.md](specs/counts.md)).
 
 **Progress bar ("pegs"):** one segment per item, covered first, so it reads as a progress bar.
 

@@ -35,6 +35,7 @@ import { foldPurchases } from './receipts';
 import { itemKey } from './reveal';
 import { RevealTarget, type ViewNode } from './RevealTarget';
 import { groupSummary } from './labels';
+import { missingTab } from './missingTab';
 import { BRING_PARTS, myItems, myPackedCount, sharedItems, type BringPart } from './parts';
 import { ShopBanner } from './ShopBanner';
 import { SplitOffer } from './SplitOffer';
@@ -164,7 +165,9 @@ export function ListTab({
           <SubTabs
             options={BRING_PARTS.map((p) => ({
               value: p,
-              label: he.trip.tabCount(he.trip.parts[p], (p === 'mine' ? mine : shared).length),
+              ...(p === 'mine'
+                ? { label: he.trip.parts.mine }
+                : missingTab(he.trip.parts.shared, view, 'bring', ended)),
             }))}
             value={part}
             onChange={onPart}

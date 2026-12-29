@@ -70,7 +70,7 @@ export function SubTabs<T extends string>({
   onChange,
   testID,
 }: {
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; accessibilityLabel?: string }[];
   value: T;
   onChange: (value: T) => void;
   /** Each tab gets `<testID>-<value>`. */
@@ -84,6 +84,7 @@ export function SubTabs<T extends string>({
           <Pressable
             key={o.value}
             accessibilityRole="tab"
+            accessibilityLabel={o.accessibilityLabel}
             accessibilityState={{ selected }}
             {...testId(testID && `${testID}-${o.value}`)}
             onPress={() => onChange(o.value)}

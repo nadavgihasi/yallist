@@ -36,6 +36,7 @@ import { deriveTrip, toAvatar } from '@/features/trip/derive';
 import { JoinedPrompt } from '@/features/trip/JoinedPrompt';
 import { ListTab } from '@/features/trip/ListTab';
 import { MoneyTab } from '@/features/trip/MoneyTab';
+import { missingTab } from '@/features/trip/missingTab';
 import { bringPart, moneyPart, myItems, partOf, type MoneyPart } from '@/features/trip/parts';
 import { PeopleTab } from '@/features/trip/PeopleTab';
 import { useStripOpen } from '@/features/trip/openStrips';
@@ -498,10 +499,9 @@ export default function TripScreen() {
     pickTab('people');
     focusList();
   };
-  const count = (l: 'bring' | 'buy') => view.items.filter((i) => i.list === l).length;
   const tabs = [
-    { value: 'bring' as const, label: he.trip.tabCount(he.trip.tabs.bring, count('bring')) },
-    { value: 'buy' as const, label: he.trip.tabCount(he.trip.tabs.buy, count('buy')) },
+    { value: 'bring' as const, ...missingTab(he.trip.tabs.bring, view, 'bring', ended) },
+    { value: 'buy' as const, ...missingTab(he.trip.tabs.buy, view, 'buy', ended) },
     { value: 'money' as const, label: he.trip.tabs.money },
     { value: 'people' as const, label: he.trip.tabs.people },
   ];
