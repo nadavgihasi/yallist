@@ -125,7 +125,9 @@ export function everyonesPart(data: TripData): Parts {
   const taken = (items: Item[], userId: string) =>
     items.flatMap((i) => {
       const claim = data.claims.find((c) => c.itemId === i.id && c.userId === userId);
-      return claim ? [{ name: i.name, quantity: claim.quantity, amount: i.displayQty }] : [];
+      // The amount is the whole item's: on a quantity people share, it'd be everyone's.
+      const amount = i.kind === 'qty' ? undefined : i.displayQty;
+      return claim ? [{ name: i.name, quantity: claim.quantity, amount }] : [];
     });
   const isMissing = (i: Item) => missingOf(data, i) > 0;
   return {

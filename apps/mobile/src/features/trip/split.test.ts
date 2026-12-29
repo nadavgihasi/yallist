@@ -339,6 +339,15 @@ describe('everyonesPart', () => {
     });
   });
 
+  it('gives each their number of a quantity, and not the whole amount', () => {
+    const items = [buy('ice', { kind: 'qty', quantityNeeded: 3, displayQty: '3 שקיות' })];
+    const claims = [claim('ice', 'dana', 1), claim('ice', 'noa', 2)];
+    expect(everyonesPart(trip({ items, claims })).people).toEqual([
+      { userId: 'dana', bring: [], buy: [{ name: 'ice', quantity: 1 }] },
+      { userId: 'noa', bring: [], buy: [{ name: 'ice', quantity: 2 }] },
+    ]);
+  });
+
   it('leaves out what was bought, also when nobody had taken it', () => {
     const items = [buy('coal'), buy('ice', { position: 1 }), buy('cups', { kind: 'each' })];
     const data = trip({
