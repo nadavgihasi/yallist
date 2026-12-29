@@ -11,7 +11,7 @@ import {
 import type { TripView } from './derive';
 
 import { he } from '@/i18n/he';
-import { isolate } from '@/lib/bidi';
+import { isolate, startsLtr } from '@/lib/bidi';
 import type { NewItemInput } from '@/state/reducer';
 
 /** Starts a line right to left even when its first name is in English. */
@@ -25,9 +25,19 @@ export const ingredientsOf = (items: readonly Item[], mealId: string) =>
       (a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.position - b.position,
     );
 
+const LTR_NAME_MAX = 20;
+/**
+ * A long English name is shortened here: the line's own "…" would cover its start, and hide the
+ * names after it.
+ */
+const shortName = (name: string) =>
+  startsLtr(name) && name.length > LTR_NAME_MAX
+    ? `${name.slice(0, LTR_NAME_MAX).trimEnd()}…`
+    : name;
+
 /** The names on one line. */
 export const ingredientNames = (items: readonly Item[]) =>
-  RLM + items.map((i) => isolate(i.name)).join(', ');
+  RLM + items.map((i) => isolate(shortName(i.name))).join(', ');
 
 /** The meal row's line: how many, and how far along the shopping is. */
 export function ingredientStatus(

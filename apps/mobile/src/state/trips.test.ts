@@ -110,6 +110,35 @@ describe('typed ingredients', () => {
   });
 });
 
+describe('an item with a new category', () => {
+  const item = { list: 'buy' as const, name: 'פחמים', kind: 'single' as const, quantityNeeded: 1 };
+  const add = { type: 'addItem' as const, item, claim: 0, newCategory: 'בישול' };
+
+  it('goes into the one of that name, when it was made meanwhile', async () => {
+    const taken = { id: 'c1', list: 'buy', name: 'בישול' };
+    const other = { id: 'c2', list: 'bring', name: 'בישול' };
+    mocks.respond = () => {
+      const last = mocks.requests.at(-1)!;
+      return Promise.resolve(
+        last.path.endsWith('/categories')
+          ? Response.json({}, { status: 409 })
+          : Response.json({ id: 'i1', categories: [other, taken] }),
+      );
+    };
+    await run(change(), add);
+    expect(mocks.requests.at(-1)).toEqual({
+      method: 'POST',
+      path: '/trips/t1/items',
+      body: { ...item, categoryId: 'c1' },
+    });
+  });
+
+  it('is refused as before when there is none', async () => {
+    mocks.respond = () => Promise.resolve(Response.json({ categories: [] }, { status: 409 }));
+    await expect(run(change(), add)).rejects.toThrow();
+  });
+});
+
 describe('leaving a trip', () => {
   it('waits for the changes made before it', async () => {
     let answer = () => {};

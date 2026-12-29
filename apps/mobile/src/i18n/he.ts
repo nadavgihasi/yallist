@@ -1106,7 +1106,8 @@ export const he = {
     ingredients: {
       title: 'מצרכים',
       open: (meal: string, status: string) => `מצרכים: ${rtl(meal)}. ${status}`,
-      subtitle: (meal: string, slot: string, day: string) => `${rtl(meal)} · ${slot}, ${day}`,
+      // The mark keeps a line that opens with an English meal right to left.
+      subtitle: (meal: string, slot: string, day: string) => `\u200F${rtl(meal)} · ${slot}, ${day}`,
       count: (n: number) => (n === 1 ? 'מצרך אחד' : `${n} מצרכים`),
       missing: (n: number, total: number) =>
         total === 1 ? 'חסר' : n === 1 ? 'אחד חסר' : `חסרים ${n}`,
@@ -1126,7 +1127,7 @@ export const he = {
       forMeal: (meal: string, slot: string) => `עבור: ${rtl(meal)} · ${slot}`,
       which: 'לאיזו ארוחה?',
       none: 'בלי ארוחה',
-      chip: (meal: string, day: string) => `${rtl(meal)} · ${day}`,
+      chip: (meal: string, day: string) => `\u200F${rtl(meal)} · ${day}`,
       staysOnLists: 'המצרכים נשארים ברשימות',
     },
     errors: {

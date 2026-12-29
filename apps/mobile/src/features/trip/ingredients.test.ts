@@ -37,6 +37,11 @@ describe("a meal's ingredients", () => {
     expect(mine.map((i) => i.id)).toEqual(['a', 'b', 'c']);
     expect(ingredientNames(mine)).toBe('\u200F\u2068בצל\u2069, \u2068Oil\u2069, \u2068שום\u2069');
   });
+
+  it('shortens a long English name at its end, so the next ones show', () => {
+    const mine = [item('a', 'Extra virgin cold pressed olive oil'), item('b', 'חלב')];
+    expect(ingredientNames(mine)).toBe('\u200F\u2068Extra virgin cold pr…\u2069, \u2068חלב\u2069');
+  });
 });
 
 describe('the meal row’s status', () => {

@@ -156,7 +156,18 @@ async function send(tripId: string, action: Action): Promise<unknown> {
   const withNewCategory = async (item: NewItemInput, newCategory?: string) => {
     if (!newCategory) return item;
     const json = { list: item.list, name: newCategory };
-    const category = await parseResponse(trip.categories.$post({ param, json }));
+    const category = await parseResponse(trip.categories.$post({ param, json })).catch(
+      async (error: unknown) => {
+        // An earlier change that waited with this one, or another member, made it meanwhile.
+        if (statusOf(error) !== 409) throw error;
+        const { categories } = await parseResponse(trip.$get({ param }));
+        const made = categories.find(
+          (c) => c.list === item.list && c.name.toLowerCase() === newCategory.toLowerCase(),
+        );
+        if (!made) throw error;
+        return made;
+      },
+    );
     return { ...item, categoryId: category.id };
   };
   const claim = (itemId: string, quantity: number, assign?: { userId?: string; from?: string }) =>
