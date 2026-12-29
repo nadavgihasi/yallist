@@ -120,8 +120,7 @@ export type Action =
   | { type: 'setCover'; cover: CoverId }
   // Only the fields the person changed: the rest may have changed on the server meanwhile.
   | ({ type: 'editTrip' } & Partial<TripFields>)
-  /** Null clears it. */
-  /** Only what changed: the place (its name and point together), the hour or both. */
+  /** Only what changed: the place (its name and point together), the hour or both. Null clears. */
   | {
       type: 'setMeetup';
       place?: { meetupText: string | null; meetupPoint: LatLng | null };
