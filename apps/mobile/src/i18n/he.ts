@@ -276,6 +276,11 @@ export const he = {
     ridesTakeSeat: (link: string) => `בוחרים מקום כאן: ${link}`,
     ridesOfferCar: (link: string) => `מציעים מקומות כאן: ${link}`,
     ridesDetails: (link: string) => `כל הפרטים כאן: ${link}`,
+    /** The menu: its title, each day's meals with their cooks, then who's still missing. */
+    menu: (trip: string) => `התפריט ל${trip}:`,
+    menuMeal: (slot: string, meal: string, cooks: string) => `${slot}: ${meal}, ${cooks}`,
+    menuWaiting: (n: number, link: string) =>
+      `${n === 1 ? 'ארוחה אחת מחכה' : `${n} ארוחות מחכות`} למבשלים. נרשמים כאן: ${link}`,
   },
   /** The invite sheet: every "invite friends" button opens it. */
   invite: {
@@ -1077,6 +1082,7 @@ export const he = {
     addTo: (slot: string, day: string) => `הוספת ${slot}, ${day}`,
     add: 'ארוחה חדשה',
     addLabel: 'הוספת ארוחה',
+    share: 'שליחת התפריט בוואטסאפ',
     edit: (slot: string, name: string) => `עריכת ${slot}, ${rtl(name)}`,
     whoCooks: 'מי מבשל?',
     cooks: (names: string) => `מבשלים: ${names}`,

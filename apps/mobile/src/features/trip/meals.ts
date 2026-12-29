@@ -1,7 +1,8 @@
 import { MEAL_SLOTS, type Meal, type MealSlot } from '@yallist/domain';
 
 import { he } from '@/i18n/he';
-import { addDays, countdown } from '@/lib/dates';
+import { addDays, countdown, formatRange } from '@/lib/dates';
+import { menuMessage } from '@/lib/share';
 import type { CookChanges, MealChanges } from '@/state/reducer';
 
 /** What a trip's days are planned from: its dates. */
@@ -77,6 +78,29 @@ export function mealsStatus(
   return meals.every((m) => m.cooks.length > 0)
     ? `${count} · ${he.meals.covered(meals.length)}`
     : count;
+}
+
+/**
+ * The menu as a message for the group, from today on. Undefined where there's nothing to send: no
+ * meal is left within the trip's dates. Every cook is named, me included.
+ */
+export function menuShareText(
+  trip: Dates & { name: string },
+  meals: Meal[],
+  now: string,
+  nameOf: (id: string) => string,
+  link: string,
+): string | undefined {
+  const menu = tripDays(trip)
+    .filter((day) => day >= now)
+    .map((day) => ({
+      day: he.meals.day(formatRange(day, day)),
+      meals: meals
+        .filter((m) => m.day === day)
+        .map((m) => ({ slot: he.meals.slots[m.slot], name: m.name, cooks: m.cooks.map(nameOf) })),
+    }))
+    .filter((d) => d.meals.length > 0);
+  return menu.length > 0 ? menuMessage(trip.name, menu, link) : undefined;
 }
 
 /** What Save sends: what differs from the meal as the sheet opened, or undefined for nothing. */

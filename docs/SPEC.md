@@ -131,6 +131,7 @@ Implement these as pure TypeScript functions in `@yallist/domain` (`packages/dom
 - After the trip the app only shows who went; the API doesn't refuse changes.
 - From a car with a rider, its driver and riders can open a new expense filled in for them: "דלק", paid by the driver, shared by the car's people, weighted by who comes with each whether or not the trip splits by people. It stays after the trip, and nothing ties the expense to the car ([fuel.md](specs/rides/fuel.md)).
 - Until then any member can send the rides to WhatsApp: the cars and their free seats, who has no ride, and the invite link.
+- Any member can also send the menu to WhatsApp from the meals page: the days still ahead, their meals and cooks, what has no cook yet, and the invite link.
 
 **Meals** ([specs/meals](specs/meals/README.md))
 

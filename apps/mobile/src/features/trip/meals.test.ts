@@ -3,7 +3,15 @@ import { describe, expect, it } from 'vitest';
 
 import { he } from '@/i18n/he';
 
-import { emptySlots, mealEdit, mealsStatus, nextSpot, spotFrom, tripDays } from './meals';
+import {
+  emptySlots,
+  mealEdit,
+  mealsStatus,
+  menuShareText,
+  nextSpot,
+  spotFrom,
+  tripDays,
+} from './meals';
 
 const dates = { startsOn: '2026-12-30', endsOn: '2027-01-01' };
 const BEFORE = '2026-12-20';
@@ -110,5 +118,34 @@ describe('what an edit sends', () => {
 
   it('is nothing when nothing changed', () => {
     expect(mealEdit(opened, same)).toBeUndefined();
+  });
+});
+
+describe('menuShareText', () => {
+  const trip = { ...dates, name: 'קמפינג' };
+  const names: Record<string, string> = { me: 'נועה', dana: 'דנה' };
+  const share = (meals: Meal[], now = BEFORE) =>
+    menuShareText(trip, meals, now, (id) => names[id]!, 'https://yallist.app/j/abc');
+
+  it('leaves out days without meals, days gone by and meals outside the dates', () => {
+    const text = share(
+      [
+        meal('2026-12-29', 'dinner', [], 'לפני'),
+        meal('2026-12-30', 'dinner', [], 'אתמול'),
+        meal('2026-12-31', 'lunch', ['me', 'dana'], 'פסטה'),
+      ],
+      '2026-12-31',
+    );
+    expect(text).toContain('פסטה');
+    expect(text).toContain('מבשלים: נועה ודנה');
+    expect(text).not.toContain('לפני');
+    expect(text).not.toContain('אתמול');
+    expect(text?.match(/יום /g)).toHaveLength(1);
+  });
+
+  it('has nothing to send without a meal ahead', () => {
+    expect(share([])).toBeUndefined();
+    expect(share([meal('2026-12-29', 'dinner')])).toBeUndefined();
+    expect(share([meal('2026-12-30', 'dinner')], '2027-01-05')).toBeUndefined();
   });
 });

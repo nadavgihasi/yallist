@@ -126,6 +126,47 @@ export function ridesMessage(
 }
 
 /**
+ * The WhatsApp message for the menu: each day's meals and who cooks, then how many still wait for
+ * a cook, with the trip's link to take one. Cooks' names go in bare, as in `settleMessage`; a
+ * meal's doesn't, as it may hold a number.
+ */
+export function menuMessage(
+  tripName: string,
+  menu: { day: string; meals: { slot: string; name: string; cooks: string[] }[] }[],
+  link: string,
+): string {
+  const words = he.share;
+  const url = ltr(link);
+  const waiting = menu.flatMap((d) => d.meals).filter((m) => m.cooks.length === 0).length;
+  const total = menu.reduce((sum, d) => sum + d.meals.length, 0);
+  const ending =
+    waiting > 0
+      ? [words.menuWaiting(waiting, url)]
+      : [`${he.meals.covered(total)} 🎉`, '', words.ridesDetails(url)];
+  return (
+    [
+      words.menu(tripName),
+      '',
+      ...menu.flatMap(({ day, meals }) => [
+        day,
+        ...meals.map((m) =>
+          words.menuMeal(
+            m.slot,
+            isolate(m.name),
+            m.cooks.length > 0 ? he.meals.cooks(joinNames(m.cooks)) : he.meals.whoCooks,
+          ),
+        ),
+        '',
+      ]),
+      ...ending,
+    ]
+      // The right-to-left mark keeps the order also where a line has English in it.
+      .map((line) => (line ? `\u200f${line}` : ''))
+      .join('\n')
+  );
+}
+
+/**
  * Opens WhatsApp with `text` ready to send: on web in a new tab, since following the link the way
  * expo-linking does would replace the app's own page; on native, in the WhatsApp app. Rejects
  * where native can't open it, so the caller can fall back to the share sheet.

@@ -103,3 +103,29 @@ Footer (as `car.tsx`): `הוספת הארוחה` / `שמירת השינויים`
 
 The e2e flow: `meals-card` → `meal-slot-…` → `meal-name` → `meal-save` → `meal-cook-<id>`. Add `MealsCard` and the
 selected tonal pill to DESIGN.md when they ship.
+
+## Menu message
+
+The meals page sends the menu to WhatsApp (slice 5). A `card` `sm` pill with the share icon and a hairline,
+under the header and above the days, at the start: `שליחת התפריט בוואטסאפ` (`meals-share`). Hidden when the trip is over or
+there is no meal from today on within the trip's dates. Alone, it shows.
+
+```
+התפריט לקמפינג בכנרת:
+
+יום שלישי, 29 בדצמבר
+צהריים: פיתות וחומוס, מבשלים: יובל
+ערב: פויקה, מי מבשל?
+
+יום רביעי, 30 בדצמבר
+בוקר: שקשוקה, מבשלים: נועה ודנה
+
+ארוחה אחת מחכה למבשלים. נרשמים כאן: {link}
+```
+
+- Several waiting: `3 ארוחות מחכות למבשלים. נרשמים כאן: {link}`. None: `לכולן יש מבשלים 🎉`, an empty line,
+  `כל הפרטים כאן: {link}`.
+- Days in order, meals in slot order, snacks included. Days before today, meals outside the dates, empty days and empty
+  slots are left out. Every cook is named (`joinNames`), never "אני".
+- `menuMessage` in `lib/share.ts`, words in `he.share`. As `ridesMessage`: every non-empty line starts with RLM, cooks' names
+  go in bare, meal names are `isolate()`d, the link is `ltr(tripInviteUrl(...))`.

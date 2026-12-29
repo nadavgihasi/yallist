@@ -10,11 +10,12 @@ import { FLOATING_CLEARANCE, FloatingAction } from '@/components/FloatingAction'
 import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
 import { Pill } from '@/components/Pill';
+import { PillButton } from '@/components/PillButton';
 import { Skeleton } from '@/components/Skeleton';
 import { useCloseSheet } from '@/features/trip/closeSheet';
 import { deriveTrip } from '@/features/trip/derive';
 import { MealRow } from '@/features/trip/MealRow';
-import { emptySlots, isOutside, tripDays } from '@/features/trip/meals';
+import { emptySlots, isOutside, menuShareText, tripDays } from '@/features/trip/meals';
 import {
   clearReveal,
   mealKey,
@@ -27,7 +28,9 @@ import { he } from '@/i18n/he';
 import { statusOf } from '@/lib/api';
 import { rtl } from '@/lib/bidi';
 import { countdown, formatRange } from '@/lib/dates';
+import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
+import { tripInviteUrl } from '@/lib/tripInviteUrl';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { useToday } from '@/lib/useToday';
 import { useMe } from '@/state/store';
@@ -90,6 +93,13 @@ function Menu({ data, meals }: { data: TripData; meals: Meal[] }) {
   const now = useToday();
   const view = deriveTrip(data, me);
   const ended = countdown(trip.startsOn, trip.endsOn, now).phase === 'after';
+  const message = menuShareText(
+    trip,
+    meals,
+    now,
+    view.displayNameOf,
+    tripInviteUrl(data.inviteToken),
+  );
   const outside = meals.filter((m) => isOutside(m.day, trip));
   // Goes back rather than to the trip's address, which would forget the tab it was on.
   const close = useCloseSheet(tripId);
@@ -137,6 +147,18 @@ function Menu({ data, meals }: { data: TripData; meals: Meal[] }) {
             </Text>
           </View>
         </View>
+
+        {message && (
+          <PillButton
+            label={he.meals.share}
+            variant="card"
+            size="sm"
+            icon={<Icon name="share" size={16} color={colors.ink} />}
+            style={styles.share}
+            onPress={() => void shareToWhatsApp(message)}
+            {...testId('meals-share')}
+          />
+        )}
 
         <RevealProvider value={reveals}>
           {ended && meals.length === 0 ? (
@@ -302,6 +324,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  share: { alignSelf: 'flex-start' },
   dayRow: {
     flexDirection: 'row',
     alignItems: 'center',

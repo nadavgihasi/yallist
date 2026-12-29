@@ -5,6 +5,7 @@ import { he } from '@/i18n/he';
 import { isolate } from './bidi';
 import {
   inviteMessage,
+  menuMessage,
   missingMessage,
   openWhatsApp,
   ridesMessage,
@@ -228,5 +229,53 @@ describe('summaryMessage', () => {
   it('marks each person’s line right to left, and nothing else', () => {
     const marks = /[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g;
     expect(summaryMessage(trip.name, 120000, people).match(marks)).toEqual([RLM, RLM]);
+  });
+});
+
+describe('menuMessage', () => {
+  const url = `${LRI}${link}${PDI}`;
+  const lines = (...text: string[]) => text.map((l) => (l ? `${RLM}${l}` : '')).join('\n');
+
+  it('lists each day, its meals and cooks, and asks for the cooks still missing', () => {
+    const menu = [
+      {
+        day: 'יום ראשון, 8 בנובמבר',
+        meals: [
+          { slot: 'צהריים', name: '2 פיצות', cooks: ['Maya'] },
+          { slot: 'ערב', name: 'פויקה', cooks: [] },
+        ],
+      },
+      {
+        day: 'יום שני, 9 בנובמבר',
+        meals: [{ slot: 'בוקר', name: 'שקשוקה', cooks: ['נועה', 'דנה'] }],
+      },
+    ];
+    expect(menuMessage(trip.name, menu, link)).toBe(
+      lines(
+        'התפריט לקמפינג בכנרת:',
+        '',
+        'יום ראשון, 8 בנובמבר',
+        `צהריים: ${isolate('2 פיצות')}, מבשלים: Maya`,
+        `ערב: ${isolate('פויקה')}, מי מבשל?`,
+        '',
+        'יום שני, 9 בנובמבר',
+        `בוקר: ${isolate('שקשוקה')}, מבשלים: נועה ודנה`,
+        '',
+        `ארוחה אחת מחכה למבשלים. נרשמים כאן: ${url}`,
+      ),
+    );
+  });
+
+  it('counts several without a cook, and celebrates when all have one', () => {
+    const day = (...cooks: string[][]) => [
+      { day: 'יום שני', meals: cooks.map((c) => ({ slot: 'ערב', name: 'פסטה', cooks: c })) },
+    ];
+    expect(menuMessage(trip.name, day([], [], ['דנה']), link)).toContain('2 ארוחות מחכות למבשלים');
+    const covered = menuMessage(trip.name, day(['דנה'], ['רון']), link);
+    expect(covered.split('\n').slice(-3)).toEqual([
+      `${RLM}לכולן יש מבשלים 🎉`,
+      '',
+      `${RLM}כל הפרטים כאן: ${url}`,
+    ]);
   });
 });
