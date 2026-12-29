@@ -116,8 +116,12 @@ describe('deriveTomorrow', () => {
 
   it('says how much of it is mine, and what was not sent yet', () => {
     const chairs = item('chairs', { kind: 'qty', quantityNeeded: 8 });
-    const data = trip([chairs, item('pending-1')], [claim('chairs', { quantity: 3 })]);
+    const data = trip(
+      [chairs, item('pending:1', { kind: 'each' })],
+      [claim('chairs', { quantity: 3 })],
+    );
     expect(see(data)?.rows[0]).toMatchObject({ quantity: 3, claimed: true, pending: false });
+    expect(see(data)?.rows[1]).toMatchObject({ claimed: false, pending: true });
   });
 
   describe('a long list', () => {
@@ -129,6 +133,12 @@ describe('deriveTomorrow', () => {
       );
     };
     const names = (n: number) => Array.from({ length: n }, (_, i) => `i${i + 1}`);
+
+    it('keeps a ticked row in sight when an earlier one is unticked', () => {
+      const data = many(10, 5);
+      data.claims[0]!.packed = false;
+      expect(ids(data, names(5))).toEqual(names(8));
+    });
 
     it('shows four, or five when only one more is left', () => {
       expect(ids(many(4))).toEqual(names(4));

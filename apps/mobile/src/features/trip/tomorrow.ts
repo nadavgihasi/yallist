@@ -68,7 +68,9 @@ export function deriveTomorrow(
 
   // The next rows open under the ticked ones, so none moves and each can still be unticked.
   const firstOpen = all.findIndex((r) => !r.ticked);
-  let end = firstOpen < 0 ? all.length : (Math.floor(firstOpen / PAGE) + 1) * PAGE;
+  // As far as the last ticked one too: unticking an earlier row must not hide it.
+  const reach = Math.max(firstOpen, all.map((r) => r.ticked).lastIndexOf(true));
+  let end = firstOpen < 0 ? all.length : (Math.floor(reach / PAGE) + 1) * PAGE;
   // "One more" would take the room of the row itself.
   if (end === all.length - 1) end = all.length;
   const hidden = all.slice(end).filter((r) => !r.ticked);

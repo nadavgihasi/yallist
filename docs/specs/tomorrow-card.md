@@ -115,7 +115,7 @@ export function tickActions(
 - **Open:** no purchase (`linkedExpense`), my claim not packed, and either `kind === 'each'` or my claim exists and isn't `inCart`. My claim includes `fromBag` ones.
 - **Listed:** open, or in `ticks` with my claim packed. `ticked` is always read from the claim, so a refusal or another device shows truly.
 - **Order:** shared bring, shared buy, every "each"; `view.items` order inside each. A tick never moves a row.
-- **Page:** cut the listed rows into fours. Show the blocks up to the first with an open row; if one row is left after it, show it too. `more.count` is the open rows not shown. `more.open` is `{ tab: 'bring', part: 'mine', filter: 'all' }`, or `{ tab: 'buy', filter: 'mine' }` when more of them are on the buy list.
+- **Page:** cut the listed rows into fours. Show the blocks up to the first with an open row, and as far as the last ticked one; if one row is left after it, show it too. `more.count` is the open rows not shown. `more.open` is `{ tab: 'bring', part: 'mine', filter: 'all' }`, or `{ tab: 'buy', filter: 'mine' }` when more of them are on the buy list.
 - `done`: no open rows, hidden ones included. `quantity` is my claim's, not the item's.
 
 ### Ticks: existing actions, in this order
