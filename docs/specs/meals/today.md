@@ -65,7 +65,7 @@ in the compact money tab or the pinned bar.
 - **`RidesCard` is hidden until the ride row asks for it** (`ridesOpen`). This goes further than dropping its status:
   a collapsed card with only a title costs 94px and says nothing. All its actions stay, one tap away. Its status
   line is left out, since the row above says it. Where there is no ride row, it behaves as today.
-- Cover countdown, hero and tabs don't change. **Height:** band 44 + place 44 + ride 44 + two meals 88, with 4 before each, replaces about 270px of place, rides and meals.
+- Cover countdown, hero and tabs don't change. **Height:** band 44 + place 44 + ride 44 + two meals 88, with 8 before each, replaces about 270px of place, rides and meals.
 
 ## Labels
 
