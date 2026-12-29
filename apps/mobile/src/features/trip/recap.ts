@@ -2,6 +2,7 @@ import { claimsFor, linkedExpense } from '@yallist/domain';
 
 import { headcount } from '@/i18n/he';
 import { countdown } from '@/lib/dates';
+import { recapMessage } from '@/lib/share';
 import type { TripData } from '@/state/types';
 
 import type { TripView } from './derive';
@@ -17,7 +18,7 @@ export type RecapSettle =
 
 export interface Recap {
   /** Me first. No ids when alone with companions: the count says it. */
-  people?: { ids: string[]; count: string };
+  people?: { ids: string[]; count: string; total: number };
   /** Everyone who took something, in member order, with the names of what they took. */
   took: { userId: string; names: string[] }[];
   /** Where the full list is. */
@@ -52,6 +53,7 @@ export function deriveRecap(
       : {
           ids: alone ? [] : [...activeIds].sort((a, b) => Number(b === me) - Number(a === me)),
           count: headcount(activeIds.length, extra),
+          total: activeIds.length + extra,
         };
 
   // Shared things that were taken: all there was to bring, and what was in fact bought.
@@ -96,4 +98,24 @@ export function deriveRecap(
     // An API from before meals sends none.
     menu: ((data.meals as TripData['meals'] | undefined)?.length ?? 0) > 0,
   };
+}
+
+/**
+ * The finished trip as a WhatsApp message, or undefined when there's nothing to tell. The settle
+ * row stays out of it: friends who weren't there may read it.
+ */
+export function recapShareText(
+  trip: TripData['trip'],
+  view: TripView,
+  { people, took, total }: Recap,
+  site: string,
+): string | undefined {
+  if (!people && took.length === 0 && total === undefined) return undefined;
+  return recapMessage(
+    trip,
+    people && { ...people, names: people.ids.map(view.displayNameOf) },
+    took.map((p) => ({ name: view.displayNameOf(p.userId), items: p.names })),
+    total,
+    site,
+  );
 }

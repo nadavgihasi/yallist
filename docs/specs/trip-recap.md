@@ -98,10 +98,17 @@ If the trip has meals, a quiet `לתפריט` link ends the card, so the meals p
 The faces fade in and rise `space[2]` over `motion.base`, once per trip per app session (not again when tabs
 switch). None with reduced motion. No confetti, sound or looping.
 
+## Sharing
+
+- At the end of the band: `ShareButton`, 44px, `colors.card`, read out as `שיתוף סיכום הטיול בוואטסאפ`. Any member.
+  Hidden when there are no people, claims or expenses to tell of.
+- A WhatsApp text: `היה טיול! <name> (<dates>)`, the head count and up to 5 names, what up to 4 people took (3
+  things each), the total, and a link to the site. Friends who weren't there may read it, so it never holds a
+  debt or the invite link.
+
 ## Later, not now
 
-Sharing goes at the end of the band. "Start the next trip" goes under the card, above the tabs. Neither shows or
-leaves a gap yet. A shared picture or message must leave out the settle row.
+"Start the next trip" goes under the card, above the tabs. It doesn't show or leave a gap yet.
 
 ## Home: past trips
 

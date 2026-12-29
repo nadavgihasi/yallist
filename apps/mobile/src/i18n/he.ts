@@ -281,6 +281,11 @@ export const he = {
     menuMeal: (slot: string, meal: string, cooks: string) => `${slot}: ${meal}, ${cooks}`,
     menuWaiting: (n: number, link: string) =>
       `${n === 1 ? 'ארוחה אחת מחכה' : `${n} ארוחות מחכות`} למבשלים. נרשמים כאן: ${link}`,
+    /** A finished trip: who came, who took what and the total, also for friends who weren't there. */
+    recap: (trip: string, dates: string) => `היה טיול! ${trip} (${dates})`,
+    recapTook: (person: string, items: string) => `${person}: ${items}`,
+    recapSpent: (amount: string) => `הוצאנו ביחד ${amount}`,
+    recapSite: (link: string) => `גם לכם יש טיול בדרך? מתכננים אותו כאן: ${link}`,
   },
   /** The invite sheet: every "invite friends" button opens it. */
   invite: {
@@ -1166,6 +1171,7 @@ export const he = {
     allSettled: 'כולם מסודרים',
     noExpenses: 'לא נרשמו הוצאות',
     noItems: 'לא היו פריטים ברשימה',
+    share: 'שיתוף סיכום הטיול בוואטסאפ',
   },
   /** Before the trip: the place, what's missing, my ride and the meals, in one card (PlanCard). */
   plan: {

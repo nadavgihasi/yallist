@@ -6,6 +6,8 @@ import { isolate, ltr, rtl } from './bidi';
 import { parseDate } from './dates';
 
 const MAX_NAMES = 5;
+/** People listed by what they took, as on the recap card. */
+const MAX_TOOK = 4;
 
 /** `8–9 בנובמבר` / `21 בנובמבר` / `31 באוקטובר – 2 בנובמבר`, number runs isolated. */
 function days(startsOn: string, endsOn: string): string {
@@ -159,6 +161,53 @@ export function menuMessage(
         '',
       ]),
       ...ending,
+    ]
+      // The right-to-left mark keeps the order also where a line has English in it.
+      .map((line) => (line ? `\u200f${line}` : ''))
+      .join('\n')
+  );
+}
+
+/**
+ * The WhatsApp message for a finished trip, which friends who weren't there may read: who came, a
+ * few of the things they took, and the total. No one's debts, and the site's link rather than the
+ * trip's. `people.names` may be fewer than `total`, who include companions without a name.
+ */
+export function recapMessage(
+  trip: { name: string; startsOn: string; endsOn: string },
+  people: { names: string[]; total: number; count: string } | undefined,
+  took: { name: string; items: string[] }[],
+  totalAgorot: number | undefined,
+  site: string,
+): string {
+  const words = he.share;
+  const list = (names: string[], total: number, max: number) => {
+    const shown = names.slice(0, max);
+    const rest = total - shown.length;
+    return rest > 0 ? `${shown.join(', ')} ${andMore(rest)}` : joinNames(shown);
+  };
+  const who = people && [
+    people.names.length > 0
+      ? `${people.count}: ${list(people.names, people.total, MAX_NAMES)}`
+      : people.count,
+  ];
+  const rest = took.length - MAX_TOOK;
+  const things = took.length > 0 && [
+    '',
+    `${he.recap.took}:`,
+    ...took
+      .slice(0, MAX_TOOK)
+      .map((p) => words.recapTook(p.name, list(p.items.map(rtl), p.items.length, 3))),
+    ...(rest > 0 ? [he.recap.morePeople(rest)] : []),
+  ];
+  return (
+    [
+      words.recap(trip.name, days(trip.startsOn, trip.endsOn)),
+      ...(who || []),
+      ...(things || []),
+      ...(totalAgorot !== undefined ? ['', words.recapSpent(formatShekel(totalAgorot))] : []),
+      '',
+      words.recapSite(ltr(site)),
     ]
       // The right-to-left mark keeps the order also where a line has English in it.
       .map((line) => (line ? `\u200f${line}` : ''))

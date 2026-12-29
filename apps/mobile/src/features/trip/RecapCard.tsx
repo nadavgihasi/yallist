@@ -10,6 +10,7 @@ import { PillButton } from '@/components/PillButton';
 import { andMore, fitNames, he, missingNames, openTransfers, peopleNames } from '@/i18n/he';
 import { rtl, startsLtr } from '@/lib/bidi';
 import { testId } from '@/lib/testId';
+import { siteUrl } from '@/lib/tripInviteUrl';
 import type { TripData } from '@/state/types';
 import { avatarSize, colors, fonts, radius, size, space, type } from '@/theme';
 
@@ -18,7 +19,8 @@ import { FitAmount } from './FitAmount';
 import type { MoneyPart } from './parts';
 import type { ListTarget } from './plan';
 import { FadeIn, rowStyles } from './PlanRows';
-import type { Recap, RecapSettle } from './recap';
+import { recapShareText, type Recap, type RecapSettle } from './recap';
+import { ShareButton } from './ShareButton';
 import { openLink } from './TripLinks';
 
 /** How many people the card lists by what they took; the rest are behind its link. */
@@ -45,6 +47,7 @@ export function RecapCard({
   const { people, took, total, settle, album } = recap;
   const { albumUrl } = data.trip;
   const more = took.length - TOOK_SHOWN;
+  const story = recapShareText(data.trip, view, recap, siteUrl());
 
   return (
     <View {...testId('trip-recap')}>
@@ -53,6 +56,9 @@ export function RecapCard({
           <Text style={styles.title} accessibilityRole="header">
             {he.recap.title}
           </Text>
+          {story && (
+            <ShareButton label={he.recap.share} id="trip-recap-share" message={story} onTint />
+          )}
         </View>
         <View style={styles.body}>
           {people && <People tripId={tripId} view={view} people={people} />}
@@ -284,7 +290,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[2],
     backgroundColor: colors.illustration.sky,
   },
-  title: { ...type.sectionTitle, color: colors.ink },
+  title: { ...type.sectionTitle, color: colors.ink, flex: 1 },
   body: { padding: space[4], gap: space[4] },
   block: { gap: space[2] },
   heading: { ...type.label, color: colors.inkMuted },

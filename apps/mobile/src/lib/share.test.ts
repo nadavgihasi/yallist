@@ -8,6 +8,7 @@ import {
   menuMessage,
   missingMessage,
   openWhatsApp,
+  recapMessage,
   ridesMessage,
   settleMessage,
   summaryMessage,
@@ -277,5 +278,49 @@ describe('menuMessage', () => {
       '',
       `${RLM}כל הפרטים כאן: ${url}`,
     ]);
+  });
+});
+
+describe('recapMessage', () => {
+  const site = 'https://yallist.app';
+  const lines = (...text: string[]) => text.map((l) => (l ? `${RLM}${l}` : '')).join('\n');
+  const title = `היה טיול! קמפינג בכנרת (${LRI}8–9${PDI} בנובמבר)`;
+  const end = `גם לכם יש טיול בדרך? מתכננים אותו כאן: ${LRI}${site}${PDI}`;
+
+  it('says who came, who took what, the total and where to plan one', () => {
+    const people = { names: ['דנה', 'Maya', 'רון'], total: 3, count: '3 משתתפים' };
+    const took = [
+      { name: 'דנה', items: ['אוהל'] },
+      { name: 'Maya', items: ['BBQ', 'קרח', '2 פנסים', 'גיטרה', 'מפה'] },
+    ];
+    expect(recapMessage(trip, people, took, 64000, site)).toBe(
+      lines(
+        title,
+        '3 משתתפים: דנה, Maya ורון',
+        '',
+        'מי לקח מה:',
+        `דנה: ${rtl('אוהל')}`,
+        `Maya: ${rtl('BBQ')}, ${rtl('קרח')}, ${rtl('2 פנסים')} ועוד 2`,
+        '',
+        'הוצאנו ביחד ₪640',
+        '',
+        end,
+      ),
+    );
+  });
+
+  it('counts whoever it does not name: past five, companions, and past four who took things', () => {
+    const names = ['א', 'ב', 'ג', 'ד', 'ה', 'ו'];
+    const took = names.map((name) => ({ name, items: ['קרח'] }));
+    const text = recapMessage(trip, { names, total: 8, count: '8 אנשים' }, took, undefined, site);
+    expect(text).toContain('8 אנשים: א, ב, ג, ד, ה ועוד 3');
+    expect(text).toContain('ועוד 2 אנשים');
+    expect(text).not.toContain(`ה: ${rtl('קרח')}`);
+    expect(text).not.toContain('הוצאנו');
+  });
+
+  it('leaves out what is not there', () => {
+    const alone = { names: [], total: 4, count: '4 אנשים' };
+    expect(recapMessage(trip, alone, [], undefined, site)).toBe(lines(title, '4 אנשים', '', end));
   });
 });

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { TripData, TripMember } from '@/state/types';
 
 import { deriveTrip } from './derive';
-import { deriveRecap } from './recap';
+import { deriveRecap, recapShareText } from './recap';
 import { deriveRides } from './rides';
 
 const LAST = '2026-12-31';
@@ -54,7 +54,11 @@ interface Setup {
   old?: ('rides' | 'meals')[];
 }
 
-function see({
+function see(setup: Setup = {}) {
+  return load(setup).recap;
+}
+
+function load({
   day = AFTER,
   names = ['dana', 'me', 'noa'],
   former = [],
@@ -71,7 +75,7 @@ function see({
 }: Setup = {}) {
   const rides = { cars: [], own: [], ...(companions && { companions }) } as unknown as Rides;
   const data = {
-    trip: { startsOn: '2026-12-30', endsOn: LAST, albumUrl: album },
+    trip: { name: 'קמפינג', startsOn: '2026-12-30', endsOn: LAST, albumUrl: album },
     members: [
       ...names.map((n) => member(n, organizer && n === 'me' ? 'organizer' : 'member')),
       ...former.map((n) => member(n, 'member', 'removed')),
@@ -86,7 +90,7 @@ function see({
     meals: old.includes('meals') ? undefined : meals,
   } as unknown as TripData;
   const view = deriveTrip(data, 'me');
-  return deriveRecap(data, view, deriveRides(data, view, 'me'), day);
+  return { data, view, recap: deriveRecap(data, view, deriveRides(data, view, 'me'), day) };
 }
 
 describe('deriveRecap', () => {
@@ -101,7 +105,11 @@ describe('deriveRecap', () => {
       items: [item('אוהל'), item('פנס')],
       claims: [claim('אוהל', 'me'), claim('פנס', 'dana')],
     });
-    expect(recap?.people).toEqual({ ids: ['me', 'dana', 'noa'], count: '3 משתתפים' });
+    expect(recap?.people).toEqual({
+      ids: ['me', 'dana', 'noa'],
+      count: '3 משתתפים',
+      total: 3,
+    });
     expect(recap?.took.map((p) => p.userId)).toEqual(['dana', 'me']);
   });
 
@@ -176,7 +184,7 @@ describe('deriveRecap', () => {
 
   it('alone with companions: only the count', () => {
     const recap = see({ names: ['me'], companions: { me: 3 } });
-    expect(recap?.people).toEqual({ ids: [], count: '4 אנשים' });
+    expect(recap?.people).toEqual({ ids: [], count: '4 אנשים', total: 4 });
   });
 
   it('no expenses: one link', () => {
@@ -211,5 +219,29 @@ describe('deriveRecap', () => {
       expenses: [expense(100, ['קפה'])],
     });
     expect(recap?.list).toEqual({ tab: 'buy', filter: 'all' });
+  });
+});
+
+describe('recapShareText', () => {
+  const share = (setup: Setup) => {
+    const { data, view, recap } = load(setup);
+    return recapShareText(data.trip, view, recap!, 'https://yallist.example');
+  };
+
+  it('tells the trip by names, mine too, and no debts', () => {
+    const text = share({
+      items: [item('אוהל')],
+      claims: [claim('אוהל')],
+      expenses: [expense(64000)],
+      transfers: [transfer('noa', 'me', 12300)],
+    });
+    expect(text).toContain('3 משתתפים: me, dana וnoa');
+    expect(text).toContain('me: \u2067אוהל\u2069');
+    expect(text).toContain('₪640');
+    expect(text).not.toContain('123');
+  });
+
+  it('has nothing to tell of a trip alone with nothing in it', () => {
+    expect(share({ names: ['me'] })).toBeUndefined();
   });
 });

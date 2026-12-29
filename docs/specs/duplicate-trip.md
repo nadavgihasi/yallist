@@ -71,10 +71,3 @@ browser looks like a new person.
   Desktop: the form's two columns, and the sheet as its centered dialog.
 - English names: `writingDirection: 'ltr'` when `startsLtr`, isolated inside Hebrew. A group of one: same layout.
 - The "what comes" card fades in and rises `space[2]` over `motion.base` once loaded; not with reduced motion.
-
-## The recap's share button (later, `recap-share`)
-
-- At the end of the card's band: a 44px (`size.buttonSm`) circle, `colors.card`, the existing `share` icon at 20
-  in `primaryStrong`, with `ShareMissing`'s pressed and focus states. The title takes `flex: 1`.
-- Icon only, read out as `שיתוף סיכום הטיול בוואטסאפ`. No WhatsApp logo or green: the other share buttons have neither.
-- What it sends leaves out the settle row.

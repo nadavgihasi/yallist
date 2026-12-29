@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const platform = vi.hoisted(() => ({ OS: 'ios' }));
 vi.mock('react-native', () => ({ Platform: platform }));
 
-const { tripInviteUrl } = await import('./tripInviteUrl');
+const { siteUrl, tripInviteUrl } = await import('./tripInviteUrl');
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -31,5 +31,6 @@ describe('tripInviteUrl', () => {
     vi.stubGlobal('window', { location: { origin: 'https://router.example' } });
     vi.stubEnv('EXPO_BASE_URL', '/pr-7');
     expect(tripInviteUrl('abc')).toBe('https://router.example/pr-7/j/abc');
+    expect(siteUrl()).toBe('https://router.example/pr-7');
   });
 });
