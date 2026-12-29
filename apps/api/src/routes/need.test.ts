@@ -376,10 +376,16 @@ describe.skipIf(!DATABASE_URL).each([
     const [me, ron] = t.people as [Guest, Guest];
     const chairs = await t.rule(1);
     await t.bring(me, 2);
-    await t.claim(me, chairs.id, 2);
-    const got = await Promise.all([t.claim(ron, chairs.id, 1), t.bring(me, 0)]);
-    expect(got.map((r) => r.status)).toEqual([200, 200]);
-    expect(await t.claims(chairs.id)).toEqual({ [me.id]: 2, [ron.id]: 1 });
+    await t.claim(me, chairs.id, 4);
+    // Whichever comes first: ron fits while five are needed, and is refused once three are.
+    const [took, left] = await Promise.all([t.claim(ron, chairs.id, 1), t.bring(me, 0)]);
+    expect(left.status).toBe(200);
+    expect([200, 409]).toContain(took.status);
+    const held = { [me.id]: 4, ...(took.status === 200 && { [ron.id]: 1 }) };
+    expect(await t.claims(chairs.id)).toEqual(held);
     expect((await t.item(chairs.id)).quantityNeeded).toBe(3);
+    // More than needed now: it may only go down.
+    expect((await t.claim(me, chairs.id, 5)).status).toBe(409);
+    expect((await t.claim(me, chairs.id, 3)).status).toBe(200);
   }, 30000);
 });
