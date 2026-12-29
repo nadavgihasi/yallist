@@ -13,6 +13,9 @@ export const fail = (status: ContentfulStatusCode, message: string) =>
  */
 export const clientId = z.uuid().toLowerCase().optional();
 
+/** A wall clock time as the app sends it. */
+export const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Not a time (HH:MM)');
+
 /** zValidator that fails with our `{ error }` 400, which keeps it out of the typed responses. */
 export const validate = <T extends z.ZodType, Target extends keyof ValidationTargets>(
   target: Target,

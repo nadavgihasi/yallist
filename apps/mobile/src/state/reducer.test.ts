@@ -45,6 +45,7 @@ function trip(overrides: Partial<TripData> = {}): TripData {
       splitByPeople: false,
       meetupText: undefined,
       meetupPoint: undefined,
+      meetupTime: undefined,
       albumUrl: undefined,
       startedFrom: undefined,
       createdAt: '2026-10-24T00:00:00.000Z',

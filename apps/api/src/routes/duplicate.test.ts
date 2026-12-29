@@ -109,6 +109,7 @@ describe.skipIf(!DATABASE_URL)('starting a trip from another', () => {
 
   it('copies the lists as they are, and nothing of who took or paid for what', async () => {
     const { dana, tripId, deleted } = await lastYear();
+    await sql`update trips set meetup_time = '08:30' where id = ${tripId}`;
     const before = await (await detail(dana, tripId)).json();
     const logged = () => sql`select id from activity where trip_id = ${tripId}`;
     const activity = (await logged()).length;
@@ -119,6 +120,7 @@ describe.skipIf(!DATABASE_URL)('starting a trip from another', () => {
     expect(trip).toMatchObject({ ...next, template: 'camp', startedFrom: tripId });
     expect(trip.cover).toBe(before.trip.cover);
     expect(trip.meetupText).toBeUndefined();
+    expect(trip.meetupTime).toBeUndefined();
 
     const after = await (await detail(dana, trip.id)).json();
     const lists = ({ items, categories }: Pick<typeof after, 'items' | 'categories'>) => ({

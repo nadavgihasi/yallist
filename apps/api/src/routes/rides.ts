@@ -2,7 +2,7 @@ import { CAR_PLACE_MAX, CAR_SEATS_MAX, COMPANIONS_MAX } from '@yallist/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import { fail, validate } from '../access';
+import { clockTime, fail, validate } from '../access';
 import { requireUser, type Auth } from '../auth';
 import { logActivity } from '../dal/activity';
 import {
@@ -37,10 +37,7 @@ const car = z.object({
     .max(CAR_PLACE_MAX)
     .nullable()
     .transform((p) => p || null),
-  leavesAt: z
-    .string()
-    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Not a time (HH:MM)')
-    .nullable(),
+  leavesAt: clockTime.nullable(),
 });
 const ride = z.discriminatedUnion('kind', [
   car,

@@ -36,6 +36,8 @@ export function toTrip(row: typeof trips.$inferSelect) {
       row.meetupLat !== null && row.meetupLng !== null
         ? { lat: row.meetupLat, lng: row.meetupLng }
         : undefined,
+    /** On the trip's first day: `HH:MM`. */
+    meetupTime: opt(row.meetupTime),
     albumUrl: opt(row.albumUrl),
     /** Maybe a trip the reader isn't in, or one deleted since. */
     startedFrom: opt(row.startedFrom),

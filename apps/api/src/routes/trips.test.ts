@@ -376,6 +376,43 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
     });
   });
 
+  describe('the hour to meet', () => {
+    it('is set and cleared by organizers, seen by all, and left alone by a change without it', async () => {
+      const { organizer, member, data } = await tripWithMember();
+      const tripId = data.trip.id;
+      expect(data.trip.meetupTime).toBeUndefined();
+      type Changes = {
+        meetupTime?: string | null;
+        meetupText?: string | null;
+        startsOn?: string;
+        endsOn?: string;
+      };
+      const patch = (user: Guest, json: Changes) =>
+        client.trips[':tripId'].$patch({ param: { tripId }, json }, as(user));
+      const seen = async () => (await (await detail(member, tripId)).json()).trip.meetupTime;
+
+      expect((await patch(member, { meetupTime: '08:30' })).status).toBe(403);
+      for (const meetupTime of ['8:30', '24:00', '08:60', '08:30:00', '', 'בבוקר']) {
+        expect((await patch(organizer, { meetupTime })).status).toBe(400);
+      }
+      expect(await seen()).toBeUndefined();
+
+      // Without a place.
+      const res = await patch(organizer, { meetupTime: '08:30' });
+      expect(await res.json()).toMatchObject({ meetupTime: '08:30' });
+      expect(await seen()).toBe('08:30');
+
+      // As an app from before the hour sends a place, or no place, or other dates.
+      await patch(organizer, { meetupText: 'Ein Gedi' });
+      await patch(organizer, { meetupText: null });
+      await patch(organizer, { startsOn: '2027-03-04', endsOn: '2027-03-05' });
+      expect(await seen()).toBe('08:30');
+
+      expect((await patch(organizer, { meetupTime: null })).status).toBe(200);
+      expect(await seen()).toBeUndefined();
+    });
+  });
+
   describe('splitting by people', () => {
     it('is off on a new trip and on a row from before the column', async () => {
       const { organizer, data } = await tripWithMember();

@@ -189,6 +189,8 @@ export const trips = pgTable(
     /** The meetup point picked on the map, in degrees; both or neither. */
     meetupLat: doublePrecision('meetup_lat'),
     meetupLng: doublePrecision('meetup_lng'),
+    /** When the group meets, on the trip's first day: `HH:MM`. With a place or without one. */
+    meetupTime: text('meetup_time'),
     /** A Google Photos album link. */
     albumUrl: text('album_url'),
     /**

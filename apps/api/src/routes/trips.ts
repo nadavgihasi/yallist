@@ -17,7 +17,7 @@ import {
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import { clientId, fail, validate } from '../access';
+import { clientId, clockTime, fail, validate } from '../access';
 import { requireUser, type Auth } from '../auth';
 import { logActivity } from '../dal/activity';
 import { deleteMemberClaims } from '../dal/claims';
@@ -109,6 +109,7 @@ const updateTrip = z
       .strict()
       .refine(isLatLng, 'Not a point on the map')
       .nullable(),
+    meetupTime: clockTime.nullable(),
     albumUrl: z
       .string()
       .trim()
