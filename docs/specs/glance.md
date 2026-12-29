@@ -34,7 +34,8 @@ Everything packed doesn't change it: packing has its own progress in "שלי".
 - **The home card:** in place of the ring and the two pills. The next trip still names what's missing.
 - **A past trip's row:** the ring of what was arranged goes. The row shows open transfers, or that all is settled.
 - **The same count, without the line:** the join page, the WhatsApp message with what's missing, and the welcome card after joining.
-- **Unchanged:** the counts on the tabs and the list's filters and categories. They count what is in that list.
+- **The tabs:** each list's part of the same count ([counts.md](counts.md)).
+- **Unchanged:** the counts on the list's filters and categories. They count what is in that list.
 
 ## 4. Older builds
 

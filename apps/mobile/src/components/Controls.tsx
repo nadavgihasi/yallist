@@ -41,7 +41,7 @@ export function SegmentedControl<T extends string>({
             key={o.value}
             accessibilityRole="tab"
             accessibilityLabel={o.accessibilityLabel}
-            accessibilityState={{ selected }}
+            aria-selected={selected}
             tabIndex={hidden ? -1 : undefined}
             {...testId(testID && `${testID}-${o.value}`)}
             onPress={() => onChange(o.value)}
@@ -85,7 +85,7 @@ export function SubTabs<T extends string>({
             key={o.value}
             accessibilityRole="tab"
             accessibilityLabel={o.accessibilityLabel}
-            accessibilityState={{ selected }}
+            aria-selected={selected}
             {...testId(testID && `${testID}-${o.value}`)}
             onPress={() => onChange(o.value)}
             style={(state: WebState) => [
