@@ -118,7 +118,7 @@ export const runRoutes = (auth: Auth, db: Db) =>
             });
           }
           const people = await countPeople(tx, tripId);
-          for (const { item, held } of eligible) await claimForRun(tx, run, item!, people, held);
+          for (const { item, held } of eligible) await claimForRun(tx, run, item, people, held);
           return { run: toRun(run), claimed: eligible.map((e) => e.item.id), skipped };
         });
         return c.json(result);
@@ -141,7 +141,7 @@ export const runRoutes = (auth: Auth, db: Db) =>
           if (reason === 'gone') throw fail(404, 'Item not found');
           if (reason === 'claimed') throw fail(409, 'Already claimed');
           if (reason === 'bought') throw fail(409, 'Already bought');
-          await claimForRun(tx, run, item!, await countPeople(tx, tripId), held);
+          await claimForRun(tx, run, item, await countPeople(tx, tripId), held);
         });
         return c.json({ runId, itemId });
       },

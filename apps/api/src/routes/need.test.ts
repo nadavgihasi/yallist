@@ -64,7 +64,7 @@ describe.skipIf(!DATABASE_URL).each([
       rule: async (perPeople: number, more: Record<string, unknown> = {}) =>
         (await add({ perPeople, ...more })).json(),
       edit: (itemId: string, json: Record<string, unknown>) =>
-        items[':itemId'].$patch({ param: { ...param, itemId }, json: json as never }, as(me)),
+        items[':itemId'].$patch({ param: { ...param, itemId }, json: json }, as(me)),
       claim: (u: Guest, itemId: string, quantity: number) =>
         items[':itemId'].claim.$put({ param: { ...param, itemId }, json: { quantity } }, as(u)),
       bring: (u: Guest, count: number) =>
