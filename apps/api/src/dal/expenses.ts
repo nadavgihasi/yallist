@@ -152,6 +152,16 @@ export async function findPurchase(tx: Executor, itemId: string) {
   return purchase;
 }
 
+/** Which of the items are already bought. */
+export async function findPurchases(tx: Executor, itemIds: string[]): Promise<Set<string>> {
+  if (itemIds.length === 0) return new Set();
+  const bought = await tx
+    .select({ itemId: expenseItems.itemId })
+    .from(expenseItems)
+    .where(inArray(expenseItems.itemId, itemIds));
+  return new Set(bought.map((b) => b.itemId));
+}
+
 /** The expense of this id in any trip, locked: what a create sent again looks for. */
 export async function findExpenseById(tx: Executor, expenseId: string) {
   const [expense] = await tx

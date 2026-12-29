@@ -25,7 +25,13 @@ describe.skipIf(!DATABASE_URL)("splitting what's left", () => {
 
   type Guest = Awaited<ReturnType<typeof signInAsGuest>>;
   const as = (user: Guest) => ({ headers: user.headers });
-  type Line = { itemId: string; userId: string; held: number; add: number };
+  type Line = {
+    itemId: string;
+    userId: string;
+    held: number;
+    add: number;
+    list?: 'bring' | 'buy';
+  };
 
   /** A camp trip that `a` organizes, with plain members `b` and `c`. */
   async function trip() {
@@ -66,6 +72,7 @@ describe.skipIf(!DATABASE_URL)("splitting what's left", () => {
       qty: { ...qty, quantityNeeded: 6 },
       each: bring.find((i) => i.kind === 'each')!,
       buy: data.items.find((i) => i.list === 'buy' && i.kind === 'single')!,
+      buys: data.items.filter((i) => i.list === 'buy' && i.kind === 'single'),
     };
   }
 
@@ -82,6 +89,17 @@ describe.skipIf(!DATABASE_URL)("splitting what's left", () => {
     held,
     add,
   });
+  const toBuy = (item: { id: string }, user: Guest): Line => ({ ...line(item, user), list: 'buy' });
+  const startRun = (user: Guest, tripId: string, itemIds: string[]) =>
+    client.trips[':tripId'].runs.$post({ param: { tripId }, json: { itemIds } }, as(user));
+  const buyIt = (user: Guest, tripId: string, itemId: string) =>
+    client.trips[':tripId'].expenses.$post(
+      {
+        param: { tripId },
+        json: { description: 'x', amountAgorot: 100, shares: [user.id], itemId },
+      },
+      as(user),
+    );
   const claim = (user: Guest, tripId: string, itemId: string, quantity: number) =>
     client.trips[':tripId'].items[':itemId'].claim.$put(
       { param: { tripId, itemId }, json: { quantity } },
@@ -186,6 +204,83 @@ describe.skipIf(!DATABASE_URL)("splitting what's left", () => {
       quantity: 3,
       assignedBy: a.id,
     });
+  });
+
+  it('hands out what to bring and what to buy together, once', async () => {
+    const { a, b, c, tripId, single, buys } = await trip();
+    published = [];
+    const lines = [line(single, b), toBuy(buys[0]!, b), toBuy(buys[1]!, c)];
+    const first = await split(a, tripId, lines);
+    expect(first.skipped).toEqual([]);
+    expect(first.given.map((g) => g.userId)).toEqual([b.id, b.id, c.id]);
+    expect(published).toEqual([tripId]);
+    expect(await claimsOf(c, tripId, buys[1]!.id)).toMatchObject([
+      { userId: c.id, quantity: 1, assignedBy: a.id },
+    ]);
+    // Saying who buys spends nothing.
+    const data = await (await client.trips[':tripId'].$get({ param: { tripId } }, as(a))).json();
+    expect(data.expenses).toEqual([]);
+
+    expect(await split(a, tripId, lines)).toEqual(first);
+    expect((await claimLog(tripId)).map((e) => e.to_user).sort()).toEqual(
+      [b.id, b.id, c.id].sort(),
+    );
+
+    // Theirs to buy until they release it.
+    expect(await (await startRun(b, tripId, [buys[1]!.id])).json()).toMatchObject({
+      run: null,
+      skipped: [{ itemId: buys[1]!.id, claimedBy: c.id }],
+    });
+    expect((await claim(c, tripId, buys[1]!.id, 0)).status).toBe(200);
+    expect(await (await startRun(b, tripId, [buys[1]!.id])).json()).toMatchObject({
+      claimed: [buys[1]!.id],
+    });
+  });
+
+  it('skips shopping that is bought, being bought, or on the other list', async () => {
+    const { a, b, c, tripId, single, other, buys } = await trip();
+    const [bought, inRun, plain, fine] = buys.map((i) => ({ id: i.id })) as [
+      { id: string },
+      { id: string },
+      { id: string },
+      { id: string },
+    ];
+    expect((await buyIt(b, tripId, bought.id)).status).toBe(201);
+    expect((await startRun(b, tripId, [inRun.id])).status).toBe(200);
+    const moved = await client.trips[':tripId'].items[':itemId'].$patch(
+      { param: { tripId, itemId: single.id }, json: { list: 'buy' } },
+      as(a),
+    );
+    expect(moved.status).toBe(200);
+    const lines = [
+      toBuy(bought, c),
+      toBuy(inRun, c),
+      line(plain, c), // an app that knows of gear only
+      line(single, c), // on the buy list since the draft
+      toBuy(other, c), // on the equipment list
+      toBuy(fine, c),
+    ];
+    const result = await split(a, tripId, lines);
+    expect(result.given).toEqual([{ itemId: fine.id, userId: c.id, quantity: 1 }]);
+    expect(result.skipped).toHaveLength(5);
+  });
+
+  it('leaves one holder when it races a shopping run or a purchase', async () => {
+    for (let round = 0; round < 5; round++) {
+      const { a, b, c, tripId, buys } = await trip();
+      const [run, purchase] = [buys[0]!.id, buys[1]!.id];
+      const statuses = (
+        await Promise.all([
+          send(a, tripId, [toBuy(buys[0]!, c), toBuy(buys[1]!, c)]),
+          startRun(b, tripId, [run]),
+          buyIt(b, tripId, purchase),
+        ])
+      ).map((r) => r.status);
+      expect(statuses[0]).toBe(200);
+      expect(statuses.every((s) => s < 500)).toBe(true);
+      expect(await claimsOf(a, tripId, run)).toHaveLength(1);
+      expect((await claimsOf(a, tripId, purchase)).length).toBeLessThanOrEqual(1);
+    }
   });
 
   it('adds only what is still missing', async () => {

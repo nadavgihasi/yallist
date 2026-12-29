@@ -116,7 +116,7 @@ On the shopping list, the items of one purchase of several (a shopping run) sit 
 **Claiming**
 
 - Over-claiming is rejected server-side: claim changes go through one API transaction that locks the item row and its claims and checks the cap. The cap is never under what the person already has.
-- Splitting what's left hands out up to 200 lines in one request (`POST /trips/:tripId/claims`), each naming how many the person held and how many to add. It only adds what is still missing, and answers what was skipped. Each written line is an ordinary claim, given by the caller ([split-whats-left.md](specs/split-whats-left.md)).
+- Splitting what's left hands out up to 200 lines in one request (`POST /trips/:tripId/claims`), each naming how many the person held and how many to add. It only adds what is still missing, and answers what was skipped. A line names its list, the equipment when it names none; an item to buy is skipped once it's bought or in anyone's shopping run. Each written line is an ordinary claim, given by the caller ([split-whats-left.md](specs/split-whats-left.md), [split-shopping-too.md](specs/split-shopping-too.md)).
 - Claim actions: single → "אני אביא" / "אני אקנה" (claims the full quantity) and "ביטול"; qty → +/− stepper for my share, whose first plus offers 1, 2, 4 or all when 3 or more are missing; each → "יש לי" toggle. A number picked, or a claim that takes the row out of the filtered list, is confirmed with an undo ([specs/take-many-at-once.md](specs/take-many-at-once.md)).
 
 **Money**
