@@ -1388,7 +1388,7 @@ export const he = {
     notThisTimeLabel: (name: string) => `להוציא את ${isolate(name)} מהחלוקה`,
     leftOut: 'לא בחלוקה הזו',
     bringBackLabel: (name: string) => `להחזיר את ${isolate(name)} לחלוקה`,
-    items: (n: number) => (n === 1 ? 'פריט אחד' : `${n} פריטים`),
+    items: (n: number) => (n === 0 ? 'בלי פריטים' : n === 1 ? 'פריט אחד' : `${n} פריטים`),
     /** How many they hold already, after the count of what the draft gives them. */
     already: (n: number) => (n === 1 ? 'ועוד אחד מקודם' : `ועוד ${n} מקודם`),
     times: (n: number) => ltr(`×${n}`),

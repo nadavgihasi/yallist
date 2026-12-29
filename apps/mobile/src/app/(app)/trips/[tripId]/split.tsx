@@ -30,7 +30,7 @@ import {
 } from '@/features/trip/split';
 import { he } from '@/i18n/he';
 import { focusOn } from '@/lib/aloud';
-import { ltr } from '@/lib/bidi';
+import { ltr, startsLtr } from '@/lib/bidi';
 import { countdown } from '@/lib/dates';
 import { splitMessage } from '@/lib/share';
 import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
@@ -230,6 +230,9 @@ function SplitBody({
   );
 }
 
+/** An English name keeps its own direction, so a cut one ends in "…", and stays at the right. */
+const direction = (name: string) => (startsLtr(name) ? styles.ltr : styles.rtl);
+
 /** The draft by person, and who was left out of it. */
 function DraftList({
   view,
@@ -316,7 +319,8 @@ function DraftList({
                   style={styles.nameLine}
                   {...(party > 1 && { accessibilityLabel: namedAloud(name, party - 1) })}
                 >
-                  <Text style={styles.name} numberOfLines={2} accessibilityRole="header">
+                  {/* Whole: who it is matters more than the row's height. */}
+                  <Text style={[styles.name, direction(name)]} accessibilityRole="header">
                     {name}
                   </Text>
                   {party > 1 && <Text style={styles.name}>{ltr(`+${party - 1}`)}</Text>}
@@ -348,7 +352,10 @@ function DraftList({
               if (row.off) {
                 return (
                   <View key={row.itemId} style={styles.line}>
-                    <Text style={[styles.item, styles.muted]} numberOfLines={2}>
+                    <Text
+                      style={[styles.item, styles.muted, direction(row.name)]}
+                      numberOfLines={2}
+                    >
                       {row.name}
                     </Text>
                     <Text style={styles.caption}>{he.split.unassigned}</Text>
@@ -384,7 +391,7 @@ function DraftList({
                       style={({ pressed }) => [styles.tap, pressed && styles.pressed]}
                       {...testId(`split-line-${row.itemId}-${userId}`)}
                     >
-                      <Text style={styles.item} numberOfLines={2}>
+                      <Text style={[styles.item, direction(row.name)]} numberOfLines={2}>
                         {row.name}
                       </Text>
                       {quantity !== undefined && <Text style={styles.caption}>{quantity}</Text>}
@@ -464,6 +471,8 @@ const styles = StyleSheet.create({
   tap: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2] },
   item: { ...type.body, color: colors.ink, flex: 1 },
   muted: { color: colors.inkMuted },
+  ltr: { writingDirection: 'ltr', textAlign: 'right' },
+  rtl: { writingDirection: 'rtl' },
   x: { width: space.touch, height: space.touch, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.75 },
   out: { gap: space[2] },
