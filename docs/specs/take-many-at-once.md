@@ -20,7 +20,7 @@ Eight chairs means eight taps on plus. And a thing taken from a filtered list va
   - any other tap of mine (ring, "אני אביא", plus, "יש לי", release, minus) that takes the row out of the list as filtered. This covers "חסר", "אצלי" and my own list.
 - A row that stays after a plain tap gets none. A row that leaves because someone else acted gets none.
 - **Undo** sets my claim back to what it was before that tap, and packs it again if it was packed. It is an ordinary claim, so it can be refused like any other. There is no undo for giving up something in my open shopping run, which a claim can't put back, or when fewer are needed now than I had.
-- The toast goes when I claim anything else, so undo never takes back a later tap.
+- The toast goes when I claim anything else, choose who brings the item, or delete it, so undo never takes back a later tap.
 - The "all covered" toast waits for this one: taking the last missing thing would otherwise lose its undo.
 - **Refused**: the change rolls back and the existing error toast replaces the confirmation.
 - **Offline**: the confirmation shows at once, as the change does.

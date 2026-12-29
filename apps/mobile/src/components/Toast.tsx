@@ -60,8 +60,15 @@ export function Toast() {
   const error = message?.tone === 'error';
   const pill = message && (
     <View style={styles.toast}>
-      {message.tone === 'success' && <Icon name="check" size={18} color={colors.brand} />}
-      {error && <Icon name="alert" size={18} color={colors.onPrimary} />}
+      {message.tone !== 'neutral' && (
+        <View style={styles.icon}>
+          {error ? (
+            <Icon name="alert" size={18} color={colors.onPrimary} />
+          ) : (
+            <Icon name="check" size={18} color={colors.brand} />
+          )}
+        </View>
+      )}
       <Text style={styles.text}>{message.text}</Text>
       {message.action && (
         <Pressable
@@ -113,6 +120,8 @@ const styles = StyleSheet.create({
     fontSize: 15,
     textAlign: 'center',
   },
+  // Whole beside a long text.
+  icon: { flexShrink: 0 },
   // A finger's size, in the room the toast's own padding has.
   action: {
     minHeight: space.touch,

@@ -42,11 +42,20 @@ test('takes several at once from what is missing, and takes it back', async ({ p
   await expect(page.getByText('בוטל', { exact: true })).toBeVisible();
   await expect.poll(() => sent).toEqual([4, 0]);
 
+  // Taken again another way, on the item's sheet: the undo of the first would take that back too.
+  await plus.click();
+  await page.locator('#take-2').click();
+  await expect(page.locator('#toast-action')).toBeVisible();
+  await page.getByRole('button', { name: /^Chairs/ }).click();
+  await page.getByRole('checkbox', { name: /אני/ }).click();
+  await expect(page.locator('#toast-action')).toHaveCount(0, { timeout: 2_000 });
+  await page.getByRole('button', { name: 'סגירה' }).click();
+
   // One of a kind leaves the list as well.
   await page.locator('#item-claim').click();
   await expect(page.locator('#item-claim')).toHaveCount(0);
   await expect(said).toContainText('Tent');
   await page.locator('#toast-action').click();
   await expect(page.locator('#item-claim')).toBeVisible();
-  await expect.poll(() => sent).toEqual([4, 0, 1, 0]);
+  await expect.poll(() => sent).toEqual([4, 0, 2, 0, 1, 0]);
 });

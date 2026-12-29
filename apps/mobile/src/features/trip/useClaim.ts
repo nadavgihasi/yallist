@@ -16,6 +16,16 @@ let until = 0;
 /** How long the last confirmation still offers its undo, in ms: another toast would replace it. */
 export const confirmLeft = () => Math.max(0, until - Date.now());
 
+/**
+ * Takes the last confirmation down once something else changed what it's about: its undo would
+ * take that back too. For a claim that doesn't go through `useClaim`.
+ */
+export function dropUndo() {
+  takeDown?.();
+  takeDown = undefined;
+  until = 0;
+}
+
 const always = () => true;
 
 /**
@@ -30,10 +40,7 @@ export function useClaim(
   const me = useMe().userId;
   const act = useTripAction(tripId);
   return (item: Item, quantity: number, picked = false) => {
-    // An undo left up from before would take this claim back too.
-    takeDown?.();
-    takeDown = undefined;
-    until = 0;
+    dropUndo();
     const said = confirmClaim({
       data,
       item,

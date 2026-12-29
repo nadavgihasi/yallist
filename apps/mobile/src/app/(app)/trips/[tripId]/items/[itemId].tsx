@@ -26,7 +26,7 @@ import { deriveTrip } from '@/features/trip/derive';
 import { quantityText, statusLine, TONE_COLOR } from '@/features/trip/labels';
 import { bringsPeople, peopleSplit, splitNow } from '@/features/trip/peopleSplit';
 import { SharePicker, useShares } from '@/features/trip/SharePicker';
-import { useClaim } from '@/features/trip/useClaim';
+import { dropUndo, useClaim } from '@/features/trip/useClaim';
 import { he } from '@/i18n/he';
 import { newId } from '@/lib/newId';
 import { testId } from '@/lib/testId';
@@ -213,6 +213,7 @@ function ItemSheetBody({
   const remove = () => {
     if (!confirmingDelete) return setConfirmingDelete(true);
     edits.current = {};
+    dropUndo();
     act({ type: 'deleteItem', itemId: item.id });
   };
 
@@ -318,7 +319,10 @@ function ItemSheetBody({
           claims={data.claims}
           view={view}
           me={me}
-          onAssign={(assignment) => act({ type: 'setClaim', itemId: item.id, ...assignment })}
+          onAssign={(assignment) => {
+            dropUndo();
+            act({ type: 'setClaim', itemId: item.id, ...assignment });
+          }}
         />
       )}
 
