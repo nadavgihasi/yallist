@@ -32,6 +32,7 @@ export default function TripLayout() {
       <Stack.Screen name="cover" options={sheet} />
       <Stack.Screen name="rename" options={sheet} />
       <Stack.Screen name="meetup" options={sheet} />
+      <Stack.Screen name="stay" options={sheet} />
       <Stack.Screen name="album" options={sheet} />
       <Stack.Screen name="invite" options={sheet} />
       <Stack.Screen name="picture" options={sheet} />

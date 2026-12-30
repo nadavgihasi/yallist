@@ -22,7 +22,7 @@ import { Companions } from './CompanionsRow';
 import { toAvatar, type TripView } from './derive';
 import { splitSetting } from './peopleSplit';
 import { canSetCompanions, namedAloud, type RidesView } from './rides';
-import { AlbumSection, MeetupSection } from './TripLinks';
+import { AlbumSection, MeetupSection, StaySection } from './TripLinks';
 
 /** A confirm pressed sooner than this after its question appeared is a double tap, not an answer. */
 const READ_MS = 500;
@@ -180,6 +180,7 @@ export function PeopleTab({
 
       {/* Then what every member needs on the day, before managing anything. */}
       <MeetupSection trip={data.trip} organizer={organizer} />
+      <StaySection trip={data.trip} organizer={organizer} />
       <AlbumSection trip={data.trip} organizer={organizer} />
 
       <Card>

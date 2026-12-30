@@ -21,7 +21,7 @@ import { ShareMissing } from './ShareMissing';
 import { everyonesPart } from './split';
 import type { ThingRow } from './tomorrow';
 import { TomorrowThings } from './TomorrowThings';
-import { MeetupRow } from './TripLinks';
+import { MeetupRow, StayRow } from './TripLinks';
 
 /**
  * Before the trip's days: where we meet, what's missing, who I ride with and what we eat. The
@@ -52,7 +52,7 @@ export function PlanCard({
 }) {
   const narrow = useWindowDimensions().width < 360;
   const tripId = data.trip.id;
-  const { eve, send, things, place, organizer, lists, ride, meals } = plan;
+  const { eve, send, things, place, stay, organizer, lists, ride, meals } = plan;
   // Only on the web: natively, a labelled parent would swallow the rows' buttons.
   const group =
     Platform.OS === 'web' ? ({ role: 'group', 'aria-label': he.plan.label } as object) : {};
@@ -139,6 +139,7 @@ export function PlanCard({
             />
           </View>
         )}
+        {stay && <StayRow {...stay} onOpen={onMeetup} />}
         {/* The evening before, who I ride with and what's mine come before what's missing. */}
         {!eve && listsRow}
         {rideRow}

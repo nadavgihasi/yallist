@@ -984,6 +984,36 @@ export const he = {
     loadFailed: 'לא הצלחנו לטעון את הקבלה',
     noCamera: 'צריך הרשאה למצלמה כדי לצלם קבלה',
   },
+  /** Where the group sleeps: a section of the ניהול tab, its sheet, and a row on the trip's cards. */
+  stay: {
+    title: 'איפה ישנים',
+    empty: 'כתובת, שעות כניסה ויציאה והערה',
+    addLabel: 'הוספת מקום לינה',
+    editLabel: 'עריכת מקום הלינה',
+    checkIn: (time: string, date: string) => `כניסה ${ltr(time)} · ${date}`,
+    checkOut: (time: string, date: string) => `יציאה ${ltr(time)} · ${date}`,
+    row: 'לינה',
+    rowHour: { in: 'כניסה', out: 'יציאה' },
+    rowLabel: (place: string, hour: { kind: 'in' | 'out'; time: string } | undefined) =>
+      `לינה: ${place}${
+        hour ? `, ${hour.kind === 'in' ? 'כניסה' : 'יציאה'} בשעה ${ltr(hour.time)}` : ''
+      }. פתיחה בלשונית ניהול`,
+    navigateWaze: 'ניווט ב־Waze למקום הלינה',
+    openOnMap: 'פתיחת מקום הלינה במפה',
+    subtitle: 'כל המשתתפים יראו את זה בלשונית ״ניהול״',
+    name: 'כתובת או שם המקום',
+    nameHint: 'או קישור מ־Google Maps או Waze',
+    namePlaceholder: 'צימר הגפן, ראש פינה',
+    checkInField: (date: string) => `כניסה · ${date}`,
+    checkOutField: (date: string) => `יציאה · ${date}`,
+    checkInValue: (time: string | null) => `שעת כניסה: ${time ? ltr(time) : 'לא נבחרה'}`,
+    checkOutValue: (time: string | null) => `שעת יציאה: ${time ? ltr(time) : 'לא נבחרה'}`,
+    clear: 'בלי שעה',
+    clearIn: 'בלי שעת כניסה',
+    clearOut: 'בלי שעת יציאה',
+    note: 'הערה',
+    noteHint: 'קוד לדלת, מספר הזמנה, איך מוצאים. רק מי שבטיול רואה',
+  },
   /** The meetup place and the photo album: sections of the ניהול tab and their sheets. */
   links: {
     meetup: 'נקודת מפגש',

@@ -10,9 +10,12 @@ import { PillButton } from '@/components/PillButton';
 import { showToast } from '@/components/Toast';
 import { he } from '@/i18n/he';
 import { startsLtr } from '@/lib/bidi';
+import { formatShort } from '@/lib/dates';
 import { testId } from '@/lib/testId';
 import type { TripData } from '@/state/types';
 import { colors, radius, size, space, surface, type } from '@/theme';
+
+import { noteParts, type StayHour } from './stay';
 
 type Trip = TripData['trip'];
 
@@ -29,8 +32,8 @@ const openMeetup = (tripId: string) =>
   router.push({ pathname: '/trips/[tripId]/meetup', params: { tripId } });
 
 /** A pasted link says nothing to read: it shows as "a place on the map", as a picked point does. */
-const placeName = ({ meetupText }: Trip) =>
-  meetupText && !parseMapLink(meetupText) ? meetupText : he.links.mapLink;
+const shownPlace = (place: string | undefined) =>
+  place && !parseMapLink(place) ? place : he.links.mapLink;
 
 /**
  * A section of the ניהול tab (at its top, so members find it): its title, what's set (`children`) and, for organizers, a button
@@ -57,7 +60,7 @@ function Section({
   addLabel: string;
   editLabel: string;
   organizer: boolean;
-  sheet: 'meetup' | 'album';
+  sheet: 'meetup' | 'stay' | 'album';
   tripId: string;
   /** testID prefix: `${id}-add`, `${id}-edit`. */
   id: string;
@@ -110,6 +113,45 @@ function Section({
   );
 }
 
+/** The ways to a place: Waze and Google Maps, or the map link it was given as. */
+function PlaceButtons({
+  links,
+  id,
+}: {
+  links: NonNullable<ReturnType<typeof meetupLinks>>;
+  /** testID prefix: `${id}-link`, or `${id}-waze` and `${id}-maps`. */
+  id: string;
+}) {
+  if ('link' in links) {
+    return (
+      <PillButton
+        label={he.links.openLink}
+        variant="soft"
+        {...testId(`${id}-link`)}
+        onPress={() => openLink(links.link)}
+      />
+    );
+  }
+  return (
+    <View style={styles.row}>
+      <PillButton
+        label={he.links.waze}
+        variant="soft"
+        {...testId(`${id}-waze`)}
+        onPress={() => openLink(links.waze)}
+        style={styles.grow}
+      />
+      <PillButton
+        label={he.links.maps}
+        variant="soft"
+        {...testId(`${id}-maps`)}
+        onPress={() => openLink(links.maps)}
+        style={styles.grow}
+      />
+    </View>
+  );
+}
+
 /** When and where the group meets: the hour, and the place with buttons to navigate there in Waze or Google Maps. */
 export function MeetupSection({ trip, organizer }: { trip: Trip; organizer: boolean }) {
   const { meetupText, meetupPoint, meetupTime } = trip;
@@ -134,35 +176,77 @@ export function MeetupSection({ trip, organizer }: { trip: Trip; organizer: bool
       )}
       {links && (
         <Text style={styles.text} {...testId('trip-meetup-text')}>
-          {placeName(trip)}
+          {shownPlace(trip.meetupText)}
         </Text>
       )}
-      {links &&
-        ('link' in links ? (
-          <PillButton
-            label={he.links.openLink}
-            variant="soft"
-            {...testId('trip-meetup-link')}
-            onPress={() => openLink(links.link)}
-          />
+      {links && <PlaceButtons links={links} id="trip-meetup" />}
+    </Section>
+  );
+}
+
+/** A note with its links to booking sites to tap. Any other link stays text, to copy. */
+function Note({ text }: { text: string }) {
+  return (
+    <Text style={styles.note} selectable {...testId('trip-stay-note')}>
+      {noteParts(text).map(({ text: part, url }, i) =>
+        url ? (
+          <Text
+            key={i}
+            accessibilityRole="link"
+            style={styles.noteLink}
+            onPress={() => openLink(url)}
+          >
+            {part}
+          </Text>
         ) : (
-          <View style={styles.row}>
-            <PillButton
-              label={he.links.waze}
-              variant="soft"
-              {...testId('trip-meetup-waze')}
-              onPress={() => openLink(links.waze)}
-              style={styles.grow}
-            />
-            <PillButton
-              label={he.links.maps}
-              variant="soft"
-              {...testId('trip-meetup-maps')}
-              onPress={() => openLink(links.maps)}
-              style={styles.grow}
-            />
-          </View>
-        ))}
+          part
+        ),
+      )}
+    </Text>
+  );
+}
+
+/** Where the group sleeps: the place and the way there, the hours, and the note. */
+export function StaySection({ trip, organizer }: { trip: Trip; organizer: boolean }) {
+  // An older API doesn't send it, and would drop what's written.
+  const stay = trip.stay as Trip['stay'] | undefined;
+  if (!stay) return null;
+  const { place, checkIn, checkOut, note } = stay;
+  const links = meetupLinks(place ?? undefined);
+  return (
+    <Section
+      title={he.stay.title}
+      icon="pin"
+      set={Boolean(place || checkIn || checkOut || note)}
+      hint={he.stay.empty}
+      addLabel={he.stay.addLabel}
+      editLabel={he.stay.editLabel}
+      organizer={organizer}
+      sheet="stay"
+      tripId={trip.id}
+      id="trip-stay"
+    >
+      {place && (
+        <Text
+          selectable
+          style={[styles.text, startsLtr(shownPlace(place)) && styles.ltr]}
+          {...testId('trip-stay-place')}
+        >
+          {shownPlace(place)}
+        </Text>
+      )}
+      {(checkIn || checkOut) && (
+        <View {...testId('trip-stay-hours')}>
+          {checkIn && (
+            <Text style={styles.title}>{he.stay.checkIn(checkIn, formatShort(trip.startsOn))}</Text>
+          )}
+          {checkOut && (
+            <Text style={styles.title}>{he.stay.checkOut(checkOut, formatShort(trip.endsOn))}</Text>
+          )}
+        </View>
+      )}
+      {links && <PlaceButtons links={links} id="trip-stay" />}
+      {note && <Note text={note} />}
     </Section>
   );
 }
@@ -216,8 +300,6 @@ export function MeetupRow({
   /** Inside the today or the plan card: no surface or margin of its own. */
   bare?: boolean;
 }) {
-  // In a card it goes with the other rows' icons, so their texts stay in one line.
-  const pin = !(useWindowDimensions().width < 360 && bare);
   const target = meetupTarget(trip.meetupText, trip.meetupPoint);
   const hour = (showHour && trip.meetupTime) || undefined;
   if (!target && !hour) {
@@ -234,51 +316,23 @@ export function MeetupRow({
       />
     );
   }
-  const name = target && placeName(trip);
-  const waze = target?.app === 'waze';
+  const name = target && shownPlace(trip.meetupText);
   return (
-    // Two targets side by side: one inside the other can't be reached by screen readers.
-    <View style={bare ? styles.meetupBare : styles.meetup}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={he.links.meetupRowLabel(name, hour)}
-        {...testId('trip-bar-meetup')}
-        onPress={onOpen}
-        style={({ pressed }) => [styles.place, pressed && styles.pressed]}
-      >
-        {pin && <Icon name="pin" size={20} color={colors.inkMuted} />}
-        <View style={styles.placeTexts}>
-          {/* The hour is above the place, so a long name can't push it off. */}
-          <Text style={styles.text}>
-            {name ? he.links.meetup : he.links.meetupTime}
-            {name && hour && (
-              <>
-                {' · '}
-                <Text style={styles.placeText} {...testId('trip-bar-meetup-time')}>
-                  {hour}
-                </Text>
-              </>
-            )}
-          </Text>
-          {name ? (
-            <Text style={[styles.placeText, startsLtr(name) && styles.ltr]} numberOfLines={2}>
-              {name}
-            </Text>
-          ) : (
-            <Text style={styles.placeText} {...testId('trip-bar-meetup-time')}>
-              {hour}
-            </Text>
-          )}
-        </View>
-      </Pressable>
+    <PlaceRow
+      id="trip-bar-meetup"
+      bare={bare}
+      caption={name ? he.links.meetup : he.links.meetupTime}
+      hour={hour}
+      name={name}
+      label={he.links.meetupRowLabel(name, hour)}
+      onOpen={onOpen}
+    >
       {target ? (
-        <PillButton
-          label={waze ? he.links.wazeShort : he.links.mapShort}
-          accessibilityLabel={waze ? he.links.navigateWaze : he.links.openOnMap}
-          variant="soft"
-          size="sm"
-          {...testId(waze ? 'trip-bar-waze' : 'trip-bar-map')}
-          onPress={() => openLink(target.url)}
+        <MapButton
+          target={target}
+          id="trip-bar"
+          wazeLabel={he.links.navigateWaze}
+          mapLabel={he.links.openOnMap}
         />
       ) : (
         organizer && (
@@ -291,6 +345,133 @@ export function MeetupRow({
           />
         )
       )}
+    </PlaceRow>
+  );
+}
+
+/** Where the group sleeps, on the today or the plan card, with the hour that matters that day. */
+export function StayRow({
+  place,
+  hour,
+  onOpen,
+}: {
+  place: string;
+  hour?: StayHour;
+  onOpen: () => void;
+}) {
+  const target = meetupTarget(place);
+  const name = shownPlace(place);
+  return (
+    <PlaceRow
+      id="stay-bar"
+      bare
+      caption={he.stay.row}
+      before={hour && he.stay.rowHour[hour.kind]}
+      hour={hour?.time}
+      name={name}
+      label={he.stay.rowLabel(name, hour)}
+      onOpen={onOpen}
+    >
+      {target && (
+        <MapButton
+          target={target}
+          id="stay-bar"
+          wazeLabel={he.stay.navigateWaze}
+          mapLabel={he.stay.openOnMap}
+        />
+      )}
+    </PlaceRow>
+  );
+}
+
+/** Straight to the map from a row: Waze, or the map its link is of. */
+function MapButton({
+  target,
+  id,
+  wazeLabel,
+  mapLabel,
+}: {
+  target: NonNullable<ReturnType<typeof meetupTarget>>;
+  /** testID prefix: `${id}-waze` or `${id}-map`. */
+  id: string;
+  wazeLabel: string;
+  mapLabel: string;
+}) {
+  const waze = target.app === 'waze';
+  return (
+    <PillButton
+      label={waze ? he.links.wazeShort : he.links.mapShort}
+      accessibilityLabel={waze ? wazeLabel : mapLabel}
+      variant="soft"
+      size="sm"
+      {...testId(waze ? `${id}-waze` : `${id}-map`)}
+      onPress={() => openLink(target.url)}
+    />
+  );
+}
+
+/** A place with its hour above it, and `children` at its end. */
+function PlaceRow({
+  id,
+  bare,
+  caption,
+  before,
+  hour,
+  name,
+  label,
+  onOpen,
+  children,
+}: {
+  id: string;
+  bare: boolean;
+  caption: string;
+  /** Says what the hour is of, before it. */
+  before?: string;
+  hour?: string;
+  /** Without one, the hour takes its line. */
+  name?: string;
+  label: string;
+  onOpen: () => void;
+  children: ReactNode;
+}) {
+  // In a card it goes with the other rows' icons, so their texts stay in one line.
+  const pin = !(useWindowDimensions().width < 360 && bare);
+  return (
+    // Two targets side by side: one inside the other can't be reached by screen readers.
+    <View style={bare ? styles.meetupBare : styles.meetup}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        {...testId(id)}
+        onPress={onOpen}
+        style={({ pressed }) => [styles.place, pressed && styles.pressed]}
+      >
+        {pin && <Icon name="pin" size={20} color={colors.inkMuted} />}
+        <View style={styles.placeTexts}>
+          {/* The hour is above the place, so a long name can't push it off. */}
+          <Text style={styles.text}>
+            {caption}
+            {name && hour && (
+              <>
+                {before ? ` · ${before} ` : ' · '}
+                <Text style={styles.placeText} {...testId(`${id}-time`)}>
+                  {hour}
+                </Text>
+              </>
+            )}
+          </Text>
+          {name ? (
+            <Text style={[styles.placeText, startsLtr(name) && styles.ltr]} numberOfLines={2}>
+              {name}
+            </Text>
+          ) : (
+            <Text style={styles.placeText} {...testId(`${id}-time`)}>
+              {hour}
+            </Text>
+          )}
+        </View>
+      </Pressable>
+      {children}
     </View>
   );
 }
@@ -320,6 +501,8 @@ const styles = StyleSheet.create({
   texts: { flex: 1, gap: 2 },
   title: { ...type.itemTitle, color: colors.ink },
   text: { ...type.caption, color: colors.inkMuted },
+  note: { ...type.body, color: colors.ink, writingDirection: 'rtl' },
+  noteLink: { color: colors.primaryStrong, textDecorationLine: 'underline' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   grow: { flexGrow: 1 },
   addMeetup: { alignSelf: 'flex-start', marginTop: space[1] },

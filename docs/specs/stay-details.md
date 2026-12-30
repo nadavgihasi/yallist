@@ -62,7 +62,7 @@ Title `איפה ישנים`, subtitle `כל המשתתפים יראו את זה 
 
 1. `TextField` `כתובת או שם המקום`, hint `או קישור מ־Google Maps או Waze`, placeholder `צימר הגפן, ראש פינה`,
    error `he.links.badMeetup`, `trip-stay-name`. No map.
-2. Two `TimeField`s side by side, stacked below 360px: `כניסה · <date>` (`trip-stay-check-in`) and `יציאה · <date>`
+2. Two `TimeField`s side by side, stacked below 360px: `כניסה · <d.m>` (`trip-stay-check-in`) and `יציאה · <d.m>`
    (`trip-stay-check-out`); empty reads `לא חובה`; spoken `שעת כניסה: 15:00` / `שעת כניסה: לא נבחרה` (same for
    `יציאה`). Under each, once set, quiet `sm` `בלי שעה` (`…-clear`, read as `בלי שעת כניסה` / `בלי שעת יציאה`).
 3. `TextField` multiline, 4 lines growing to 8, `maxLength` 500: `הערה`, hint
@@ -71,12 +71,13 @@ Title `איפה ישנים`, subtitle `כל המשתתפים יראו את זה 
 
 ### States
 
-| State                                                               | Section                          | Rows                           |
-| ------------------------------------------------------------------- | -------------------------------- | ------------------------------ |
-| Nothing set                                                         | organizer's add row; member none | none                           |
-| Hours or note only                                                  | what is set, no map buttons      | none                           |
-| Map link only                                                       | `מיקום במפה` and `פתיחת המיקום`  | `מיקום במפה` with `מפה`/`Waze` |
-| Long or English address                                             | wraps in full                    | two lines, cut at its own end  |
-| API without the fields                                              | hidden, organizers too           | none                           |
-| Offline / refused                                                   | shown at once / rolled back      | same                           |
-| At 320px the row drops its pin icon and the section's buttons wrap. |
+| State                   | Section                          | Rows                           |
+| ----------------------- | -------------------------------- | ------------------------------ |
+| Nothing set             | organizer's add row; member none | none                           |
+| Hours or note only      | what is set, no map buttons      | none                           |
+| Map link only           | `מיקום במפה` and `פתיחת המיקום`  | `מיקום במפה` with `מפה`/`Waze` |
+| Long or English address | wraps in full                    | two lines, cut at its own end  |
+| API without the fields  | hidden, organizers too           | none                           |
+| Offline / refused       | shown at once / rolled back      | same                           |
+
+At 320px the row drops its pin icon and the section's buttons wrap.

@@ -9,6 +9,7 @@ import type { TripData } from '@/state/types';
 import type { TripView } from './derive';
 import { MAIN_SLOTS } from './meals';
 import { named, ridesShown, type RidesView } from './rides';
+import { stayRow } from './stay';
 
 /** Starts a line right to left even when its first word is in English. */
 const RLM = '\u200F';
@@ -99,7 +100,8 @@ export function deriveToday(
       ? todayRide(rides, view, firstDay)
       : undefined;
   const all = data.meals as Meal[] | undefined;
-  if (!meetup && !ride && !all) return undefined;
+  const stay = stayRow(data.trip, day);
+  if (!meetup && !stay && !ride && !all) return undefined;
   const alone = view.activeIds.length === 1;
   // Two rows where the card takes the rides card's place, else one, so the tabs don't move down.
   const meals =
@@ -125,6 +127,7 @@ export function deriveToday(
     meetup,
     /** Whether the hour to meet is still news. */
     showHour: firstDay,
+    stay,
     ride,
     meals,
     addTo,

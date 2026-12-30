@@ -6,6 +6,7 @@ import {
   meetupLinks,
   meetupTarget,
   parseAlbumUrl,
+  parseBookingUrl,
   parseMapLink,
 } from './links';
 
@@ -152,4 +153,17 @@ describe('isMeetupPlace', () => {
     'rejects %s',
     (text) => expect(isMeetupPlace(text)).toBe(false),
   );
+});
+
+it('takes links to known booking sites only', () => {
+  const ok = 'https://www.booking.com/hotel/il/zimmer.he.html?x=1';
+  expect(parseBookingUrl(ok)).toBe(ok);
+  for (const bad of [
+    'http://www.booking.com/x',
+    'https://booking.com.evil.example/x',
+    'https://evil.example/booking.com',
+    'https://booking.com@evil.example/',
+  ]) {
+    expect(parseBookingUrl(bad)).toBeUndefined();
+  }
 });

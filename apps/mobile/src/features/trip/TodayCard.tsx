@@ -17,7 +17,7 @@ import { Check, pressedState, toggleCooking } from './MealRow';
 import { NameLine, RideRow, rowStyles } from './PlanRows';
 import { PictureButton } from './PictureButton';
 import type { Today } from './today';
-import { MeetupRow } from './TripLinks';
+import { MeetupRow, StayRow } from './TripLinks';
 
 /** Starts a line right to left even when its first name is in English. */
 const RLM = '\u200F';
@@ -73,6 +73,7 @@ export function TodayCard({
             onOpen={onMeetup}
           />
         )}
+        {today.stay && <StayRow {...today.stay} onOpen={onMeetup} />}
         {ride && (
           <RideRow
             ride={ride}

@@ -22,6 +22,19 @@ const MAP_HOSTS: readonly Allowed[] = [
 /** Google Photos album links. */
 const ALBUM_HOSTS: readonly Allowed[] = [['photos.app.goo.gl'], ['photos.google.com']];
 
+/** Booking sites a link in the note about where the group sleeps may open. */
+const BOOKING_HOSTS: readonly Allowed[] = [
+  ['booking.com'],
+  ['www.booking.com'],
+  ['secure.booking.com'],
+  ['airbnb.com'],
+  ['www.airbnb.com'],
+  ['he.airbnb.com'],
+  ['www.airbnb.co.il'],
+  ['abnb.me'],
+  ['www.agoda.com'],
+];
+
 // https, a host (no user info or port), then an optional path, query or fragment; no spaces.
 const HTTPS_URL = /^https:\/\/([a-z0-9.-]+)([/?#]\S*)?$/i;
 
@@ -46,6 +59,9 @@ export const parseAlbumUrl = (text: string) => allowedUrl(text, ALBUM_HOSTS);
 
 /** A pasted Google Maps or Waze link, or undefined if it isn't one. */
 export const parseMapLink = (text: string) => allowedUrl(text, MAP_HOSTS);
+
+/** A link to a known booking site, or undefined if it isn't one. */
+export const parseBookingUrl = (text: string) => allowedUrl(text, BOOKING_HOSTS);
 
 /** A meetup place is a place's name or address, or a link to it in Google Maps or Waze. */
 export const isMeetupPlace = (text: string) =>

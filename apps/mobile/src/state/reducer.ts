@@ -126,6 +126,8 @@ export type Action =
       place?: { meetupText: string | null; meetupPoint: LatLng | null };
       meetupTime?: string | null;
     }
+  /** Only the fields that changed; null clears one. */
+  | { type: 'setStay'; stay: Partial<TripData['trip']['stay']> }
   | { type: 'setAlbum'; albumUrl: string | null }
   // The value, never a toggle, so sending it twice changes nothing.
   | { type: 'setSplitByPeople'; on: boolean }
@@ -521,6 +523,8 @@ function changedBy(data: TripData, action: Action, me: string): TripData {
           ...(action.meetupTime !== undefined && { meetupTime: action.meetupTime }),
         },
       };
+    case 'setStay':
+      return { ...data, trip: { ...data.trip, stay: { ...data.trip.stay, ...action.stay } } };
     case 'setAlbum':
       return { ...data, trip: { ...data.trip, albumUrl: action.albumUrl ?? undefined } };
     case 'addToRun': {

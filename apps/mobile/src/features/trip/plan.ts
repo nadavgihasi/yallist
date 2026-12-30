@@ -7,6 +7,7 @@ import type { TripView } from './derive';
 import { mealsStatus } from './meals';
 import type { BringPart } from './parts';
 import { ridesShown, type RidesView } from './rides';
+import { stayRow } from './stay';
 import { rideLine, rideRow, type TodayRide } from './today';
 import { deriveTomorrow, isEve } from './tomorrow';
 
@@ -153,6 +154,8 @@ export function derivePlan(
         ? 'add'
         : undefined;
   const eve = isEve(day, trip.startsOn);
+  // Its address is looked up on the way; before that it would be one more row.
+  const stay = eve ? stayRow(trip, day) : undefined;
   const things = eve && !welcoming ? deriveTomorrow(data, view, ticks) : undefined;
   const standing = hideLists ? undefined : planLists(view);
   // The things say what's mine.
@@ -172,8 +175,8 @@ export function derivePlan(
           mine: alone ? 0 : all.filter((m) => m.cooks.includes(view.me)).length,
         }
       : undefined;
-  if (!place && !things && !lists && !ride && !meals) return undefined;
-  return { eve, send, things, place, organizer, lists, ride, meals };
+  if (!place && !stay && !things && !lists && !ride && !meals) return undefined;
+  return { eve, send, things, place, stay, organizer, lists, ride, meals };
 }
 
 export type Plan = NonNullable<ReturnType<typeof derivePlan>>;

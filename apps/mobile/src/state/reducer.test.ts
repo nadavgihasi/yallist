@@ -373,6 +373,16 @@ describe('trip', () => {
     expect(noHour.trip).toMatchObject({ meetupText: 'עין גדי', meetupTime: null });
   });
 
+  it('changes only what was sent of where the group sleeps', () => {
+    const first = applyAction(
+      trip(),
+      { type: 'setStay', stay: { place: 'צימר', checkIn: '15:00' } },
+      'me',
+    );
+    const next = applyAction(first, { type: 'setStay', stay: { place: null, note: 'קוד' } }, 'me');
+    expect(next.trip.stay).toEqual({ place: null, checkIn: '15:00', checkOut: null, note: 'קוד' });
+  });
+
   it('sets and clears the album at once', () => {
     const album = 'https://photos.app.goo.gl/x';
     const set = applyAction(trip(), { type: 'setAlbum', albumUrl: album }, 'me');
