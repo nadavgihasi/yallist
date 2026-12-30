@@ -16,6 +16,9 @@ export const FACE_NAME_W = 160;
 /** The widest a line may be: the rest is margin. */
 const TEXT_W = 920;
 
+/** The smallest a trip's name gets before it is cut. */
+const SMALLEST = 56;
+
 /**
  * All that a picture is made of. It leaves the group, so it is given no money, items, place, photos
  * or invite: only a trip-mate may see those.
@@ -131,12 +134,23 @@ export function nameLines(
 ): { size: number; lines: string[] } {
   const text = name.trim().replace(/\s+/g, ' ');
   if (widthOf(text, 96) <= TEXT_W) return { size: 96, lines: [text] };
-  const size = 80;
-  const fits = (t: string) => widthOf(t, size) <= TEXT_W;
-  if (fits(text)) return { size, lines: [text] };
-
-  // As many whole words as fit, or as much of the first one as does.
   const words = text.split(' ');
+  for (const size of [80, 64, SMALLEST]) {
+    const width = (t: string) => widthOf(t, size);
+    if (width(text) <= TEXT_W) return { size, lines: [text] };
+    // The break that leaves the two lines closest in width.
+    const pairs = words
+      .slice(1)
+      .map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
+      .map((lines) => ({ lines, widest: Math.max(...lines.map(width)) }))
+      .filter(({ widest }) => widest <= TEXT_W)
+      .sort((a, b) => a.widest - b.widest);
+    if (pairs[0]) return { size, lines: pairs[0].lines };
+  }
+
+  // Two lines can't hold it. As many whole words as fit, or as much of the first one as does.
+  const size = SMALLEST;
+  const fits = (t: string) => widthOf(t, size) <= TEXT_W;
   let n = words.length;
   while (n > 0 && !fits(words.slice(0, n).join(' '))) n--;
   const letters = [...words[0]!];

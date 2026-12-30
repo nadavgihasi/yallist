@@ -125,10 +125,10 @@ export const drawPicture: DrawPicture = async (picture, scene) => {
   }
   if (picture.more)
     circle(picture.more, picture.more.text, colors.primaryTint, colors.primaryStrong);
-  write(picture.count, MIDDLE, 1566, 48, fonts.bold, colors.ink);
+  write(picture.count, MIDDLE, 1586, 48, fonts.bold, colors.ink);
 
   const width = (56 * lockup.naturalWidth) / lockup.naturalHeight;
-  ctx.drawImage(lockup, MIDDLE - width / 2, 1610, width, 56);
+  ctx.drawImage(lockup, MIDDLE - width / 2, 1614, width, 56);
 
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No picture'))), 'image/png'),

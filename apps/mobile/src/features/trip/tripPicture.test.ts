@@ -73,7 +73,7 @@ it('cuts a text to a width, and only when it must', () => {
 });
 
 describe('nameLines', () => {
-  // Every letter half as wide as the font is tall: 19 letters at 96, 23 at 80.
+  // Every letter half as wide as the font is tall: 19 letters at 96, 23 at 80, 28 at 64, 32 at 56.
   const widthOf = (text: string, size: number) => ([...text].length * size) / 2;
 
   it('keeps a short name on one large line', () => {
@@ -86,17 +86,24 @@ describe('nameLines', () => {
 
   it('breaks a longer one between words', () => {
     expect(nameLines('סוף שבוע ארוך עם כל המשפחה בגליל', widthOf).lines).toEqual([
-      'סוף שבוע ארוך עם כל',
-      'המשפחה בגליל',
+      'סוף שבוע ארוך עם',
+      'כל המשפחה בגליל',
     ]);
+  });
+
+  it('gets smaller before it cuts a name', () => {
+    expect(nameLines('Mountain Wilderness Expeditions Weekend 2027', widthOf)).toEqual({
+      size: 64,
+      lines: ['Mountain Wilderness', 'Expeditions Weekend 2027'],
+    });
   });
 
   it('cuts what two lines cannot hold, and breaks a word longer than a line', () => {
     const lines = nameLines('W'.repeat(80), widthOf).lines;
-    expect(lines).toEqual(['W'.repeat(23), `${'W'.repeat(22)}…`]);
+    expect(lines).toEqual(['W'.repeat(32), `${'W'.repeat(31)}…`]);
     const long = nameLines(`${'מילה '.repeat(16)}`, widthOf).lines;
     expect(long).toHaveLength(2);
     expect(long[1]!.endsWith('…')).toBe(true);
-    for (const line of long) expect(widthOf(line, 80)).toBeLessThanOrEqual(920);
+    for (const line of long) expect(widthOf(line, 56)).toBeLessThanOrEqual(920);
   });
 });
