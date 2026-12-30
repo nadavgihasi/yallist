@@ -187,18 +187,22 @@ export function MeetupSection({ trip, organizer }: { trip: Trip; organizer: bool
   );
 }
 
+/**
+ * A text that opens `url`. On the web it is a real link: react-native-web's `onPress` on a text
+ * doesn't answer the keyboard.
+ */
+const linkTo = (url: string) =>
+  Platform.OS === 'web'
+    ? ({ href: url, hrefAttrs: { target: 'blank', rel: 'noopener' } } as object)
+    : { accessibilityRole: 'link' as const, onPress: () => openLink(url) };
+
 /** A note with its links to booking sites to tap. Any other link stays text, to copy. */
 function Note({ text }: { text: string }) {
   return (
     <Text style={styles.note} selectable {...testId('trip-stay-note')}>
       {noteParts(text).map(({ text: part, url }, i) =>
         url ? (
-          <Text
-            key={i}
-            accessibilityRole="link"
-            style={styles.noteLink}
-            onPress={() => openLink(url)}
-          >
+          <Text key={i} style={styles.noteLink} {...linkTo(url)}>
             {part}
           </Text>
         ) : (

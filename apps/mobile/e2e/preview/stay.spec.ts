@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 
 import { newTrip, signIn } from './helpers';
 
-test('keeps where the group sleeps, a field at a time', async ({ page }) => {
+test('keeps where the group sleeps, a field at a time', async ({ page, context }) => {
+  await context.route('https://www.booking.com/**', (route) => route.fulfill({ body: 'ok' }));
   await signIn(page, 'Dana');
   await newTrip(page);
   const sent: unknown[] = [];
@@ -24,6 +25,13 @@ test('keeps where the group sleeps, a field at a time', async ({ page }) => {
     'https://www.booking.com/x',
   );
   await expect(page.locator('#trip-stay-waze')).toBeVisible();
+  for (const open of ['click', 'Enter']) {
+    const opened = context.waitForEvent('page');
+    const link = page.locator('#trip-stay-note').getByRole('link');
+    await (open === 'click' ? link.click() : link.press(open));
+    expect((await opened).url()).toBe('https://www.booking.com/x');
+  }
+  expect(context.pages()).toHaveLength(3);
 
   await page.locator('#trip-stay-edit').click();
   await page.locator('#trip-stay-check-in-clear').click();
