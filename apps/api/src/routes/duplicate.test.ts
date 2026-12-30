@@ -109,7 +109,8 @@ describe.skipIf(!DATABASE_URL)('starting a trip from another', () => {
 
   it('copies the lists as they are, and nothing of who took or paid for what', async () => {
     const { dana, tripId, deleted } = await lastYear();
-    await sql`update trips set meetup_time = '08:30' where id = ${tripId}`;
+    await sql`update trips set meetup_time = '08:30', stay_place = 'צימר', stay_check_in = '15:00',
+      stay_check_out = '11:00', stay_note = 'קוד 2580' where id = ${tripId}`;
     const before = await (await detail(dana, tripId)).json();
     const logged = () => sql`select id from activity where trip_id = ${tripId}`;
     const activity = (await logged()).length;
@@ -121,6 +122,7 @@ describe.skipIf(!DATABASE_URL)('starting a trip from another', () => {
     expect(trip.cover).toBe(before.trip.cover);
     expect(trip.meetupText).toBeUndefined();
     expect(trip.meetupTime).toBeNull();
+    expect(trip.stay).toEqual({ place: null, checkIn: null, checkOut: null, note: null });
 
     const after = await (await detail(dana, trip.id)).json();
     const lists = ({ items, categories }: Pick<typeof after, 'items' | 'categories'>) => ({

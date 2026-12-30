@@ -1,5 +1,7 @@
 /** Longest meetup place the API keeps: a name or address, or a pasted map link. */
 export const MEETUP_MAX = 300;
+/** Longest note about the place the group sleeps in: a booking number, a door code. */
+export const STAY_NOTE_MAX = 500;
 /** Longest photo album link the API keeps. */
 export const ALBUM_URL_MAX = 300;
 

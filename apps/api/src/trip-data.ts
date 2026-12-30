@@ -38,6 +38,16 @@ export function toTrip(row: typeof trips.$inferSelect) {
         : undefined,
     /** On the trip's first day: `HH:MM`. Null when unset: missing tells the app that the API is older. */
     meetupTime: row.meetupTime,
+    /**
+     * Where the group sleeps. Always there, so that missing tells the app that the API is older.
+     * The note may hold a door code: only the trip's own members may get this.
+     */
+    stay: {
+      place: row.stayPlace,
+      checkIn: row.stayCheckIn,
+      checkOut: row.stayCheckOut,
+      note: row.stayNote,
+    },
     albumUrl: opt(row.albumUrl),
     /** Maybe a trip the reader isn't in, or one deleted since. */
     startedFrom: opt(row.startedFrom),

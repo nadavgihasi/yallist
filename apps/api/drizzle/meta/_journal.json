@@ -253,6 +253,13 @@
       "when": 1798555373894,
       "tag": "0035_meetup_time",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798616869435,
+      "tag": "0036_stay_details",
+      "breakpoints": true
     }
   ]
 }

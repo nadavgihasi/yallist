@@ -12,6 +12,7 @@ import {
   MEETUP_MAX,
   parseAlbumUrl,
   peopleComing,
+  STAY_NOTE_MAX,
   TRIP_NAME_MAX,
   tripGlance,
 } from '@yallist/domain';
@@ -111,6 +112,20 @@ const updateTrip = z
       .refine(isLatLng, 'Not a point on the map')
       .nullable(),
     meetupTime: clockTime.nullable(),
+    // One field at a time: what's left out stays, and null clears it.
+    stay: z
+      .object({
+        place: meetupText.nullable(),
+        checkIn: clockTime.nullable(),
+        checkOut: clockTime.nullable(),
+        note: z
+          .string()
+          .trim()
+          .max(STAY_NOTE_MAX)
+          .nullable()
+          .transform((note) => note || null),
+      })
+      .partial(),
     albumUrl: z
       .string()
       .trim()
@@ -289,13 +304,17 @@ export const tripRoutes = (auth: Auth, db: Db, photos: ReceiptStore) =>
 
     .patch('/:tripId', validate('param', tripParam), validate('json', updateTrip), async (c) => {
       const { tripId } = c.req.valid('param');
-      const { meetupPoint, ...fields } = c.req.valid('json');
+      const { meetupPoint, stay, ...fields } = c.req.valid('json');
       const changes = {
         ...fields,
         ...(meetupPoint !== undefined && {
           meetupLat: meetupPoint?.lat ?? null,
           meetupLng: meetupPoint?.lng ?? null,
         }),
+        ...(stay?.place !== undefined && { stayPlace: stay.place }),
+        ...(stay?.checkIn !== undefined && { stayCheckIn: stay.checkIn }),
+        ...(stay?.checkOut !== undefined && { stayCheckOut: stay.checkOut }),
+        ...(stay?.note !== undefined && { stayNote: stay.note }),
       };
       const trip = await transact(db, async (tx) => {
         const current = await lockTrip(tx, tripId);

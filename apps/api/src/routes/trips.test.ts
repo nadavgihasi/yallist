@@ -426,6 +426,57 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
     });
   });
 
+  describe('where the group sleeps', () => {
+    const none = { place: null, checkIn: null, checkOut: null, note: null };
+
+    it('is written by organizers, a field at a time, and seen by members only', async () => {
+      const { organizer, member, data } = await tripWithMember();
+      const tripId = data.trip.id;
+      expect(data.trip.stay).toEqual(none);
+      type Changes = { stay?: Partial<Record<keyof typeof none, string | null>>; name?: string };
+      const patch = (user: Guest, json: Changes) =>
+        client.trips[':tripId'].$patch({ param: { tripId }, json }, as(user));
+      const seen = async () => (await (await detail(member, tripId)).json()).trip.stay;
+
+      const note = 'הזמנה 4417\nקוד לשער 2580';
+      expect((await patch(member, { stay: { note } })).status).toBe(403);
+      for (const stay of [
+        { checkIn: '15' },
+        { checkOut: '25:00' },
+        { place: 'https://evil.example/x' },
+        { place: ' ' },
+        { note: 'x'.repeat(501) },
+      ]) {
+        expect((await patch(organizer, { stay })).status).toBe(400);
+      }
+      expect(await seen()).toEqual(none);
+
+      await patch(organizer, { stay: { place: 'צימר בגליל', checkIn: '15:00' } });
+      await patch(organizer, { stay: { checkOut: '11:00', note: ` ${note} ` } });
+      const all = { place: 'צימר בגליל', checkIn: '15:00', checkOut: '11:00', note };
+      expect(await seen()).toEqual(all);
+
+      // As an app from before it changes the trip.
+      await patch(organizer, { name: 'סוף שבוע' });
+      await patch(organizer, { stay: {} });
+      expect(await seen()).toEqual(all);
+
+      // Neither the log nor the invite page, which anyone with the link can open, has any of it.
+      const logged = await sql`select payload from activity where trip_id = ${tripId}`;
+      const [row] = await sql`select invite_token from trips where id = ${tripId}`;
+      const token = row!.invite_token as string;
+      const invite = await client.invites[':token'].$get({ param: { token } });
+      expect(invite.status).toBe(200);
+      const open = JSON.stringify(logged) + (await invite.text());
+      for (const secret of ['2580', '4417', 'צימר בגליל', '15:00']) {
+        expect(open).not.toContain(secret);
+      }
+
+      await patch(organizer, { stay: { place: null, note: '  ' } });
+      expect(await seen()).toEqual({ ...none, checkIn: '15:00', checkOut: '11:00' });
+    });
+  });
+
   describe('splitting by people', () => {
     it('is off on a new trip and on a row from before the column', async () => {
       const { organizer, data } = await tripWithMember();

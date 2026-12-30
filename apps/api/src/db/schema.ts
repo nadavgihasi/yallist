@@ -191,6 +191,13 @@ export const trips = pgTable(
     meetupLng: doublePrecision('meetup_lng'),
     /** When the group meets, on the trip's first day: `HH:MM`. With a place or without one. */
     meetupTime: text('meetup_time'),
+    /** Where the group sleeps, written as `meetup_text` is. */
+    stayPlace: text('stay_place'),
+    /** When they can come in on the first day, and must be out on the last: `HH:MM`. */
+    stayCheckIn: text('stay_check_in'),
+    stayCheckOut: text('stay_check_out'),
+    /** A booking number, a door code: for the trip's members only (toTrip). */
+    stayNote: text('stay_note'),
     /** A Google Photos album link. */
     albumUrl: text('album_url'),
     /**
