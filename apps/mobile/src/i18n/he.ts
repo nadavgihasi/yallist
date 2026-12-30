@@ -1014,6 +1014,17 @@ export const he = {
     note: 'הערה',
     noteHint: 'קוד לדלת, מספר הזמנה, איך מוצאים. רק מי שבטיול רואה',
   },
+  /** An event in Google Calendar, filled in from the trip. */
+  calendar: {
+    add: 'הוספה ליומן Google',
+    addLabel: 'הוספת הטיול ליומן Google',
+    time: (time: string) => `שעת מפגש: ${time}`,
+    place: (place: string) => `נקודת מפגש: ${place}`,
+    navigate: (url: string) => `ניווט לנקודת המפגש: ${url}`,
+    checkIn: (time: string) => `כניסה ללינה: ${time}`,
+    navigateStay: (url: string) => `ניווט ללינה: ${url}`,
+    trip: (url: string) => `לטיול ב־Yallist: ${url}`,
+  },
   /** The meetup place and the photo album: sections of the ניהול tab and their sheets. */
   links: {
     meetup: 'נקודת מפגש',

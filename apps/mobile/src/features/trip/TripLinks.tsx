@@ -10,8 +10,11 @@ import { PillButton } from '@/components/PillButton';
 import { showToast } from '@/components/Toast';
 import { he } from '@/i18n/he';
 import { startsLtr } from '@/lib/bidi';
+import { calendarUrl } from '@/lib/calendarUrl';
 import { formatShort } from '@/lib/dates';
 import { testId } from '@/lib/testId';
+import { siteUrl } from '@/lib/tripInviteUrl';
+import { useToday } from '@/lib/useToday';
 import type { TripData } from '@/state/types';
 import { colors, radius, size, space, surface, type } from '@/theme';
 
@@ -248,6 +251,22 @@ export function StaySection({ trip, organizer }: { trip: Trip; organizer: boolea
       {links && <PlaceButtons links={links} id="trip-stay" />}
       {note && <Note text={note} />}
     </Section>
+  );
+}
+
+/** Puts the trip in Google Calendar: opens a new event there, filled in. Not once it's over. */
+export function CalendarButton({ trip }: { trip: Trip }) {
+  if (useToday() > trip.endsOn) return null;
+  return (
+    <PillButton
+      label={he.calendar.add}
+      accessibilityLabel={he.calendar.addLabel}
+      variant="soft"
+      wide
+      icon={<Icon name="calendar" size={18} color={colors.primaryStrong} />}
+      {...testId('trip-calendar')}
+      onPress={() => openLink(calendarUrl(trip, siteUrl()))}
+    />
   );
 }
 
