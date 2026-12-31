@@ -26,7 +26,8 @@ import { carSplit, sameShares } from './carSplit';
 import { useCloseSheet } from './closeSheet';
 import { deriveTrip, notIn } from './derive';
 import { DraftReason } from './DraftCards';
-import { expenseChanges, sameExpense, type ExpenseValues } from './expenseChanges';
+import { runAsExpense } from './draftState';
+import { expenseChanges, sameExpense, savedValues, type ExpenseValues } from './expenseChanges';
 import { lastSplit } from './lastSplit';
 import {
   bringsPeople,
@@ -69,8 +70,9 @@ export function ExpenseForm({
   /** What was typed before the API refused it: the form opens on it. */
   draft?: ExpenseDraft | RunDraft;
 }) {
-  // A run that is over is an expense like any other: its total, who shares it and the receipt.
   const typed = draft?.kind === 'expense' ? draft : undefined;
+  // A run that is over is an expense like any other.
+  const [start] = useState(() => (draft?.kind === 'run' ? runAsExpense(draft, expense) : typed));
   const me = useMe().userId;
   const act = useTripAction(data.trip.id);
   const view = deriveTrip(data, me);
@@ -80,11 +82,9 @@ export function ExpenseForm({
   if (liveCar && JSON.stringify(liveCar) !== JSON.stringify(seenCar)) setSeenCar(liveCar);
   const car = liveCar ?? seenCar;
   const [amount, setAmount] = useState(
-    draft?.amount ?? (expense ? shekelInput(expense.amountAgorot) : ''),
+    start?.amount ?? (expense ? shekelInput(expense.amountAgorot) : ''),
   );
-  const [typedWhat, setWhat] = useState(
-    typed?.what ?? expense?.description ?? (draft && he.shop.finish.expense),
-  );
+  const [typedWhat, setWhat] = useState(start?.what ?? expense?.description);
   const what = typedWhat ?? (car ? he.addExpense.fuel : '');
   const [itemId, setItemId] = useState(() =>
     // Bought or deleted since: it would be refused again.
@@ -94,30 +94,30 @@ export function ExpenseForm({
       ? typed.itemId
       : undefined,
   );
-  const [pickedPayer, setPayer] = useState(typed?.payer ?? expense?.paidBy);
+  const [pickedPayer, setPayer] = useState(start?.payer ?? expense?.paidBy);
   const payer = pickedPayer ?? car?.payer ?? me;
   // A new expense starts from how I split the last one, when it left someone out. Until I change
   // it, it follows the trip, which may open from the saved copy, without who has joined since.
   const last =
     expense || car || draft ? undefined : lastSplit(data.expenses, me, data.members, data.rides);
   const [startShares] = useState(() => expense && sharesOf(expense));
-  const [picked, setShares] = useState(typed?.shares ?? startShares ?? draft?.shares);
+  const [picked, setShares] = useState(start?.shares ?? startShares);
   const shares = picked ?? car?.shares ?? last ?? view.activeIds;
-  const [day, setDay] = useState(() => typed?.day ?? (expense ? spentDay(expense) : today()));
+  const [day, setDay] = useState(() => start?.day ?? (expense ? spentDay(expense) : today()));
   const [otherDay, setOtherDay] = useState(() => day !== today() && day !== addDays(today(), -1));
   const [amounts, setAmounts] = useState<Record<string, string>>(
-    () => typed?.amounts ?? (expense?.parts?.length ? amountsOf(expense) : {}),
+    () => start?.amounts ?? (expense?.parts?.length ? amountsOf(expense) : {}),
   );
   // A saved expense's split is all chosen; a new one's follows the trip where I didn't choose.
   const [choice, setChoice] = useState<SplitChoice>(
     () =>
-      typed?.choice ??
+      start?.choice ??
       (expense
         ? {
             mode: expense.parts?.length ? 'parts' : expense.weights ? 'weights' : 'equal',
             weights: expense.weights ?? {},
           }
-        : (draft?.choice ?? {})),
+        : {}),
   );
   // By people for this expense alone, while the trip splits equally (PeopleLine).
   const [here, setHere] = useState(false);
@@ -185,9 +185,7 @@ export function ExpenseForm({
   // As the form first held it: what an edit is compared with.
   const [opened] = useState(() =>
     // A draft's values are changes already: compare with the expense before them.
-    draft && expense
-      ? (typed?.opened ?? { ...values, amountAgorot: expense.amountAgorot })
-      : values,
+    draft && expense ? (typed?.opened ?? savedValues(expense)) : values,
   );
   const unbought = expense
     ? []

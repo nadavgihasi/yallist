@@ -1,8 +1,9 @@
-import { linkedExpense, parseShekel } from '@yallist/domain';
+import { linkedExpense, parseShekel, type Expense } from '@yallist/domain';
 
-import type { MoneyDraft } from '@/state/moneyDrafts';
+import type { ExpenseDraft, MoneyDraft, RunDraft } from '@/state/moneyDrafts';
 import type { TripData } from '@/state/types';
 
+import { amountsOf, sharesOf } from './amountSplit';
 import { sameExpense, sameMoney, savedValues } from './expenseChanges';
 
 type Rows = Pick<TripData, 'expenses' | 'payments' | 'runs'>;
@@ -41,6 +42,28 @@ export function arrived(draft: MoneyDraft, data: Rows) {
   }
   const expense = runExpense(draft, data);
   return { arrived: !!expense && sameMoney(savedValues(expense), draft.values), expense };
+}
+
+/**
+ * What the expense form holds for a run that is over: the split as it was last corrected, not the
+ * one that `made`, the expense it made if any, was saved with.
+ */
+export function runAsExpense(
+  { amount, shopper, values, choice }: Pick<RunDraft, 'amount' | 'shopper' | 'values' | 'choice'>,
+  made?: Expense,
+): Pick<ExpenseDraft, 'amount' | 'what' | 'payer' | 'day' | 'shares' | 'amounts' | 'choice'> {
+  const split = { ...values, amountAgorot: values.amountAgorot ?? 0 };
+  const byAmount = values.parts.length > 0;
+  const row = made ? savedValues(made) : values;
+  return {
+    amount,
+    what: row.description,
+    payer: made?.paidBy ?? shopper,
+    day: row.spentOn,
+    shares: sharesOf(split),
+    amounts: byAmount ? amountsOf(split) : {},
+    choice: byAmount ? { mode: 'parts' } : choice,
+  };
 }
 
 /** The form that `draft` goes back to, by what's still there of what it was about. */

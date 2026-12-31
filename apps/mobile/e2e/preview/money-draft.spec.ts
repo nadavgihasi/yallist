@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { newTrip, signIn } from './helpers';
+import { addItem, newTrip, signIn } from './helpers';
 
 /** Answers the next POST or PATCH to `path` with `status`. */
 const refuse = (page: Page, path: RegExp, status: number) =>
@@ -143,6 +143,56 @@ test('an edit whose answer got lost can be put back as it was', async ({ page })
   await page.locator('#expense-save').click();
   await expect(page.getByText('ההוצאה עודכנה: ₪100')).toBeVisible();
   await expect(row).toContainText('₪100');
+  await expect(page.locator('#money-draft')).toHaveCount(0);
+});
+
+test('a shop whose answer got lost keeps the split it was corrected to', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await signIn(page, 'Dana');
+  await newTrip(page, 'Kinneret');
+  await page.locator('#trip-invite').click();
+  const message = await page.locator('#invite-message').textContent();
+  const token = /\/j\/([\w-]+)/.exec(message ?? '')![1]!;
+  const noa = await (await browser.newContext({ baseURL })).newPage();
+  await noa.goto(`./j/${token}`);
+  await noa.locator('#join-name').fill('Noa');
+  await noa.locator('#join-submit').click();
+  await expect(noa.locator('#trip-title')).toHaveText('Kinneret');
+  await noa.context().close();
+
+  await page.goto(page.url().replace(/(trips\/[\w-]+).*/, '$1?tab=buy'));
+  await addItem(page, 'Milk');
+  await page.locator('#shop-start').click();
+  await page.locator('#shop-start-save').click();
+  await page.locator('#shop-item-Milk').click();
+  await page.locator('#shop-checkout').click();
+  const amount = page.locator('#shop-finish-amount');
+  await amount.fill('100');
+  const lose = await losable(page, 'runs/[\\w-]+/finish');
+  lose(true);
+  await page.locator('#shop-finish-save').click();
+  await page.locator('#toast-action').click();
+  await expect(amount).toHaveValue('100');
+
+  // It did arrive, split between both. Noa isn't in it after all, and it was ₪130.
+  await amount.fill('130');
+  await page.getByText('שינוי', { exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Noa' }).click();
+  lose(false);
+  await page.locator('#shop-finish-save').click();
+  await expect(page.getByText('הקנייה לא נשמרה')).toBeVisible();
+  await page.locator('#toast-action').click();
+  await expect(page.locator('#expense-amount')).toHaveValue('130');
+  const edit = page.waitForRequest((r) => r.method() === 'PATCH');
+  await page.locator('#expense-save').click();
+  expect((await edit).postDataJSON()).toMatchObject({
+    amountAgorot: 13000,
+    shares: [expect.any(String)],
+  });
+  await expect(page.getByText('ההוצאה עודכנה: ₪130')).toBeVisible();
   await expect(page.locator('#money-draft')).toHaveCount(0);
 });
 

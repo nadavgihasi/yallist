@@ -14,7 +14,7 @@ import {
 } from '@/state/moneyDrafts';
 import type { TripData } from '@/state/types';
 
-import { arrived, draftForm } from './draftState';
+import { arrived, draftForm, runAsExpense } from './draftState';
 import { sameExpense, type ExpenseValues } from './expenseChanges';
 
 const sent: ExpenseValues = {
@@ -178,6 +178,47 @@ describe('draftForm', () => {
       expenseId: 'made',
     });
     expect(draftForm(runDraft, trip())).toEqual({ form: 'new' });
+  });
+});
+
+describe('runAsExpense', () => {
+  const made = expense({ description: 'Shop', amountAgorot: 23000, spentOn: '2027-01-07' });
+
+  it('keeps who was corrected to share it, not who the expense was saved with', () => {
+    const values = { ...sent, amountAgorot: 23000, shares: ['ron'] };
+    expect(runAsExpense({ ...runDraft, values }, made)).toEqual({
+      amount: '230',
+      what: 'Shop',
+      payer: 'dana',
+      day: '2027-01-07',
+      shares: ['ron'],
+      amounts: {},
+      choice: {},
+    });
+  });
+
+  it('keeps corrected weights', () => {
+    const choice = { mode: 'weights' as const, weights: { ron: 3 } };
+    expect(runAsExpense({ ...runDraft, choice }, made).choice).toEqual(choice);
+  });
+
+  it('turns parts into what each person pays, with an expense or without', () => {
+    const values = {
+      ...sent,
+      amountAgorot: 23000,
+      parts: [{ label: 'Wine', amountAgorot: 3000, shares: ['ron'] }],
+    };
+    const byAmount = {
+      shares: ['ron', 'dana'],
+      amounts: { dana: '100', ron: '130' },
+      choice: { mode: 'parts' },
+    };
+    expect(runAsExpense({ ...runDraft, values }, made)).toMatchObject(byAmount);
+    expect(runAsExpense({ ...runDraft, values })).toMatchObject({
+      ...byAmount,
+      what: 'Ice',
+      day: '2027-01-08',
+    });
   });
 });
 

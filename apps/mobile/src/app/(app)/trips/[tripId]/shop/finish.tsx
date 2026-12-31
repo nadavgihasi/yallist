@@ -15,7 +15,7 @@ import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
 import { Sheet } from '@/components/Sheet';
 import { showToast } from '@/components/Toast';
-import { amountsOf, sharesOf } from '@/features/trip/amountSplit';
+import { runAsExpense } from '@/features/trip/draftState';
 import { useCloseSheet } from '@/features/trip/closeSheet';
 import { deriveTrip } from '@/features/trip/derive';
 import { DraftReason } from '@/features/trip/DraftCards';
@@ -138,24 +138,25 @@ function FinishRunBody({
       spentOn: today(),
       ...(split.parts.length > 0 && { owed: owedShares(sent) }),
     };
+    const run: RunDraft = {
+      kind: 'run',
+      id: draft?.id ?? newId(),
+      tripId,
+      refused: false,
+      runId,
+      shopper: me,
+      itemIds: inCart.map((i) => i.id),
+      amount,
+      shares,
+      values,
+      parts,
+      choice: { mode, ...(weighted && { weights: used }) },
+      receipt,
+    };
     close(() =>
       sendDraft(
         act,
-        {
-          kind: 'run',
-          id: draft?.id ?? newId(),
-          tripId,
-          refused: false,
-          runId,
-          shopper: me,
-          itemIds: inCart.map((i) => i.id),
-          amount,
-          shares,
-          values,
-          parts,
-          choice: { mode, ...(weighted && { weights: used }) },
-          receipt,
-        },
+        run,
         {
           type: 'finishRun',
           runId,
@@ -165,7 +166,6 @@ function FinishRunBody({
         (answer) => {
           const saved = answer as Expense;
           if (!draft || sameMoney(savedValues(saved), values)) return;
-          const spentOn = spentDay(saved);
           correctExpense(
             act,
             saved,
@@ -173,14 +173,8 @@ function FinishRunBody({
               kind: 'expense',
               tripId,
               refused: false,
-              values: { ...values, description: saved.description, spentOn },
-              amount,
-              what: saved.description,
-              payer: me,
-              day: spentOn,
-              shares: sharesOf(sent),
-              amounts: split.parts.length > 0 ? amountsOf(sent) : {},
-              choice: split.parts.length > 0 ? { mode: 'parts' } : { mode, weights: used },
+              values: { ...values, description: saved.description, spentOn: spentDay(saved) },
+              ...runAsExpense(run, saved),
             },
             () => showToast(he.editExpense.saved(formatShekel(agorot)), 'success'),
           );
