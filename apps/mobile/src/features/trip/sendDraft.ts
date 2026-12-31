@@ -68,19 +68,16 @@ export function sendDraft(
 export function correctExpense(
   act: (action: Action) => void,
   saved: Expense,
-  typed: Omit<ExpenseDraft, 'id' | 'expenseId' | 'opened'>,
+  typed: Omit<ExpenseDraft, 'id' | 'expenseId' | 'opened' | 'changes'>,
   said: () => void,
 ) {
   const { description, paidBy, spentOn, amountAgorot, shares, parts, weights } = typed.values;
+  const changes = { description, paidBy, spentOn, amountAgorot, shares, parts, weights };
   sendDraft(
     act,
     // Its row's own id: sent as a new expense, it would find that row again.
-    { ...typed, id: saved.id, expenseId: saved.id, opened: savedValues(saved) },
-    {
-      type: 'editExpense',
-      expenseId: saved.id,
-      changes: { description, paidBy, spentOn, amountAgorot, shares, parts, weights },
-    },
+    { ...typed, id: saved.id, expenseId: saved.id, opened: savedValues(saved), changes },
+    { type: 'editExpense', expenseId: saved.id, changes },
     said,
   );
 }

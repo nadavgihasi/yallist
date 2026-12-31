@@ -54,15 +54,20 @@ export function sameExpense(saved: Expense, sent: ExpenseValues) {
  * What the person changed in the expense form, to save just that. `opened` is what the form first
  * held, not the expense as it is now: a refetch meanwhile must not make untouched fields count as
  * changes and write the old values back. The amount and its split depend on each other, so they're
- * sent all together or not at all.
+ * sent all together or not at all. `tried` is what a refused edit sent: only its answer may have
+ * got lost, so those fields go again, even back at what they were.
  */
-export function expenseChanges(opened: ExpenseValues, now: ExpenseValues): ExpenseChanges {
+export function expenseChanges(
+  opened: ExpenseValues,
+  now: ExpenseValues,
+  tried: ExpenseChanges = {},
+): ExpenseChanges {
   const description = now.description.trim();
   return {
-    ...(description !== opened.description.trim() && { description }),
-    ...(now.paidBy !== opened.paidBy && { paidBy: now.paidBy }),
-    ...(now.spentOn !== opened.spentOn && { spentOn: now.spentOn }),
-    ...(moneyChanged(opened, now) && {
+    ...(('description' in tried || description !== opened.description.trim()) && { description }),
+    ...(('paidBy' in tried || now.paidBy !== opened.paidBy) && { paidBy: now.paidBy }),
+    ...(('spentOn' in tried || now.spentOn !== opened.spentOn) && { spentOn: now.spentOn }),
+    ...(('amountAgorot' in tried || moneyChanged(opened, now)) && {
       amountAgorot: now.amountAgorot,
       shares: now.shares,
       parts: now.parts,

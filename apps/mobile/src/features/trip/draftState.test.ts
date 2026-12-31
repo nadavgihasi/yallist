@@ -133,11 +133,11 @@ describe('arrived', () => {
     expect(arrived(paymentDraft, trip({ payments })).arrived).toBe(false);
   });
 
-  it('takes an edit for saved only once its expense has it', () => {
+  it('never takes an edit for saved: a rollback can leave it showing in the trip', () => {
     const edit = { ...expenseDraft, expenseId: 'x' };
     const before = expense({ amountAgorot: 10000 });
     expect(arrived(edit, trip({ expenses: [before] })).arrived).toBe(false);
-    expect(arrived(edit, trip({ expenses: [expense({})] })).arrived).toBe(true);
+    expect(arrived(edit, trip({ expenses: [expense({})] })).arrived).toBe(false);
   });
 
   it('knows a run by the expense it made, for the same amount', () => {

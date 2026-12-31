@@ -25,8 +25,10 @@ Rejected: keeping the sheet open for the answer (hangs offline); a toast button 
   resend of a request that did arrive can't record it twice. If the row that arrived differs from what was corrected
   since, day and split included, an edit follows it, itself a draft until it's taken. A payment can't be edited: the
   first one is deleted, and only then the corrected one is recorded. A 410 (added, then deleted) gives the draft a new id, or it could never be saved.
-- A refused draft, new or an edit, whose row turns up with the same values when the trip loads again was saved, and only its answer got lost: the card goes
-  by itself, says so, and sends its photo (`draftState.ts`, `arrived`).
+- A refused new draft whose row turns up with the same values when the trip loads again was saved, and only its answer
+  got lost: the card goes by itself, says so, and sends its photo (`draftState.ts`, `arrived`). A refused edit never goes
+  by itself: the rollback of a later change can leave it showing in the trip. Saving it again sends every field that it
+  sent before, even one put back as it was, because the API may have it already.
 - Set on save, then `awaitAnswer(action, { onSaved: drop, onError: markRefused })` before `act`.
 - Same for edits of an expense (reopens that expense with the typed values).
 
@@ -72,4 +74,5 @@ For these actions `useTripAction`'s generic `refusalText` toast is replaced, not
 
 ### Tests
 
-`draftState.test.ts`, and `e2e/preview/money-draft.spec.ts`: a refused expense, edit and payment, and an answer that got lost.
+`draftState.test.ts`, and `e2e/preview/money-draft.spec.ts`: a refused expense, edit and payment, and answers that
+got lost.

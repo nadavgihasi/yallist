@@ -59,13 +59,13 @@ test('a refused expense comes back with everything that was typed', async ({ pag
   await expect(page.locator('#expense-row')).toContainText('₪150');
 });
 
-/** From `lose(true)` on, a POST to `path` arrives but its answer doesn't, nor the trip after it. */
+/** From `lose(true)` on, a POST or PATCH to `path` arrives but its answer doesn't, nor the trip after it. */
 async function losable(page: Page, path: string) {
   let lost = false;
   await page.route(new RegExp(`/trips/[\\w-]+(/${path})?$`), async (route) => {
     const method = route.request().method();
-    if (!lost || !['GET', 'POST'].includes(method)) return route.fallback();
-    if (method === 'POST') await route.fetch();
+    if (!lost || !['GET', 'POST', 'PATCH'].includes(method)) return route.fallback();
+    if (method !== 'GET') await route.fetch();
     return route.abort();
   });
   return (on: boolean) => void (lost = on);
@@ -109,6 +109,41 @@ test('an expense whose answer got lost is saved once, as it was corrected', asyn
   await expect(row).toContainText('₪130');
   await expect(row).toHaveCount(1);
   await expect(draft).toHaveCount(0);
+});
+
+test('an edit whose answer got lost can be put back as it was', async ({ page }) => {
+  await signIn(page, 'Dana');
+  await newTrip(page, 'Kinneret');
+  await page.goto(`${page.url()}?tab=money`);
+  const row = page.locator('#expense-row');
+  const edit = /\/expenses\/[\w-]+$/;
+  await page.locator('#trip-add').click();
+  await page.locator('#expense-amount').fill('100');
+  await page.locator('#expense-what').fill('Ice');
+  await page.locator('#expense-save').click();
+  await expect(row).toContainText('₪100');
+
+  const lose = await losable(page, 'expenses/[\\w-]+');
+  await row.click();
+  await page.locator('#expense-edit').click();
+  await page.locator('#expense-amount').fill('120');
+  lose(true);
+  await page.locator('#expense-save').click();
+  await page.locator('#toast-action').click();
+  // The ₪120 did arrive. Back at ₪100 there seems to be nothing to send, and there is.
+  await page.locator('#expense-amount').fill('100');
+  lose(false);
+  await refuse(page, edit, 500);
+  await page.locator('#expense-save').click();
+  await expect(row).toContainText('₪120');
+  await page.unroute(edit);
+  // Refused once more, it still has to go. The expense's own sheet covers the card.
+  await page.locator('#toast-action').click();
+  await expect(page.locator('#expense-amount')).toHaveValue('100');
+  await page.locator('#expense-save').click();
+  await expect(page.getByText('ההוצאה עודכנה: ₪100')).toBeVisible();
+  await expect(row).toContainText('₪100');
+  await expect(page.locator('#money-draft')).toHaveCount(0);
 });
 
 test('a refused payment can be sent again, or thrown away', async ({ page, browser, baseURL }) => {

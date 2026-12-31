@@ -212,7 +212,7 @@ export function ExpenseForm({
       return;
     }
     close(() => {
-      const changes = expense && expenseChanges(opened, values);
+      const changes = expense && expenseChanges(opened, values, typed?.changes);
       // A shop that ended some other way: its photo goes to the expense that it made.
       const sendPhoto = () => {
         if (expense && receipt && !expense.hasReceipt) {
@@ -233,6 +233,7 @@ export function ExpenseForm({
         refused: false,
         expenseId: expense?.id,
         opened: expense && opened,
+        changes,
         values,
         carId,
         amount,

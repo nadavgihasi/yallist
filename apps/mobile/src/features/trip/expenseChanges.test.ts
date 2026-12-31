@@ -45,6 +45,14 @@ describe('expenseChanges', () => {
     expect(change({ weights: {} }, weighted)).toEqual(money({ weights: {} }, weighted));
   });
 
+  it('sends what a refused edit sent once more, even back at what it was', () => {
+    const tried = change({ amountAgorot: 32000, paidBy: 'noa' });
+    expect(expenseChanges(opened, opened, tried)).toEqual({ paidBy: 'dana', ...money({}) });
+    expect(expenseChanges(opened, { ...opened, spentOn: '2029-12-31' }, {})).toEqual({
+      spentOn: '2029-12-31',
+    });
+  });
+
   it('ignores the order of who shares it, and weights of 1', () => {
     expect(change({ shares: ['omer', 'dana', 'noa'] })).toEqual({});
     expect(change({ weights: { noa: 1 } })).toEqual({});

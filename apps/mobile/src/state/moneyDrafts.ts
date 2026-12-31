@@ -2,6 +2,8 @@ import type { ExpenseValues } from '@/features/trip/expenseChanges';
 import type { SplitChoice } from '@/features/trip/peopleSplit';
 import type { PartDraft } from '@/features/trip/runSplit';
 
+import type { ExpenseChanges } from './reducer';
+
 /**
  * What was typed into a money form, kept until the API takes it: the sheet closes at once, and a
  * refusal must not lose it. In memory only, like the changes that wait for a connection.
@@ -19,6 +21,8 @@ export interface ExpenseDraft extends Draft {
   /** The expense it edits, and what its form first held (`expenseChanges`). */
   expenseId?: string;
   opened?: ExpenseValues;
+  /** What an edit sent, over all its tries: the API may have any of it. */
+  changes?: ExpenseChanges;
   /** What was sent, to tell whether it arrived after all. */
   values: ExpenseValues;
   carId?: string;
