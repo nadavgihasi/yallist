@@ -112,6 +112,16 @@ View (flex 1, ground)
 - `redesign-home` reuses `Panel`: the logo instead of the arrow, "לטיול" filled right under the name, and a ground of 146px with only the faces and the head count ([a4-home-wide.png](a4-home-wide.png)). When the trip opens from there, the ground rises to 314 and the places fade in.
 - A window under 600px high (a phone on its side) gets the phone layout. From 600 to 767px high, as on a small laptop, everything is tighter: rows of 44px on a ground of 270, `hz = height - 342`, a disc of radius 60 at `top` 174. This isn't drawn, so the designer checks it.
 
+### Tried on the web
+
+A throwaway page with this tree and 60 plain rows, in a production build with the React Compiler, in Chromium at 390px, scrolled with the wheel and by script. Android and Safari haven't been tried.
+
+- With Reanimated the scene stayed on the first row in every frame. With `Animated.event` it was up to 18px off, the distance of one wheel step: a gap would open under the wave.
+- Scrolling renders nothing. React renders only when `collapsed` changes.
+- A wheel over the open scene scrolls the list, and a tap on the collapsed strip doesn't reach the row under it.
+- `contentOffset` does nothing on the web, so the layout effect that restores a place's offset is needed there.
+- A script or browser test must set `scrollTop`: react-native-web replaces the element's own `scrollTo`.
+
 ### Places and links
 
 `features/trip/place.ts`, pure: `placeOf(params)` and `paramsFor(place, segment)`.
@@ -218,7 +228,7 @@ Show every style in `/dev/components`. Test: `theme/theme.test.ts`, with `react-
 
 **7. Split the trip screen, without a visible change.** `trips/[tripId]/index.tsx` (1,173 lines) into `features/trip/places/TripPlace`, `ListPlace`, `MoneyPlace`, `PeoplePlace` and `useTripScreen` (reveal, covered card, params). Add `place.ts` with its tests. Look at: screenshots before and after are the same.
 
-**8. Nav bar and collapsing header, on phones.** Wide shows the same in a centred 448px column until 8b. `NavBar`, `TripHeader`, the tree in section 3, segments on the list and money, cover editing moved to החברים, the album and faces to rows. Delete `pin.ts`'s pinning and `FloatingAction`. Move the e2e ids (section 9). Start with a one-hour check that `useAnimatedScrollHandler` drives a sibling on web and on Android. Look at: scroll at 0, half, 80%, 100%; all places at 320, 390 and 743px; a long name; bonfire; a past trip; the joined card; back from a sheet at the same offset.
+**8. Nav bar and collapsing header, on phones.** Wide shows the same in a centred 448px column until 8b. `NavBar`, `TripHeader`, the tree in section 3, segments on the list and money, cover editing moved to החברים, the album and faces to rows. Delete `pin.ts`'s pinning and `FloatingAction`. Move the e2e ids (section 9). The check that `useAnimatedScrollHandler` drives a sibling is done on web (section 3, "Tried on the web"); on Android it still needs a phone. Look at: scroll at 0, half, 80%, 100%; all places at 320, 390 and 743px; a long name; bonfire; a past trip; the joined card; back from a sheet at the same offset.
 
 **8b. The panel, from 744px.** `Panel`, the vertical `NavBar`, `useWide`, the columns in section 3. Tests: the ids in section 9 exist once on wide too. Look at: all places at 744, 820, 1024 and 1280px, and 600, 768 and 1180px high; a long name; bonfire; a trip that ended; resizing across 744px keeps the place.
 
@@ -238,7 +248,7 @@ Measured on the web export with 4× CPU throttling, a trip of 150 items and 12 p
 - Taking an item re-renders its row, its heading and the bar; not the other rows. Tap to a changed row: under 100ms.
 - Switching places: under 150ms. If the list misses this at 150 items, `ListPlace` becomes a `SectionList` over the same row models; that is why the model comes first. Reveal then uses the row's index.
 - At most two `Svg` elements in the header, none re-rendered by scroll or by the clock's hour. Android bitmap: under 6MB per scene.
-- The web bundle may grow by 100KB gzipped, and the new font file by about 210KB raw. Reanimated's share is measured in commit 8. If it is more, the same tree runs on React Native's own `Animated.event` with transforms and opacity.
+- The web bundle may grow by 180KB gzipped, and the new font file by about 210KB raw. Reanimated alone is 140KB of it (702KB before, 842KB after), measured on a page that imports it. We pay it: with React Native's own `Animated.event`, which adds nothing, the header runs a frame behind the rows (section 3).
 
 ## 9. Tests and ids
 
@@ -268,7 +278,7 @@ Measured on the web export with 4× CPU throttling, a trip of 150 items and 12 p
 
 | Risk                                                                              | What we do                                                                                                                                                             |
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reanimated on react-native-web, with the React Compiler, isn't proven in this app | Check first in commit 8; the fallback keeps the same tree and drawings                                                                                                 |
+| Reanimated isn't proven on Android in this app (on web it is, with the React Compiler) | Check on a phone in commit 8; the fallback keeps the same tree and drawings                                                                                                 |
 | The branch is wide and `main` moves                                               | The mechanical pass is a table that can be repeated; merge `main` in before every session (never rebase); screens with logic change only in 7–9 |
 | Old and new skin meet on a rare screen                                            | Old names deleted, the gate, and screenshots of all routes before the pull request                                                                                     |
 | Text on 20 covers loses contrast at some width or day                             | Geometry tests over covers × days × widths; the dev page; title `ink`, white on bonfire only                                                                           |
