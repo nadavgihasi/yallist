@@ -1,0 +1,159 @@
+import type { Expense } from '@yallist/domain';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import {
+  allDrafts,
+  clearDrafts,
+  dropDraft,
+  findDraft,
+  keepDraft,
+  refuseDraft,
+  type ExpenseDraft,
+  type PaymentDraft,
+  type RunDraft,
+} from '@/state/moneyDrafts';
+import type { TripData } from '@/state/types';
+
+import { arrived, draftForm, sameExpense } from './draftState';
+
+const expenseDraft: ExpenseDraft = {
+  kind: 'expense',
+  id: 'e1',
+  tripId: 't',
+  refused: false,
+  amount: '100+20',
+  what: 'Ice',
+  payer: 'dana',
+  day: '2027-01-08',
+  shares: ['dana', 'ron'],
+  amounts: {},
+  choice: { mode: 'equal' },
+  receipt: 'file://receipt.jpg',
+};
+const paymentDraft: PaymentDraft = {
+  kind: 'payment',
+  id: 'p1',
+  tripId: 't',
+  refused: false,
+  from: 'ron',
+  to: 'dana',
+  amount: '80',
+};
+const runDraft: RunDraft = {
+  kind: 'run',
+  id: 'd1',
+  tripId: 't',
+  refused: false,
+  runId: 'r1',
+  shopper: 'dana',
+  itemIds: ['pita', 'ice'],
+  amount: '230',
+  shares: ['dana', 'ron'],
+  parts: [],
+  choice: {},
+};
+const expense = (over: Partial<Expense>): Expense => ({
+  id: 'x',
+  description: 'Ice',
+  amountAgorot: 12000,
+  paidBy: 'dana',
+  shares: ['dana', 'ron'],
+  ...over,
+});
+const trip = (over: Partial<TripData> = {}) =>
+  ({ expenses: [], payments: [], runs: [], ...over }) as Pick<
+    TripData,
+    'expenses' | 'payments' | 'runs'
+  >;
+const openRun = { id: 'r1', shopperId: 'dana' } as TripData['runs'][number];
+
+describe('money drafts', () => {
+  beforeEach(clearDrafts);
+
+  it('keeps everything typed through a refusal, until it is dropped', () => {
+    keepDraft(expenseDraft);
+    refuseDraft('e1');
+    expect(findDraft('e1')).toEqual({ ...expenseDraft, refused: true });
+    dropDraft('e1');
+    expect(allDrafts()).toEqual([]);
+  });
+
+  it('takes the place of the draft it was reopened from', () => {
+    keepDraft({ ...expenseDraft, refused: true });
+    keepDraft(paymentDraft);
+    keepDraft({ ...expenseDraft, amount: '90' });
+    expect(allDrafts().map((d) => [d.id, d.amount, d.refused])).toEqual([
+      ['e1', '90', false],
+      ['p1', '80', false],
+    ]);
+  });
+
+  it('gets a new id where the old one is spent', () => {
+    keepDraft(expenseDraft);
+    refuseDraft('e1', 'e2');
+    expect(findDraft('e1')).toBeUndefined();
+    expect(findDraft('e2')).toMatchObject({ what: 'Ice', refused: true });
+  });
+});
+
+describe('arrived', () => {
+  it('knows a new expense and a payment by their ids', () => {
+    expect(arrived(expenseDraft, trip()).arrived).toBe(false);
+    const saved = expense({ id: 'e1' });
+    expect(arrived(expenseDraft, trip({ expenses: [saved] }))).toEqual({
+      arrived: true,
+      expense: saved,
+    });
+    const payments = [{ id: 'p1' }] as TripData['payments'];
+    expect(arrived(paymentDraft, trip()).arrived).toBe(false);
+    expect(arrived(paymentDraft, trip({ payments })).arrived).toBe(true);
+  });
+
+  it('never takes an edit for saved because its expense is there', () => {
+    const edit = { ...expenseDraft, expenseId: 'x' };
+    expect(arrived(edit, trip({ expenses: [expense({})] })).arrived).toBe(false);
+  });
+
+  it('knows a run by the expense it made, for the same amount', () => {
+    const made = expense({ itemIds: ['ice'], amountAgorot: 23000 });
+    expect(arrived(runDraft, trip({ expenses: [made] })).arrived).toBe(true);
+    // Still shopping: that item was bought some other way.
+    expect(arrived(runDraft, trip({ expenses: [made], runs: [openRun] })).arrived).toBe(false);
+    const other = { ...made, amountAgorot: 100 };
+    expect(arrived(runDraft, trip({ expenses: [other] })).arrived).toBe(false);
+    const byRon = { ...made, paidBy: 'ron' };
+    expect(arrived(runDraft, trip({ expenses: [byRon] })).arrived).toBe(false);
+  });
+});
+
+describe('draftForm', () => {
+  it('goes back to the form it came from', () => {
+    expect(draftForm(expenseDraft, trip())).toEqual({ form: 'new' });
+    expect(draftForm(paymentDraft, trip())).toEqual({ form: 'payment' });
+    expect(draftForm(runDraft, trip({ runs: [openRun] }))).toEqual({ form: 'run' });
+    const edit = { ...expenseDraft, expenseId: 'x' };
+    expect(draftForm(edit, trip({ expenses: [expense({})] }))).toEqual({
+      form: 'edit',
+      expenseId: 'x',
+    });
+  });
+
+  it('saves an edit of a deleted expense as a new one', () => {
+    expect(draftForm({ ...expenseDraft, expenseId: 'gone' }, trip())).toEqual({ form: 'new' });
+  });
+
+  it('after a run is over, fixes the expense it made rather than adding a second one', () => {
+    const made = expense({ id: 'made', itemIds: ['pita'], amountAgorot: 100 });
+    expect(draftForm(runDraft, trip({ expenses: [made] }))).toEqual({
+      form: 'edit',
+      expenseId: 'made',
+    });
+    expect(draftForm(runDraft, trip())).toEqual({ form: 'new' });
+  });
+});
+
+it('sameExpense ignores the order of the shares', () => {
+  expect(sameExpense(expense({}), expense({ shares: ['ron', 'dana'] }))).toBe(true);
+  expect(sameExpense(expense({}), expense({ amountAgorot: 1 }))).toBe(false);
+  expect(sameExpense(expense({}), expense({ shares: ['dana'] }))).toBe(false);
+});

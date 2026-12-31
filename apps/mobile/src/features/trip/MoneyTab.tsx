@@ -33,6 +33,7 @@ import { PayNumberAsk } from './PayNumberAsk';
 import { PayRow } from './PayRow';
 import { expenseKey } from './reveal';
 import { RevealTarget } from './RevealTarget';
+import { DraftCards } from './DraftCards';
 import { sharedText } from './runSplit';
 import { settleShareText } from './settle';
 
@@ -140,10 +141,13 @@ export function MoneyTab({
     />
   );
 
+  const drafts = <DraftCards data={data} view={view} />;
+
   if (part === 'expenses') {
     return (
       <View style={styles.wrap}>
         {tabs}
+        {drafts}
         <Expenses
           data={data}
           view={view}
@@ -159,6 +163,7 @@ export function MoneyTab({
   return (
     <View style={styles.wrap}>
       {tabs}
+      {drafts}
       {data.expenses.length === 0 && data.payments.length === 0 ? (
         // Nothing spent yet: nothing to celebrate, and nothing to settle.
         <EmptyState title={he.money.noExpenses} text={he.money.noExpensesText} />

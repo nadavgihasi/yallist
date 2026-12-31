@@ -11,6 +11,7 @@ import { setAuth, signOut as endSession, statusOf, type AuthResult } from '@/lib
 import { forgetKeptPhotos } from '@/lib/useKeptPhoto';
 
 import { CACHE_BUSTER, isPersisted } from './cacheBuster';
+import { clearDrafts } from './moneyDrafts';
 import type { Me } from './types';
 
 /**
@@ -76,6 +77,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const forget = () => {
     AsyncStorage.removeItem(SESSION_KEY).catch(() => {});
     queryClient.clear();
+    clearDrafts();
     // The profile photos of the user's trip-mates, kept on the device.
     forgetKeptPhotos();
     activate(null);
@@ -105,6 +107,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next));
     // Another user's cached trips must never show.
     queryClient.clear();
+    clearDrafts();
     activate(next);
   };
 

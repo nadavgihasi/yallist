@@ -872,6 +872,37 @@ export const he = {
     save: 'שמירת השינויים',
     saved: (amount: string) => `ההוצאה עודכנה: ${amount}`,
   },
+  /** A money form the API didn't take, kept to fix and send again. */
+  drafts: {
+    sending: 'שומרים…',
+    waiting: 'אין חיבור. יישלח כשיחזור',
+    refused: {
+      expense: 'ההוצאה לא נשמרה',
+      payment: 'התשלום לא נרשם',
+      run: 'הקנייה לא נשמרה',
+    },
+    /** The answer got lost, but the trip has it. */
+    arrived: {
+      expense: 'ההוצאה נשמרה בסוף',
+      payment: 'התשלום נרשם בסוף',
+      run: 'הקנייה נשמרה בסוף',
+    },
+    fix: 'לתיקון',
+    fixSpoken: {
+      expense: 'לתיקון ההוצאה שלא נשמרה',
+      payment: 'לתיקון התשלום שלא נרשם',
+      run: 'לתיקון הקנייה שלא נשמרה',
+    },
+    title: (what: string, amount: string) => `לא נשמר: ${isolate(what)} · ${amount}`,
+    kept: 'מה שהקלדת נשמר כאן עד שסוגרים את האפליקציה.',
+    keptPhoto: 'מה שהקלדת נשמר כאן עד שסוגרים את האפליקציה, כולל תמונת הקבלה.',
+    drop: 'מחיקה',
+    dropAsk: 'למחוק את מה שהקלדת?',
+    dropYes: 'כן, למחוק',
+    dropNo: 'ביטול',
+    reason: 'זה לא נשמר. בודקים ושומרים שוב.',
+    runOver: 'הקנייה כבר נסגרה. החלקים הנפרדים לא עוברים לכאן.',
+  },
   /** Shopping runs (PACKING_SHOPPING_SPEC §6.5–6.8). */
   shop: {
     start: 'יוצאים לקנות',
@@ -926,6 +957,8 @@ export const he = {
     keep: 'השארת הקניות',
     finish: {
       title: 'כמה יצא בקופה?',
+      /** The run's expense, when it's saved by hand. */
+      expense: 'קניות',
       amount: 'סכום אחד לכל הקנייה',
       receipt: 'צילום קבלה · לא חובה',
       bought: (c: number) => (c === 1 ? 'פריט אחד יסומן כנקנה' : `${c} פריטים יסומנו כנקנו`),

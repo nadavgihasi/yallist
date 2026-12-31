@@ -14,6 +14,7 @@ import { he } from '@/i18n/he';
 import { addDays, spentDay, today } from '@/lib/dates';
 import { newId } from '@/lib/newId';
 import { testId } from '@/lib/testId';
+import { dropDraft, type ExpenseDraft, type RunDraft } from '@/state/moneyDrafts';
 import { useMe } from '@/state/store';
 import { useTripAction } from '@/state/trips';
 import type { TripData } from '@/state/types';
@@ -24,6 +25,8 @@ import { amountSplit, amountsOf, sharesOf } from './amountSplit';
 import { carSplit, sameShares } from './carSplit';
 import { useCloseSheet } from './closeSheet';
 import { deriveTrip, notIn } from './derive';
+import { DraftReason } from './DraftCards';
+import { sameExpense } from './draftState';
 import { expenseChanges, type ExpenseValues } from './expenseChanges';
 import { lastSplit } from './lastSplit';
 import {
@@ -39,6 +42,7 @@ import { PeopleLine } from './PeopleLine';
 import { ReceiptField } from './ReceiptField';
 import { requestReveal } from './reveal';
 import { PersonPicker } from './PersonPicker';
+import { sendDraft } from './sendDraft';
 import { SharePicker } from './SharePicker';
 import { SplitWhy } from './SplitWhy';
 import { typedAmount } from './typedAmount';
@@ -58,11 +62,16 @@ export function ExpenseForm({
   data,
   expense,
   carId,
+  draft,
 }: {
   data: TripData;
   expense?: Expense;
   carId?: string;
+  /** What was typed before the API refused it: the form opens on it. */
+  draft?: ExpenseDraft | RunDraft;
 }) {
+  // A run that is over is an expense like any other: its total, who shares it and the receipt.
+  const typed = draft?.kind === 'expense' ? draft : undefined;
   const me = useMe().userId;
   const act = useTripAction(data.trip.id);
   const view = deriveTrip(data, me);
@@ -71,31 +80,45 @@ export function ExpenseForm({
   const [seenCar, setSeenCar] = useState(liveCar);
   if (liveCar && JSON.stringify(liveCar) !== JSON.stringify(seenCar)) setSeenCar(liveCar);
   const car = liveCar ?? seenCar;
-  const [amount, setAmount] = useState(expense ? shekelInput(expense.amountAgorot) : '');
-  const [typedWhat, setWhat] = useState(expense?.description);
+  const [amount, setAmount] = useState(
+    draft?.amount ?? (expense ? shekelInput(expense.amountAgorot) : ''),
+  );
+  const [typedWhat, setWhat] = useState(
+    typed?.what ?? expense?.description ?? (draft && he.shop.finish.expense),
+  );
   const what = typedWhat ?? (car ? he.addExpense.fuel : '');
-  const [itemId, setItemId] = useState<string>();
-  const [pickedPayer, setPayer] = useState(expense?.paidBy);
+  const [itemId, setItemId] = useState(() =>
+    // Bought or deleted since: it would be refused again.
+    typed &&
+    data.items.some((i) => i.id === typed.itemId) &&
+    !linkedExpense(typed.itemId!, data.expenses)
+      ? typed.itemId
+      : undefined,
+  );
+  const [pickedPayer, setPayer] = useState(typed?.payer ?? expense?.paidBy);
   const payer = pickedPayer ?? car?.payer ?? me;
   // A new expense starts from how I split the last one, when it left someone out. Until I change
   // it, it follows the trip, which may open from the saved copy, without who has joined since.
-  const last = expense || car ? undefined : lastSplit(data.expenses, me, data.members, data.rides);
+  const last =
+    expense || car || draft ? undefined : lastSplit(data.expenses, me, data.members, data.rides);
   const [startShares] = useState(() => expense && sharesOf(expense));
-  const [picked, setShares] = useState(startShares);
+  const [picked, setShares] = useState(typed?.shares ?? startShares ?? draft?.shares);
   const shares = picked ?? car?.shares ?? last ?? view.activeIds;
-  const [day, setDay] = useState(() => (expense ? spentDay(expense) : today()));
+  const [day, setDay] = useState(() => typed?.day ?? (expense ? spentDay(expense) : today()));
   const [otherDay, setOtherDay] = useState(() => day !== today() && day !== addDays(today(), -1));
-  const [amounts, setAmounts] = useState<Record<string, string>>(() =>
-    expense?.parts?.length ? amountsOf(expense) : {},
+  const [amounts, setAmounts] = useState<Record<string, string>>(
+    () => typed?.amounts ?? (expense?.parts?.length ? amountsOf(expense) : {}),
   );
   // A saved expense's split is all chosen; a new one's follows the trip where I didn't choose.
-  const [choice, setChoice] = useState<SplitChoice>(() =>
-    expense
-      ? {
-          mode: expense.parts?.length ? 'parts' : expense.weights ? 'weights' : 'equal',
-          weights: expense.weights ?? {},
-        }
-      : {},
+  const [choice, setChoice] = useState<SplitChoice>(
+    () =>
+      typed?.choice ??
+      (expense
+        ? {
+            mode: expense.parts?.length ? 'parts' : expense.weights ? 'weights' : 'equal',
+            weights: expense.weights ?? {},
+          }
+        : (draft?.choice ?? {})),
   );
   // By people for this expense alone, while the trip splits equally (PeopleLine).
   const [here, setHere] = useState(false);
@@ -104,7 +127,7 @@ export function ExpenseForm({
   const { mode, weights, used: usedWeights, byPeople, canReset } = splitNow(choice, shares, people);
   // A saved expense doesn't follow the numbers, so where they'd matter it says so.
   const savedAsIs = !!expense && bringsPeople(shares, trip);
-  const [receipt, setReceipt] = useState<string>();
+  const [receipt, setReceipt] = useState(draft?.receipt);
   // Save was tapped with something missing: each empty field says so.
   const [tried, setTried] = useState(false);
   const amountRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -161,7 +184,12 @@ export function ExpenseForm({
     ...(byAmount && { owed }),
   };
   // As the form first held it: what an edit is compared with.
-  const [opened] = useState(values);
+  const [opened] = useState(() =>
+    // A draft's values are changes already: compare with the expense before them.
+    draft && expense
+      ? (typed?.opened ?? { ...values, amountAgorot: expense.amountAgorot })
+      : values,
+  );
   const unbought = expense
     ? []
     : view.items.filter((i) => i.list === 'buy' && !linkedExpense(i.id, data.expenses)).slice(0, 6);
@@ -185,14 +213,38 @@ export function ExpenseForm({
       return;
     }
     close(() => {
-      if (expense) {
-        const changes = expenseChanges(opened, values);
-        // Nothing touched: no edit to send or announce.
-        if (Object.keys(changes).length === 0) return;
-        act({ type: 'editExpense', expenseId: expense.id, changes });
-        // An amount left alone may have changed meanwhile: say the one it has now.
-        const saved = changes.amountAgorot ?? expense.amountAgorot;
-        showToast(he.editExpense.saved(formatShekel(saved)), 'success');
+      const changes = expense && expenseChanges(opened, values);
+      // Nothing touched: no edit to send or announce.
+      if (changes && Object.keys(changes).length === 0) {
+        if (draft) dropDraft(draft.id);
+        return;
+      }
+      if (draft?.kind === 'run') dropDraft(draft.id);
+      const kept: ExpenseDraft = {
+        kind: 'expense',
+        id: typed?.id ?? newId(),
+        tripId: data.trip.id,
+        refused: false,
+        expenseId: expense?.id,
+        opened: expense && opened,
+        carId,
+        amount,
+        what,
+        payer,
+        day,
+        shares,
+        amounts,
+        // As the form showed it: what follows the trip may change by the time it's reopened.
+        choice: { mode, ...(mode === 'weights' && { weights: usedWeights }) },
+        itemId,
+        receipt,
+      };
+      if (expense && changes) {
+        sendDraft(act, kept, { type: 'editExpense', expenseId: expense.id, changes }, () => {
+          // An amount left alone may have changed meanwhile: say the one it has now.
+          const saved = changes.amountAgorot ?? expense.amountAgorot;
+          showToast(he.editExpense.saved(formatShekel(saved)), 'success');
+        });
         return;
       }
       const fields = {
@@ -207,8 +259,7 @@ export function ExpenseForm({
         ...(usedParts.length > 0 && { parts: usedParts }),
         ...(Object.keys(usedWeights).length > 0 && { weights: usedWeights }),
       };
-      const added = { id: newId(), ...fields, ...uneven, itemId };
-      act({ type: 'addExpense', expense: added, receipt });
+      const added = { id: kept.id, ...fields, ...uneven, itemId };
       // Once the API answers, the money tab scrolls to it and marks it.
       requestReveal(data.trip.id, {
         kind: 'expense',
@@ -218,12 +269,22 @@ export function ExpenseForm({
       });
       // The list shows it only once the API answers, so say it went through, and what it costs me.
       const mine = owedFor(me);
-      showToast(
-        mine
-          ? he.addExpense.savedMine(formatShekel(mine))
-          : he.addExpense.saved(formatShekel(agorot)),
-        'success',
-      );
+      sendDraft(act, kept, { type: 'addExpense', expense: added, receipt }, (answer) => {
+        // It arrived the first time, before it was corrected: only the answer was lost.
+        if (typed && !sameExpense(answer as Expense, added)) {
+          act({
+            type: 'editExpense',
+            expenseId: added.id,
+            changes: { ...fields, spentOn: day, parts: usedParts, weights: usedWeights },
+          });
+        }
+        showToast(
+          mine
+            ? he.addExpense.savedMine(formatShekel(mine))
+            : he.addExpense.saved(formatShekel(agorot)),
+          'success',
+        );
+      });
     });
   };
 
@@ -247,6 +308,7 @@ export function ExpenseForm({
               }}
             />
           )}
+          {draft && <DraftReason runOver={draft.kind === 'run'} />}
           <PillButton
             label={expense ? he.editExpense.save : he.addExpense.save}
             size="lg"

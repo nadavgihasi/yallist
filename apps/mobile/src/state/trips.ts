@@ -434,7 +434,8 @@ export type StartedRun = InferResponseType<(typeof api.trips)[':tripId']['runs']
 export interface Answer {
   /** `data`: what the API answered, such as the payment it recorded. */
   onSaved: (data?: unknown) => void;
-  onError: (error: unknown) => void;
+  /** True when it told the person itself, in place of the general message. */
+  onError: (error: unknown) => boolean | void;
 }
 
 /** The `Answer` each change waits on, if any: one per action object. */
@@ -466,7 +467,7 @@ export function useTripAction(tripId: string) {
     onSuccess: (data, action) => answers.get(action)?.onSaved(data),
     onError: (error, action, context) => {
       if (context?.before) queryClient.setQueryData(key, context.before);
-      answers.get(action)?.onError(error);
+      if (answers.get(action)?.onError(error)) return;
       // An API from before rides, or before companions, sends no number.
       const companions = context?.before?.rides?.companions?.[me];
       showToast(refusalText(action, statusOf(error), companions), 'error');

@@ -14,6 +14,8 @@ type Tone = 'neutral' | 'success' | 'error';
 /** A button on the toast, such as undo; pressing it closes the toast. */
 interface ToastAction {
   label: string;
+  /** What a screen reader says, when the label alone doesn't say what it's about. */
+  spoken?: string;
   onPress: () => void;
 }
 interface Message {
@@ -73,6 +75,7 @@ export function Toast() {
       {message.action && (
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={message.action.spoken}
           onPress={() => {
             // First, or it would take down a toast that the press shows.
             setMessage(undefined);

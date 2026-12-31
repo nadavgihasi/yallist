@@ -11,6 +11,7 @@ import { Sheet } from '@/components/Sheet';
 import { showToast } from '@/components/Toast';
 import { useCloseSheet } from '@/features/trip/closeSheet';
 import { deriveTrip } from '@/features/trip/derive';
+import { DraftReason } from '@/features/trip/DraftCards';
 import { perPersonText } from '@/features/trip/labels';
 import { PeopleLine } from '@/features/trip/PeopleLine';
 import {
@@ -25,12 +26,15 @@ import {
 import { ReceiptField } from '@/features/trip/ReceiptField';
 import { RunParts } from '@/features/trip/RunParts';
 import { runSplit, type PartDraft } from '@/features/trip/runSplit';
+import { sendDraft } from '@/features/trip/sendDraft';
 import { SharePicker, useShares } from '@/features/trip/SharePicker';
 import { SplitWhy } from '@/features/trip/SplitWhy';
 import { typedAmount } from '@/features/trip/typedAmount';
 import { perWeightText, WeightList } from '@/features/trip/WeightList';
 import { he } from '@/i18n/he';
+import { newId } from '@/lib/newId';
 import { testId } from '@/lib/testId';
+import { findDraft, type RunDraft } from '@/state/moneyDrafts';
 import { pickReceipt } from '@/state/receipts';
 import { useMe } from '@/state/store';
 import { useTrip, useTripAction } from '@/state/trips';
@@ -42,28 +46,40 @@ const SPLIT_MODES: readonly SplitMode[] = ['equal', 'weights'];
 
 /** At the till (PACKING_SHOPPING_SPEC §6.7): one amount for the whole run. */
 export default function FinishRun() {
-  const { tripId } = useLocalSearchParams<{ tripId: string }>();
+  const params = useLocalSearchParams<{ tripId: string; draft?: string }>();
+  const { tripId } = params;
+  // One the API refused, as it was when the form opened.
+  const [found] = useState(() => findDraft(params.draft));
   const data = useTrip(tripId);
   const me = useMe().userId;
   const run = data?.runs.find((r) => r.shopperId === me);
   if (!data || !run) return null;
-  return <FinishRunBody data={data} runId={run.id} />;
+  const draft = found?.kind === 'run' && found.runId === run.id ? found : undefined;
+  return <FinishRunBody data={data} runId={run.id} draft={draft} />;
 }
 
-function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
+function FinishRunBody({
+  data,
+  runId,
+  draft,
+}: {
+  data: TripData;
+  runId: string;
+  draft?: RunDraft;
+}) {
   const me = useMe().userId;
   const tripId = data.trip.id;
   const act = useTripAction(tripId);
   // Back to the store screen, which leaves for the trip once the run is over.
   const close = useCloseSheet(tripId);
   const view = deriveTrip(data, me);
-  const [amount, setAmount] = useState('');
-  const [shares, setShares] = useShares(view);
+  const [amount, setAmount] = useState(draft?.amount ?? '');
+  const [shares, setShares] = useShares(view, draft?.shares);
   const [editShares, setEditShares] = useState(false);
   // Parts of the total split between other people (alcohol, meat); none by default.
-  const [parts, setParts] = useState<PartDraft[]>([]);
-  const [receipt, setReceipt] = useState<string>();
-  const [choice, setChoice] = useState<SplitChoice>({});
+  const [parts, setParts] = useState<PartDraft[]>(draft?.parts ?? []);
+  const [receipt, setReceipt] = useState(draft?.receipt);
+  const [choice, setChoice] = useState<SplitChoice>(draft?.choice ?? {});
 
   const { inCart, notInCart } = runSummary(view.runClaims(runId), view.items);
   // Left on the shelf: what was mine before the run stays mine.
@@ -106,15 +122,32 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
   const save = () => {
     if (!valid || inCart.length === 0) return;
     close(() =>
-      act({
-        type: 'finishRun',
-        runId,
-        amountAgorot: agorot,
-        shares,
-        parts: split.parts,
-        weights: used,
-        receipt,
-      }),
+      sendDraft(
+        act,
+        {
+          kind: 'run',
+          id: draft?.id ?? newId(),
+          tripId,
+          refused: false,
+          runId,
+          shopper: me,
+          itemIds: inCart.map((i) => i.id),
+          amount,
+          shares,
+          parts,
+          choice: { mode, ...(weighted && { weights: used }) },
+          receipt,
+        },
+        {
+          type: 'finishRun',
+          runId,
+          amountAgorot: agorot,
+          shares,
+          parts: split.parts,
+          weights: used,
+          receipt,
+        },
+      ),
     );
   };
   const cancel = () => close(() => act({ type: 'cancelRun', runId }));
@@ -154,6 +187,7 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
                 setChoice({});
               }}
             />
+            {draft && <DraftReason />}
             <PillButton
               label={he.shop.finish.save}
               size="lg"
