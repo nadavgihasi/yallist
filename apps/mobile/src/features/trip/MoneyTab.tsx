@@ -469,46 +469,54 @@ function Expenses({
       {askNumber()}
       {expenseDays(data.expenses, data.payments).map(({ day, expenses, payments, totalAgorot }) => (
         <ListGroup key={day} title={dayLabel(day, today())} aside={formatShekel(totalAgorot)}>
-          {expenses.map((e) => (
-            // The row opens the expense; its receipt has its own button beside it.
-            <RevealTarget key={e.id} id={expenseKey(e.id)}>
-              <View style={styles.expense}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={he.expense.open(e.description)}
-                  {...testId('expense-row')}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/trips/[tripId]/expenses/[expenseId]',
-                      params: { tripId: data.trip.id, expenseId: e.id },
-                    })
-                  }
-                  style={({ pressed }) => [styles.expenseOpen, pressed && { opacity: 0.75 }]}
-                >
-                  <Avatar person={view.avatarOf(e.paidBy)} size={40} ring={false} />
-                  <View style={styles.expenseBody}>
-                    <Text style={styles.expenseWhat} numberOfLines={1}>
-                      {e.description}
-                    </Text>
-                    {/* An uneven split wraps: who shares each part, or takes more, is the point of it. */}
-                    <Text
-                      style={styles.expenseWho}
-                      numberOfLines={e.parts || e.weights ? undefined : 1}
-                    >
-                      {[view.nameOf(e.paidBy), sharedText(e, view.activeIds, view.nameOf)]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </Text>
-                  </View>
-                  <View style={styles.expenseEnd}>
-                    <Text style={styles.amount}>{formatShekel(e.amountAgorot)}</Text>
-                    <EffectLine effect={expenseEffect(e, me)} />
-                  </View>
-                </Pressable>
-                <ReceiptButton tripId={data.trip.id} expense={e} />
-              </View>
-            </RevealTarget>
-          ))}
+          {expenses.map((e) => {
+            const who = [view.nameOf(e.paidBy), sharedText(e, view.activeIds, view.nameOf)]
+              .filter(Boolean)
+              .join(' · ');
+            // Who shares each part, or pays for more people, is the point of it: a whole line.
+            const uneven = Boolean(e.parts || e.weights);
+            return (
+              // The row opens the expense; its receipt has its own button beside it.
+              <RevealTarget key={e.id} id={expenseKey(e.id)}>
+                <View style={styles.expense}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={he.expense.open(e.description)}
+                    {...testId('expense-row')}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/trips/[tripId]/expenses/[expenseId]',
+                        params: { tripId: data.trip.id, expenseId: e.id },
+                      })
+                    }
+                    style={({ pressed }) => [styles.expenseOpen, pressed && { opacity: 0.75 }]}
+                  >
+                    <Avatar person={view.avatarOf(e.paidBy)} size={40} ring={false} />
+                    <View style={styles.expenseBody}>
+                      <View style={styles.expenseHead}>
+                        <View style={styles.expenseBody}>
+                          <Text style={styles.expenseWhat} numberOfLines={uneven ? 2 : 1}>
+                            {e.description}
+                          </Text>
+                          {!uneven && (
+                            <Text style={styles.expenseWho} numberOfLines={1}>
+                              {who}
+                            </Text>
+                          )}
+                        </View>
+                        <View style={styles.expenseEnd}>
+                          <Text style={styles.amount}>{formatShekel(e.amountAgorot)}</Text>
+                          <EffectLine effect={expenseEffect(e, me)} />
+                        </View>
+                      </View>
+                      {uneven && <Text style={styles.expenseWho}>{who}</Text>}
+                    </View>
+                  </Pressable>
+                  <ReceiptButton tripId={data.trip.id} expense={e} />
+                </View>
+              </RevealTarget>
+            );
+          })}
           {/* Payments that day, quietly: they explain why balances moved. */}
           {payments.map((p) => (
             <Pressable
@@ -726,6 +734,7 @@ const styles = StyleSheet.create({
   amount: { ...type.itemTitle, color: colors.ink },
   expense: { flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: space.touch },
   expenseOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  expenseHead: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   expenseBody: { flex: 1, gap: space[1] },
   expenseWhat: { ...type.itemTitle, color: colors.ink },
   expenseWho: { ...type.caption, color: colors.inkMuted },

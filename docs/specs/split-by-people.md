@@ -32,7 +32,7 @@ Builds on [headcount](headcount.md): the same number, `rides.companions`. A sett
 
 **Editing a saved expense.** The stored weights, no "+3" and no way back to the defaults. While the setting is on and someone who shares brings others: "כך נשמר. שינוי במספר האנשים לא משנה הוצאה קיימת."
 
-**Item sheet.** `PersonChip` shows "+3", the `SharePicker` note is "לפי מספר האנשים", and below it "₪50 לאדם". A saved expense with weights shows "×4" on its chips and the note about editing, without "לכל אחד". Editing keeps the weights.
+**Item sheet.** `PersonChip` shows "+3", the `SharePicker` note is "לפי מספר האנשים", and below it "₪50 לאדם". A saved expense with weights shows "4" on its chips and the note about editing, without "לכל אחד". Editing keeps the weights.
 
 **End of a shopping run.**
 
@@ -79,7 +79,7 @@ Builds on [headcount](headcount.md): the same number, `rides.companions`. A sett
 5. The end of a shopping run. ₪100 with a ₪40 part between two, and weights 4:1, is 68/32.
 6. The switch and the docs, with a test that saved expenses survive a change of the setting and of a number.
 
-Slices 3 to 5 don't show until 6, except "×N" in the item sheet: before it, an expense saved with weights showed an equal amount for each.
+Slices 3 to 5 don't show until 6, except the number in the item sheet: before it, an expense saved with weights showed an equal amount for each.
 
 ## 5. Left out
 

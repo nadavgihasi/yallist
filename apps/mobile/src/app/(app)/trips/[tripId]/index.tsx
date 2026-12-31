@@ -515,7 +515,9 @@ export default function TripScreen() {
   };
   const openPlace = (key: PlaceKey) => {
     pickTab('people');
-    setFlashing(key);
+    // Cleared first, so tapping the place that was just shown scrolls to it again.
+    setFlashing(undefined);
+    requestAnimationFrame(() => setFlashing(key));
   };
   const tabs = [
     { value: 'bring' as const, ...missingTab(he.trip.tabs.bring, view, 'bring', ended) },
@@ -877,7 +879,6 @@ export default function TripScreen() {
                         peopleNames(view.active.map((m) => m.displayName)),
                       )}
                       onPress={openPeopleTab}
-                      hitSlop={{ top: 12, bottom: 12, left: 12, right: 6 }}
                       style={({ pressed }) => [styles.people, pressed && { opacity: 0.75 }]}
                       {...testId('trip-people')}
                     >
@@ -1133,7 +1134,15 @@ const styles = StyleSheet.create({
   title: { ...type.pageTitle, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
   captionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 4 },
-  people: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  // A full touch target that takes one line's room: web ignores `hitSlop`.
+  people: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    minHeight: space.touch,
+    minWidth: space.touch,
+    marginVertical: (type.caption.lineHeight - space.touch) / 2,
+  },
   peopleText: { color: colors.primaryStrong },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space[6] },
   main: { gap: space[4] },

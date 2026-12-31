@@ -24,7 +24,8 @@ import { splitSetting } from './peopleSplit';
 import { MEETUP_KEY, STAY_KEY } from './reveal';
 import { RevealTarget } from './RevealTarget';
 import { canSetCompanions, namedAloud, type RidesView } from './rides';
-import { AlbumSection, CalendarButton, MeetupSection, StaySection } from './TripLinks';
+import { hasStay } from './stay';
+import { AlbumSection, CalendarButton, hasMeetup, MeetupSection, StaySection } from './TripLinks';
 
 /** A confirm pressed sooner than this after its question appeared is a double tap, not an answer. */
 const READ_MS = 500;
@@ -398,10 +399,13 @@ export function PeopleTab({
       )}
 
       {/* The rows on the trip's cards open the tab at these two. */}
-      <RevealTarget id={MEETUP_KEY}>
-        <MeetupSection trip={data.trip} organizer={organizer} />
-      </RevealTarget>
-      {!!data.trip.stay && (
+      {/* Only what shows something: an empty target would still take the gap between sections. */}
+      {(organizer || hasMeetup(data.trip)) && (
+        <RevealTarget id={MEETUP_KEY}>
+          <MeetupSection trip={data.trip} organizer={organizer} />
+        </RevealTarget>
+      )}
+      {!!data.trip.stay && (organizer || hasStay(data.trip.stay)) && (
         <RevealTarget id={STAY_KEY}>
           <StaySection trip={data.trip} organizer={organizer} />
         </RevealTarget>

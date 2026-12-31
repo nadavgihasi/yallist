@@ -159,9 +159,9 @@ function Detail({
                 <Text style={[styles.name, mine && styles.mineText]} numberOfLines={1}>
                   {mine ? he.expense.mine : view.displayNameOf(userId)}
                 </Text>
-                {/* By weight: how many shares they took. Its own text, so a long name never cuts it. */}
+                {/* By weight: how many people they pay for. Its own text, so a long name never cuts it. */}
                 {(expense.weights?.[userId] ?? 1) > 1 && (
-                  <Text style={styles.weight}>{ltr(`×${expense.weights![userId]}`)}</Text>
+                  <Text style={styles.weight}>{ltr(String(expense.weights![userId]))}</Text>
                 )}
               </View>
               <Text style={[styles.amount, mine && styles.mineText]}>{formatShekel(owed)}</Text>

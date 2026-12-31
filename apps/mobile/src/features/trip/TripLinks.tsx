@@ -18,7 +18,7 @@ import { useToday } from '@/lib/useToday';
 import type { TripData } from '@/state/types';
 import { colors, radius, size, space, surface, type } from '@/theme';
 
-import { noteParts, type StayHour } from './stay';
+import { hasStay, noteParts, type StayHour } from './stay';
 
 type Trip = TripData['trip'];
 
@@ -39,7 +39,7 @@ const shownPlace = (place: string | undefined) =>
   place && !parseMapLink(place) ? place : he.links.mapLink;
 
 /**
- * A section of the ניהול tab (at its top, so members find it): its title, what's set (`children`) and, for organizers, a button
+ * A section of the ניהול tab (below who's coming): its title, what's set (`children`) and, for organizers, a button
  * to edit it. Unset, organizers get one row: what it's for and a button to add it; everyone else
  * sees nothing.
  */
@@ -155,6 +155,10 @@ function PlaceButtons({
   );
 }
 
+/** Whether anything about the meeting is set. */
+export const hasMeetup = ({ meetupText, meetupPoint, meetupTime }: Trip) =>
+  meetupLinks(meetupText, meetupPoint) !== undefined || Boolean(meetupTime);
+
 /** When and where the group meets: the hour, and the place with buttons to navigate there in Waze or Google Maps. */
 export function MeetupSection({ trip, organizer }: { trip: Trip; organizer: boolean }) {
   const { meetupText, meetupPoint, meetupTime } = trip;
@@ -163,7 +167,7 @@ export function MeetupSection({ trip, organizer }: { trip: Trip; organizer: bool
     <Section
       title={he.links.meetup}
       icon="pin"
-      set={links !== undefined || Boolean(meetupTime)}
+      set={hasMeetup(trip)}
       hint={he.links.meetupEmpty}
       addLabel={he.links.addMeetup}
       editLabel={he.links.editMeetup}
@@ -224,7 +228,7 @@ export function StaySection({ trip, organizer }: { trip: Trip; organizer: boolea
     <Section
       title={he.stay.title}
       icon="pin"
-      set={Boolean(place || checkIn || checkOut || note)}
+      set={hasStay(stay)}
       hint={he.stay.empty}
       addLabel={he.stay.addLabel}
       editLabel={he.stay.editLabel}

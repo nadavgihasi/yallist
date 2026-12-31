@@ -116,7 +116,7 @@ export const stepWeights = (
 
 /**
  * The line under the chips: what each one pays, or each person where some weigh more. A saved
- * expense (no `extra`) with weights gets none: there a weight isn't a number of people.
+ * expense (no `extra`) with weights gets none: its chips already say how many each one pays for.
  */
 export function shareLine(
   amount: number | undefined,

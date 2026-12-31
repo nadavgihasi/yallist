@@ -37,7 +37,7 @@ export function SharePicker({
   /** A line about the choice, between the label and the chips. */
   note?: string;
   noteId?: string;
-  /** For an expense split by weight: each chip says who takes more than one share. */
+  /** For an expense split by weight: each chip says who pays for more than one person. */
   weights?: Record<string, number>;
   /** How many come with each person, shown instead of the weight. */
   extra?: Record<string, number>;
@@ -49,7 +49,7 @@ export function SharePicker({
     if (n > 0) return { mark: ltr(`+${n}`), label: namedAloud(view.nameOf(id), n) };
     const weight = weights?.[id] ?? 1;
     return weight > 1
-      ? { mark: ltr(`×${weight}`), label: he.addExpense.weightOf(view.nameOf(id), weight) }
+      ? { mark: ltr(String(weight)), label: he.addExpense.weightOf(view.nameOf(id), weight) }
       : {};
   };
   const toggle = (id: string) =>

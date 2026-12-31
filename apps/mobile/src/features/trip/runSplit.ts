@@ -91,7 +91,7 @@ export function sharedText(
     activeIds.length > 0 && activeIds.every((id) => ids.includes(id))
       ? he.money.everyone
       : joinNames(ids.map(nameOf));
-  // `לפי משקל: דנה ×2`: who takes more than one share of the rest.
+  // `לפי מספר האנשים: דנה 2`: who pays for more than one person of the rest.
   const heavier = Object.entries(expense.weights ?? {})
     .filter(([, w]) => w > 1)
     .map(([id, w]) => he.money.weighted(nameOf(id), w));

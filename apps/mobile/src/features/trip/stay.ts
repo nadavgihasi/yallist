@@ -40,6 +40,10 @@ export function stayChanges(
   return Object.fromEntries(keys.filter((k) => next[k] !== opened[k]).map((k) => [k, next[k]]));
 }
 
+/** Whether anything about the place to sleep is set. */
+export const hasStay = ({ place, checkIn, checkOut, note }: Stay) =>
+  Boolean(place || checkIn || checkOut || note);
+
 /** The note cut around its links to booking sites; what's typed around a link isn't part of it. */
 export function noteParts(note: string): { text: string; url?: string }[] {
   return note
