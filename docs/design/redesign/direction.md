@@ -69,13 +69,13 @@ Weight 900 (`Rubik_900Black`) must be added to the app's fonts.
 
 - My number is the biggest thing on the screen, in the sky on the right. The hills are on the left, highest first, and the water is on the right. Hills shrink together when a face would touch the number.
 - The picture has faces only; mine says "אני" and has a white ring. Only the water has a label, "צריכים להעביר". A label over the hills read as the caption of my amount.
-- **I owe.** The white card has the person, their number and the sum side by side. Bit has no link we can open, so the filled button is "העתקת המספר"; one tap copies it. "העתקת הסכום" and "כבר העברתי" are pills under it. After copying, the filled button becomes "העברתי" under the line "המספר הועתק. מעבירים, חוזרים ומסמנים." The two are copied apart, because the phone field and the amount field in Bit are apart.
+- **I owe.** The white card has the person, their number and the sum side by side. Bit has no link we can open, so the filled button is "העתקת המספר"; one tap copies it. "העתקת הסכום" and "כבר העברתי" are pills under it. After copying, the filled button becomes "העברתי" under the line "המספר הועתק. מעבירים, חוזרים ומסמנים." "העברתי" and "כבר העברתי" open "כמה שילמת?" in the card, filled in with the whole sum, and one more tap records it: a payment is money, and another sum needs no button of its own. The two are copied apart, because the phone field and the amount field in Bit are apart.
 - With no number, the filled button is "לבקש מספר" (it exists today). With several transfers, the largest is open ("מעבירים קודם") and the others are rows that open.
 - **I'm owed.** Payers are equal rows with a radio, largest first and chosen to begin with. One filled button under them names who is chosen: "קיבלתי מרוני". Choosing Tom changes it to "קיבלתי מ־Tom". So no payer has a better button, and it always says whose money arrived. One payer has no radio. More than three: the rest behind "ועוד 2".
 - "הוצאה חדשה" is white while I owe or am owed, and filled when mine is settled.
 - **Mine is settled, others' isn't.** "אצלך / הכול סגור": I stand on the horizon, the others stay on hills or in water, and one line says "נשארו 2 העברות בין אחרים."
 - **All settled.** "אצל כולם / הכול סגור": everyone is on the horizon.
-- "המצב של כולם" is one closed row on the phone, whose second line says what is in it, and open on wide. A name is written as the person wrote it.
+- "המצב של כולם" is one closed row on the phone, whose second line says what is in it. On wide the transfers and WhatsApp show, and "היתרה של כל אחד", with "רישום תשלום", is a closed row, so no debt is listed twice. A name is written as the person wrote it.
 - Twelve people fit on 390 and 320 without scrolling. A side has seven places. With more people the seventh is "+4", for the smallest sums and never for me.
 - An expense has the face of who paid, its name, and the payer's name on a line of its own, "אני" for mine.
 - The scale never goes under ₪100, so ₪8 doesn't look like a mountain.
@@ -89,7 +89,7 @@ Weight 900 (`Rubik_900Black`) must be added to the app's fonts.
 | Today | Where it is now | Taps from money |
 | --- | --- | --- |
 | Confirm that money arrived | Filled button in the card, for the chosen payer | 1, or 2 for another payer |
-| "שילמתי סכום אחר" | Text under the card's buttons; opens a field in the card. When I'm owed: "קיבלתי סכום אחר" | 1 |
+| "שילמתי סכום אחר" | The sum in "כמה שילמת?", after "העברתי" or "כבר העברתי". When I'm owed: "קיבלתי סכום אחר", text under the button | 1 |
 | Record any payment | "רישום תשלום" in "המצב של כולם" opens today's form | 2 |
 | Who pays whom, and "שולם" | "בין האחרים", first in "המצב של כולם" | 1 to see, 2 to mark |
 | Settlement on WhatsApp | "שליחה בוואטסאפ", under those transfers. The trip's summary is the second choice there, and the only one when all is settled | 2 |
@@ -101,7 +101,7 @@ Weight 900 (`Rubik_900Black`) must be added to the app's fonts.
 | Receipts | An icon on a row that has one opens it; adding one is inside the expense | 1, adding 2 |
 | Money history | "היסטוריית הכסף", after the last expense | 1 |
 
-- On wide "המצב של כולם" is open, so everything in it is one tap less.
+- On wide the transfers show with no tap. Balances and "רישום תשלום" take as many taps as on the phone.
 - What the server refused stays on top of the card until it is fixed, as today.
 
 ## Friends
@@ -142,7 +142,7 @@ Weight 900 (`Rubik_900Black`) must be added to the app's fonts.
 
 - Home has the same panel, for the nearest trip, with the logo instead of the arrow. "לטיול" is right under the trip's name and is the filled button, so "בחירה" beside it is a pill here. The night ground is low (146px) and holds only the faces and "7 אנשים באים"; when the trip opens, it rises with the tabs.
 - Beside it: "לפני שיוצאים" with the same rows and white card as on the phone, then the other trips. Later trips are whole covers with a name under each. Past trips are small: a row with a 76px cover, or four small covers on tablet when there are more. With nothing planned after this trip, "לאן עוד יוצאים?" offers today's ready lists.
-- With no trips the panel is the cover and its sun with no words, and "לאן יוצאים?" with the filled "פתיחת טיול ראשון" stands in the middle of the paper.
+- With no trips the panel is the cover and its sun with no words, and "לאן יוצאים?" with the filled "פתיחת טיול ראשון" stands in the middle of the paper. The four ready lists are one row on desktop and two on tablet.
 
 ## Motion
 
