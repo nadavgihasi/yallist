@@ -14,8 +14,18 @@ import {
 } from '@/state/moneyDrafts';
 import type { TripData } from '@/state/types';
 
-import { arrived, draftForm, sameExpense } from './draftState';
+import { arrived, draftForm } from './draftState';
+import { sameExpense, type ExpenseValues } from './expenseChanges';
 
+const sent: ExpenseValues = {
+  description: 'Ice',
+  paidBy: 'dana',
+  spentOn: '2027-01-08',
+  amountAgorot: 12000,
+  shares: ['dana', 'ron'],
+  parts: [],
+  weights: {},
+};
 const expenseDraft: ExpenseDraft = {
   kind: 'expense',
   id: 'e1',
@@ -27,6 +37,7 @@ const expenseDraft: ExpenseDraft = {
   day: '2027-01-08',
   shares: ['dana', 'ron'],
   amounts: {},
+  values: sent,
   choice: { mode: 'equal' },
   receipt: 'file://receipt.jpg',
 };
@@ -49,6 +60,7 @@ const runDraft: RunDraft = {
   itemIds: ['pita', 'ice'],
   amount: '230',
   shares: ['dana', 'ron'],
+  values: { ...sent, amountAgorot: 23000 },
   parts: [],
   choice: {},
 };
@@ -58,6 +70,7 @@ const expense = (over: Partial<Expense>): Expense => ({
   amountAgorot: 12000,
   paidBy: 'dana',
   shares: ['dana', 'ron'],
+  spentOn: '2027-01-08',
   ...over,
 });
 const trip = (over: Partial<TripData> = {}) =>
@@ -104,14 +117,27 @@ describe('arrived', () => {
       arrived: true,
       expense: saved,
     });
-    const payments = [{ id: 'p1' }] as TripData['payments'];
+    const payments = [
+      { id: 'p1', fromUser: 'ron', toUser: 'dana', amountAgorot: 8000 },
+    ] as TripData['payments'];
     expect(arrived(paymentDraft, trip()).arrived).toBe(false);
     expect(arrived(paymentDraft, trip({ payments })).arrived).toBe(true);
   });
 
-  it('never takes an edit for saved because its expense is there', () => {
+  it('keeps a correction whose first version is the one that arrived', () => {
+    const first = expense({ id: 'e1', amountAgorot: 10000 });
+    expect(arrived(expenseDraft, trip({ expenses: [first] })).arrived).toBe(false);
+    const payments = [
+      { id: 'p1', fromUser: 'ron', toUser: 'dana', amountAgorot: 1100 },
+    ] as TripData['payments'];
+    expect(arrived(paymentDraft, trip({ payments })).arrived).toBe(false);
+  });
+
+  it('takes an edit for saved only once its expense has it', () => {
     const edit = { ...expenseDraft, expenseId: 'x' };
-    expect(arrived(edit, trip({ expenses: [expense({})] })).arrived).toBe(false);
+    const before = expense({ amountAgorot: 10000 });
+    expect(arrived(edit, trip({ expenses: [before] })).arrived).toBe(false);
+    expect(arrived(edit, trip({ expenses: [expense({})] })).arrived).toBe(true);
   });
 
   it('knows a run by the expense it made, for the same amount', () => {
@@ -121,6 +147,9 @@ describe('arrived', () => {
     expect(arrived(runDraft, trip({ expenses: [made], runs: [openRun] })).arrived).toBe(false);
     const other = { ...made, amountAgorot: 100 };
     expect(arrived(runDraft, trip({ expenses: [other] })).arrived).toBe(false);
+    // The same total, split before it was corrected.
+    const alone = { ...made, shares: ['dana'] };
+    expect(arrived(runDraft, trip({ expenses: [alone] })).arrived).toBe(false);
     const byRon = { ...made, paidBy: 'ron' };
     expect(arrived(runDraft, trip({ expenses: [byRon] })).arrived).toBe(false);
   });
@@ -152,8 +181,25 @@ describe('draftForm', () => {
   });
 });
 
-it('sameExpense ignores the order of the shares', () => {
-  expect(sameExpense(expense({}), expense({ shares: ['ron', 'dana'] }))).toBe(true);
-  expect(sameExpense(expense({}), expense({ amountAgorot: 1 }))).toBe(false);
-  expect(sameExpense(expense({}), expense({ shares: ['dana'] }))).toBe(false);
+describe('sameExpense', () => {
+  it('ignores the order of the shares', () => {
+    expect(sameExpense(expense({ shares: ['ron', 'dana'] }), sent)).toBe(true);
+  });
+
+  it('tells every correction apart, the day and the split included', () => {
+    expect(sameExpense(expense({}), { ...sent, amountAgorot: 1 })).toBe(false);
+    expect(sameExpense(expense({}), { ...sent, description: 'Coal' })).toBe(false);
+    expect(sameExpense(expense({}), { ...sent, paidBy: 'ron' })).toBe(false);
+    expect(sameExpense(expense({}), { ...sent, spentOn: '2027-01-07' })).toBe(false);
+    expect(sameExpense(expense({}), { ...sent, shares: ['dana'] })).toBe(false);
+    expect(sameExpense(expense({}), { ...sent, weights: { ron: 2 } })).toBe(false);
+    const owed = new Map([
+      ['dana', 4000],
+      ['ron', 8000],
+    ]);
+    const parts = [{ label: 'dana', amountAgorot: 4000, shares: ['dana'] }];
+    const byAmount = { ...sent, shares: ['ron'], parts, owed };
+    expect(sameExpense(expense({}), byAmount)).toBe(false);
+    expect(sameExpense(expense({ shares: ['ron'], parts }), byAmount)).toBe(true);
+  });
 });

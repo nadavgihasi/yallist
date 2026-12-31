@@ -1,5 +1,6 @@
-import type { ExpensePart } from '@yallist/domain';
+import { owedShares, type Expense, type ExpensePart } from '@yallist/domain';
 
+import { spentDay } from '@/lib/dates';
 import type { ExpenseChanges } from '@/state/reducer';
 
 /** What the expense form holds, as it would save it. */
@@ -14,6 +15,39 @@ export interface ExpenseValues {
   weights: Record<string, number>;
   /** By amount, what each person pays; absent when split equally or by weight. */
   owed?: ReadonlyMap<string, number>;
+}
+
+/** A saved expense as its form would hold it. */
+export const savedValues = (expense: Expense): ExpenseValues => ({
+  description: expense.description,
+  paidBy: expense.paidBy,
+  spentOn: spentDay(expense),
+  amountAgorot: expense.amountAgorot,
+  shares: expense.shares,
+  parts: expense.parts ?? [],
+  weights: expense.weights ?? {},
+  ...(expense.parts?.length && { owed: owedShares(expense) }),
+});
+
+/**
+ * Whether everyone pays the same in both, however each is split: an amount for one person alone
+ * is saved as an equal split.
+ */
+export function sameMoney(a: ExpenseValues, b: ExpenseValues) {
+  const owed = ({ amountAgorot = 0, ...v }: ExpenseValues) =>
+    new Map([...(v.owed ?? owedShares({ ...v, amountAgorot }))].filter(([, agorot]) => agorot > 0));
+  return a.amountAgorot === b.amountAgorot && sameEntries(owed(a), owed(b));
+}
+
+/** Whether the API has the expense as the form sent it: it keeps the first of two requests. */
+export function sameExpense(saved: Expense, sent: ExpenseValues) {
+  const has = savedValues(saved);
+  return (
+    has.description === sent.description.trim() &&
+    has.paidBy === sent.paidBy &&
+    has.spentOn === sent.spentOn &&
+    sameMoney(has, sent)
+  );
 }
 
 /**

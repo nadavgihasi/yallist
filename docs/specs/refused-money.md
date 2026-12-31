@@ -23,8 +23,9 @@ Rejected: keeping the sheet open for the answer (hangs offline); a toast button 
 - Holds the raw form, not the request: amount text, what, payer, day, mode, shares, weights, amounts, `here`,
   `itemId`, receipt uri; for payments from, to, amount; for a run also parts and runId. Keeps the client id, so a
   resend of a request that did arrive can't record it twice. If the row that arrived differs from what was corrected
-  since, an edit follows it. A 410 (added, then deleted) gives the draft a new id, or it could never be saved.
-- A refused draft whose row turns up when the trip loads again was saved, and only its answer got lost: the card goes
+  since, day and split included, an edit follows it, itself a draft until it's taken. A payment can't be edited: the
+  first one is deleted, and only then the corrected one is recorded. A 410 (added, then deleted) gives the draft a new id, or it could never be saved.
+- A refused draft, new or an edit, whose row turns up with the same values when the trip loads again was saved, and only its answer got lost: the card goes
   by itself, says so, and sends its photo (`draftState.ts`, `arrived`).
 - Set on save, then `awaitAnswer(action, { onSaved: drop, onError: markRefused })` before `act`.
 - Same for edits of an expense (reopens that expense with the typed values).
@@ -57,7 +58,7 @@ For these actions `useTripAction`'s generic `refusalText` toast is replaced, not
 - If someone in it left, the existing `payerLeft` / `sharesLeft` lines already say so.
 - An edit of an expense that was deleted meanwhile opens as a new one.
 - Run: still active → `shop/finish?draft=`. Over, and I have an expense for its items → that expense's edit form with
-  the typed total, so it's never counted twice. Otherwise a new expense with total, shares, receipt and what `קניות`,
+  the typed total, so it's never counted twice, and the photo goes to it. Otherwise a new expense with total, shares, receipt and what `קניות`,
   plus `הקנייה כבר נסגרה. החלקים הנפרדים לא עוברים לכאן.`
 - Closing the reopened form keeps the draft. Saving drops it and follows the same flow.
 - Offline and the app closed: the draft is lost with the queued change (unchanged; out of scope).

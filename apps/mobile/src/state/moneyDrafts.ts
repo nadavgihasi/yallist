@@ -19,6 +19,8 @@ export interface ExpenseDraft extends Draft {
   /** The expense it edits, and what its form first held (`expenseChanges`). */
   expenseId?: string;
   opened?: ExpenseValues;
+  /** What was sent, to tell whether it arrived after all. */
+  values: ExpenseValues;
   carId?: string;
   amount: string;
   what: string;
@@ -46,6 +48,8 @@ export interface RunDraft extends Draft {
   itemIds: string[];
   amount: string;
   shares: string[];
+  /** As in `ExpenseDraft`. */
+  values: ExpenseValues;
   parts: PartDraft[];
   choice: SplitChoice;
   receipt?: string;

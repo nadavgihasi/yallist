@@ -26,8 +26,7 @@ import { carSplit, sameShares } from './carSplit';
 import { useCloseSheet } from './closeSheet';
 import { deriveTrip, notIn } from './derive';
 import { DraftReason } from './DraftCards';
-import { sameExpense } from './draftState';
-import { expenseChanges, type ExpenseValues } from './expenseChanges';
+import { expenseChanges, sameExpense, type ExpenseValues } from './expenseChanges';
 import { lastSplit } from './lastSplit';
 import {
   bringsPeople,
@@ -42,7 +41,7 @@ import { PeopleLine } from './PeopleLine';
 import { ReceiptField } from './ReceiptField';
 import { requestReveal } from './reveal';
 import { PersonPicker } from './PersonPicker';
-import { sendDraft } from './sendDraft';
+import { correctExpense, sendDraft, sendReceipt } from './sendDraft';
 import { SharePicker } from './SharePicker';
 import { SplitWhy } from './SplitWhy';
 import { typedAmount } from './typedAmount';
@@ -214,9 +213,16 @@ export function ExpenseForm({
     }
     close(() => {
       const changes = expense && expenseChanges(opened, values);
+      // A shop that ended some other way: its photo goes to the expense that it made.
+      const sendPhoto = () => {
+        if (expense && receipt && !expense.hasReceipt) {
+          sendReceipt(data.trip.id, expense.id, receipt);
+        }
+      };
       // Nothing touched: no edit to send or announce.
       if (changes && Object.keys(changes).length === 0) {
         if (draft) dropDraft(draft.id);
+        sendPhoto();
         return;
       }
       if (draft?.kind === 'run') dropDraft(draft.id);
@@ -227,6 +233,7 @@ export function ExpenseForm({
         refused: false,
         expenseId: expense?.id,
         opened: expense && opened,
+        values,
         carId,
         amount,
         what,
@@ -241,6 +248,7 @@ export function ExpenseForm({
       };
       if (expense && changes) {
         sendDraft(act, kept, { type: 'editExpense', expenseId: expense.id, changes }, () => {
+          sendPhoto();
           // An amount left alone may have changed meanwhile: say the one it has now.
           const saved = changes.amountAgorot ?? expense.amountAgorot;
           showToast(he.editExpense.saved(formatShekel(saved)), 'success');
@@ -270,20 +278,16 @@ export function ExpenseForm({
       // The list shows it only once the API answers, so say it went through, and what it costs me.
       const mine = owedFor(me);
       sendDraft(act, kept, { type: 'addExpense', expense: added, receipt }, (answer) => {
-        // It arrived the first time, before it was corrected: only the answer was lost.
-        if (typed && !sameExpense(answer as Expense, added)) {
-          act({
-            type: 'editExpense',
-            expenseId: added.id,
-            changes: { ...fields, spentOn: day, parts: usedParts, weights: usedWeights },
-          });
-        }
-        showToast(
-          mine
-            ? he.addExpense.savedMine(formatShekel(mine))
-            : he.addExpense.saved(formatShekel(agorot)),
-          'success',
-        );
+        const said = () =>
+          showToast(
+            mine
+              ? he.addExpense.savedMine(formatShekel(mine))
+              : he.addExpense.saved(formatShekel(agorot)),
+            'success',
+          );
+        const saved = answer as Expense;
+        if (!typed || sameExpense(saved, values)) said();
+        else correctExpense(act, saved, { ...kept, receipt: undefined }, said);
       });
     });
   };

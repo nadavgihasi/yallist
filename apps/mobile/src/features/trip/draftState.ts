@@ -1,7 +1,9 @@
-import { linkedExpense, parseShekel, type Expense } from '@yallist/domain';
+import { linkedExpense, parseShekel } from '@yallist/domain';
 
 import type { MoneyDraft } from '@/state/moneyDrafts';
 import type { TripData } from '@/state/types';
+
+import { sameExpense, sameMoney, savedValues } from './expenseChanges';
 
 type Rows = Pick<TripData, 'expenses' | 'payments' | 'runs'>;
 
@@ -15,16 +17,28 @@ const runExpense = (draft: MoneyDraft & { kind: 'run' }, data: Rows) =>
 
 /**
  * Whether a refused draft is in the trip as it was typed: the API took it, and only its answer got
- * lost. `expense` is the row it made, if it makes one.
+ * lost. One corrected since isn't: its first version is there, and the correction still has to be
+ * sent. `expense` is the row it made or edited, if any.
  */
 export function arrived(draft: MoneyDraft, data: Rows) {
-  if (draft.kind === 'payment') return { arrived: data.payments.some((p) => p.id === draft.id) };
+  if (draft.kind === 'payment') {
+    const { id, from, to, amount } = draft;
+    return {
+      arrived: data.payments.some(
+        (p) =>
+          p.id === id &&
+          p.fromUser === from &&
+          p.toUser === to &&
+          p.amountAgorot === parseShekel(amount),
+      ),
+    };
+  }
   if (draft.kind === 'expense') {
-    const expense = draft.expenseId ? undefined : data.expenses.find((e) => e.id === draft.id);
-    return { arrived: !!expense, expense };
+    const expense = data.expenses.find((e) => e.id === (draft.expenseId ?? draft.id));
+    return { arrived: !!expense && sameExpense(expense, draft.values), expense };
   }
   const expense = runExpense(draft, data);
-  return { arrived: expense?.amountAgorot === parseShekel(draft.amount), expense };
+  return { arrived: !!expense && sameMoney(savedValues(expense), draft.values), expense };
 }
 
 /** The form that `draft` goes back to, by what's still there of what it was about. */
@@ -44,13 +58,3 @@ export function draftForm(
   const expense = runExpense(draft, data);
   return expense ? { form: 'edit', expenseId: expense.id } : { form: 'new' };
 }
-
-/** Whether the row the API answered with is what was sent: it keeps the first of two requests. */
-export const sameExpense = (
-  saved: Pick<Expense, 'description' | 'amountAgorot' | 'paidBy' | 'shares'>,
-  sent: Pick<Expense, 'description' | 'amountAgorot' | 'paidBy' | 'shares'>,
-) =>
-  saved.description === sent.description &&
-  saved.amountAgorot === sent.amountAgorot &&
-  saved.paidBy === sent.paidBy &&
-  [...saved.shares].sort().join() === [...sent.shares].sort().join();

@@ -9,6 +9,7 @@ import { PillButton } from '@/components/PillButton';
 import { he } from '@/i18n/he';
 import { testId } from '@/lib/testId';
 import { allDrafts, dropDraft, subscribeDrafts, type MoneyDraft } from '@/state/moneyDrafts';
+import { useTripPending } from '@/state/trips';
 import type { TripData } from '@/state/types';
 import { colors, space, type } from '@/theme';
 
@@ -20,10 +21,13 @@ export function DraftCards({ data, view }: { data: TripData; view: TripView }) {
   const all = useSyncExternalStore(subscribeDrafts, allDrafts, allDrafts);
   const drafts = all.filter((d) => d.refused && d.tripId === data.trip.id);
 
-  // The trip may have it all the same, once it loads again: only the answer was lost.
+  // The trip may have it all the same, once it loads again: only the answer was lost. While a
+  // change is on its way the trip shows it as if it were saved, a refused edit included.
+  const pending = useTripPending(data.trip.id);
   useEffect(() => {
+    if (pending) return;
     for (const d of all) if (d.refused && d.tripId === data.trip.id) settleArrived(d, data);
-  }, [all, data]);
+  }, [all, data, pending]);
 
   return drafts.map((d) => <DraftCard key={d.id} draft={d} view={view} />);
 }

@@ -59,30 +59,56 @@ test('a refused expense comes back with everything that was typed', async ({ pag
   await expect(page.locator('#expense-row')).toContainText('₪150');
 });
 
+/** From `lose(true)` on, a POST to `path` arrives but its answer doesn't, nor the trip after it. */
+async function losable(page: Page, path: string) {
+  let lost = false;
+  await page.route(new RegExp(`/trips/[\\w-]+(/${path})?$`), async (route) => {
+    const method = route.request().method();
+    if (!lost || !['GET', 'POST'].includes(method)) return route.fallback();
+    if (method === 'POST') await route.fetch();
+    return route.abort();
+  });
+  return (on: boolean) => void (lost = on);
+}
+
 test('an expense whose answer got lost is saved once, as it was corrected', async ({ page }) => {
   await signIn(page, 'Dana');
   await newTrip(page, 'Kinneret');
   await page.goto(`${page.url()}?tab=money`);
-  // It arrives; its answer doesn't, and neither does the trip after it.
-  let lost = false;
-  await page.route(/\/trips\/[\w-]+(\/expenses)?$/, async (route) => {
-    if (!lost) return route.fallback();
-    if (route.request().method() === 'POST') await route.fetch();
-    else if (route.request().method() !== 'GET') return route.fallback();
-    return route.abort();
-  });
+  const draft = page.locator('#money-draft');
+  const row = page.locator('#expense-row');
+  const lose = await losable(page, 'expenses');
   await page.locator('#trip-add').click();
   await page.locator('#expense-amount').fill('100');
   await page.locator('#expense-what').fill('Ice');
-  lost = true;
+  lose(true);
   await page.locator('#expense-save').click();
   await page.locator('#toast-action').click();
   await page.locator('#expense-amount').fill('130');
-  lost = false;
+  lose(false);
+
+  // The correction is refused: the ₪100 that did arrive doesn't pass for it.
+  await refuse(page, /\/expenses$/, 500);
   await page.locator('#expense-save').click();
-  await expect(page.locator('#expense-row')).toHaveCount(1);
-  await expect(page.locator('#expense-row')).toContainText('₪130');
-  await expect(page.locator('#money-draft')).toHaveCount(0);
+  await expect(row).toContainText('₪100');
+  await expect(draft).toContainText('₪130');
+  await page.unroute(/\/expenses$/);
+
+  // Nor does it when only the edit that follows is refused.
+  await refuse(page, /\/expenses\/[\w-]+$/, 500);
+  await page.locator('#money-draft-fix').click();
+  await page.locator('#expense-save').click();
+  await expect(page.getByText('ההוצאה לא נשמרה')).toBeVisible();
+  await expect(draft).toContainText('₪130');
+  await expect(page.getByText(/^נשמר ·/)).toHaveCount(0);
+  await page.unroute(/\/expenses\/[\w-]+$/);
+
+  await page.locator('#money-draft-fix').click();
+  await expect(page.locator('#expense-amount')).toHaveValue('130');
+  await page.locator('#expense-save').click();
+  await expect(row).toContainText('₪130');
+  await expect(row).toHaveCount(1);
+  await expect(draft).toHaveCount(0);
 });
 
 test('a refused payment can be sent again, or thrown away', async ({ page, browser, baseURL }) => {
@@ -123,6 +149,34 @@ test('a refused payment can be sent again, or thrown away', async ({ page, brows
   await expect(draft).toBeVisible();
   await page.locator('#money-draft-drop').click();
   await page.locator('#money-draft-drop').click();
+  await expect(draft).toHaveCount(0);
+
+  // It arrives, and is corrected; the first one can't be removed, so the second isn't added.
+  await page.unroute(/\/payments$/);
+  const lose = await losable(page, 'payments');
+  await page.locator('#trip-add').click();
+  await page.locator('#payment-amount').fill('11');
+  lose(true);
+  await page.locator('#payment-save').click();
+  await page.locator('#toast-action').click();
+  await page.locator('#payment-amount').fill('12');
+  lose(false);
+  let removable = false;
+  const added: string[] = [];
+  await page.route(/\/payments(\/[\w-]+)?$/, (route) => {
+    const method = route.request().method();
+    if (method === 'POST') added.push(route.request().postData() ?? '');
+    return method === 'DELETE' && !removable
+      ? route.fulfill({ status: 500, json: { error: 'No' } })
+      : route.fallback();
+  });
+  await page.locator('#payment-save').click();
+  await expect(draft).toContainText('₪12');
+  expect(added).toHaveLength(1);
+  removable = true;
+  await page.locator('#money-draft-fix').click();
+  await page.locator('#payment-save').click();
+  await expect(page.getByText('נרשם תשלום של ₪12')).toBeVisible();
   await expect(draft).toHaveCount(0);
   await noa.context().close();
 });

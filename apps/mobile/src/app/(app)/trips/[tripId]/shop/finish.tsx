@@ -1,4 +1,10 @@
-import { formatShekel, RUN_MAX_AGOROT, runSummary } from '@yallist/domain';
+import {
+  formatShekel,
+  owedShares,
+  RUN_MAX_AGOROT,
+  runSummary,
+  type Expense,
+} from '@yallist/domain';
 import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,9 +15,11 @@ import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
 import { Sheet } from '@/components/Sheet';
 import { showToast } from '@/components/Toast';
+import { amountsOf, sharesOf } from '@/features/trip/amountSplit';
 import { useCloseSheet } from '@/features/trip/closeSheet';
 import { deriveTrip } from '@/features/trip/derive';
 import { DraftReason } from '@/features/trip/DraftCards';
+import { sameMoney, savedValues } from '@/features/trip/expenseChanges';
 import { perPersonText } from '@/features/trip/labels';
 import { PeopleLine } from '@/features/trip/PeopleLine';
 import {
@@ -26,12 +34,13 @@ import {
 import { ReceiptField } from '@/features/trip/ReceiptField';
 import { RunParts } from '@/features/trip/RunParts';
 import { runSplit, type PartDraft } from '@/features/trip/runSplit';
-import { sendDraft } from '@/features/trip/sendDraft';
+import { correctExpense, sendDraft } from '@/features/trip/sendDraft';
 import { SharePicker, useShares } from '@/features/trip/SharePicker';
 import { SplitWhy } from '@/features/trip/SplitWhy';
 import { typedAmount } from '@/features/trip/typedAmount';
 import { perWeightText, WeightList } from '@/features/trip/WeightList';
 import { he } from '@/i18n/he';
+import { spentDay, today } from '@/lib/dates';
 import { newId } from '@/lib/newId';
 import { testId } from '@/lib/testId';
 import { findDraft, type RunDraft } from '@/state/moneyDrafts';
@@ -121,6 +130,14 @@ function FinishRunBody({
 
   const save = () => {
     if (!valid || inCart.length === 0) return;
+    const sent = { amountAgorot: agorot, shares, parts: split.parts, weights: used };
+    const values = {
+      ...sent,
+      description: he.shop.finish.expense,
+      paidBy: me,
+      spentOn: today(),
+      ...(split.parts.length > 0 && { owed: owedShares(sent) }),
+    };
     close(() =>
       sendDraft(
         act,
@@ -134,6 +151,7 @@ function FinishRunBody({
           itemIds: inCart.map((i) => i.id),
           amount,
           shares,
+          values,
           parts,
           choice: { mode, ...(weighted && { weights: used }) },
           receipt,
@@ -141,11 +159,31 @@ function FinishRunBody({
         {
           type: 'finishRun',
           runId,
-          amountAgorot: agorot,
-          shares,
-          parts: split.parts,
-          weights: used,
+          ...sent,
           receipt,
+        },
+        (answer) => {
+          const saved = answer as Expense;
+          if (!draft || sameMoney(savedValues(saved), values)) return;
+          const spentOn = spentDay(saved);
+          correctExpense(
+            act,
+            saved,
+            {
+              kind: 'expense',
+              tripId,
+              refused: false,
+              values: { ...values, description: saved.description, spentOn },
+              amount,
+              what: saved.description,
+              payer: me,
+              day: spentOn,
+              shares: sharesOf(sent),
+              amounts: split.parts.length > 0 ? amountsOf(sent) : {},
+              choice: split.parts.length > 0 ? { mode: 'parts' } : { mode, weights: used },
+            },
+            () => showToast(he.editExpense.saved(formatShekel(agorot)), 'success'),
+          );
         },
       ),
     );

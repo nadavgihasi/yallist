@@ -86,9 +86,10 @@ function Form({ data, draft }: { data: TripData; draft?: PaymentDraft }) {
         const same =
           first.fromUser === from && first.toUser === to && first.amountAgorot === agorot;
         if (!draft || same) return said();
-        // It arrived the first time, before it was corrected: the corrected one takes its place.
-        act({ type: 'deletePayment', paymentId: draft.id });
-        record(newId(), said);
+        // It arrived the first time, before it was corrected. The corrected one takes its place,
+        // but only once that one is gone, or both would count.
+        const remove = { type: 'deletePayment' as const, paymentId: draft.id };
+        sendDraft(act, { ...typed, id: draft.id }, remove, () => record(newId(), said));
       });
     });
   };
