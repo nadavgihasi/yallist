@@ -56,7 +56,17 @@ The three directions drawn from this are in [directions/](directions/) (`a.png`,
 
 ## The five tasks today
 
-TBD: tap counts for (1) open a trip and join by link, (2) take something to bring, (3) see what is still missing, (4) add an expense, (5) find when and where we meet.
+Counted by the Trip user in the running app at 390×844 on 31 December 2026. Every tap counts, also into a field; typing doesn't. A scroll is one swipe.
+
+| Task | Organizer, from home | Guest | Where they stopped to think |
+| --- | --- | --- | --- |
+| 1. Open a trip, and join by link | 1 tap; an invitation ready to send: 2 | from the link: 2 | Nowhere. The invitation is the best screen |
+| 2. Take something to bring | 2 taps, 1 scroll; by the natural route 5 taps, 1 scroll | 2; while joining, 1 more | "חסרים 9" opened shopping. Moving to gear jumped to the top and dropped the filter |
+| 3. See what is still missing | 4 taps, 2 scrolls | 3 taps, 2 scrolls | It says 9 on top and 4 + 5 in the tabs, and there is never one list |
+| 4. Add an expense | 6 | 5 | The amount isn't focused, the chosen payer is off the screen, and "8 אנשים, מתחלקים ל־6" doesn't say who |
+| 5. Find when and where we meet | 1 | 0 | The hour and the place are there, but not the day |
+
+Their one wish: "חסרים" opens a single list of everything missing, gear and shopping, with buttons to take it.
 
 ## What good apps do
 
