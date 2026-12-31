@@ -75,7 +75,7 @@ Weight 900 (`Rubik_900Black`) must be added to the app's fonts.
 - "הוצאה חדשה" is white while I owe or am owed, and filled when mine is settled.
 - **Mine is settled, others' isn't.** "אצלך / הכול סגור": I stand on the horizon, the others stay on hills or in water, and one line says "נשארו 2 העברות בין אחרים."
 - **All settled.** "אצל כולם / הכול סגור": everyone is on the horizon.
-- "המצב של כולם" is one closed row on the phone, whose second line says what is in it. On wide the transfers and WhatsApp show, and "היתרה של כל אחד", with "רישום תשלום", is a closed row, so no debt is listed twice. A name is written as the person wrote it.
+- "המצב של כולם" is one closed row on the phone, whose second line says what is in it. On wide, when I'm owed, the transfers and WhatsApp show, and "היתרה של כל אחד", with "רישום תשלום", is a closed row, so no debt is listed twice. A name is written as the person wrote it.
 - Twelve people fit on 390 and 320 without scrolling. A side has seven places. With more people the seventh is "+4", for the smallest sums and never for me.
 - An expense has the face of who paid, its name, and the payer's name on a line of its own, "אני" for mine.
 - The scale never goes under ₪100, so ₪8 doesn't look like a mountain.
@@ -101,7 +101,7 @@ Weight 900 (`Rubik_900Black`) must be added to the app's fonts.
 | Receipts | An icon on a row that has one opens it; adding one is inside the expense | 1, adding 2 |
 | Money history | "היסטוריית הכסף", after the last expense | 1 |
 
-- On wide the transfers show with no tap. Balances and "רישום תשלום" take as many taps as on the phone.
+- On wide the transfers show with no tap when I'm owed. Balances and "רישום תשלום" take as many taps as on the phone.
 - What the server refused stays on top of the card until it is fixed, as today.
 
 ## Friends
@@ -121,7 +121,13 @@ Weight 900 (`Rubik_900Black`) must be added to the app's fonts.
 - **During:** the sun says "יום 2 מתוך 3", high on the first day and lower each day. Where we are (it opens the details; no Waze to where you already are), today's meals with the next one in bold, one thing still to buy, the ride home. "+ הוצאה" replaces the invitation in the scene.
 - **After:** the evening scene with everyone beside the tent, clear of it, "היה טיול!" and "סיכום לקבוצה". My open sum leads to settling up, without a name, because people screenshot this screen. Then who took what, the total, the album and "יוצאים שוב?".
 
-![The same three on desktop](a4-days-wide.png)
+![The same three on tablet and desktop](a4-days-wide.png)
+
+On wide one thing leads, in the **wide lead** size (48/54, 900; 36/38 above 16 characters) on the line of the trip's name. What belongs to it follows in a wide column, and the rest stands in a second one, 356px wide. Tablet has the same order in one column.
+
+- **Evening before:** "לארוז הערב" with 72px rows to tick, then what is missing. Beside it, tomorrow by the clock: the ride, where we meet, when we get in, the first meal.
+- **During:** the next meal and who cooks, the one thing still to buy, then tomorrow's first things. A meal already eaten is only in the menu ("לתפריט").
+- **After:** my open sum with the filled "להתחשבנות" on the paper, not in a white card; the photos; who took what. With nothing open, "מי לקח מה" leads.
 
 ## Wide
 
@@ -129,12 +135,26 @@ Weight 900 (`Rubik_900Black`) must be added to the app's fonts.
 
 - From 744px the scene becomes a full-height panel at the start side, 290px wide, 340 from 1024. It carries the name, the sun, the four tabs on its night ground and the invitation. The cover is drawn at its own size, so nothing is stretched or repeated.
 - **The panel is the only picture.** Beside it is plain paper, so two horizons never meet. In money the panel itself becomes the hills and the water, with my number under the trip's name and the tabs where they were. The list has no walk and friends has no strip: their headline says the same, and the sun is already there. When everything is covered, and after the trip, evening falls in the panel.
-- Every place starts with a heading on the line of the trip's name in the panel, 62px from the top. Tablet: one column. Desktop: two, whose headings are on that same line; their outer edges are 40px from the panel and the screen.
+- Every place starts with a heading on the line of the trip's name in the panel, 62px from the top. Tablet: one column. Desktop: two, whose headings are on that same line; their outer edges are 40px from the panel and the screen. They are equal, except on the evening before, the days and after.
 - **Trip:** "לפני שיוצאים" (when and where, the white card, my things) beside "מה אוכלים", one line for what the others bring ("האחרים מביאים 7 דברים", opens חברים), where we sleep and my sum.
 - **List:** להביא beside לקנות. The add field runs from the outer edge of one column to the outer edge of the other.
-- **Money:** transfers and everyone beside expenses. "הוצאה חדשה" is a white pill beside the heading "הוצאות", not at the bottom.
+- **Money:** transfers and everyone beside expenses. The number is 158px from the top, or 8px under the dates when the name takes three lines. "הוצאה חדשה" is a white pill beside the heading "הוצאות", not at the bottom.
 - **Friends:** people beside "הטיול". Leaving and deleting stand at the foot of the page. Whoever waits has their face, here and on the phone.
-- Under 744px: the phone layout, at most 448px.
+- When I owe, "המצב של כולם" is one closed row on wide too: other people's debts aren't my business while mine is open. When I'm owed, the transfers show.
+- On tablet the land moves 16px towards the start side, so that the tent isn't cut.
+- Under 744px, or under 600px high (a phone on its side): the phone layout, at most 448px.
+
+### Low windows
+
+![600, 680 and 767px high, then a long name on desktop and tablet](a4-low.png)
+
+From 600 to 767px high, as on a small laptop, the panel has less in it, and nothing collides:
+
+- The invitation (or "הוצאה", or "סיכום לקבוצה") moves to the arrow's line, as on the phone. The tab rows are 44px, on a ground of 206px. On home the ground is 92px, with the faces and the head count in one row.
+- The horizon is 92px above the ground, 64 in money.
+- The sun takes what is left: its radius is (horizon − end of the dates − 14) / 2.34, at most 74, so its halo clears the dates.
+- A name over 30 characters is 22/26. In money the number is 46px, 8px under the dates, and "צריכים להעביר" stands beside the faces.
+- After a trip whose name is over 18 characters, the dates have a line of their own, at every height.
 
 ![Owing, on tablet and desktop](a4-money-wide.png)
 
