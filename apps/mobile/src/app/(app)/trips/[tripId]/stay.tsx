@@ -1,7 +1,7 @@
 import { isMeetupPlace, MEETUP_MAX, STAY_NOTE_MAX } from '@yallist/domain';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { TextField } from '@/components/Fields';
 import { PillButton } from '@/components/PillButton';
@@ -158,5 +158,12 @@ const styles = StyleSheet.create({
   half: { flex: 1 },
   tile: { flexDirection: 'row' },
   clear: { alignSelf: 'flex-start' },
-  note: { minHeight: 112, maxHeight: 208, paddingVertical: space[3], textAlignVertical: 'top' },
+  note: {
+    minHeight: 112,
+    maxHeight: 208,
+    paddingVertical: space[3],
+    textAlignVertical: 'top',
+    // A phone's field grows with its text by itself; a browser's has to be told.
+    ...(Platform.OS === 'web' && ({ fieldSizing: 'content' } as object)),
+  },
 });

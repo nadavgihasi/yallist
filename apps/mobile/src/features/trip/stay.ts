@@ -40,10 +40,10 @@ export function stayChanges(
   return Object.fromEntries(keys.filter((k) => next[k] !== opened[k]).map((k) => [k, next[k]]));
 }
 
-/** The note cut around its links to booking sites; a full stop after a link isn't part of it. */
+/** The note cut around its links to booking sites; what's typed around a link isn't part of it. */
 export function noteParts(note: string): { text: string; url?: string }[] {
   return note
-    .split(/(https:\/\/\S*[^\s.,;:!?)\]}"'״׳])/)
+    .split(/(https:\/\/[^\s<>\u0590-\u05FF]*[^\s<>\u0590-\u05FF.,;:!?)\]}"'*~])/)
     .filter(Boolean)
     .map((text) => {
       const url = parseBookingUrl(text);

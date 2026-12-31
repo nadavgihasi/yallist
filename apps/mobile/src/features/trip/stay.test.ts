@@ -42,4 +42,13 @@ describe('noteParts', () => {
     expect(parts.filter((p) => p.url).map((p) => p.url)).toEqual(['https://www.booking.com/x?a=1']);
     expect(parts.map((p) => p.text).join('')).toBe(note);
   });
+
+  it('leaves out what was typed around a link: bold from WhatsApp, brackets, Hebrew', () => {
+    const url = 'https://www.booking.com/star';
+    for (const note of [`*${url}*`, `<${url}>`, `(${url}).`, `${url}קוד 25`]) {
+      const parts = noteParts(note);
+      expect(parts.find((p) => p.url)).toEqual({ text: url, url });
+      expect(parts.map((p) => p.text).join('')).toBe(note);
+    }
+  });
 });
