@@ -66,7 +66,12 @@ export default function ItemSheet() {
         tripId={tripId}
         item={item}
         onSubmit={(edited, _claim, newCategory) => {
-          act({ type: 'editItem', itemId, changes: toChanges(edited, editing), newCategory });
+          act({
+            type: 'editItem',
+            itemId,
+            changes: toChanges(edited, editing),
+            newCategory: newCategory ? { id: newId(), name: newCategory } : undefined,
+          });
           setEditing(undefined);
         }}
         onClose={() => setEditing(undefined)}

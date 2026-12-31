@@ -18,6 +18,7 @@ import { buyItemText, buyQuantity } from '@/features/trip/labels';
 import { forgottenMatch, shopList } from '@/features/trip/shopList';
 import { dropUndo } from '@/features/trip/useClaim';
 import { he } from '@/i18n/he';
+import { newId } from '@/lib/newId';
 import { testId } from '@/lib/testId';
 import { useMe } from '@/state/store';
 import { useFinishWaiting, useTripAction, useTripQuery, useTripUpdates } from '@/state/trips';
@@ -107,6 +108,7 @@ function ShopRunBody({
     if (match) return addToRun(match.item.id);
     act({
       type: 'addItem',
+      id: newId(),
       item: { list: 'buy', name, kind: 'single', quantityNeeded: 1, categoryId: null },
       claim: 0,
       runId,

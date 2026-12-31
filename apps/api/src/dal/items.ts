@@ -8,9 +8,9 @@ import { insertCategories, listCategories } from './categories';
 
 type NewItem = Omit<
   typeof items.$inferInsert,
-  'id' | 'tripId' | 'position' | 'createdBy' | 'legacyCategory'
+  'tripId' | 'position' | 'createdBy' | 'legacyCategory'
 >;
-type ItemChanges = Partial<NewItem & { position: number }>;
+type ItemChanges = Partial<Omit<NewItem, 'id'> & { position: number }>;
 
 /** A live (not deleted) item of the trip. Writes pass `lock`: claims and edits run one at a time. */
 export async function findItem(
@@ -24,6 +24,12 @@ export async function findItem(
     .from(items)
     .where(and(eq(items.id, itemId), eq(items.tripId, tripId), isNull(items.deletedAt)));
   const [item] = await (lock ? query.for('update') : query);
+  return item;
+}
+
+/** By the id its creator chose: any trip's, deleted ones too. */
+export async function findItemById(tx: Executor, itemId: string) {
+  const [item] = await tx.select().from(items).where(eq(items.id, itemId));
   return item;
 }
 

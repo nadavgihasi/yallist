@@ -2,19 +2,26 @@ import { claimCap, claimedQuantity, PER_PEOPLE_MAX, storedQuantity } from '@yall
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import { fail, validate } from '../access';
+import { clientId, fail, validate } from '../access';
 import { requireUser, type Auth } from '../auth';
 import { logActivity } from '../dal/activity';
 import { bagMarks, inBag } from '../dal/bag';
 import { lockCategory } from '../dal/categories';
 import { lockClaims, setClaim, setPacked } from '../dal/claims';
 import { findPurchase } from '../dal/expenses';
-import { appendItem, deleteItem, endOfList, lockItem, updateItem } from '../dal/items';
+import {
+  appendItem,
+  deleteItem,
+  endOfList,
+  findItemById,
+  lockItem,
+  updateItem,
+} from '../dal/items';
 import { lockMeal } from '../dal/meals';
 import { countPeople, lockMembers, requireMember } from '../dal/members';
 import type { Db } from '../db/client';
 import { KINDS, LISTS } from '../db/schema';
-import { transact, type Tx } from '../db/tx';
+import { transact, transactCreate, type Tx } from '../db/tx';
 import { toItem } from '../trip-data';
 
 const text = (maxLength: number) => z.string().trim().min(1).max(maxLength);
@@ -45,6 +52,7 @@ const RULE_KIND = 'Only a qty item follows the group';
 
 const addItem = z
   .object({
+    id: clientId,
     ...itemFields,
     list: z.enum(LISTS),
     kind: z.enum(KINDS),
@@ -130,6 +138,18 @@ async function requireAssigner(tx: Tx, tripId: string, me: string, userId: strin
   if (!active(userId)) throw fail(404, 'Member not found');
 }
 
+/**
+ * The item an earlier send of this create added, as it is now: it wins over what this one says.
+ * Undefined: none yet. One that was deleted since isn't added back.
+ */
+async function sentItem(tx: Tx, tripId: string, me: string, id: string) {
+  const item = await findItemById(tx, id);
+  if (!item) return undefined;
+  if (item.tripId !== tripId || item.createdBy !== me) throw fail(409, 'Id already used');
+  if (item.deletedAt) throw fail(410, 'The item was deleted');
+  return item;
+}
+
 const tripParam = z.object({ tripId: z.uuid() });
 const itemParam = z.object({ tripId: z.uuid(), itemId: z.uuid() });
 
@@ -146,8 +166,11 @@ export const itemRoutes = (auth: Auth, db: Db) =>
       const { tripId } = c.req.valid('param');
       const input = c.req.valid('json');
       const me = c.var.user.id;
-      const item = await transact(db, async (tx) => {
+      const item = await transactCreate(db, async (tx) => {
         await requireMember(tx, tripId, me, { lock: true });
+        // Before the checks below, which a repeat could fail: its category may be gone by now.
+        const sent = input.id && (await sentItem(tx, tripId, me, input.id));
+        if (sent) return toItem(sent, await countPeople(tx, tripId));
         const mealId = await mealFor(tx, tripId, input.mealId);
         const category = await categoryFor(tx, tripId, input.categoryId);
         if (category && category.list !== input.list) throw fail(400, CATEGORY_RULE);

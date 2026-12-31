@@ -18,7 +18,7 @@ import { isOwnEvent, REALTIME_HOST, watch } from '@/lib/realtime';
 
 import { activityKey } from './moneyHistory';
 import { uploadReceipt } from './receipts';
-import { applyAction, type Action, type ItemChanges } from './reducer';
+import { applyAction, type Action, type ItemChanges, type NewCategory } from './reducer';
 import { refusalText } from './refusal';
 import { useMe } from './store';
 import type { TripData } from './types';
@@ -200,16 +200,16 @@ async function send(tripId: string, action: Action): Promise<unknown> {
   const trip = api.trips[':tripId'];
   const param = { tripId };
   /** The item, put into a category created for it first when `newCategory` is given. */
-  const withNewCategory = async <T extends ItemChanges>(item: T, newCategory?: string) => {
+  const withNewCategory = async <T extends ItemChanges>(item: T, newCategory?: NewCategory) => {
     if (!newCategory) return item;
-    const json = { list: item.list, name: newCategory };
+    const json = { list: item.list, ...newCategory };
     const category = await parseResponse(trip.categories.$post({ param, json })).catch(
       async (error: unknown) => {
         // An earlier change that waited with this one, or another member, made it meanwhile.
         if (statusOf(error) !== 409) throw error;
         const { categories } = await parseResponse(trip.$get({ param }));
         const made = categories.find(
-          (c) => c.list === item.list && c.name.toLowerCase() === newCategory.toLowerCase(),
+          (c) => c.list === item.list && c.name.toLowerCase() === newCategory.name.toLowerCase(),
         );
         if (!made) throw error;
         return made;
@@ -235,7 +235,7 @@ async function send(tripId: string, action: Action): Promise<unknown> {
         }),
       );
     case 'addItem': {
-      const json = await withNewCategory(action.item, action.newCategory);
+      const json = { ...(await withNewCategory(action.item, action.newCategory)), id: action.id };
       const item = await parseResponse(trip.items.$post({ param, json }));
       if (action.runId) {
         return parseResponse(
@@ -264,8 +264,8 @@ async function send(tripId: string, action: Action): Promise<unknown> {
         }),
       );
     case 'addCategory': {
-      const { list, name, color } = action;
-      return parseResponse(trip.categories.$post({ param, json: { list, name, color } }));
+      const { id, list, name, color } = action;
+      return parseResponse(trip.categories.$post({ param, json: { id, list, name, color } }));
     }
     case 'editCategory': {
       const { categoryId, name, color } = action;

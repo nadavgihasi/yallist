@@ -17,7 +17,7 @@ describe('refusalText', () => {
   it.each<[Action, string]>([
     [claim, he.errors.claimTaken],
     [{ type: 'addToRun', runId: 'r', itemId: 'i' }, he.errors.claimTaken],
-    [{ type: 'addCategory', list: 'buy', name: 'קירור' }, he.errors.categoryExists],
+    [{ type: 'addCategory', id: 'c', list: 'buy', name: 'קירור' }, he.errors.categoryExists],
     [{ type: 'editCategory', categoryId: 'c' }, he.errors.categoryExists],
     [
       { type: 'editItem', itemId: 'i', changes: { ...item, categoryId: null } },
@@ -26,10 +26,10 @@ describe('refusalText', () => {
     [{ type: 'setInCart', itemId: 'i', inCart: true }, he.errors.runOver],
     [{ type: 'cancelRun', runId: 'r' }, he.errors.runOver],
     [
-      { type: 'addItem', item: { ...item, categoryId: null }, claim: 0, runId: 'r' },
+      { type: 'addItem', id: 'i', item: { ...item, categoryId: null }, claim: 0, runId: 'r' },
       he.errors.runOver,
     ],
-    [{ type: 'addItem', item: { ...item, categoryId: null }, claim: 0 }, he.errors.failed],
+    [{ type: 'addItem', id: 'i', item: { ...item, categoryId: null }, claim: 0 }, he.errors.failed],
     [{ type: 'deleteItem', itemId: 'i' }, he.errors.failed],
   ])('says why %o was refused as a conflict', (action, text) => {
     expect(refusalText(action, 409)).toBe(text);

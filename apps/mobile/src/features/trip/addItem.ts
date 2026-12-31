@@ -33,6 +33,34 @@ export const saved = (act: Act, action: Action, online: boolean): Promise<void> 
     if (!online) resolve();
   });
 
+/** The ids of what the add sheet sent last. */
+export interface SentIds {
+  item: string;
+  category: string;
+  typed: string;
+}
+
+/**
+ * The ids to save with. Saving again after a lost answer keeps them, so nothing is added twice;
+ * once something was changed they are new, or the API would answer with the first version.
+ * Compared by what the person chose: the first save may have made the category, which then has an
+ * id in the trip, and a rule's number follows who's coming.
+ */
+export function sameIds(
+  last: SentIds | undefined,
+  item: NewItemInput,
+  category: string | undefined,
+  newId: () => string,
+): SentIds {
+  const typed = JSON.stringify({
+    ...item,
+    categoryId: undefined,
+    quantityNeeded: item.perPeople ? undefined : item.quantityNeeded,
+    category,
+  });
+  return last?.typed === typed ? last : { item: newId(), category: newId(), typed };
+}
+
 /** Marks the "new category" chip as the picked category. */
 export const NEW = 'new';
 

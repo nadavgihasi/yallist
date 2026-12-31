@@ -25,6 +25,15 @@ export async function lockCategory(tx: Tx, tripId: string, categoryId: string) {
   return category;
 }
 
+/** By the id its creator chose: any trip's. */
+export async function findCategoryById(tx: Executor, categoryId: string) {
+  const [category] = await tx
+    .select()
+    .from(tripCategories)
+    .where(eq(tripCategories.id, categoryId));
+  return category;
+}
+
 /** 409 if the list has another category of that name, ignoring case. */
 export async function assertNameFree(
   tx: Executor,
@@ -54,6 +63,7 @@ export async function appendCategory(
   list: List,
   name: string,
   color: number | null = null,
+  id?: string,
 ) {
   const [last] = await tx
     .select({ position: max(tripCategories.position) })
@@ -61,7 +71,7 @@ export async function appendCategory(
     .where(and(eq(tripCategories.tripId, tripId), eq(tripCategories.list, list)));
   const [created] = await tx
     .insert(tripCategories)
-    .values({ tripId, list, name, color, position: (last?.position ?? -1) + 1 })
+    .values({ id, tripId, list, name, color, position: (last?.position ?? -1) + 1 })
     .returning();
   return created!;
 }

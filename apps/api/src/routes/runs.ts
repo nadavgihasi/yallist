@@ -75,7 +75,10 @@ async function ineligible(tx: Tx, tripId: string, itemId: string, me: string) {
   const claims = await lockClaims(tx, itemId);
   // What only I said I'd buy comes along, unless a run of mine already has it.
   const taken = claims.find((cl) => cl.userId !== me) ?? claims.find((cl) => cl.runId);
-  if (taken) return { item, reason: 'claimed' as const, claimedBy: taken.userId };
+  if (taken) {
+    const onRun = claims.find((cl) => cl.userId === me)?.runId;
+    return { item, reason: 'claimed' as const, claimedBy: taken.userId, onRun };
+  }
   if (await findPurchase(tx, itemId)) return { item, reason: 'bought' as const };
   return { item, held: claims[0]?.quantity };
 }
@@ -137,7 +140,9 @@ export const runRoutes = (auth: Auth, db: Db) =>
         await transact(db, async (tx) => {
           await requireMember(tx, tripId, me, { lock: true });
           const run = await lockActiveRun(tx, tripId, runId, me);
-          const { item, reason, held } = await ineligible(tx, tripId, itemId, me);
+          const { item, reason, held, onRun } = await ineligible(tx, tripId, itemId, me);
+          // Sent again after its answer was lost.
+          if (onRun === run.id) return;
           if (reason === 'gone') throw fail(404, 'Item not found');
           if (reason === 'claimed') throw fail(409, 'Already claimed');
           if (reason === 'bought') throw fail(409, 'Already bought');

@@ -515,7 +515,8 @@ describe.skipIf(!DATABASE_URL)('shopping runs', () => {
     expect((await start(stranger, tripId, buy)).status).toBe(404);
 
     expect((await add(a)).status).toBe(200);
-    expect((await add(a)).status).toBe(409);
+    // Sent again after a lost answer.
+    expect((await add(a)).status).toBe(200);
     expect((await detail(a, tripId)).claims.filter((cl) => cl.runId === id)).toHaveLength(2);
   });
 

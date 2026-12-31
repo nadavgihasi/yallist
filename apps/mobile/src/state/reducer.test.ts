@@ -214,7 +214,8 @@ describe('editItem', () => {
     const changes = { ...chairs, categoryId: null };
     const out = applyAction(trip(), { type: 'editItem', itemId: 'chairs', changes }, 'me');
     expect(out.items[0]).toEqual({ ...chairs, categoryId: undefined });
-    const action = { type: 'editItem', itemId: 'chairs', changes, newCategory: 'חדש' } as const;
+    const newCategory = { id: 'c9', name: 'חדש' };
+    const action = { type: 'editItem', itemId: 'chairs', changes, newCategory } as const;
     expect(applyAction(trip(), action, 'me').items[0]).toEqual(chairs);
   });
 });
@@ -398,6 +399,7 @@ describe('changes that need a server id', () => {
     const t = trip();
     const action = {
       type: 'addItem',
+      id: 'i9',
       item: { list: 'buy', name: 'אבטיח', kind: 'single', quantityNeeded: 1, categoryId: null },
       claim: 1,
     } as const;

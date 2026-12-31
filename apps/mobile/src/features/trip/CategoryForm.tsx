@@ -7,6 +7,7 @@ import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
 import { Sheet } from '@/components/Sheet';
 import { he } from '@/i18n/he';
+import { newId } from '@/lib/newId';
 import { useTrip, useTripAction } from '@/state/trips';
 import { accents, colors, fonts, size, space } from '@/theme';
 
@@ -55,6 +56,7 @@ export function CategoryForm({
       if (!category) {
         act({
           type: 'addCategory',
+          id: newId(),
           list,
           name: trimmed,
           ...(picked !== null && { color: picked }),

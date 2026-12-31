@@ -82,6 +82,12 @@ export type MyRide =
   | { kind: 'seat'; driverId: string }
   | { kind: 'own' };
 
+/** A category to create for an item. `id`: as an item's own. */
+export interface NewCategory {
+  id: string;
+  name: string;
+}
+
 /** A change to a trip, sent to the API by `useTripAction`. */
 export type Action =
   /**
@@ -91,16 +97,24 @@ export type Action =
   | { type: 'setClaim'; itemId: string; quantity: number; userId?: string; from?: string }
   /** Packs or unpacks my claim on the item. */
   | { type: 'setPacked'; itemId: string; packed: boolean }
-  // `newCategory`: create a category of that name first, and put the item in it.
+  // `id`: the app's own, so that sending it again adds nothing.
+  // `newCategory`: created first, and the item put in it.
   // `runId`: added in the store, so it joins my shopping run too.
-  | { type: 'addItem'; item: NewItemInput; claim: number; newCategory?: string; runId?: string }
+  | {
+      type: 'addItem';
+      id: string;
+      item: NewItemInput;
+      claim: number;
+      newCategory?: NewCategory;
+      runId?: string;
+    }
   | { type: 'deleteItem'; itemId: string }
   // Typed on a meal's sheet. `id` and `at` are the app's own, for the rows shown until the API
   // answers (`isPending`).
   | { type: 'addIngredients'; mealId: string; items: BulkItem[]; id: string; at: string }
-  | { type: 'editItem'; itemId: string; changes: ItemChanges; newCategory?: string }
+  | { type: 'editItem'; itemId: string; changes: ItemChanges; newCategory?: NewCategory }
   // `color`: an accent index (`Category.color`); null or absent: by its place on the list.
-  | { type: 'addCategory'; list: ListKind; name: string; color?: number | null }
+  | { type: 'addCategory'; id: string; list: ListKind; name: string; color?: number | null }
   | { type: 'editCategory'; categoryId: string; name?: string; color?: number | null }
   | { type: 'reorderCategories'; list: ListKind; categoryIds: string[] }
   | { type: 'deleteCategory'; categoryId: string }

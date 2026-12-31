@@ -18,6 +18,7 @@ import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { Progress } from '@/components/Progress';
 import { he, packedCount } from '@/i18n/he';
+import { newId } from '@/lib/newId';
 import { testId } from '@/lib/testId';
 import { useBag } from '@/state/bag';
 import { useTripAction } from '@/state/trips';
@@ -258,6 +259,7 @@ export function ListTab({
                   onPress={() =>
                     act({
                       type: 'addItem',
+                      id: newId(),
                       item: { list, name, kind: 'single', quantityNeeded: 1, categoryId: null },
                       claim: 0,
                     })

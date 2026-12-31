@@ -104,6 +104,25 @@ export function activityAbout(
     .orderBy(asc(activity.createdAt), asc(activity.id));
 }
 
+/**
+ * Who added the category, by its log entry (the table doesn't say); undefined: the trip never had
+ * it, or it's older than the log.
+ */
+export async function categoryAddedBy(tx: Executor, tripId: string, categoryId: string) {
+  const [row] = await tx
+    .select({ actor: activity.actor })
+    .from(activity)
+    .where(
+      and(
+        eq(activity.tripId, tripId),
+        eq(activity.type, 'category_added'),
+        sql`${activity.payload}->>'categoryId' = ${categoryId}`,
+      ),
+    )
+    .limit(1);
+  return row;
+}
+
 /** Whether the trip had this meal, and someone deleted it. */
 export async function mealWasDeleted(tx: Executor, tripId: string, mealId: string) {
   const [row] = await tx

@@ -112,7 +112,28 @@ describe('typed ingredients', () => {
 
 describe('an item with a new category', () => {
   const item = { list: 'buy' as const, name: 'פחמים', kind: 'single' as const, quantityNeeded: 1 };
-  const add = { type: 'addItem' as const, item, claim: 0, newCategory: 'בישול' };
+  const add = {
+    type: 'addItem' as const,
+    id: 'i1',
+    item,
+    claim: 0,
+    newCategory: { id: 'c9', name: 'בישול' },
+  };
+
+  it('is sent with the ids of its action, however often', async () => {
+    mocks.respond = () => Promise.resolve(Response.json({ id: 'c9' }));
+    await run(change(), add);
+    await run(change(), add);
+    const requests = [
+      {
+        method: 'POST',
+        path: '/trips/t1/categories',
+        body: { id: 'c9', list: 'buy', name: 'בישול' },
+      },
+      { method: 'POST', path: '/trips/t1/items', body: { ...item, categoryId: 'c9', id: 'i1' } },
+    ];
+    expect(mocks.requests).toEqual([...requests, ...requests]);
+  });
 
   it('goes into the one of that name, when it was made meanwhile', async () => {
     const taken = { id: 'c1', list: 'buy', name: 'בישול' };
@@ -129,7 +150,7 @@ describe('an item with a new category', () => {
     expect(mocks.requests.at(-1)).toEqual({
       method: 'POST',
       path: '/trips/t1/items',
-      body: { ...item, categoryId: 'c1' },
+      body: { ...item, categoryId: 'c1', id: 'i1' },
     });
   });
 
@@ -150,8 +171,8 @@ describe('a new item with a rule that the person takes whole', () => {
       categoryId: null,
     };
     mocks.respond = () => Promise.resolve(Response.json({ id: 'i1', quantityNeeded: 1 }));
-    await run(change(), { type: 'addItem', item, claim: 2 });
-    expect(mocks.requests.map((r) => r.body)).toEqual([item, { quantity: 1 }]);
+    await run(change(), { type: 'addItem', id: 'i1', item, claim: 2 });
+    expect(mocks.requests.map((r) => r.body)).toEqual([{ ...item, id: 'i1' }, { quantity: 1 }]);
   });
 });
 

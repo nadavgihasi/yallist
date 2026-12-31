@@ -8,6 +8,7 @@ import {
   fillFromCatalog,
   fixedQuantity,
   NEW,
+  sameIds,
   saved,
   toChanges,
   toSave,
@@ -15,11 +16,12 @@ import {
   type Draft,
 } from './addItem';
 
-const add: Action = {
+const add = {
   type: 'addItem',
+  id: 'i1',
   item: { list: 'bring', name: 'אוהל', kind: 'single', quantityNeeded: 1, categoryId: null },
   claim: 0,
-};
+} satisfies Action;
 
 describe('saved', () => {
   it('waits for the API before the sheet may close', async () => {
@@ -42,6 +44,32 @@ describe('saved', () => {
     let sent = false;
     await saved(() => (sent = true), add, false);
     expect(sent).toBe(true);
+  });
+});
+
+describe('sameIds', () => {
+  const ids = ['i1', 'c1', 'i2', 'c2', 'i3', 'c3'];
+
+  it('keeps them for the same save, and gives new ones once it was changed', () => {
+    let at = 0;
+    const next = () => ids[at++]!;
+    const first = sameIds(undefined, add.item, 'לינה', next);
+    expect(first).toMatchObject({ item: 'i1', category: 'c1' });
+    expect(sameIds(first, { ...add.item }, 'לינה', next)).toBe(first);
+    const renamed = sameIds(first, { ...add.item, name: 'ציליה' }, 'לינה', next);
+    expect(renamed).toMatchObject({ item: 'i2', category: 'c2' });
+    expect(sameIds(renamed, { ...add.item, name: 'ציליה' }, 'שינה', next).item).toBe('i3');
+  });
+
+  it('keeps them once the category has an id, or a rule counts more people', () => {
+    let at = 0;
+    const next = () => ids[at++]!;
+    const pot = { ...add.item, kind: 'qty' as const, perPeople: 4, quantityNeeded: 2 };
+    const first = sameIds(undefined, pot, 'לינה', next);
+    const again = { ...pot, categoryId: 'made', quantityNeeded: 3 };
+    expect(sameIds(first, again, 'לינה', next)).toBe(first);
+    const fixed = sameIds(first, { ...pot, perPeople: undefined }, 'לינה', next);
+    expect(fixed.item).toBe('i2');
   });
 });
 

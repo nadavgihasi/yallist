@@ -120,7 +120,13 @@ function Ingredients({ data, meal, close }: { data: TripData; meal: Meal; close:
   };
   const again = (line: BulkItem) => {
     const { item, newCategory } = addAgain(line, data.categories, meal.id);
-    act({ type: 'addItem', item, claim: 0, newCategory });
+    act({
+      type: 'addItem',
+      id: newId(),
+      item,
+      claim: 0,
+      newCategory: newCategory ? { id: newId(), name: newCategory } : undefined,
+    });
     setNote(undefined);
     setFlash({ name: item.name });
     input.current?.focus();
