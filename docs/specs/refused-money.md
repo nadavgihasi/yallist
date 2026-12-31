@@ -60,8 +60,8 @@ For these actions `useTripAction`'s generic `refusalText` toast is replaced, not
 - If someone in it left, the existing `payerLeft` / `sharesLeft` lines already say so.
 - An edit of an expense that was deleted meanwhile opens as a new one.
 - Run: still active → `shop/finish?draft=`. Over, and I have an expense for its items → that expense's edit form with
-  the typed total, so it's never counted twice, and the photo goes to it. Otherwise a new expense with total, shares, receipt and what `קניות`,
-  plus `הקנייה כבר נסגרה. החלקים הנפרדים לא עוברים לכאן.`
+  the typed total and split, its parts as what each person pays, so it's never counted twice, and the photo goes to it. Otherwise a new expense with total, split, receipt and what `קניות`,
+  plus `הקנייה כבר נסגרה. בודקים כמה כל אחד משלם ושומרים שוב.`
 - Closing the reopened form keeps the draft. Saving drops it and follows the same flow.
 - Offline and the app closed: the draft is lost with the queued change (unchanged; out of scope).
 

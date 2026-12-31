@@ -901,7 +901,7 @@ export const he = {
     dropYes: 'כן, למחוק',
     dropNo: 'ביטול',
     reason: 'זה לא נשמר. בודקים ושומרים שוב.',
-    runOver: 'הקנייה כבר נסגרה. החלקים הנפרדים לא עוברים לכאן.',
+    runOver: 'הקנייה כבר נסגרה. בודקים כמה כל אחד משלם ושומרים שוב.',
   },
   /** Shopping runs (PACKING_SHOPPING_SPEC §6.5–6.8). */
   shop: {
