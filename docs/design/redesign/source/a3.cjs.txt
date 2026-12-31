@@ -1,0 +1,52 @@
+const {chromium}=require('playwright');const fs=require('fs');const {execFileSync}=require('child_process');const A=require('./a3lib.cjs');const D=__dirname;
+const LONG='סוף שבוע משפחתי בכליל החורש ובנחל כזיב',ENG='Weekend at the Alexander Family Cabin';
+const li={a:'מתקן מתקפל לייבוש מגבות, בגדי ים וציוד רטוב',b:'Portable gas stove with two spare canisters',c:'צידניות גדולות עם קרחונים',who:'חסרה 1 · Tom Alexander מביא 1'};
+const nine=[['y',57.2],['d',38.5],['m',21.9],['g',12],['s',-6.4],['t',-19.2],['r',-28],['a',-34.8],['n',-41.2]];
+const debt=[['y',612.4],['m',84.1,'מאיה־שירה'],['a',-98.5,'Alexandra'],['d',-229.3],['r',-368.7]];
+const HD={'a3-headers':fs.readdirSync('../kit/covers').map(f=>f.slice(0,-4)).map(c=>[c,A.wrap({...A.def,H:328},A.tripHead({...A.def,cover:c})),390,328])};
+for(const c of fs.readdirSync('../kit/covers').map(f=>f.slice(0,-4)))for(const d of [0,1,2,21])HD['a3-headers'].push([c+d,A.wrap({...A.def,H:328},A.tripHead({...A.def,cover:c,days:d,name:'סוף שבוע משפחתי בכליל החורש ובנחל כזיב'})),390,328]);
+const J={...HD,'a3':[['home',A.home()],['trip',A.trip()],['list',A.list()],['money',A.money()]],
+'a3-320':['home','trip','list','money'].map(n=>[n,A[n]({W:320}),320]),
+'a3-names':[['1',A.home({name:LONG})],['2',A.trip({name:LONG,item:li.a})],['3',A.trip({name:ENG,item:'Portable gas stove'})],['4',A.list({name:LONG,items:li})]],
+'a3-large':[['1',A.trip({k:1.3})],['2',A.list({k:1.3})]],
+'a3-segments':[['1',A.list()],['2',A.list({seg:1})]],
+'a3-money-cases':[['1',A.money({ppl:nine,head:'מגיע לך <bdi dir="ltr">₪38.50</bdi>',tr:[['n','נועה אברהמי־רוזנבלום','34.80','','קיבלתי'],['a','Alexandra Konstantinopoulos','3.70','','קיבלתי']]})],['2',A.money({ppl:debt,head:'עליך להעביר <bdi dir="ltr">₪229.30</bdi>',th:'למי להעביר',owe:1,tr:[['y','יואב כהן־אלימלך הלוי','229.30','','העברתי']]})],['3',A.money({ppl:[['d',120],['y',-20],['m',-100]],head:'מגיע לך <bdi dir="ltr">₪120</bdi>',tr:[['m','מאיה לוי','100','','קיבלתי'],['y','יואב כהן','20','','קיבלתי']]})]],
+'a3-more':[['1',A.homeNone()],['2',A.homeMany()],['3',A.home({k:1.3})],['4',A.money({k:1.3})],['5',A.money({flat:1,head:'הכול סגור',tr:[]})],['6',A.offline()],['7',A.error()],['8',A.list({miss:0,head:'הכול מסודר',party:1,W:320,body:' '}),320]],
+'a3-states':A.states().map((h,i)=>[i+'',h]),
+'a3-sun':[21,8,1,0].map(d=>['d'+d,A.wrap({...A.def,H:328},A.tripHead({...A.def,days:d})),390,328])};
+(async()=>{const b=await chromium.launch();const rep=[];const only=process.argv[2]?.split(',');
+for(const [k,fr] of Object.entries(J)){if(only&&!only.includes(k))continue;const fl=[];for(const [n,h,w=390,hh=844] of fr){const pg=await b.newPage({viewport:{width:w,height:hh},deviceScaleFactor:2});const f=`${D}/${k}-${n}`;fs.writeFileSync(f+'.html',h);await pg.goto('file://'+f+'.html');await pg.evaluate(()=>document.fonts.ready);await pg.screenshot({path:f+'.png'});fl.push(f+'.png');
+const o=await pg.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>!e.closest('svg')&&!e.closest('.sunt')&&(getComputedStyle(e).display!=='inline'&&e.scrollWidth>e.clientWidth+2||e.getBoundingClientRect().left<-2||e.getBoundingClientRect().right>innerWidth+2)).map(e=>e.className+':'+e.textContent.slice(0,30)).slice(0,4));if(o.length)console.log('OVERFLOW',k,n,o);
+if(1){ // contrast: glyph pixels against the page without text
+ const T=await pg.evaluate(()=>{const o=[];const w=document.createTreeWalker(document.body,4);while(w.nextNode()){const t=w.currentNode;if(!t.textContent.trim())continue;const e=t.parentElement,c=getComputedStyle(e);const r=document.createRange();r.selectNodeContents(t);for(const q of r.getClientRects())if(q.width>1&&q.top>=0&&q.bottom<=innerHeight&&!(e.closest('.mid')&&q.bottom>e.closest('.mid').getBoundingClientRect().bottom-8))o.push([t.textContent.trim().slice(0,24),c.color,parseFloat(c.fontSize),+c.fontWeight,q.x,q.y,q.width,q.height])}return o});
+ await pg.addStyleTag({content:'body *{color:transparent!important}body svg.ic{visibility:visible;stroke:transparent}'});await pg.screenshot({path:D+'/_bg.png'});fs.writeFileSync('_t.json',JSON.stringify(T));
+ rep.push(...JSON.parse(execFileSync('python3',['-c',`
+import json,re
+import numpy as np
+from PIL import Image
+a=np.asarray(Image.open('${f}.png').convert('RGB')).astype(int);b=np.asarray(Image.open('_bg.png').convert('RGB')).astype(int)
+def lum(c):
+    c=np.asarray(c)/255.;c=np.where(c<=.03928,c/12.92,((c+.055)/1.055)**2.4);return c@np.array([.2126,.7152,.0722])
+o=[]
+for t,c,fs,w,x,y,W,H in json.load(open('_t.json')):
+    col=np.array([int(float(v)) for v in re.findall(r'[0-9.]+',c)[:3]])
+    s=np.s_[int(y*2):int((y+H)*2),max(0,int(x*2)):int((x+W)*2)];m=np.abs(a[s]-col).sum(-1)<40
+    m&=np.abs(a[s]-b[s]).sum(-1)>60
+    if m.sum()<6: continue
+    L=lum(b[s][m]);l=lum(col);r=np.where(L>l,(L+.05)/(l+.05),(l+.05)/(L+.05));o.append(['${k}/${n}',t,c,fs,round(float(r.min()),2)])
+print(json.dumps(o))`],{cwd:D}).toString()))}
+await pg.close()}
+if(k==='a3')fr.forEach(([n],i)=>{});
+execFileSync('python3',['-c',`
+from PIL import Image;import sys
+I=[Image.open(f).convert('RGB') for f in sys.argv[2:]];
+R=[I[k:k+4] for k in range(0,len(I),4)] if len(I)<20 else [I[:4]]
+W=Image.new('RGB',(max(sum(i.width for i in r)+40*(len(r)+1) for r in R),sum(max(i.height for i in r)+40 for r in R)+40),'#2A2838');y=40
+for r in R:
+    x=40
+    for i in r: W.paste(i,(x,y));x+=i.width+40
+    y+=max(i.height for i in r)+40
+W=W.resize((W.width*62//100,W.height*62//100),Image.LANCZOS);W.save(sys.argv[1],optimize=True) if '${k}'=='a3-states' else W.quantize(256,method=2,dither=0).save(sys.argv[1],optimize=True)`,`${D}/${k}.png`,...fl])}
+if(!only||only.includes('a3-covers')){const cs=fs.readdirSync('../kit/covers').map(f=>f.slice(0,-4));const pg=await b.newPage({viewport:{width:2000,height:1352}});const w=A.wrap({...A.def,W:2000,H:1352},'');const body=cs.map(c=>`<div style="width:390px;height:328px;position:relative;overflow:hidden;background:#F6F2EA">${A.tripHead({...A.def,cover:c})}</div>`).join('');const h=w.replace('<body></body>',`<body style="flex-direction:row;flex-wrap:wrap;gap:10px;background:#2A2838">${body}</body>`);fs.writeFileSync('a3-covers.html',h);await pg.goto('file://'+D+'/a3-covers.html');await pg.evaluate(()=>document.fonts.ready);await pg.screenshot({path:'a3-covers.png'});execFileSync('python3',['-c',`from PIL import Image
+Image.open('a3-covers.png').convert('RGB').quantize(256,method=2,dither=0).save('a3-covers.png',optimize=True)`])}
+rep.sort((a,b)=>a[4]-b[4]);console.log(rep.length,'texts; under 4.5:',rep.filter(r=>r[4]<4.5).map(r=>r.join(' | ')).slice(0,40),'lowest',rep.filter(r=>r[4]>=4.5).slice(0,5).map(r=>r.join(' | ')));fs.writeFileSync('a3-contrast.json',JSON.stringify(rep));await b.close()})()

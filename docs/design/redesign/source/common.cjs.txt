@@ -1,0 +1,18 @@
+const fs=require('fs');const L='../../../../node_modules/lucide-react-native/dist/esm/icons/';
+const ic=(n,s=22,c='currentColor',w=2)=>{let t;try{t=fs.readFileSync(L+n+'.mjs','utf8')}catch{throw Error('icon '+n)}
+ const out=[...t.matchAll(/\[\s*"(path|circle|rect|line|polyline|polygon|ellipse)",\s*(\{[^}]*\})/g)].map(m=>{const a=eval('('+m[2]+')');delete a.key;return `<${m[1]} ${Object.entries(a).map(([k,v])=>`${k}="${v}"`).join(' ')}/>`}).join('');
+ return `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${out}</svg>`};
+const P={d:['ד','#D8F0E0','דנה'],y:['י','#FFDDE4','יואב'],m:['מ','#FFF0B3','מאיה'],t:['T','#E3E0FF','Tom'],r:['ר','#FFD9C2','רוני']};
+const av=(p,s=32,ring='')=>`<span class="av" style="width:${s}px;height:${s}px;background:${P[p][1]};font-size:${Math.round(s*.42)}px;${ring?`box-shadow:0 0 0 2px ${ring}`:''}">${P[p][0]}</span>`;
+const avs=(s,ring)=>`<span class="avs">${['d','y','m','t','r'].map(p=>av(p,s,ring)).join('')}</span>`;
+const nis=x=>`<bdi dir="ltr">₪${x}</bdi>`;
+const cover=(n,st='')=>fs.readFileSync(`../kit/covers/${n}.svg`,'utf8').replace('<svg ',`<svg style="display:block;width:100%;height:100%;${st}" `);
+const logo=(h)=>`<img style="height:${h}px;display:block" src="file://${__dirname}/../kit/yallist-lockup.svg">`;
+const F='file://'+__dirname+'/../kit/';
+const css=`${[[400,'400Regular'],[500,'500Medium'],[700,'700Bold'],[800,'800ExtraBold'],[900,'900Black']].map(([w,f])=>`@font-face{font-family:Rubik;font-weight:${w};src:url(${F}Rubik_${f}.ttf)}`).join('')}
+html{overflow:hidden}*{box-sizing:border-box;margin:0;padding:0}body{width:390px;height:844px;overflow:hidden;font:400 16px/22px Rubik;color:#1A1833;background:#F6F2EA;position:relative;-webkit-font-smoothing:antialiased}
+.abs{position:absolute}.row{display:flex;align-items:center}.g{flex:1;min-width:0}.ic{flex:none;display:block}.av{display:inline-flex;align-items:center;justify-content:center;border-radius:99px;font-weight:700;color:#1A1833;flex:none}
+.avs{display:inline-flex}.avs .av+.av{margin-right:-7px}.b{font-weight:700}.xb{font-weight:800}.bl{font-weight:900}.mut{color:#5C5A6E}.v{color:#4528C4}.cap{font-size:14px;line-height:20px}.btn{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:99px;background:#5B3DE0;color:#fff;font-weight:700;font-size:17px;height:52px;padding:0 22px}.txt{height:44px;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#4528C4;font-size:15px;white-space:nowrap}
+.nb{white-space:nowrap}.el{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rd{width:44px;height:44px;border-radius:99px;display:flex;align-items:center;justify-content:center;flex:none}.num{font-variant-numeric:tabular-nums}`;
+const ring=(k,c='#5C5A6E',bg='none')=>k==='miss'?`<svg class="ic" width="28" height="28"><circle cx="14" cy="14" r="12.5" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="4.6 3.25"/></svg>`:k==='done'?`<svg class="ic" width="28" height="28"><circle cx="14" cy="14" r="13.5" fill="#FF5A1F"/><path d="M8.5 14.5l4 4L20 10.500" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`:`<svg class="ic" width="28" height="28"><circle cx="14" cy="14" r="12.5" fill="none" stroke="${c}" stroke-width="2"/></svg>`;
+module.exports={ic,av,avs,nis,cover,css,ring,logo,P,page:(b,x='')=>`<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><style>${css}${x}</style><body>${b}</body></html>`};
