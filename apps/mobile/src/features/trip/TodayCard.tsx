@@ -30,6 +30,7 @@ export function TodayCard({
   ridesOpen,
   onRide,
   onMeetup,
+  onStay,
 }: {
   data: TripData;
   view: TripView;
@@ -37,6 +38,7 @@ export function TodayCard({
   ridesOpen: boolean;
   onRide: () => void;
   onMeetup: () => void;
+  onStay: () => void;
 }) {
   const tripId = data.trip.id;
   const act = useTripAction(tripId);
@@ -73,7 +75,7 @@ export function TodayCard({
             onOpen={onMeetup}
           />
         )}
-        {today.stay && <StayRow {...today.stay} onOpen={onMeetup} />}
+        {today.stay && <StayRow {...today.stay} onOpen={onStay} />}
         {ride && (
           <RideRow
             ride={ride}

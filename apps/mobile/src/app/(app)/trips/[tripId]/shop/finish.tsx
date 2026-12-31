@@ -88,7 +88,7 @@ function FinishRunBody({ data, runId }: { data: TripData; runId: string }) {
   const perPerson =
     parts.length === 0 ? perPersonText(agorot, weighted ? total : shares.length) : undefined;
   const rest = split.error ? undefined : split.rest;
-  const restLine = perWeightText(rest, shares, used, byPeople);
+  const restLine = perWeightText(rest, shares, used);
 
   const title = () => {
     if (parts.length > 0) return he.shop.finish.byParts;

@@ -35,6 +35,7 @@ export function PlanCard({
   ridesOpen,
   onRide,
   onMeetup,
+  onStay,
   onTick,
   onOpenList,
 }: {
@@ -46,6 +47,7 @@ export function PlanCard({
   ridesOpen: boolean;
   onRide: () => void;
   onMeetup: () => void;
+  onStay: () => void;
   /** Ticks or unticks something of mine, the evening before. */
   onTick: (row: ThingRow) => void;
   onOpenList: (target: ListTarget) => void;
@@ -139,7 +141,7 @@ export function PlanCard({
             />
           </View>
         )}
-        {stay && <StayRow {...stay} onOpen={onMeetup} />}
+        {stay && <StayRow {...stay} onOpen={onStay} />}
         {/* The evening before, who I ride with and what's mine come before what's missing. */}
         {!eve && listsRow}
         {rideRow}

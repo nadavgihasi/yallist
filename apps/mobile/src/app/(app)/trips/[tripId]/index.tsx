@@ -55,7 +55,15 @@ import { PlanCard } from '@/features/trip/PlanCard';
 import { ReadinessHero } from '@/features/trip/ReadinessHero';
 import { deriveRecap } from '@/features/trip/recap';
 import { RecapCard } from '@/features/trip/RecapCard';
-import { clearReveal, pendingReveal, revealOffset, revealTarget } from '@/features/trip/reveal';
+import {
+  clearReveal,
+  MEETUP_KEY,
+  pendingReveal,
+  revealOffset,
+  revealTarget,
+  STAY_KEY,
+  type PlaceKey,
+} from '@/features/trip/reveal';
 import { RevealProvider, type ViewNode } from '@/features/trip/RevealTarget';
 import { canSetCompanions, deriveRides, welcome } from '@/features/trip/rides';
 import { RidesCard } from '@/features/trip/RidesCard';
@@ -498,10 +506,16 @@ export default function TripScreen() {
   const today = deriveToday(data, view, rides, clock);
   // Before the trip and on its days a ride row stands in for the rides card until tapped.
   const before = now < trip.startsOn;
+  const people = headcount(view.activeIds.length, rides?.extra ?? 0);
   const ridesUnder = before || today?.ride !== undefined;
-  const openMeetupTab = () => {
+  // The tab starts with who's coming; a place is further down, so it's scrolled to.
+  const openPeopleTab = () => {
     pickTab('people');
     focusList();
+  };
+  const openPlace = (key: PlaceKey) => {
+    pickTab('people');
+    setFlashing(key);
   };
   const tabs = [
     { value: 'bring' as const, ...missingTab(he.trip.tabs.bring, view, 'bring', ended) },
@@ -570,7 +584,8 @@ export default function TripScreen() {
           ? toggleRides
           : () => router.push({ pathname: '/trips/[tripId]/car', params: { tripId } })
       }
-      onMeetup={openMeetupTab}
+      onMeetup={() => openPlace(MEETUP_KEY)}
+      onStay={() => openPlace(STAY_KEY)}
       onTick={(row) => tomorrow.toggle(data, view, row)}
       onOpenList={openList}
     />
@@ -591,7 +606,8 @@ export default function TripScreen() {
       today={today}
       ridesOpen={ridesOpen}
       onRide={toggleRides}
-      onMeetup={openMeetupTab}
+      onMeetup={() => openPlace(MEETUP_KEY)}
+      onStay={() => openPlace(STAY_KEY)}
     />
   );
 
@@ -836,29 +852,47 @@ export default function TripScreen() {
                 </Text>
                 {/* Who's in, beside the name: not a row of its own in the hero. */}
                 {!ended && view.active.length > 1 && (
-                  <View
-                    accessible
-                    accessibilityLabel={peopleNames(view.active.map((m) => m.displayName))}
+                  // The count under the name opens the same, and says the names.
+                  <Pressable
+                    accessible={false}
+                    aria-hidden
+                    tabIndex={-1}
+                    onPress={openPeopleTab}
+                    {...testId('trip-faces')}
                   >
                     <AvatarStack people={view.active.map(toAvatar)} max={4} />
-                  </View>
+                  </Pressable>
                 )}
               </View>
-              <Text style={styles.caption} {...testId('trip-caption')}>
-                {[
-                  formatRange(trip.startsOn, trip.endsOn),
-                  // The recap card has the people.
-                  !ended && headcount(view.activeIds.length, rides?.extra ?? 0),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Text>
+              <View style={styles.captionRow} {...testId('trip-caption')}>
+                <Text style={styles.caption}>{formatRange(trip.startsOn, trip.endsOn)}</Text>
+                {/* The recap card has the people. */}
+                {!ended && (
+                  <>
+                    <Text style={styles.caption}>·</Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={he.trip.whoComes(
+                        people,
+                        peopleNames(view.active.map((m) => m.displayName)),
+                      )}
+                      onPress={openPeopleTab}
+                      hitSlop={{ top: 12, bottom: 12, left: 12, right: 6 }}
+                      style={({ pressed }) => [styles.people, pressed && { opacity: 0.75 }]}
+                      {...testId('trip-people')}
+                    >
+                      <Text style={[styles.caption, styles.peopleText]}>{people}</Text>
+                      <Icon name="chevronEnd" size={14} color={colors.primaryStrong} />
+                    </Pressable>
+                  </>
+                )}
+              </View>
               {!before && !ended && !today?.meetup && (
                 <MeetupRow
                   showHour={now === trip.startsOn}
                   trip={trip}
                   organizer={organizer}
-                  onOpen={openMeetupTab}
+                  onOpen={() => openPlace(MEETUP_KEY)}
                 />
               )}
             </View>
@@ -1098,6 +1132,9 @@ const styles = StyleSheet.create({
   // Long unbroken words wrap at the column's width instead of overflowing it.
   title: { ...type.pageTitle, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
+  captionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 4 },
+  people: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  peopleText: { color: colors.primaryStrong },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space[6] },
   main: { gap: space[4] },
   mainDesktop: { flex: 1, minWidth: 0 },

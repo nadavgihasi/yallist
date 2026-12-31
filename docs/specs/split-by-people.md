@@ -5,9 +5,9 @@ Builds on [headcount](headcount.md): the same number, `rides.companions`. A sett
 ## 1. What it does
 
 - **The switch** is in the manage tab, stored as a nullable `trips.split_by_people` (null is off). Organizers change it, also after the trip ends. The others see a line about it only while it is on. A car's fuel is split by people whatever it says ([fuel](rides/fuel.md)).
-- **A new expense** starts with each ticked person weighing 1 plus who comes with them: 1 to 8, inside `MAX_WEIGHT`. If a ticked person brings someone, the form opens on "לפי משקל"; otherwise on "שווה", as today.
+- **A new expense** starts with each ticked person weighing 1 plus who comes with them: 1 to 8, inside `MAX_WEIGHT`. If a ticked person brings someone, the form opens on "לפי אנשים"; otherwise on "שווה", as today.
 - **My last split** still decides who is ticked, never the weights.
-- **Unticking** someone takes their companions out too. Ticking again brings the weight back. Ticking the first person who brings someone moves an untouched form to "לפי משקל"; unticking the last one doesn't move it back.
+- **Unticking** someone takes their companions out too. Ticking again brings the weight back. Ticking the first person who brings someone moves an untouched form to "לפי אנשים"; unticking the last one doesn't move it back.
 - **What I haven't touched follows the trip**, so a number that changes meanwhile counts. The mode and the weights are apart: touching one doesn't freeze the other. What I touched stays as I left it. What is saved is what the form shows.
 - **"שווה" means equal**, and exact amounts ("חלקים") aren't filled in.
 - **A saved expense never changes** by itself: not when the setting changes, and not when a number does. Editing it shows its stored weights; someone newly ticked gets 1. One older exception: linking a guest to an account that shares the same expense drops one of the two rows, with its weight ([fix list](../fix-list.md)).
@@ -22,7 +22,7 @@ Builds on [headcount](headcount.md): the same number, `rides.companions`. A sett
 - Members, only while it is on: "בטיול הזה מתחלקים לפי מספר האנשים".
 - It flips at once, also offline. A refusal rolls back with a toast; for a 403, "רק מארגנים יכולים לשנות את זה".
 
-**New expense, on "לפי משקל".**
+**New expense, on "לפי אנשים".**
 
 - Above `WeightList`, instead of today's hint: "לפי מספר האנשים: מי שמביא אנשים משלם גם עליהם."
 - A row shows the name, "+3" as its own left-to-right text, and 4 in the stepper. There is no sentence per person: the row says it.
@@ -37,11 +37,11 @@ Builds on [headcount](headcount.md): the same number, `rides.companions`. A sett
 **End of a shopping run.**
 
 - Closed: "₪50 לאדם" over "לפי מספר האנשים · 8 אנשים".
-- Under "שינוי": a `SegmentedControl` (שווה / לפי משקל), the chips, `WeightList` and the way back, all for what the parts leave; then `RunParts`. On "לפי משקל", under the button that adds a part: "חלק נפרד מתחלק שווה, בלי מלווים."
+- Under "שינוי": a `SegmentedControl` (שווה / לפי אנשים), the chips, `WeightList` and the way back, all for what the parts leave; then `RunParts`. On "לפי אנשים", under the button that adds a part: "חלק נפרד מתחלק שווה, בלי מלווים."
 
 **Amounts per person** that don't divide evenly are rounded the way each screen does today.
 
-**Narrow phones and screen readers.** Names are cut, "+3" never is. Under 360px the weight rows have no picture, so more of the name shows. A row or chip reads "רועי ועוד 3" and a stepper "המשקל של רועי: 4", with polite updates. After the way back is used, the focus moves to the line that replaces it.
+**Narrow phones and screen readers.** Names are cut, "+3" never is. Under 360px the weight rows have no picture, so more of the name shows. A row or chip reads "רועי ועוד 3" and a stepper "רועי: משלמים על 4 אנשים", with polite updates. After the way back is used, the focus moves to the line that replaces it.
 
 **New testIDs:** `people-split`, `people-split-switch`, `people-split-note`, `expense-split-why`, `expense-weights-reset`, `weight-extra-${id}`, `item-split-why`, `shop-finish-mode`.
 

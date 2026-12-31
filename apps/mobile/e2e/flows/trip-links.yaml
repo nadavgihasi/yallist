@@ -50,6 +50,9 @@ tags: [trips]
 - assertVisible:
     id: trip-meetup-maps
 # The album has its own sheet. Only Google Photos links: anything else is refused before saving.
+- scrollUntilVisible:
+    element:
+      id: trip-album-add
 - tapOn:
     id: trip-album-add
 - tapOn:
@@ -77,8 +80,9 @@ tags: [trips]
 - assertVisible:
     id: trip-meetup-text
     text: Ein Gedi parking
-- assertVisible:
-    id: trip-album-open
+- scrollUntilVisible:
+    element:
+      id: trip-album-open
 # The point was saved too: the sheet opens on the map with the pin down.
 - tapOn:
     id: trip-meetup-edit

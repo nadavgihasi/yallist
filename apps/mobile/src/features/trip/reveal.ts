@@ -19,6 +19,11 @@ export const itemKey = (list: ListKind, name: string) => `item:${list}:${name}`;
 export const mealKey = (mealId: string) => `meal:${mealId}`;
 export const expenseKey = (expenseId: string) => `expense:${expenseId}`;
 
+/** The places in the ניהול tab, which the rows on the trip's cards open. */
+export const MEETUP_KEY = 'place:meetup';
+export const STAY_KEY = 'place:stay';
+export type PlaceKey = typeof MEETUP_KEY | typeof STAY_KEY;
+
 interface Shown {
   /** None from an API from before meals. */
   meals?: readonly { id: string }[];

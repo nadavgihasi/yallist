@@ -817,6 +817,33 @@ test('a refused setting is not mine to undo once someone else turns it on', asyn
   await dana.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
+test('the count under the name opens who is coming, and a place on a card opens the place', async ({
+  page: dana,
+  noa,
+}) => {
+  await join(dana, noa);
+  const trip = `${API_URL}/trips/${new URL(noa.url()).pathname.split('/').at(-1)!}`;
+  const set = await dana.request.patch(trip, {
+    headers: { authorization: `Bearer ${await sessionToken(dana)}` },
+    data: { meetupText: 'Ein Gedi parking' },
+  });
+  expect(set.ok()).toBe(true);
+  await noa.reload();
+
+  await noa.locator('#trip-people').click();
+  // Mine is the first row though Dana joined before me, with the people I bring under it.
+  await expect(noa.locator('#people-companions-add')).toBeInViewport();
+  await noa.locator('#people-companions-add').click();
+  await expect(noa.locator('#people-companions-count')).toHaveText('1');
+  const top = async (id: string) => (await noa.locator(id).boundingBox())!.y;
+  expect(await top('#people-companions-count')).toBeLessThan(await top('#people-invite'));
+  expect(await top('#people-invite')).toBeLessThan(await top('#trip-meetup-text'));
+
+  await noa.locator('#trip-tab-bring').filter({ visible: true }).click();
+  await noa.locator('#trip-bar-meetup').click();
+  await expect(noa.locator('#trip-meetup-text')).toBeInViewport();
+});
+
 test('the shopping is split too, from its own list, and with the equipment', async ({
   page: dana,
   noa,

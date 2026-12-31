@@ -417,8 +417,8 @@ export function ExpenseForm({
             owed={owed}
             onChange={(next) => setChoice(stepWeights(next, people))}
           />
-          {perWeightText(agorot, shares, usedWeights, byPeople) && (
-            <Text style={styles.meta}>{perWeightText(agorot, shares, usedWeights, byPeople)}</Text>
+          {perWeightText(agorot, shares, usedWeights) && (
+            <Text style={styles.meta}>{perWeightText(agorot, shares, usedWeights)}</Text>
           )}
         </View>
       )}

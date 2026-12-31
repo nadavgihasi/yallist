@@ -222,6 +222,8 @@ export const he = {
   },
   trip: {
     back: 'חזרה לכל הטיולים',
+    /** The people count under the name, read out: it opens the ניהול tab. */
+    whoComes: (count: string, names: string) => `${count}: ${names}. מי בא, ומי בא איתי`,
     tabs: { bring: 'ציוד', buy: 'קניות', money: 'כסף', people: 'ניהול' },
     filters: { all: 'הכול', missing: 'חסר', mine: 'אצלי' },
     /** The equipment tab's two views: what the group shares, then my own list. */
@@ -548,10 +550,10 @@ export const he = {
     rest: (names: string) => `השאר: ${names}`,
     /** Split by each person's amount: `דנה ₪120`. */
     amount: (name: string, amount: string) => `${name} ${amount}`,
-    /** An expense split by weight: `לפי משקל: דנה ×2, רון ×3`. */
-    byWeight: (who: string) => `לפי משקל: ${who}`,
-    // `×2` stays one left-to-right unit after the name.
-    weighted: (name: string, weight: number) => `${name}\u00a0${ltr(`×${weight}`)}`,
+    /** Some pay for several people: `לפי מספר האנשים: דנה 2, רון 3`. */
+    byWeight: (who: string) => `לפי מספר האנשים: ${who}`,
+    // Without `×`, which counts things. The number stays after the name, also an English one.
+    weighted: (name: string, weight: number) => `${isolate(name)}\u00a0${ltr(String(weight))}`,
     everyone: 'כולם',
   },
   /** The money history: who added, changed or deleted an expense or payment. */
@@ -762,22 +764,19 @@ export const he = {
     payerLeft: (name: string) => `כבר לא בטיול: ${isolate(name)}. צריך לבחור מישהו אחר ששילם.`,
     sharesLeft: (names: string[]) =>
       `כבר לא בטיול: ${joinNames(names.map(isolate))}. צריך להוריד מהחלוקה.`,
-    /** How it's split: equally, by weight, or each person's part typed. */
+    /** How it's split: equally, by how many people each one pays for, or each person's part typed. */
     splitHow: 'איך מחלקים?',
-    split: { equal: 'שווה', weights: 'לפי משקל', parts: 'חלקים' },
-    weightsHint: 'מי שהמשקל שלו 2 משלם פי שניים. למשל מבוגר 2 וילד 1, או זוג כ־2.',
-    weightLess: (name: string) => `פחות משקל ל${name}`,
-    weightMore: (name: string) => `יותר משקל ל${name}`,
-    /** `5 חלקים · ₪60 לחלק` */
-    // Not "חלקים": that's the name of another way to split.
-    weightsTotal: (n: number, per: string) => `סה״כ משקל ${n} · ${per} ליחידה`,
+    split: { equal: 'שווה', weights: 'לפי אנשים', parts: 'חלקים' },
+    weightsHint: 'כמה אנשים כל אחד משלם עליהם. למשל זוג: 2.',
+    weightLess: (name: string) => `פחות אנשים ל${name}`,
+    weightMore: (name: string) => `יותר אנשים ל${name}`,
     /** On a trip split by people, where the weights start from. */
     byPeople: 'לפי מספר האנשים: מי שמביא אנשים משלם גם עליהם.',
     resetWeights: 'חזרה לפי מספר האנשים',
     savedAsIs: 'כך נשמר. שינוי במספר האנשים לא משנה הוצאה קיימת.',
     /** `8 אנשים · ₪50 לאדם` */
     peopleTotal: (n: number, per: string) => `${peopleCount(n)} · ${per} לאדם`,
-    weightOf: (name: string, n: number) => `המשקל של ${isolate(name)}: ${n}`,
+    weightOf: (name: string, n: number) => `${isolate(name)}: משלמים על ${peopleCount(n)}`,
   },
   /** An expense's own screen: what it was, what each person's part is. */
   expense: {

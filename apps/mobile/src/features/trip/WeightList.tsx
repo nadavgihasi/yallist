@@ -13,8 +13,8 @@ import type { TripView } from './derive';
 import { namedAloud } from './rides';
 
 /**
- * Who shares an expense by weight: each person with how many shares they take (an adult 2, a
- * child 1), a stepper to change it, and what that comes to.
+ * Who shares an expense by people: each one with how many people they pay for, a stepper to
+ * change it, and what that comes to.
  */
 export function WeightList({
   view,
@@ -139,17 +139,15 @@ function Step({
   );
 }
 
-/** Under the list: what one share of the rest comes to, a person's when weighed by people. */
+/** Under the list: how many people the rest is split between, and what each comes to. */
 export const perWeightText = (
   rest: number | undefined,
   shares: string[],
   weights: Record<string, number>,
-  byPeople = false,
 ) => {
   const total = shares.reduce((sum, id) => sum + (weights[id] ?? 1), 0);
   if (!rest || total === 0) return undefined;
-  const words = byPeople ? he.addExpense.peopleTotal : he.addExpense.weightsTotal;
-  return words(total, formatShekel(Math.floor(rest / total)));
+  return he.addExpense.peopleTotal(total, formatShekel(Math.floor(rest / total)));
 };
 
 const styles = StyleSheet.create({

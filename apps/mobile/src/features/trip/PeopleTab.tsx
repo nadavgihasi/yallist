@@ -10,7 +10,7 @@ import { PillButton } from '@/components/PillButton';
 import { showToast } from '@/components/Toast';
 import { he, headcount, removeWarning } from '@/i18n/he';
 import { aloud } from '@/lib/aloud';
-import { ltr, startsLtr } from '@/lib/bidi';
+import { isolate, ltr, startsLtr } from '@/lib/bidi';
 import { formatRange } from '@/lib/dates';
 import { testId } from '@/lib/testId';
 import type { Action } from '@/state/reducer';
@@ -21,6 +21,8 @@ import { colors, space, type } from '@/theme';
 import { Companions } from './CompanionsRow';
 import { toAvatar, type TripView } from './derive';
 import { splitSetting } from './peopleSplit';
+import { MEETUP_KEY, STAY_KEY } from './reveal';
+import { RevealTarget } from './RevealTarget';
 import { canSetCompanions, namedAloud, type RidesView } from './rides';
 import { AlbumSection, CalendarButton, MeetupSection, StaySection } from './TripLinks';
 
@@ -68,6 +70,10 @@ export function PeopleTab({
   // The only organizer can't leave: the trip would have no one to run it (the API checks too).
   const onlyOrganizer = organizer && view.active.filter((m) => m.role === 'organizer').length === 1;
   const pending = data.members.filter((m) => m.status === 'pending');
+  // So the people I bring are in sight in a large group too.
+  const mineFirst = [...view.active].sort(
+    (a, b) => Number(b.userId === me) - Number(a.userId === me),
+  );
   const split = splitSetting(data);
   const setSplit = (on: boolean) => act({ type: 'setSplitByPeople', on });
 
@@ -134,12 +140,18 @@ export function PeopleTab({
     const spoken = n === 0 ? {} : aloud(namedAloud(who, n));
     return (
       <View style={[styles.nameRow, styles.wrapping]}>
-        {/* The count is its own text, so a long name never takes or reorders it. */}
         <View style={styles.who} {...spoken}>
-          <Text style={[styles.name, styles.shrink, startsLtr(who) ? styles.ltr : styles.rtl]}>
-            {who}
-          </Text>
-          {n > 0 && <Text style={styles.name}>{ltr(`+${n}`)}</Text>}
+          {n > 0 ? (
+            // One text, so the count stays beside the last word of a name that wraps. Each keeps its
+            // own direction, so an English name doesn't take the count to its other side.
+            <Text style={[styles.name, styles.shrink, styles.rtl]}>
+              {`${isolate(who)}\u00a0${ltr(`+${n}`)}`}
+            </Text>
+          ) : (
+            <Text style={[styles.name, styles.shrink, startsLtr(who) ? styles.ltr : styles.rtl]}>
+              {who}
+            </Text>
+          )}
         </View>
         {m.role === 'organizer' && <Text style={styles.badge}>{he.people.organizer}</Text>}
       </View>
@@ -148,57 +160,7 @@ export function PeopleTab({
 
   return (
     <View style={styles.wrap}>
-      {/* First, its own section: the trip's name and dates, which organizers edit. */}
-      {organizer && (
-        <Card gap={space[3]}>
-          <View style={styles.nameRow}>
-            <Icon name="calendar" size={20} color={colors.inkMuted} />
-            <Text style={[styles.title, styles.grow]}>{he.renameTrip.title}</Text>
-            <PillButton
-              label={he.links.edit}
-              accessibilityLabel={he.renameTrip.edit}
-              variant="quiet"
-              size="sm"
-              icon={<Icon name="pencil" size={16} color={colors.inkMuted} />}
-              {...testId('trip-rename-edit')}
-              onPress={() =>
-                router.push({
-                  pathname: '/trips/[tripId]/rename',
-                  params: { tripId: data.trip.id },
-                })
-              }
-            />
-          </View>
-          <View style={styles.texts}>
-            <Text style={styles.name} {...testId('trip-details-name')}>
-              {data.trip.name}
-            </Text>
-            <Text style={styles.text}>{formatRange(data.trip.startsOn, data.trip.endsOn)}</Text>
-          </View>
-        </Card>
-      )}
-
-      {/* Then what every member needs on the day, before managing anything. */}
-      <MeetupSection trip={data.trip} organizer={organizer} />
-      <StaySection trip={data.trip} organizer={organizer} />
-      <CalendarButton trip={data.trip} />
-      <AlbumSection trip={data.trip} organizer={organizer} />
-
-      <Card>
-        <View style={styles.texts}>
-          <Text style={styles.title}>{he.people.inviteTitle}</Text>
-          <Text style={styles.text}>{he.people.inviteText}</Text>
-        </View>
-        <PillButton
-          label={he.trip.invite}
-          variant="soft"
-          wide
-          icon={<Icon name="userPlus" size={18} color={colors.primaryStrong} />}
-          {...testId('people-invite')}
-          onPress={onInvite}
-        />
-      </Card>
-
+      {/* People first: who waits for an answer, then who's coming and who comes with me. */}
       {organizer && pending.length > 0 && (
         <ListGroup title={he.people.pending}>
           {pending.map((m) => (
@@ -219,41 +181,8 @@ export function PeopleTab({
         </ListGroup>
       )}
 
-      {/* Also after the trip: expenses added late still follow it. */}
-      {split !== undefined &&
-        (organizer ? (
-          <Card>
-            {/* The whole row toggles; the switch stays the one control screen readers and Tab
-                reach, as in the item form. */}
-            <Pressable
-              onPress={() => setSplit(!split)}
-              accessible={false}
-              tabIndex={-1}
-              style={styles.splitRow}
-              {...testId('people-split')}
-            >
-              <View style={[styles.texts, styles.grow]}>
-                <Text style={styles.title}>{he.people.splitTitle}</Text>
-                <Text style={styles.text}>{he.people.splitText}</Text>
-              </View>
-              <Switch
-                value={split}
-                onChange={setSplit}
-                label={he.people.splitTitle}
-                testID="people-split-switch"
-              />
-            </Pressable>
-          </Card>
-        ) : (
-          split && (
-            <Text style={styles.text} {...testId('people-split-note')}>
-              {he.people.splitOnNote}
-            </Text>
-          )
-        ))}
-
       <ListGroup title={headcount(view.activeIds.length, rides?.extra ?? 0)}>
-        {view.active.map((m) => {
+        {mineFirst.map((m) => {
           const who = view.displayNameOf(m.userId);
           const manageable = organizer && m.userId !== me;
           const menu = confirming === `menu:${m.userId}`;
@@ -389,6 +318,96 @@ export function PeopleTab({
           );
         })}
       </ListGroup>
+
+      <Card>
+        <View style={styles.texts}>
+          <Text style={styles.title}>{he.people.inviteTitle}</Text>
+          <Text style={styles.text}>{he.people.inviteText}</Text>
+        </View>
+        <PillButton
+          label={he.trip.invite}
+          variant="soft"
+          wide
+          icon={<Icon name="userPlus" size={18} color={colors.primaryStrong} />}
+          {...testId('people-invite')}
+          onPress={onInvite}
+        />
+      </Card>
+
+      {/* Also after the trip: expenses added late still follow it. */}
+      {split !== undefined &&
+        (organizer ? (
+          <Card>
+            {/* The whole row toggles; the switch stays the one control screen readers and Tab
+                reach, as in the item form. */}
+            <Pressable
+              onPress={() => setSplit(!split)}
+              accessible={false}
+              tabIndex={-1}
+              style={styles.splitRow}
+              {...testId('people-split')}
+            >
+              <View style={[styles.texts, styles.grow]}>
+                <Text style={styles.title}>{he.people.splitTitle}</Text>
+                <Text style={styles.text}>{he.people.splitText}</Text>
+              </View>
+              <Switch
+                value={split}
+                onChange={setSplit}
+                label={he.people.splitTitle}
+                testID="people-split-switch"
+              />
+            </Pressable>
+          </Card>
+        ) : (
+          split && (
+            <Text style={styles.text} {...testId('people-split-note')}>
+              {he.people.splitOnNote}
+            </Text>
+          )
+        ))}
+
+      {/* Then the trip itself: its name and dates, which organizers edit. */}
+      {organizer && (
+        <Card gap={space[3]}>
+          <View style={styles.nameRow}>
+            <Icon name="calendar" size={20} color={colors.inkMuted} />
+            <Text style={[styles.title, styles.grow]}>{he.renameTrip.title}</Text>
+            <PillButton
+              label={he.links.edit}
+              accessibilityLabel={he.renameTrip.edit}
+              variant="quiet"
+              size="sm"
+              icon={<Icon name="pencil" size={16} color={colors.inkMuted} />}
+              {...testId('trip-rename-edit')}
+              onPress={() =>
+                router.push({
+                  pathname: '/trips/[tripId]/rename',
+                  params: { tripId: data.trip.id },
+                })
+              }
+            />
+          </View>
+          <View style={styles.texts}>
+            <Text style={styles.name} {...testId('trip-details-name')}>
+              {data.trip.name}
+            </Text>
+            <Text style={styles.text}>{formatRange(data.trip.startsOn, data.trip.endsOn)}</Text>
+          </View>
+        </Card>
+      )}
+
+      {/* The rows on the trip's cards open the tab at these two. */}
+      <RevealTarget id={MEETUP_KEY}>
+        <MeetupSection trip={data.trip} organizer={organizer} />
+      </RevealTarget>
+      {!!data.trip.stay && (
+        <RevealTarget id={STAY_KEY}>
+          <StaySection trip={data.trip} organizer={organizer} />
+        </RevealTarget>
+      )}
+      <CalendarButton trip={data.trip} />
+      <AlbumSection trip={data.trip} organizer={organizer} />
 
       {onlyOrganizer ? (
         <Text style={styles.text}>

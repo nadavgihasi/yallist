@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { he } from '@/i18n/he';
-import { ltr } from '@/lib/bidi';
+import { isolate, ltr } from '@/lib/bidi';
 
 import { newPart, runSplit, sharedText } from './runSplit';
 
@@ -83,10 +83,10 @@ describe('runSplit', () => {
 describe('sharedText', () => {
   it('names who takes more than one share', () => {
     expect(sharedText({ shares: everyone, weights: { a: 2, c: 3 } }, everyone, nameOf)).toBe(
-      `לפי משקל: דנה\u00a0${ltr('×2')}, יעל\u00a0${ltr('×3')}`,
+      `לפי מספר האנשים: ${isolate('דנה')}\u00a0${ltr('2')}, ${isolate('יעל')}\u00a0${ltr('3')}`,
     );
     expect(sharedText({ shares: ['a', 'b'], weights: { a: 2 } }, everyone, nameOf)).toBe(
-      `בין דנה ורון · לפי משקל: דנה\u00a0${ltr('×2')}`,
+      `בין דנה ורון · לפי מספר האנשים: ${isolate('דנה')}\u00a0${ltr('2')}`,
     );
   });
 
