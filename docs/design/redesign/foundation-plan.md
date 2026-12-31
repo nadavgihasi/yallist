@@ -96,7 +96,7 @@ View (flex 1, ground)
 - Switching places mounts only the new one. Its offset is kept in a ref per place; a layout effect sets `scrollY` and the web offset before paint. Tapping the current place scrolls to the top.
 - `measure` stays only for the postcard slot and for `reveal`; `coveredTop` is now `min`. The bars are in the layout, so nothing computes clearance: `addClears`, `tabsMinHeight`, `pinOffset`, `FLOATING_CLEARANCE` and `openStrips`' use here are deleted.
 - The status bar is light only over bonfire's open scene.
-- **Wide.** Tablet: the same tree, content capped at 640. Desktop: the same bar and header (360 high); הטיול puts its blocks in two columns, the other places keep today's sticky side panel beside them.
+- **Wide, from 744px.** No collapsing header: the scene stands beside the content for its full height, with the title, the sun, the places and the invitation ([a4-wide.png](a4-wide.png)). On desktop הטיול, the list and money put their blocks in two columns.
 
 ### Places and links
 
@@ -142,7 +142,7 @@ interface CoverParts {
 3. Land and wave: one memoised `Svg`, drawn once per cover and width. It takes no shared value and no day.
 4. Countdown text, above the land, because on the last day the disc is half set. It moves with the disc.
 
-**Geometry** in `scene/geometry.ts`, pure and ported from `source/a3lib.cjs.txt`: `sunY`, title steps, and the land's transform. With `hz = height - 128`, the land is at `translate((W - 390·s)/2, hz + drop - horizon·s) scale(s)`, `s = clamp(W/390, 1, 1.4)`. Past 546px the same land is repeated mirrored at both sides: mirrored edges always meet, so 20 covers need no wide version. On desktop the horizon is 190 above the bottom, or the scale would push the tent out.
+**Geometry** in `scene/geometry.ts`, pure and ported from `source/a4lib.cjs.txt`: `sunY`, title steps, and the land's transform. With `hz = height - 128`, the land is at `translate((W - 390·s)/2, hz + drop - horizon·s) scale(s)`, `s = clamp(W/390, 1, 1.4)`. From 744px the scene is the full-height side panel that also holds the places ([a4-wide.png](a4-wide.png)), so no cover is stretched or mirrored, and `NavBar` has a vertical form there.
 
 **The strip** is one fixed sunset drawing (`walk` in the source) with ridge and tent; the dotted path comes with the friends in `redesign-lists`.
 
@@ -182,11 +182,11 @@ Each is one Engineer session, passes the four checks and works when run. Commits
 
 **5. Headers and action bars outside the trip.** `ScreenHeader`, `ActionBar`; home, bag, shopping, meals, profile, new trip, feedback, delete account. Look at: the last row fully visible above each bar, with a safe area.
 
-**6. Scenes.** `components/scene/*`, `coverScenes.tsx`, a page of 20 scenes at 0, 1, 2, 8 and 21 days in `/dev/components`. Tests: geometry against the drawings' numbers for all covers (the disc stays under the top bar and above `top`; the land covers the bottom at 320–1440px); every cover's `land` is a subset of its `whole`. Look at: the picker pixel for pixel as before; the 20 scenes beside [a3-covers.png](a3-covers.png) and [a3-sun.png](a3-sun.png).
+**6. Scenes.** `components/scene/*`, `coverScenes.tsx`, a page of 20 scenes at 0, 1, 2, 8 and 21 days in `/dev/components`. Tests: geometry against the drawings' numbers for all covers (the disc stays under the top bar and above `top`; the land covers the bottom at 320–743px and in the side panel); every cover's `land` is a subset of its `whole`. Look at: the picker pixel for pixel as before; the 20 scenes beside [a3-covers.png](a3-covers.png) and [a3-sun.png](a3-sun.png).
 
 **7. Split the trip screen, without a visible change.** `trips/[tripId]/index.tsx` (about 1,100 lines) into `features/trip/places/TripPlace`, `ListPlace`, `MoneyPlace`, `PeoplePlace` and `useTripScreen` (reveal, covered card, params). Add `place.ts` with its tests. Look at: screenshots before and after are the same.
 
-**8. Nav bar and collapsing header.** `NavBar`, `TripHeader`, the tree in section 3, segments on the list and money, cover editing moved to החברים, the album and faces to rows. Delete `pin.ts`'s pinning and `FloatingAction`. Move the e2e ids (section 9). Start with a one-hour check that `useAnimatedScrollHandler` drives a sibling on web and on Android. Look at: scroll at 0, half, 80%, 100%; all places at 320, 390, 768 and 1280px; a long name; bonfire; a past trip; the joined card; back from a sheet at the same offset.
+**8. Nav bar and collapsing header.** `NavBar`, `TripHeader`, the tree in section 3, segments on the list and money, cover editing moved to החברים, the album and faces to rows. Delete `pin.ts`'s pinning and `FloatingAction`. Move the e2e ids (section 9). Start with a one-hour check that `useAnimatedScrollHandler` drives a sibling on web and on Android. Look at: scroll at 0, half, 80%, 100%; all places at 320, 390, 820 and 1280px; a long name; bonfire; a past trip; the joined card; back from a sheet at the same offset.
 
 **9. Fast rows.** `features/trip/itemRowModel.ts` (pure: everything a row shows, from the trip) and `ItemRow` as `memo` over that model with stable handlers taking an id. `ListTab` builds the models once per change. Tests: the model for every state in today's `ItemRow`; a claim on one item changes only that model. Look at: every row state in the dev page.
 

@@ -8,7 +8,7 @@ Yallist is a group-trip app for Israel: one shared list for who brings what and 
 
 The app moves to this look step by step, starting with the shared components; until then a screen may still look as in the previous version of this file (see its git history). The drawings, the exact sizes and the reasons are in [redesign/direction.md](redesign/direction.md).
 
-![Home, trip, list, money](redesign/a3.png)
+![Home, trip, list, money](redesign/a4.png)
 
 ## Voice
 
@@ -55,7 +55,7 @@ Rubik covers Latin and Hebrew in one family. Use 900 for headlines and the count
 
 | Style       | Size/line and weight           | Use                                                     |
 | ----------- | ------------------------------ | ------------------------------------------------------- |
-| `headline`  | 29/34, 900                     | The list's sentence; 31/36 in money, 27/36 when I owe   |
+| `headline`  | 29/34, 900                     | The list's sentence; in money the number is 52/58        |
 | `tripTitle` | 36/38, 27/31 or 22/26, all 900 | Up to 18 characters, up to 30, longer; three lines most |
 | `nextStep`  | 22/27, 800                     | The item to take                                        |
 | `section`   | 18/24, 800                     | A heading over rows; 16/22 on the lists                 |
@@ -72,13 +72,13 @@ Rubik covers Latin and Hebrew in one family. Use 900 for headlines and the count
 ## Layout
 
 - **A scene, then paper.** The top of a trip's screens is a scene from its cover, ending in a wave; the content is on paper under it. The first row starts 8px lower than the wave. Heights are in [direction.md](redesign/direction.md).
-- **One question leads each screen**: what's next (home and the trip), what's missing (the list), where I stand (money).
+- **One question leads each screen**: what's next (home and the trip), what's missing (the list), where I stand (money), who comes (friends).
 - **One solid button per screen, and nothing floats over content.** The main action has a bar of its own above the navigation, and the list ends above it.
 - **At most one row of navigation and one row of controls** above or below a list.
-- **One column, at most `content-max` (448px)**, centered on web, with 20px at the sides (`space-4` for the white card and buttons). No card around rows; space separates groups, and a thin `line` where space isn't enough.
+- **One column, at most `content-max` (448px)**, centered on web, with 20px at the sides (8px for the white card, `space-4` for full-width buttons). No card around rows; space separates groups, and a thin `line` where space isn't enough.
 - **RTL is the default.** Lay out with start/end, never left/right (`paddingStart`, `marginInlineStart`). Titles sit at the start (right), actions at the end.
 - **Touch targets** are at least 44px (`size-avatar`, `size-button-sm`), also when the drawn shape is smaller.
-- **Wide screens** (tablet ≥ 600, desktop ≥ 1024): single-column screens cap at `content-max`; home becomes a grid, the trip screen and the profile get a sticky side column, and sheets become centered dialogs. These are not drawn in the new look yet.
+- **Wide screens** (tablet ≥ 600, desktop ≥ 1024): single-column screens cap at `content-max`; home becomes a grid, and sheets become centered dialogs. In a trip, from 744px, the scene is a full-height panel at the start side with the tabs on its ground, beside one column of content (two on desktop): [a4-wide.png](redesign/a4-wide.png). Home is not drawn wide yet.
 
 ### Navigation
 
@@ -88,10 +88,10 @@ Rubik covers Latin and Hebrew in one family. Use 900 for headlines and the count
 
 ### Scenes
 
-- **The countdown is the sun.** It sinks toward the hills as the days run out: “עוד 8 ימים”, “מחר”, “היום!”. Bonfire has a full moon and winter a pale disc, so there is always a disc.
+- **The countdown is the sun.** It sinks toward the hills as the days run out: “עוד 8 ימים”, “מחר”, “היום!”. On the days it says “יום 2 מתוך 3”, and after them evening falls. Bonfire has a full moon and winter a pale disc, so there is always a disc.
 - The disc's text never lies on a tree or a roof, and what hangs in the sky is left out of the header.
 - **On the list the friends walk to the tent** along a dotted path; the leader shows how much is covered. When everything is, evening falls and the tent lights up.
-- **Money** is hills and water; see [Money](#money).
+- **Money** is hills and water; see [Money](#money). In friends, everyone who comes stands by the tent.
 - Scenes are decoration for a screen reader, except the sentence they say: the countdown, the share covered, the balances.
 
 ### Motion
@@ -131,7 +131,7 @@ The scene is the header.
 
 - **Home:** the logo at the start, the account avatar (`size-avatar`) at the end, the sun between them and the trip's name on paper below.
 - **The trip:** back at the start, “הזמנת חברים” at the end as a paper-colored pill, then the trip's name and dates beside the sun.
-- **The list and money:** back and one line, the trip's name on the list and the headline in money.
+- **The list and money:** back and one line, the trip's name on the list and in friends, and in money “מגיע לך” over the number.
 - **Other screens** (profile, new trip, meals) have no scene of their own: back, a title in `headline`, on paper.
 - One title per screen, marked as a heading. In RTL it is on the right; build with start/end so it flips by itself.
 
@@ -140,12 +140,12 @@ The scene is the header.
 | Variant | Height           | Fill      | Label                                    | Use                                                                                      |
 | ------- | ---------------- | --------- | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
 | Solid   | 52, or 46 in row | `primary` | 17/700 in `on-primary`                   | The one main action                                                                      |
-| Pill    | `size-button-sm` | white     | `action` in `primary-strong`, no outline | The act a row asks for: “אני אביא”, “אביא עוד”, “אני אקנה”, “קיבלתי”. One act, one look |
+| Pill    | `size-button-sm` | white     | `action` in `primary-strong`, no outline | The act a row asks for: “אני אביא”, “אביא עוד”, “אני אקנה”. One act, one look |
 | Text    | 44 target        | none      | `action` in `primary-strong`             | Everything else: Waze, “לארוז”, “+ הוצאה”                                                |
 | Danger  | 44 target        | none      | `action` in `brand-strong`               | Leave and delete                                                                         |
 
 - All are `radius-pill`, with no shadow. On a white card the pill is paper-colored and 38px high in its 44px target.
-- When two actions compete, the one the person came for is solid and the other turns white. In money that is “הוצאה חדשה”, or “העברתי” when I owe.
+- When two actions compete, the one the person came for is solid and the other turns white. In money, settling (“קיבלתי”, “העברתי”) is solid while a transfer of mine is open, and “הוצאה חדשה” only when nothing is.
 - The icon comes before the label, so it sits on the right in RTL. It is a rounded stroke in the label color.
 - Labels are actions as nouns (“פתיחת טיול ראשון”) or the person's own words (“אני אביא”), at most three words.
 - **A pill that stays on** (“אני אבשל” on a meal): once pressed it has a check before the label, and the same tap takes it back. No confirmation and no toast: the row is the answer.
@@ -155,10 +155,10 @@ The consumer provides the label, an optional leading icon, and the press handler
 
 ### Card
 
-White, `radius` 24, no outline and no shadow, `space-4` from the screen edges. It marks the one thing to act on, so a screen has one at most: the next step on home and on the trip. Everything else sits on paper without a card.
+White, `radius` 24, no outline and no shadow, 8px from the screen edges with 12px inside, so its text starts on the same 20px line as the title and the icons. It marks the one thing to act on, so a screen has one at most: the next step on home and on the trip, my transfers in money, who waits for approval in friends. Everything else sits on paper without a card.
 
 - **Next step on home:** a caption (“עוד אף אחד לא מביא”), the item in `nextStep`, the solid “אני אביא” at the end.
-- **On the trip:** the same, then up to two more items with a pill each, then a line with “3 אצלך” and “כל 11 החסרים”.
+- **On the trip:** the same, then one more item with a pill, then “כל 11 החסרים”.
 - In sheets, fields and groups may still use a `surface`-filled box. A card never nests another card.
 
 ### Steps
@@ -216,7 +216,7 @@ Every control has a `primary` focus ring on web, and chips in a group are announ
 
 - **Counts have one meaning**: what's missing, always as “חסר 1” or “חסרים 4”, in `brand-strong` beside a heading. No “3/7”.
 - **`StatusRing`**: the 28px check at the start of a list row. Dashed `ink-muted` when nobody has it, a solid `ink-muted` ring when someone does, a filled `brand` circle with a white check when it's done (the states are in [HANDOFF.md](HANDOFF.md)). None once the trip is over.
-- **The line at a glance**: “חסרים 11”, “3 אצלך”, how ready a trip is, in words. On home “3 אצלך” is the first row under the title; on the trip both are links in the white card that open the list. Every state is in [glance-design.md](../specs/glance-design.md).
+- **The line at a glance**: “חסרים 11”, “3 אצלך”, how ready a trip is, in words. On home “3 אצלך” is the first row under the title; on the trip “כל 11 החסרים” is a link in the white card. Every state is in [glance-design.md](../specs/glance-design.md).
 - **`Progress`**: on the list the walking friends show it. The orange bar on a `line` track stays for sheets.
 - **`Pill`**: a badge, not a button: a count or a state (“חסרים 13”, “אצלך 2”, “עוד 14 ימים”) in tabular digits. `neutral` is `surface`/`ink`, `primary` is `primary-tint`/`primary-strong`, and `brand` is `brand-strong` on `card` with a `hairline`, because the orange needs white under it. `onCover` is `ink` on `card`, with a `hairline` too.
 - **`Stat`**: a `stat` value over its `caption` label. A row of them sits in a plain card.
@@ -245,12 +245,20 @@ Every control has a `primary` focus ring on web, and chips in a group are announ
 
 ### Money
 
-- The headline says where I stand, once: “מגיע לך ₪410.70”, “עליך להעביר ₪229.30” or “הכול סגור”.
-- **The picture**: people stand on hills above the water when they get money back, and in the water when they still have to pay. Both sides are explained in words. Up to five people have a name and an amount there; with six to nine the picture has initials, and everyone is listed right below. Under ₪100 it is drawn small, so ₪8 is not a mountain.
-- **Transfers** list only what comes to me or goes from me, each with its button. Then the expenses, on paper.
-- For a screen reader the picture is that list of names, amounts and directions.
+- My number is the biggest thing on the screen, under “מגיע לך” or “עליך להעביר”; with nothing open it is “הכול סגור”.
+- **The picture**: people stand on hills above the water when they get money back, and in the water when they still have to pay. It has faces only and one caption; names and amounts are in the rows. Everyone's balance is behind one closed row, “המצב של כולם”. Under ₪100 it is drawn small, so ₪8 is not a mountain.
+- **Transfers** are the white card: only what comes to me or goes from me, the first button solid and the rest pills ([all cases](redesign/a4-money-cases.png)). Then the expenses, on paper.
+- For a screen reader the picture is a list of names, amounts and directions.
+
+### Friends
+
+- The headline counts everyone who comes, with or without the app. Me first with the stepper “באים איתי”, then a row each: name, role, what they bring by name.
+- Under them the trip's own rows: details, where we sleep, cover, split setting, leaving and deleting ([a4-friends.png](redesign/a4-friends.png)).
 
 ### Trips and items
+
+`PlanCard`, `TodayCard` and `RecapCard` below describe today's app; they become the rows in [a4-days.png](redesign/a4-days.png) with the trip's own redesign.
+
 
 - **Meal ingredients**: the meal row ends in one 44px line, “+ מצרכים” or a count with how far the shopping is over the names, opening a sheet where the field comes first and keeps focus after each add, over one line of feedback and the items as `ItemRow`s, newest first. On the lists, the meal's name starts the item's note line after a utensils icon ([specs/meals/ingredients.md](../specs/meals/ingredients.md)).
 - **The bought card (`ReceiptsCard`)**: on the shopping list, after the categories, `נקנה` titled like a category. A row per shopping run: a done ring, `8 פריטים · ₪640` over who paid (and a description someone wrote), which opens the expense, and a 44px chevron that shows its items as `ItemRow`s with no action or status line. The amount is text, never a price pill, and no item of a run shows one anywhere ([specs/shop-one-receipt.md](../specs/shop-one-receipt.md)).
