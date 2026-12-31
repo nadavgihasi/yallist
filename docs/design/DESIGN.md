@@ -78,7 +78,7 @@ Rubik covers Latin and Hebrew in one family. Use 900 for headlines and the count
 - **One column, at most `content-max` (448px)**, centered on web, with 20px at the sides (8px for the white card, `space-4` for full-width buttons). No card around rows; space separates groups, and a thin `line` where space isn't enough.
 - **RTL is the default.** Lay out with start/end, never left/right (`paddingStart`, `marginInlineStart`). Titles sit at the start (right), actions at the end.
 - **Touch targets** are at least 44px (`size-avatar`, `size-button-sm`), also when the drawn shape is smaller.
-- **Wide screens** (tablet ≥ 600, desktop ≥ 1024): single-column screens cap at `content-max`, and sheets become centered dialogs. In a trip, from 744px, the scene is a full-height panel at the start side with the tabs on its ground, beside one column of content (two on desktop): [a4-wide.png](redesign/a4-wide.png). Home has the same panel for its nearest trip, with its other trips as covers beside it: [a4-home-wide.png](redesign/a4-home-wide.png). Other pictures on wide are windows with radius 24 on paper, so they never meet the panel's sky.
+- **Wide screens** (tablet ≥ 600, desktop ≥ 1024): single-column screens cap at `content-max`, and sheets become centered dialogs. In a trip, from 744px, the scene is a full-height panel at the start side with the tabs on its ground, beside one column of content (two on desktop): [a4-wide.png](redesign/a4-wide.png). Home has the same panel for its nearest trip, with “לטיול” as the solid button under its name and the other trips beside it: [a4-home-wide.png](redesign/a4-home-wide.png). The panel is the only picture on a wide screen; in money it becomes the hills and the water.
 
 ### Navigation
 
@@ -90,8 +90,8 @@ Rubik covers Latin and Hebrew in one family. Use 900 for headlines and the count
 
 - **The countdown is the sun.** It sinks toward the hills as the days run out: “עוד 8 ימים”, “מחר”, “היום!”. On the days it says “יום 2 מתוך 3”, and after them evening falls. Bonfire has a full moon and winter a pale disc, so there is always a disc.
 - The disc's text never lies on a tree or a roof, and what hangs in the sky is left out of the header.
-- **On the list the friends walk to the tent** along a dotted path; the leader shows how much is covered. When everything is, evening falls and the tent lights up.
-- **Money** is hills and water; see [Money](#money). In friends, everyone who comes stands by the tent.
+- **On the list the friends walk to the tent** along a dotted path; the leader shows how much is covered (on phones: on wide the headline says it alone). When everything is, evening falls and the tent lights up.
+- **Money** is hills and water; see [Money](#money). In friends, on phones, everyone who comes stands by the tent.
 - Scenes are decoration for a screen reader, except the sentence they say: the countdown, the share covered, the balances.
 
 ### Motion
@@ -145,7 +145,7 @@ The scene is the header.
 | Danger  | 44 target        | none      | `action` in `brand-strong`               | Leave and delete                                                                         |
 
 - All are `radius-pill`, with no shadow. On a white card the pill is paper-colored and 38px high in its 44px target.
-- When two actions compete, the one the person came for is solid and the other turns white. In money, while I owe, the solid button is “העתקת המספר” and then “העברתי”; otherwise it is “הוצאה חדשה”. Equal actions look equal: every “קיבלתי” is a pill. My own gap comes before the group’s.
+- When two actions compete, the one the person came for is solid and the other turns white. In money, while I owe, the solid button is “העתקת המספר” and then “העברתי”; while I'm owed it is “קיבלתי מרוני”; only when mine is settled is it “הוצאה חדשה”. Equal people get equal rows: a radio chooses the payer, and the one button names them. My own gap comes before the group’s.
 - The icon comes before the label, so it sits on the right in RTL. It is a rounded stroke in the label color.
 - Labels are actions as nouns (“פתיחת טיול ראשון”) or the person's own words (“אני אביא”), at most three words.
 - **A pill that stays on** (“אני אבשל” on a meal): once pressed it has a check before the label, and the same tap takes it back. No confirmation and no toast: the row is the answer.
@@ -246,8 +246,8 @@ Every control has a `primary` focus ring on web, and chips in a group are announ
 ### Money
 
 - My number is the biggest thing on the screen, under “מגיע לך” or “עליך להעביר”; with nothing open it is “הכול סגור”.
-- **The picture**: people stand on hills above the water when they get money back, and in the water when they still have to pay. It has faces only, and both sides are labelled (“מגיע להם”, “צריכים להעביר”); names and amounts are in the rows. Everyone's balance is behind one row, “המצב של כולם”, closed on the phone and open on wide. Under ₪100 it is drawn small, so ₪8 is not a mountain.
-- **Transfers** are the white card: only what comes to me or goes from me ([cases](redesign/a4-money-cases.png), [more](redesign/a4-money-more.png)). When I owe, the card copies the number for Bit or PayBox. Then the expenses, on paper, each with the face and name of who paid (“אני” for me).
+- **The picture**: people stand on hills above the water when they get money back, and in the water when they still have to pay. It has faces only, and only the water is labelled (“צריכים להעביר”); names and amounts are in the rows. A side has seven places, the last one “+4” when there are more people. Who pays whom among the others, everyone's balance, sending it on WhatsApp and recording any payment are behind one row, “המצב של כולם”, closed on the phone and open on wide. Under ₪100 it is drawn small, so ₪8 is not a mountain.
+- **Transfers** are the white card: only what comes to me or goes from me ([cases](redesign/a4-money-cases.png), [more](redesign/a4-money-more.png)). When I owe, the card has the number for Bit or PayBox beside the sum and copies it. When I'm owed, it confirms what arrived and asks for my number if I have none. Then the expenses by day, on paper, each with who paid (“אני” for me), my share and its receipt. Where every ability is: [direction.md](redesign/direction.md#where-todays-abilities-are).
 - For a screen reader the picture is a list of names, amounts and directions.
 
 ### Friends
