@@ -8,7 +8,7 @@ For the backlog item `redesign-foundation`. The look is in [direction.md](direct
 
 | Screen                                                            | In foundation                                                                                                   | Waits                                                                                                          |
 | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Trip (הטיול)                                                      | Scene, sun, collapsing header, nav bar; today's plan, today, recap, rides and readiness blocks as rows on paper | `redesign-trip`: one white next-step card, three items to take, their order                                    |
+| Trip (הטיול)                                                      | Scene, sun, collapsing header, nav bar; today's plan, today, recap, rides and readiness blocks as rows on paper | `redesign-trip`: one white card with my own gap and one item to take (three on wide), their order                                    |
 | List                                                              | Strip, nav bar, one segment row (להביא, לקנות, אצלי), new rows, field-shaped add button that opens today's form | `redesign-lists`: חסר, the sentence headline, folding, ••• menu, typing in the field, walking friends, evening |
 | Money                                                             | Strip, nav bar, action bar, today's two views as segments                                                       | `redesign-money`: the headline, hills and water, transfers                                                     |
 | People (החברים)                                                   | Strip, nav bar, rows; also gets "change cover" from the old header                                              | Its own item                                                                                                   |
@@ -45,7 +45,7 @@ variant: 'solid' | 'pill' | 'text' | 'danger'; size: 'md' (44) | 'lg' (52)
 <NextCard>                                 // the one white card; radius 24, no outline
 <Box>                                      // a `ground` box inside a sheet
 
-// components/ActionBar.tsx: replaces FloatingAction. In the layout, never over it.
+// components/ActionBar.tsx: replaces FloatingAction. In the layout, never over it; ends 30px above the nav bar.
 <ActionBar label accessibilityLabel? onPress testID look="solid" | "field" />
 
 // components/ScreenHeader.tsx
@@ -88,7 +88,7 @@ View (flex 1, ground)
 └─ NavBar
 ```
 
-- `min = 92 + inset`. `max` on הטיול is `328 + inset` (310 under 360px wide, 14 more at large text); elsewhere `max = min`. Later the money picture is only a bigger `max` and its own layer.
+- `min = 100 + inset`; the back arrow's centre is 30px under the inset on every place. `max` on הטיול is `328 + inset` (310 under 360px wide, 14 more at large text); elsewhere `max = min`. Later the money picture is only a bigger `max` (240) and its own layer.
 - `c = clamp(scrollY, 0, max - min)`. The header moves at the speed of the content, so its wave stays glued to the first row, and it stops when only `min` is left. `s` goes from 0 to 1 over the last 20% of the way. The strip is opaque, so rows vanish under its wave. No height, margin or font size is ever animated.
 - `scrollY` is one shared value, written by `useAnimatedScrollHandler`. React hears only about `collapsed`, on crossing the end (`useAnimatedReaction`). No `setState` per scroll event: today's `placeAdd`, `placeCard` and `setPinned` chain goes.
 - The countdown's text and the trip's title fade with `1 - s`. `collapsed` decides which copy is a heading, and which has `aria-hidden` and `tabIndex={-1}`; ids stay on the scene's copy, as with today's pinned bar.
@@ -96,7 +96,7 @@ View (flex 1, ground)
 - Switching places mounts only the new one. Its offset is kept in a ref per place; a layout effect sets `scrollY` and the web offset before paint. Tapping the current place scrolls to the top.
 - `measure` stays only for the postcard slot and for `reveal`; `coveredTop` is now `min`. The bars are in the layout, so nothing computes clearance: `addClears`, `tabsMinHeight`, `pinOffset`, `FLOATING_CLEARANCE` and `openStrips`' use here are deleted.
 - The status bar is light only over bonfire's open scene.
-- **Wide, from 744px.** No collapsing header: the scene stands beside the content for its full height, with the title, the sun, the places and the invitation ([a4-wide.png](a4-wide.png)). On desktop הטיול, the list and money put their blocks in two columns.
+- **Wide, from 744px.** No collapsing header: the scene stands beside the content for its full height, with the title, the sun, the places and the invitation ([a4-wide.png](a4-wide.png)). On desktop הטיול, the list and money put their blocks in two columns. There a strip is a window on the paper (radius 24, no wave), so `Strip` takes a `windowed` form, and money's action sits beside the heading "הוצאות" instead of in an `ActionBar`. The panel also has a home form: the logo instead of the arrow, and faces and "לטיול" instead of the places ([a4-home-wide.png](a4-home-wide.png)).
 
 ### Places and links
 

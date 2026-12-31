@@ -5,13 +5,18 @@ const nine=[['y',57.2],['d',38.5],['m',21.9],['g',12],['s',-6.4],['t',-19.2],['r
 const debt=[['y',612.4],['m',84.1,'מאיה־שירה'],['a',-98.5,'Alexandra'],['d',-229.3],['r',-368.7]];
 const HD={'a3-headers':fs.readdirSync('../kit/covers').map(f=>f.slice(0,-4)).map(c=>[c,A.wrap({...A.def,H:328},A.tripHead({...A.def,cover:c})),390,328])};
 for(const c of fs.readdirSync('../kit/covers').map(f=>f.slice(0,-4)))for(const d of [0,1,2,21])HD['a3-headers'].push([c+d,A.wrap({...A.def,H:328},A.tripHead({...A.def,cover:c,days:d,name:'סוף שבוע משפחתי בכליל החורש ובנחל כזיב'})),390,328]);
-const debt1=[['y','יואב כהן־אלימלך הלוי','לביט: <bdi dir="ltr">054-555-0137</bdi>']];
+const debt1={ppl:debt,num:'229.30',label:'עליך להעביר',owe:['y','יואב כהן־אלימלך הלוי','054-555-0137']};
+const debt2={ppl:[['y',210.4],['m',118.2],['a',-64.6],['d',-120.5],['r',-143.5]],num:'120.50',label:'עליך להעביר',owe:['y','יואב כהן־אלימלך הלוי','054-555-0137','96.10'],more:[['m','מאיה','24.40']]};
+const others={ppl:[['y',120.5],['d',0],['r',0],['m',-48],['t',-72.5]],label:'אצלך',head:'הכול סגור',quiet:'נשארו 2 העברות בין אחרים.'};
+const n12={ppl:[['y',96.3],['m',61.2],['d',38.5],['g',22],['s',10],['t',-8.5],['r',-14.2],['a',-22.3],['n',-31],['b',-38.8],['u',-47.7],['l',-65.5]],num:'38.50',tr:[['l','ליאור ביטון','31'],['u','אורי שגב','7.50']]};
 const n9={ppl:nine,num:'38.50',tr:[['n','נועה אברהמי־רוזנבלום','34.80'],['a','Alexandra Konstantinopoulos','3.70']]};
 const J={...HD,'a4':[['home',A.home()],['trip',A.trip()],['list',A.list()],['money',A.money()]],
 'a4-friends':[['1',A.friends()],['2',A.friendsEnd()],['3',A.friends({member:1})],['4',A.friendsAlone()]],
 'a4-days':[['1',A.eve()],['2',A.during()],['3',A.after()]],
-'a4-wide':[...['wideTrip','wideList','wideMoney'].map(n=>[n+'T',A[n]({W:820,H:1180}),820,1180]),...['wideTrip','wideList','wideMoney'].map(n=>[n+'D',A[n]({W:1280,H:832}),1280,832])],
-'a4-money-cases':[['1',A.money()],['2',A.money({ppl:debt,num:'229.30',label:'עליך להעביר',th:'למי מעבירים',b:'העברתי',tr:debt1})],['3',A.money(n9)],['4',A.money({...n9,open:1})],['5',A.money({flat:1,head:'הכול סגור'})]],
+'a4-wide':[...['wideTrip','wideList','wideMoney','wideFriends'].map(n=>[n+'T',A[n]({W:820,H:1180}),820,1180]),...['wideTrip','wideList','wideMoney','wideFriends'].map(n=>[n+'D',A[n]({W:1280,H:832}),1280,832])],
+'a4-money-cases':[['1',A.money()],['2',A.money(debt1)],['3',A.money({...debt1,copied:1})],['4',A.money(others)],['5',A.money({flat:1,head:'הכול סגור'})]],
+'a4-money-more':[['1',A.money(debt2)],['2',A.money(n9)],['3',A.money({...n9,open:1})],['4',A.money(n12)],['5',A.money({W:320,...debt1}),320],['6',A.money({W:320,...n12}),320]],
+'a4-home-wide':[...[0,1].map(m=>['T'+m,A.wideHome({W:820,H:1180,many:m}),820,1180]),...[0,1].map(m=>['D'+m,A.wideHome({W:1280,H:832,many:m}),1280,832])],
 'a4-320':['home','trip','list','money'].map(n=>[n,A[n]({W:320}),320]),
 'a4-names':[['1',A.home({name:LONG})],['2',A.trip({name:LONG,item:li.a,place:'נפגשים בחניון הצפוני של שמורת נחל כזיב, ליד השער'})],['3',A.trip({name:ENG,item:'Portable gas stove'})],['4',A.list({name:LONG,items:li})]],
 'a4-large':[['1',A.home({k:1.3})],['2',A.trip({k:1.3})],['3',A.list({k:1.3})],['4',A.money({k:1.3})]],
@@ -45,13 +50,13 @@ if(k==='a3')fr.forEach(([n],i)=>{});
 execFileSync('python3',['-c',`
 from PIL import Image;import sys
 I=[Image.open(f).convert('RGB') for f in sys.argv[2:]];
-C=5 if '${k}'=='a4-money-cases' else 3 if '${k}'=='a4-wide' else 4;R=[I[k:k+C] for k in range(0,len(I),C)] if len(I)<20 else [I[:4]]
+C=5 if '${k}'=='a4-money-cases' else 6 if '${k}'=='a4-money-more' else 4 if '${k}'=='a4-wide' else 2 if '${k}'=='a4-home-wide' else 4;R=[I[k:k+C] for k in range(0,len(I),C)] if len(I)<20 else [I[:4]]
 W=Image.new('RGB',(max(sum(i.width for i in r)+40*(len(r)+1) for r in R),sum(max(i.height for i in r)+40 for r in R)+40),'#2A2838');y=40
 for r in R:
-    x=(W.width-sum(i.width+40 for i in r)+40)//2 if '${k}'=='a4-wide' else 40
+    x=(W.width-sum(i.width+40 for i in r)+40)//2 if '${k}' in ('a4-wide','a4-home-wide') else 40
     for i in r: W.paste(i,(x,y));x+=i.width+40
     y+=max(i.height for i in r)+40
-z=.42 if '${k}'=='a4-wide' else .62;W=W.resize((int(W.width*z),int(W.height*z)),Image.LANCZOS);W.save(sys.argv[1],optimize=True) if '${k}' in ('a3-states','a4-days') else W.quantize(256,method=2,dither=0).save(sys.argv[1],optimize=True)`,`${D}/${k}.png`,...fl])}
+z=.42 if '${k}' in ('a4-wide','a4-home-wide') else .62;W=W.resize((int(W.width*z),int(W.height*z)),Image.LANCZOS);W.save(sys.argv[1],optimize=True) if '${k}' in ('a3-states','a4-days') else W.quantize(256,method=2,dither=0).save(sys.argv[1],optimize=True)`,`${D}/${k}.png`,...fl])}
 if(!only||only.includes('a3-covers')){const cs=fs.readdirSync('../kit/covers').map(f=>f.slice(0,-4));const pg=await b.newPage({viewport:{width:2000,height:1352}});const w=A.wrap({...A.def,W:2000,H:1352},'');const body=cs.map(c=>`<div style="width:390px;height:328px;position:relative;overflow:hidden;background:#F6F2EA">${A.tripHead({...A.def,cover:c})}</div>`).join('');const h=w.replace('<body></body>',`<body style="flex-direction:row;flex-wrap:wrap;gap:10px;background:#2A2838">${body}</body>`);fs.writeFileSync('a3-covers.html',h);await pg.goto('file://'+D+'/a3-covers.html');await pg.evaluate(()=>document.fonts.ready);await pg.screenshot({path:'a3-covers.png'});execFileSync('python3',['-c',`from PIL import Image
 Image.open('a3-covers.png').convert('RGB').quantize(256,method=2,dither=0).save('a3-covers.png',optimize=True)`])}
 rep.sort((a,b)=>a[4]-b[4]);console.log(rep.length,'texts; under 4.5:',rep.filter(r=>r[4]<4.5).map(r=>r.join(' | ')).slice(0,40),'lowest',rep.filter(r=>r[4]>=4.5).slice(0,5).map(r=>r.join(' | ')));fs.writeFileSync('a4-contrast.json',JSON.stringify(rep));await b.close()})()

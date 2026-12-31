@@ -78,11 +78,11 @@ Rubik covers Latin and Hebrew in one family. Use 900 for headlines and the count
 - **One column, at most `content-max` (448px)**, centered on web, with 20px at the sides (8px for the white card, `space-4` for full-width buttons). No card around rows; space separates groups, and a thin `line` where space isn't enough.
 - **RTL is the default.** Lay out with start/end, never left/right (`paddingStart`, `marginInlineStart`). Titles sit at the start (right), actions at the end.
 - **Touch targets** are at least 44px (`size-avatar`, `size-button-sm`), also when the drawn shape is smaller.
-- **Wide screens** (tablet ≥ 600, desktop ≥ 1024): single-column screens cap at `content-max`; home becomes a grid, and sheets become centered dialogs. In a trip, from 744px, the scene is a full-height panel at the start side with the tabs on its ground, beside one column of content (two on desktop): [a4-wide.png](redesign/a4-wide.png). Home is not drawn wide yet.
+- **Wide screens** (tablet ≥ 600, desktop ≥ 1024): single-column screens cap at `content-max`, and sheets become centered dialogs. In a trip, from 744px, the scene is a full-height panel at the start side with the tabs on its ground, beside one column of content (two on desktop): [a4-wide.png](redesign/a4-wide.png). Home has the same panel for its nearest trip, with its other trips as covers beside it: [a4-home-wide.png](redesign/a4-home-wide.png). Other pictures on wide are windows with radius 24 on paper, so they never meet the panel's sky.
 
 ### Navigation
 
-- **Home** opens the nearest trip from its whole scene and title (“לטיול”). What's mine, when and where, and one missing item are usable right there. Later trips are rows under “אחר כך”, past ones under “טיולים שהיו”.
+- **Home** opens the nearest trip from its whole scene and title (“לטיול”). What's mine, when and where, my own open gap and one missing item are usable right there. Later trips are rows under “אחר כך”, past ones under “טיולים שהיו”.
 - **In a trip, one bar at the bottom**: הטיול, הרשימה, הכסף, החברים. It is `night` with a hill line on top, white labels, the current one at 800 with a small tent standing above it. The yellow number is everything missing. Screen readers hear the tab as selected and the number with its meaning.
 - Everything else opens as a sheet or a pushed screen from the row it belongs to.
 
@@ -131,7 +131,7 @@ The scene is the header.
 
 - **Home:** the logo at the start, the account avatar (`size-avatar`) at the end, the sun between them and the trip's name on paper below.
 - **The trip:** back at the start, “הזמנת חברים” at the end as a paper-colored pill, then the trip's name and dates beside the sun.
-- **The list and money:** back and one line, the trip's name on the list and in friends, and in money “מגיע לך” over the number.
+- **The list and money:** back (its centre 30px under the safe area on every place) and one line, the trip's name on the list and in friends, and in money “מגיע לך” over the number.
 - **Other screens** (profile, new trip, meals) have no scene of their own: back, a title in `headline`, on paper.
 - One title per screen, marked as a heading. In RTL it is on the right; build with start/end so it flips by itself.
 
@@ -145,7 +145,7 @@ The scene is the header.
 | Danger  | 44 target        | none      | `action` in `brand-strong`               | Leave and delete                                                                         |
 
 - All are `radius-pill`, with no shadow. On a white card the pill is paper-colored and 38px high in its 44px target.
-- When two actions compete, the one the person came for is solid and the other turns white. In money, settling (“קיבלתי”, “העברתי”) is solid while a transfer of mine is open, and “הוצאה חדשה” only when nothing is.
+- When two actions compete, the one the person came for is solid and the other turns white. In money, while I owe, the solid button is “העתקת המספר” and then “העברתי”; otherwise it is “הוצאה חדשה”. Equal actions look equal: every “קיבלתי” is a pill. My own gap comes before the group’s.
 - The icon comes before the label, so it sits on the right in RTL. It is a rounded stroke in the label color.
 - Labels are actions as nouns (“פתיחת טיול ראשון”) or the person's own words (“אני אביא”), at most three words.
 - **A pill that stays on** (“אני אבשל” on a meal): once pressed it has a check before the label, and the same tap takes it back. No confirmation and no toast: the row is the answer.
@@ -246,8 +246,8 @@ Every control has a `primary` focus ring on web, and chips in a group are announ
 ### Money
 
 - My number is the biggest thing on the screen, under “מגיע לך” or “עליך להעביר”; with nothing open it is “הכול סגור”.
-- **The picture**: people stand on hills above the water when they get money back, and in the water when they still have to pay. It has faces only and one caption; names and amounts are in the rows. Everyone's balance is behind one closed row, “המצב של כולם”. Under ₪100 it is drawn small, so ₪8 is not a mountain.
-- **Transfers** are the white card: only what comes to me or goes from me, the first button solid and the rest pills ([all cases](redesign/a4-money-cases.png)). Then the expenses, on paper.
+- **The picture**: people stand on hills above the water when they get money back, and in the water when they still have to pay. It has faces only, and both sides are labelled (“מגיע להם”, “צריכים להעביר”); names and amounts are in the rows. Everyone's balance is behind one row, “המצב של כולם”, closed on the phone and open on wide. Under ₪100 it is drawn small, so ₪8 is not a mountain.
+- **Transfers** are the white card: only what comes to me or goes from me ([cases](redesign/a4-money-cases.png), [more](redesign/a4-money-more.png)). When I owe, the card copies the number for Bit or PayBox. Then the expenses, on paper, each with the face and name of who paid (“אני” for me).
 - For a screen reader the picture is a list of names, amounts and directions.
 
 ### Friends
