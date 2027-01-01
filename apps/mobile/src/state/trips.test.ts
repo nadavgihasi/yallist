@@ -1,10 +1,18 @@
-import { QueryClient, type MutationFilters, type MutationOptions } from '@tanstack/react-query';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  onlineManager,
+  QueryClient,
+  QueryObserver,
+  type MutationFilters,
+  type MutationOptions,
+} from '@tanstack/react-query';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { he } from '@/i18n/he';
 
 // Not hooks here: `useMutation` is mocked, so they are plain calls.
+import type { Action } from './reducer';
 import {
+  awaitAnswer,
   useExitTrip as exitTrip,
   useFinishWaiting as finishWaiting,
   useTripAction as tripAction,
@@ -21,11 +29,14 @@ const mocks = vi.hoisted(
     respond: () => Promise<Response>;
     uploadReceipt: (...args: unknown[]) => Promise<boolean>;
     showToast: (...args: unknown[]) => void;
+    token?: string;
+    connectionLost: () => void;
   } => ({
     requests: [],
     respond: () => Promise.resolve(Response.json({})),
     uploadReceipt: vi.fn(() => Promise.resolve(true)),
     showToast: vi.fn(),
+    connectionLost: () => {},
   }),
 );
 
@@ -42,6 +53,7 @@ vi.mock('@/components/Toast', () => ({ showToast: mocks.showToast }));
 vi.mock('@/lib/realtime', () => ({}));
 // The theme pulls in react-native, which these unit tests don't run.
 vi.mock('@/theme', () => ({ colors: {} }));
+vi.mock('./connection', () => ({ connectionLost: () => mocks.connectionLost() }));
 vi.mock('./moneyHistory', () => ({ activityKey: () => ['activity'] }));
 vi.mock('./receipts', () => ({ uploadReceipt: mocks.uploadReceipt }));
 vi.mock('./store', () => ({ useMe: () => ({ userId: 'me' }) }));
@@ -60,6 +72,7 @@ vi.mock('@/lib/api', async () => {
   return {
     api: hc('http://api.test', { fetch }),
     statusOf: (error: { statusCode?: number }) => error.statusCode,
+    sessionToken: () => mocks.token,
   };
 });
 
@@ -70,6 +83,17 @@ beforeEach(() => {
   mocks.requests = [];
   vi.mocked(mocks.uploadReceipt).mockClear();
   mocks.respond = () => Promise.resolve(Response.json({}));
+  mocks.token = 'mine';
+  // As `connection.ts` does, without its checks: the tests say when the signal is back.
+  mocks.connectionLost = () => onlineManager.setOnline(false);
+  vi.mocked(mocks.showToast).mockClear();
+  // Resumes what waits once online again, as under the app's provider.
+  client.mount();
+});
+afterEach(() => {
+  client.clear();
+  client.unmount();
+  onlineManager.setOnline(true);
 });
 
 function run<T>(options: unknown, variables: T): Promise<unknown> {
@@ -343,5 +367,165 @@ describe('meals', () => {
     await expect(run(change(), { type: 'addMeal', meal })).rejects.toThrow();
     expect(client.getQueryData(tripKey('t1'))).toEqual(before);
     expect(mocks.showToast).toHaveBeenCalledWith(he.meals.errors.changed, 'error');
+  });
+});
+
+describe('with no signal', () => {
+  const noAnswer = () => Promise.reject(new TypeError('Failed to fetch'));
+  const answer = (status = 200) => Promise.resolve(Response.json({}, { status }));
+  const offline = () => vi.waitFor(() => expect(onlineManager.isOnline()).toBe(false));
+  const back = () => onlineManager.setOnline(true);
+  const album: Action = { type: 'setAlbum', albumUrl: 'https://a' };
+  const cover: Action = { type: 'setCover', cover: 'ski' };
+  const before = { trip: { cover: 'camp' }, meals: [] };
+  const shown = () => client.getQueryData<{ trip: object }>(tripKey('t1'))!.trip;
+  const patch = (body: object) => ({ method: 'PATCH', path: '/trips/t1', body });
+
+  /** Sends `action` with a watch on what is told of it. */
+  function watched(action: Action) {
+    const told = { onSaved: vi.fn(), onError: vi.fn(), onWaiting: vi.fn() };
+    awaitAnswer(action, told);
+    return { told, done: run(change(), action).catch(() => {}) };
+  }
+
+  /** The trip on screen, its refetches listed with the requests. */
+  function onScreen() {
+    client.setQueryData(tripKey('t1'), before);
+    const observer = new QueryObserver(client, {
+      queryKey: tripKey('t1'),
+      queryFn: () => {
+        mocks.requests.push({ method: 'GET', path: '/trips/t1', body: undefined });
+        return Promise.resolve(before);
+      },
+      staleTime: Infinity,
+      // As after a while with no signal, when the copy is stale.
+      refetchOnReconnect: 'always',
+    });
+    return observer.subscribe(() => {});
+  }
+
+  it('keeps the changes on screen, then sends each once, in order, before the refetch', async () => {
+    const leave = onScreen();
+    mocks.respond = noAnswer;
+    const first = watched({ ...album });
+    const second = watched({ ...cover });
+    await offline();
+    expect(shown()).toEqual({ cover: 'ski', albumUrl: 'https://a' });
+    // Both are told, the one still in line too: its sheet must not hang.
+    expect(first.told.onWaiting).toHaveBeenCalledOnce();
+    expect(second.told.onWaiting).toHaveBeenCalledOnce();
+    mocks.requests = [];
+    mocks.respond = () => answer();
+    back();
+    await Promise.all([first.done, second.done]);
+    // Every refetch comes after both: one before would wipe the change not yet sent.
+    const [sentFirst, sentSecond, ...refetches] = mocks.requests;
+    expect([sentFirst, sentSecond]).toEqual([
+      patch({ albumUrl: 'https://a' }),
+      patch({ cover: 'ski' }),
+    ]);
+    expect(refetches).not.toHaveLength(0);
+    expect(refetches.every((r) => r.method === 'GET')).toBe(true);
+    expect(first.told.onSaved).toHaveBeenCalledOnce();
+    expect(mocks.showToast).not.toHaveBeenCalled();
+    leave();
+  });
+
+  it('waits for a change even when the signal is back at once, and refetches after it', async () => {
+    const leave = onScreen();
+    mocks.respond = noAnswer;
+    mocks.connectionLost = () => {
+      onlineManager.setOnline(false);
+      mocks.requests = [];
+      mocks.respond = () => answer();
+      setTimeout(back, 5);
+    };
+    await watched({ ...album }).done;
+    expect(mocks.requests[0]).toEqual(patch({ albumUrl: 'https://a' }));
+    leave();
+  });
+
+  it.each([
+    [[400, 200], { cover: 'ski' }],
+    [[400, 400], { cover: 'camp' }],
+    [[200, 400], { cover: 'camp', albumUrl: 'https://a' }],
+  ])('rolls back only what is refused after the wait (%j)', async (statuses, trip) => {
+    client.setQueryData(tripKey('t1'), before);
+    mocks.respond = noAnswer;
+    const first = watched({ ...album });
+    const second = watched({ ...cover });
+    await offline();
+    const [a, b] = statuses as [number, number];
+    mocks.respond = () => answer(mocks.requests.length === 2 ? a : b);
+    back();
+    await Promise.all([first.done, second.done]);
+    expect(shown()).toEqual(trip);
+    expect(mocks.showToast).toHaveBeenCalledTimes(statuses.filter((s) => s === 400).length);
+  });
+
+  const repeats: [Action, number][] = [
+    [{ type: 'deleteItem', itemId: 'i' }, 404],
+    [{ type: 'deleteCategory', categoryId: 'c' }, 404],
+    [{ type: 'deleteExpense', expenseId: 'e' }, 404],
+    [{ type: 'deletePayment', paymentId: 'p' }, 404],
+    [{ type: 'approveMember', userId: 'u' }, 409],
+    [{ type: 'declineMember', userId: 'u' }, 409],
+    [{ type: 'removeMember', userId: 'u' }, 409],
+    [{ type: 'cancelRun', runId: 'r' }, 409],
+    [{ type: 'setPacked', itemId: 'i', packed: false }, 409],
+  ];
+
+  it.each(repeats)('takes %o that finds it done for saved', async (action, status) => {
+    mocks.respond = () => (mocks.requests.length === 1 ? noAnswer() : answer(status));
+    const { told, done } = watched({ ...action });
+    await offline();
+    back();
+    await done;
+    expect(told.onSaved).toHaveBeenCalledWith(undefined);
+    expect(told.onError).not.toHaveBeenCalled();
+  });
+
+  it.each(repeats)('takes %o refused on the first try for refused', async (action, status) => {
+    mocks.respond = () => answer(status);
+    const { told, done } = watched({ ...action });
+    await done;
+    expect(told.onSaved).not.toHaveBeenCalled();
+    expect(told.onError).toHaveBeenCalledOnce();
+  });
+
+  it('does not start a run twice', async () => {
+    mocks.respond = noAnswer;
+    const { told, done } = watched({ type: 'startRun', itemIds: ['i'] });
+    await done;
+    expect(mocks.requests).toHaveLength(1);
+    expect(told.onError).toHaveBeenCalledOnce();
+    expect(onlineManager.isOnline()).toBe(true);
+  });
+
+  it('does not send a change once someone else is signed in', async () => {
+    client.setQueryData(tripKey('t1'), before);
+    mocks.respond = noAnswer;
+    const { told, done } = watched({ ...cover });
+    await offline();
+    mocks.token = 'theirs';
+    const theirs = { trip: { cover: 'beach' } };
+    client.setQueryData(tripKey('t1'), theirs);
+    mocks.respond = () => answer();
+    back();
+    await done;
+    expect(mocks.requests).toHaveLength(1);
+    expect(client.getQueryData(tripKey('t1'))).toEqual(theirs);
+    expect(told.onError).not.toHaveBeenCalled();
+    expect(mocks.showToast).not.toHaveBeenCalled();
+  });
+
+  it('gives up on a request that fails again and again while the API answers', async () => {
+    mocks.connectionLost = () => {};
+    mocks.respond = noAnswer;
+    const { told, done } = watched({ ...cover });
+    await done;
+    expect(mocks.requests).toHaveLength(21);
+    expect(told.onError).toHaveBeenCalledOnce();
+    expect(told.onWaiting).toHaveBeenCalledOnce();
   });
 });

@@ -54,6 +54,10 @@ export function sendDraft(
       });
       return true;
     },
+    onWaiting: () => {
+      // A run says so on the list itself.
+      if (draft.kind !== 'run' && findDraft(draft.id)) showToast(he.drafts.waiting);
+    },
   });
   act(action);
   // A run has no word of its own: the list shows it, and says so while it waits.
@@ -106,7 +110,9 @@ export function settleArrived(draft: MoneyDraft, data: TripData): boolean {
 export function openDraft(id: string) {
   const draft = findDraft(id);
   const data = draft && queryClient.getQueryData<TripData>(tripKey(draft.tripId));
-  if (!draft || !data || settleArrived(draft, data)) return;
+  // One that isn't refused may be on its way, its row on screen only because it waits: that
+  // would pass for saved.
+  if (!draft?.refused || !data || settleArrived(draft, data)) return;
   const params = { tripId: draft.tripId, draft: id };
   const to = draftForm(draft, data);
   if (to.form === 'edit') {

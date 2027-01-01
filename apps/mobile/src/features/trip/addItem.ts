@@ -24,12 +24,13 @@ type Act = (action: Action, answer: Answer) => void;
 
 /**
  * Sends a change and settles once the API answered it, without waiting for the trip to refetch:
- * the add sheet stays open until then, so a failed save keeps what was typed. Offline, the change
- * queues (shown at once) as any other, so there is nothing to wait for.
+ * the add sheet stays open until then, so a failed save keeps what was typed. Offline, known now
+ * or only once the request got no answer, the change queues (shown at once) as any other, so there
+ * is nothing to wait for.
  */
 export const saved = (act: Act, action: Action, online: boolean): Promise<void> =>
   new Promise((resolve, reject) => {
-    act(action, { onSaved: () => resolve(), onError: reject });
+    act(action, { onSaved: () => resolve(), onError: reject, onWaiting: () => resolve() });
     if (!online) resolve();
   });
 

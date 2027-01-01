@@ -19,8 +19,8 @@ const runExpense = (draft: MoneyDraft & { kind: 'run' }, data: Rows) =>
 /**
  * Whether a refused draft is in the trip as it was typed: the API took it, and only its answer got
  * lost. One corrected since isn't: its first version is there, and the correction still has to be
- * sent. Nor is an edit, ever: a refused one can still show in the trip, put back by the rollback of
- * a later change. Sending it again is harmless. `expense` is the row it made or edited, if any.
+ * sent. Nor is an edit, ever: the API may hold any of what it sent, and the trip's copy can't tell.
+ * Sending it again is harmless. `expense` is the row it made or edited, if any.
  */
 export function arrived(draft: MoneyDraft, data: Rows) {
   if (draft.kind === 'payment') {

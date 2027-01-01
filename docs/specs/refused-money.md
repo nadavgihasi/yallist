@@ -27,7 +27,7 @@ Rejected: keeping the sheet open for the answer (hangs offline); a toast button 
   first one is deleted, and only then the corrected one is recorded. A 410 (added, then deleted) gives the draft a new id, or it could never be saved.
 - A refused new draft whose row turns up with the same values when the trip loads again was saved, and only its answer
   got lost: the card goes by itself, says so, and sends its photo (`draftState.ts`, `arrived`). A refused edit never goes
-  by itself: the rollback of a later change can leave it showing in the trip. Saving it again sends every field that it
+  by itself: the API may hold any of what it sent, and the trip's copy can't tell. Saving it again sends every field that it
   sent before, even one put back as it was, because the API may have it already.
 - Set on save, then `awaitAnswer(action, { onSaved: drop, onError: markRefused })` before `act`.
 - Same for edits of an expense (reopens that expense with the typed values).
@@ -40,6 +40,8 @@ Rejected: keeping the sheet open for the answer (hangs offline); a toast button 
 | Tap, offline (`onlineManager`) | neutral `אין חיבור. יישלח כשיחזור`                        | same                        |
 | onSaved                        | success: today's `savedMine` / `saved` / `עודכנה`         | `נרשם תשלום של ₪X`          |
 | onError                        | error toast `ההוצאה לא נשמרה` + `לתיקון` (`toast-action`) | `התשלום לא נרשם` + `לתיקון` |
+
+The same `אין חיבור` toast follows when the tap looked online and the request then got no answer.
 
 For these actions `useTripAction`'s generic `refusalText` toast is replaced, not stacked. A run finished at the till:
 `הקנייה לא נשמרה`, and no toast on the tap or when it's saved, as today: the list shows it. A failed receipt upload stays as today (the expense exists; the money tab retries).

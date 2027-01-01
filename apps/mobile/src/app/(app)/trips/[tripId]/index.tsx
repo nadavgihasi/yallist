@@ -81,6 +81,7 @@ import { testId } from '@/lib/testId';
 import { useDismissed } from '@/lib/useDismissed';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { useDayAndHour } from '@/lib/useToday';
+import { checkConnection } from '@/state/connection';
 import { useMe } from '@/state/store';
 import { useLeaveTrip, useTripQuery, useTripUpdates } from '@/state/trips';
 import { colors, radius, size, space, type } from '@/theme';
@@ -483,7 +484,10 @@ export default function TripScreen() {
 
   const home = { label: he.states.toTrips, onPress: () => router.replace('/') };
   if (!data || !derived) {
-    if (query.isPending) return <TripSkeleton top={space[6] + insets.top} />;
+    // Paused with nothing to show: no signal, not a load that is on its way.
+    if (query.isPending && query.fetchStatus !== 'paused') {
+      return <TripSkeleton top={space[6] + insets.top} />;
+    }
     // Not a member (or no such trip) is a 4xx; anything else may pass.
     return (statusOf(query.error) ?? 500) < 500 ? (
       <StateScreen spot="signpost" {...he.states.notFound} actions={[home]} />
@@ -491,7 +495,16 @@ export default function TripScreen() {
       <StateScreen
         spot="noSignal"
         {...he.states.offline}
-        actions={[{ label: he.errors.retry, onPress: () => void query.refetch() }, home]}
+        actions={[
+          {
+            label: he.errors.retry,
+            onPress: () => {
+              void checkConnection();
+              void query.refetch();
+            },
+          },
+          home,
+        ]}
       />
     );
   }

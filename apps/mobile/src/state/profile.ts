@@ -63,6 +63,8 @@ export function useAvatar() {
     reloadTrips(queryClient);
   };
   const change = useMutation({
+    // Both fail at once with no signal, rather than waiting with the button busy.
+    networkMode: 'always',
     mutationFn: async () => {
       const uri = await pickAvatar();
       return uri ? uploadAvatar(uri) : undefined;
@@ -71,6 +73,7 @@ export function useAvatar() {
     onError: () => showToast(he.profile.photoFailed, 'error'),
   });
   const remove = useMutation({
+    networkMode: 'always',
     mutationFn: () => parseResponse(api.me.avatar.$delete()),
     onSuccess,
     onError: () => showToast(he.errors.failed, 'error'),
@@ -85,6 +88,8 @@ export function useAvatar() {
 export function useDeleteAccount() {
   const { signOut } = useSession();
   return useMutation({
+    // Fails at once with no signal: an account must not be deleted later, out of sight.
+    networkMode: 'always',
     mutationFn: () => parseResponse(api.me.$delete()),
     onSuccess: async () => {
       // The (app) layout then redirects to the login screen.

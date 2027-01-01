@@ -16,12 +16,14 @@ import { he } from '@/i18n/he';
 import { api, sessionToken, statusOf } from '@/lib/api';
 import { isOwnEvent, REALTIME_HOST, watch } from '@/lib/realtime';
 
+import { connectionLost } from './connection';
 import { activityKey } from './moneyHistory';
 import { uploadReceipt } from './receipts';
 import { applyAction, type Action, type ItemChanges, type NewCategory } from './reducer';
 import { refusalText } from './refusal';
 import { useMe } from './store';
 import type { TripData } from './types';
+import { rollBack, type Waiting } from './waiting';
 
 /**
  * Query keys. Everything about one trip is one query, so a "trip changed" event (realtime)
@@ -119,6 +121,8 @@ function useTripCreated() {
 
 export function useCreateTrip() {
   return useMutation({
+    // Fails at once with no signal, rather than waiting with the screen open.
+    networkMode: 'always',
     mutationFn: (json: NewTrip) => parseResponse(api.trips.$post({ json })),
     ...useTripCreated(),
   });
@@ -129,6 +133,7 @@ type DuplicateTrip = InferRequestType<(typeof api.trips)[':tripId']['duplicate']
 /** A new trip with the lists of `from`. */
 export function useDuplicateTrip() {
   return useMutation({
+    networkMode: 'always',
     mutationFn: ({ from, ...json }: DuplicateTrip & { from: string }) =>
       parseResponse(api.trips[':tripId'].duplicate.$post({ param: { tripId: from }, json })),
     ...useTripCreated(),
@@ -156,6 +161,8 @@ export function useLeaveTrip(tripId: string) {
 export function useDeleteTrip(tripId: string) {
   const leave = useLeaveTrip(tripId);
   return useMutation({
+    // Fails at once with no signal, rather than waiting with the sheet open.
+    networkMode: 'always',
     // Under the trip's key: its realtime refresh waits while this is pending.
     mutationKey: [...tripKey(tripId), 'delete'],
     mutationFn: () => parseResponse(api.trips[':tripId'].$delete({ param: { tripId } })),
@@ -436,6 +443,8 @@ export interface Answer {
   onSaved: (data?: unknown) => void;
   /** True when it told the person itself, in place of the general message. */
   onError: (error: unknown) => boolean | void;
+  /** No signal: the change waits, and is sent once the connection is back. Told once. */
+  onWaiting?: () => void;
 }
 
 /** The `Answer` each change waits on, if any: one per action object. */
@@ -444,10 +453,47 @@ const answers = new WeakMap<Action, Answer>();
 /** Has `answer` told when the API takes or refuses `action`, sent next with `useTripAction`. */
 export const awaitAnswer = (action: Action, answer: Answer) => void answers.set(action, answer);
 
+/** A change got no answer: it stays in line and is sent again. */
+class ConnectionLost extends Error {}
+/** Someone else is signed in since the change was made: it must not go out as theirs. */
+class SessionChanged extends Error {}
+/**
+ * How many times one change is sent again. Enough for any real loss of signal, which pauses it
+ * instead; this stops one that keeps failing while `/health` answers, after about 15 s.
+ */
+const RESENDS = 20;
+
+/** What is kept about a change while it is being sent. */
+const sends = new WeakMap<Action, { token?: string; lost: boolean }>();
+
+/** The actions whose `Answer` was told that they wait. */
+const toldWaiting = new WeakSet<Action>();
+
+/** Whether a refusal only says that an earlier try, whose answer got lost, already did it. */
+function doneBefore(action: Action, status: number | undefined) {
+  switch (action.type) {
+    case 'deleteItem':
+    case 'deleteCategory':
+    case 'deleteExpense':
+    case 'deletePayment':
+      return status === 404;
+    case 'approveMember':
+    case 'declineMember':
+    case 'removeMember':
+    case 'cancelRun':
+      return status === 409;
+    case 'setPacked':
+      // Unpacking a bag item drops the claim, so the repeat finds none.
+      return status === 409 && !action.packed;
+    default:
+      return false;
+  }
+}
+
 /**
  * Changes to one trip: shown at once where possible (`applyAction`), sent in order, rolled back
- * with a short message if the API refuses. Offline, they wait and go out on reconnect (while the
- * app stays open: queued changes aren't persisted).
+ * with a short message if the API refuses. With no signal they stay on screen, wait and go out
+ * when it is back (while the app stays open: queued changes aren't persisted).
  */
 export function useTripAction(tripId: string) {
   const me = useMe().userId;
@@ -457,8 +503,29 @@ export function useTripAction(tripId: string) {
     mutationKey: key,
     // One at a time per trip: "+1, +1" must reach the server in that order.
     scope: { id: key.join('/') },
-    mutationFn: (action: Action) => send(tripId, action),
+    mutationFn: async (action: Action) => {
+      const sent = sends.get(action)!;
+      if (sent.token !== sessionToken()) throw new SessionChanged();
+      try {
+        return await send(tripId, action);
+      } catch (error) {
+        const status = statusOf(error);
+        if (sent.lost && doneBefore(action, status)) return undefined;
+        // Starting a run is not repeated: its sheet waits for the answer, and the repeat of one
+        // that arrived would report my own items as taken.
+        if (status !== undefined || action.type === 'startRun') throw error;
+        sent.lost = true;
+        connectionLost();
+        tellWaiting();
+        throw new ConnectionLost('No answer', { cause: error });
+      }
+    },
+    retry: (count, error) => error instanceof ConnectionLost && count < RESENDS,
+    // No delay: a change still asleep when the connection returns is not waited for, and the
+    // refetch would wipe it off the screen.
+    retryDelay: 0,
     onMutate: async (action) => {
+      sends.set(action, { token: sessionToken(), lost: false });
       await queryClient.cancelQueries({ queryKey: key });
       const before = queryClient.getQueryData<TripData>(key);
       if (before) queryClient.setQueryData(key, applyAction(before, action, me));
@@ -466,7 +533,16 @@ export function useTripAction(tripId: string) {
     },
     onSuccess: (data, action) => answers.get(action)?.onSaved(data),
     onError: (error, action, context) => {
-      if (context?.before) queryClient.setQueryData(key, context.before);
+      // Nothing of the previous person's is left to roll back or to say.
+      if (error instanceof SessionChanged) return;
+      if (context?.before) {
+        // The changes waiting behind this one stay on screen, without it.
+        const later = queryClient
+          .getMutationCache()
+          .findAll({ mutationKey: key, exact: true, status: 'pending' })
+          .filter((m) => m.state.variables !== action && m.state.context) as unknown as Waiting[];
+        queryClient.setQueryData(key, rollBack(context.before, later, me));
+      }
       if (answers.get(action)?.onError(error)) return;
       // An API from before rides, or before companions, sends no number.
       const companions = context?.before?.rides?.companions?.[me];
@@ -487,6 +563,22 @@ export function useTripAction(tripId: string) {
     },
   });
   return mutate;
+
+  /**
+   * Tells every change of the trip that waits: those queued behind the one that found out are not
+   * sent until the signal is back, and their sheets must not hang until then.
+   */
+  function tellWaiting() {
+    const pending = queryClient
+      .getMutationCache()
+      .findAll({ mutationKey: key, exact: true, status: 'pending' });
+    for (const { state } of pending) {
+      const action = state.variables as Action;
+      if (toldWaiting.has(action)) continue;
+      toldWaiting.add(action);
+      answers.get(action)?.onWaiting?.();
+    }
+  }
 }
 
 /** Whether a change of mine to the trip is still on its way, queued offline included. */

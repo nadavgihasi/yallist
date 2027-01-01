@@ -24,6 +24,7 @@ import { ProfileButton } from '@/features/profile/ProfileButton';
 import { he } from '@/i18n/he';
 import { daysBetween } from '@/lib/dates';
 import { useToday } from '@/lib/useToday';
+import { checkConnection } from '@/state/connection';
 import { useTrips } from '@/state/trips';
 import { colors, size, space, surface, type } from '@/theme';
 import { contentMaxWidth, useBreakpoint } from '@/theme/breakpoint';
@@ -73,7 +74,8 @@ export default function Home() {
           <ProfileButton />
         </View>
 
-        {trips.isPending ? (
+        {/* Paused with nothing to show: no signal, not a load that is on its way. */}
+        {trips.isPending && trips.fetchStatus !== 'paused' ? (
           <Skeleton style={[styles.grid, { gap }]}>
             {[0, 1].map((i) => (
               <View key={i} style={wide ? cell : styles.fullTile}>
@@ -81,11 +83,19 @@ export default function Home() {
               </View>
             ))}
           </Skeleton>
-        ) : trips.isError && !trips.data ? (
+        ) : !trips.data ? (
           <EmptyState
             spot="noSignal"
             {...he.states.offline}
-            actions={[{ label: he.errors.retry, onPress: () => void trips.refetch() }]}
+            actions={[
+              {
+                label: he.errors.retry,
+                onPress: () => {
+                  void checkConnection();
+                  void trips.refetch();
+                },
+              },
+            ]}
           />
         ) : empty ? (
           <FirstHome side={desktop} />

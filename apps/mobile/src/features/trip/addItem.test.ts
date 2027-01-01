@@ -40,6 +40,10 @@ describe('saved', () => {
     await expect(saved((_, { onError }) => onError(error), add, true)).rejects.toBe(error);
   });
 
+  it('closes once the change is said to wait for the signal', async () => {
+    await saved((_, { onWaiting }) => onWaiting!(), add, true);
+  });
+
   it('closes at once offline: the change queues, shown on the list, as before', async () => {
     let sent = false;
     await saved(() => (sent = true), add, false);

@@ -115,7 +115,10 @@ export async function uploadReceipt(tripId: string, expenseId: string, uri: stri
     // this answer arrives (a realtime event or catch-up), and opens the viewer on that link.
     queryClient.removeQueries({ queryKey: ['receipt', expenseId] });
     await parseResponse(receipt.$post({ param, json: { key: form.key } }));
-    await queryClient.invalidateQueries({ queryKey: tripKey(tripId) });
+    // Not over a change that waits: the refetch would wipe it, and the last one refetches anyway.
+    if (!queryClient.isMutating({ mutationKey: tripKey(tripId) })) {
+      await queryClient.invalidateQueries({ queryKey: tripKey(tripId) });
+    }
     setUpload(expenseId, undefined);
   } catch (error) {
     console.warn('Receipt upload failed', error);

@@ -19,6 +19,32 @@ export function setAuth(next: string | undefined, handleUnauthorized: () => void
 /** The session's bearer token, which the realtime connection authorizes with too. */
 export const sessionToken = () => token;
 
+/** API Gateway gives up at 30 s, so an answer later than this isn't coming. */
+const TIMEOUT_MS = 35_000;
+const HEALTH_TIMEOUT_MS = 10_000;
+
+/**
+ * A signal that aborts after `ms`, or when the caller's own does: React Native sets no timeout,
+ * and has no `AbortSignal.any`. The timer runs on after the headers: the body can hang too.
+ */
+function within(ms: number, signal?: AbortSignal | null) {
+  const stop = new AbortController();
+  setTimeout(() => stop.abort(), ms);
+  if (signal?.aborted) stop.abort();
+  signal?.addEventListener('abort', () => stop.abort());
+  return stop.signal;
+}
+
+/** Whether the API answers at all, whatever it says (state/connection.ts). */
+export async function reachable(): Promise<boolean> {
+  try {
+    await fetch(`${API_URL}/health`, { cache: 'no-store', signal: within(HEALTH_TIMEOUT_MS) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Typed client for the API; unwrap responses with `parseResponse` from `hono/client`. Signed-in
  * requests name this app session too, so the realtime events of its own changes come back marked
@@ -28,13 +54,13 @@ export const api = hc<AppType>(API_URL, {
   headers: (): Record<string, string> =>
     token ? { authorization: `Bearer ${token}`, [CLIENT_HEADER]: CLIENT_ID } : {},
   fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
-    const res = await fetch(input, init);
+    const res = await fetch(input, { ...init, signal: within(TIMEOUT_MS, init?.signal) });
     if (res.status === 401 && token) onUnauthorized();
     return res;
   },
 });
 
-/** The HTTP status of a failed API call; undefined for network errors. */
+/** The HTTP status of a failed API call; undefined when it got no answer. */
 export const statusOf = (error: unknown): number | undefined =>
   error instanceof DetailedError ? error.statusCode : undefined;
 
