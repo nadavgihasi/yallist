@@ -2,13 +2,14 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { CATEGORY_COLORS } from '@yallist/domain';
-import { fail, validate } from '../access';
+import { clientId, fail, validate } from '../access';
 import { requireUser, type Auth } from '../auth';
-import { logActivity } from '../dal/activity';
+import { categoryAddedBy, logActivity } from '../dal/activity';
 import {
   appendCategory,
   assertNameFree,
   deleteCategory,
+  findCategoryById,
   listCategories,
   lockCategory,
   setCategoryOrder,
@@ -18,7 +19,7 @@ import { requireMember } from '../dal/members';
 import { lockTrip } from '../dal/trips';
 import type { Db } from '../db/client';
 import { LISTS } from '../db/schema';
-import { transact, type Tx } from '../db/tx';
+import { transact, transactCreate, type Tx } from '../db/tx';
 import { toCategory } from '../trip-data';
 
 const name = z.string().trim().min(1).max(40);
@@ -42,6 +43,21 @@ async function categoryWrite(tx: Tx, tripId: string, me: string) {
 }
 
 /**
+ * The category an earlier send of this create added, as it is now. Undefined: none yet. One that
+ * was deleted since isn't added back.
+ */
+async function sentCategory(tx: Tx, tripId: string, me: string, id: string) {
+  const category = await findCategoryById(tx, id);
+  const added = await categoryAddedBy(tx, tripId, id);
+  if (category) {
+    if (category.tripId !== tripId || added?.actor !== me) throw fail(409, 'Id already used');
+    return category;
+  }
+  if (added) throw fail(410, 'The category was deleted');
+  return undefined;
+}
+
+/**
  * The categories of the bring and buy lists. Any active member may add, rename, recolor, reorder
  * or delete them. Deleting a
  * category keeps its items: they become uncategorized.
@@ -62,15 +78,22 @@ export const categoryRoutes = (auth: Auth, db: Db) =>
     .post(
       '/:tripId/categories',
       validate('param', tripParam),
-      validate('json', z.object({ list: z.enum(LISTS), name, color: color.optional() })),
+      validate(
+        'json',
+        z.object({ id: clientId, list: z.enum(LISTS), name, color: color.optional() }),
+      ),
       async (c) => {
         const { tripId } = c.req.valid('param');
         const input = c.req.valid('json');
         const me = c.var.user.id;
-        const category = await transact(db, async (tx) => {
+        const category = await transactCreate(db, async (tx) => {
           await categoryWrite(tx, tripId, me);
+          // Before the name's check, which a repeat fails on its own category.
+          const sent = input.id && (await sentCategory(tx, tripId, me, input.id));
+          if (sent) return sent;
           await assertNameFree(tx, tripId, input.list, input.name);
-          const created = await appendCategory(tx, tripId, input.list, input.name, input.color);
+          const { id, list, name, color } = input;
+          const created = await appendCategory(tx, tripId, list, name, color, id);
           await logActivity(tx, tripId, me, 'category_added', {
             categoryId: created.id,
             name: created.name,

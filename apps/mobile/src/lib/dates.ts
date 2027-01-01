@@ -2,7 +2,7 @@ import { he } from '@/i18n/he';
 
 /** Dates are stored as `YYYY-MM-DD` (local, no time zone). */
 
-const { weekdays: WEEKDAYS, months: MONTHS } = he.dates;
+const { weekdays: WEEKDAYS, weekdayLetters: LETTERS, months: MONTHS } = he.dates;
 /** `בנובמבר` → `נובמבר` */
 const MONTH_NAMES = MONTHS.map((m) => m.slice(1));
 
@@ -60,12 +60,24 @@ export function formatShort(iso: string): string {
   return `${WEEKDAYS[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}`;
 }
 
+/** `ה׳ 13.11`, for a row of days to choose from. */
+export function formatTiny(iso: string): string {
+  const d = parseDate(iso);
+  return `${LETTERS[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}`;
+}
+
+/** A moment's time of day, local: `21:40`. */
+export function formatTime(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 /** A moment (ISO timestamp) in local time: `חמישי, 12 בנובמבר · 21:40`. */
 export function formatMoment(iso: string): string {
   const d = new Date(iso);
   const day = toISODate(d);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${formatRange(day, day)} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${formatRange(day, day)} · ${formatTime(iso)}`;
 }
 
 /** The day an expense was spent: the one entered, else the local day it was added. */
@@ -103,4 +115,27 @@ export function countdown(
 export function endAfterMovingStart(startsOn: string, endsOn: string, nextStart: string): string {
   if (endsOn >= nextStart) return endsOn;
   return addDays(nextStart, Math.max(0, daysBetween(startsOn, endsOn)));
+}
+
+const FRIDAY = 5;
+
+/** The dates a new trip starts from: the first Friday to Saturday at least a week away. */
+export function nextWeekend(now = today()): { startsOn: string; endsOn: string } {
+  const week = addDays(now, 7);
+  const startsOn = addDays(week, (FRIDAY - parseDate(week).getDay() + 7) % 7);
+  return { startsOn, endsOn: addDays(startsOn, 1) };
+}
+
+/**
+ * Dates for going again: the same length, 364 days on until the start isn't past, so the
+ * weekdays stay.
+ */
+export function nextDates(
+  startsOn: string,
+  endsOn: string,
+  now = today(),
+): { startsOn: string; endsOn: string } {
+  let next = addDays(startsOn, 364);
+  while (next < now) next = addDays(next, 364);
+  return { startsOn: next, endsOn: addDays(next, daysBetween(startsOn, endsOn)) };
 }

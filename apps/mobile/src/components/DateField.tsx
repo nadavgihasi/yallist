@@ -3,7 +3,7 @@ import { Pressable } from 'react-native';
 
 import { DateTile, dateTileStyles } from '@/components/Fields';
 import { he } from '@/i18n/he';
-import { formatRange, parseDate, toISODate } from '@/lib/dates';
+import { formatRange, formatShort, parseDate, toISODate } from '@/lib/dates';
 
 /** Android: the whole tile opens the system calendar. The web build uses DateField.web.tsx. */
 export function DateField({
@@ -34,7 +34,7 @@ export function DateField({
       onPress={open}
       style={({ pressed }) => [dateTileStyles.tile, pressed && dateTileStyles.active]}
     >
-      {({ pressed }) => <DateTile label={label} value={value} active={pressed} />}
+      {({ pressed }) => <DateTile label={label} text={formatShort(value)} active={pressed} />}
     </Pressable>
   );
 }

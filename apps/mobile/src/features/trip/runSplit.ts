@@ -2,6 +2,7 @@ import {
   formatShekel,
   owedShares,
   parseShekel,
+  splitByWeight,
   type Expense,
   type ExpensePart,
 } from '@yallist/domain';
@@ -34,18 +35,21 @@ export interface RunSplit {
   rest?: number;
   /** What each person pays, adding up to the total; empty until it's valid. */
   owed: Map<string, number>;
+  /** Each one's part of the rest alone, without the parts; empty as `owed` is. */
+  restOwed: Map<string, number>;
   /** Why it can't be saved yet, if it can't. */
   error?: string;
 }
 
 /**
  * The checkout's split of `total`: each part between its own people, what they leave between
- * `shares`. The API takes the same parts and checks the same rules.
+ * `shares`, by `weights`. The API takes the same parts and checks the same rules.
  */
 export function runSplit(
   total: number | undefined,
   shares: readonly string[],
   drafts: readonly PartDraft[],
+  weights: Readonly<Record<string, number>> = {},
 ): RunSplit {
   const parts = drafts.map((d, i) => ({
     label: d.label.trim() || he.shop.finish.partDefault(i + 1),
@@ -53,14 +57,25 @@ export function runSplit(
     shares: [...d.shares],
   }));
   const rest = total && total - parts.reduce((sum, p) => sum + p.amountAgorot, 0);
-  const fail = (error: string): RunSplit => ({ parts, rest, owed: new Map(), error });
+  const fail = (error: string): RunSplit => ({
+    parts,
+    rest,
+    owed: new Map(),
+    restOwed: new Map(),
+    error,
+  });
   if (!total) return fail(he.item.enterAmount);
   if (parts.some((p) => !p.amountAgorot)) return fail(he.invalidAmount);
   if (rest! <= 0) return fail(he.shop.finish.partsOver);
   if (shares.length === 0 || parts.some((p) => p.shares.length === 0)) {
     return fail(he.item.pickSomeone);
   }
-  return { parts, rest, owed: owedShares({ amountAgorot: total, shares: [...shares], parts }) };
+  return {
+    parts,
+    rest,
+    owed: owedShares({ amountAgorot: total, shares: [...shares], parts, weights }),
+    restOwed: splitByWeight(rest!, shares, weights),
+  };
 }
 
 /**
@@ -76,7 +91,7 @@ export function sharedText(
     activeIds.length > 0 && activeIds.every((id) => ids.includes(id))
       ? he.money.everyone
       : joinNames(ids.map(nameOf));
-  // `לפי משקל: דנה ×2`: who takes more than one share of the rest.
+  // `לפי מספר האנשים: דנה 2`: who pays for more than one person of the rest.
   const heavier = Object.entries(expense.weights ?? {})
     .filter(([, w]) => w > 1)
     .map(([id, w]) => he.money.weighted(nameOf(id), w));

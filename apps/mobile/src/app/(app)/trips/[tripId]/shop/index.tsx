@@ -16,7 +16,9 @@ import { showToast } from '@/components/Toast';
 import { deriveTrip, type TripView } from '@/features/trip/derive';
 import { buyItemText, buyQuantity } from '@/features/trip/labels';
 import { forgottenMatch, shopList } from '@/features/trip/shopList';
+import { dropUndo } from '@/features/trip/useClaim';
 import { he } from '@/i18n/he';
+import { newId } from '@/lib/newId';
 import { testId } from '@/lib/testId';
 import { useMe } from '@/state/store';
 import { useFinishWaiting, useTripAction, useTripQuery, useTripUpdates } from '@/state/trips';
@@ -87,6 +89,10 @@ function ShopRunBody({
 
   const toggle = (item: Item) =>
     act({ type: 'setInCart', itemId: item.id, inCart: !cart.has(item.id) });
+  const addToRun = (itemId: string) => {
+    dropUndo();
+    act({ type: 'addToRun', runId, itemId });
+  };
   // Something not on the list: it joins the buy list and this run, ready to tick. One the list
   // already has isn't added twice: it's in the run already, or it joins it as it is.
   const addForgotten = () => {
@@ -99,16 +105,21 @@ function ShopRunBody({
       view.runEligible,
     );
     if (match?.inRun) return showToast(he.shop.forgotInRun(match.item.name));
-    if (match) return act({ type: 'addToRun', runId, itemId: match.item.id });
+    if (match) return addToRun(match.item.id);
     act({
       type: 'addItem',
+      id: newId(),
       item: { list: 'buy', name, kind: 'single', quantityNeeded: 1, categoryId: null },
       claim: 0,
       runId,
+      at: new Date().toISOString(),
     });
   };
   // The run disappears at once, and with it this screen.
   const cancel = () => act({ type: 'cancelRun', runId });
+  const cancelText = view.runClaims(runId).some((c) => c.heldQuantity)
+    ? he.shop.cancelKeeps
+    : he.shop.cancelConfirm;
 
   return (
     <View style={styles.screen}>
@@ -145,7 +156,7 @@ function ShopRunBody({
 
         {menu !== 'closed' && (
           <Card gap={space[2]}>
-            {menu === 'confirm' && <Text style={styles.body}>{he.shop.cancelConfirm}</Text>}
+            {menu === 'confirm' && <Text style={styles.body}>{cancelText}</Text>}
             <View style={styles.menuRow}>
               <PillButton
                 label={menu === 'confirm' ? he.shop.cancelYes : he.shop.cancel}
@@ -197,11 +208,7 @@ function ShopRunBody({
               </Text>
               <Text style={[styles.name, styles.rtl]}>{buyItemText(item, ' · ')}</Text>
             </View>
-            <PillButton
-              label={he.shop.alsoMine}
-              variant="soft"
-              onPress={() => act({ type: 'addToRun', runId, itemId: item.id })}
-            />
+            <PillButton label={he.shop.alsoMine} variant="soft" onPress={() => addToRun(item.id)} />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={he.shop.dismiss}

@@ -1,4 +1,4 @@
-import { AVATAR_COLORS } from '@yallist/domain';
+import { AVATAR_COLORS, PERSON_NAME_MAX } from '@yallist/domain';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { anonymous } from 'better-auth/plugins/anonymous';
@@ -68,7 +68,9 @@ export function createAuth(db: Db, config: AuthConfig) {
         // POST /api/auth/sign-in/anonymous { name }
         generateName: (ctx) => {
           const name: unknown = ctx.body?.name;
-          return typeof name === 'string' && name.trim() ? name.trim().slice(0, 50) : 'אורח';
+          return typeof name === 'string' && name.trim()
+            ? name.trim().slice(0, PERSON_NAME_MAX)
+            : 'אורח';
         },
         // A guest who signs in with Google keeps their trips; the guest user is then deleted.
         onLinkAccount: async ({ anonymousUser, newUser }) => {

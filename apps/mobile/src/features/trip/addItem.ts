@@ -1,6 +1,8 @@
 import {
   findCatalogItem,
+  neededFor,
   sameItem,
+  storedQuantity,
   type CatalogItem,
   type Category,
   type Item,
@@ -8,7 +10,7 @@ import {
   type ListKind,
 } from '@yallist/domain';
 
-import type { Action, NewItemInput } from '@/state/reducer';
+import type { Action, ItemChanges, NewItemInput } from '@/state/reducer';
 import type { Answer } from '@/state/trips';
 
 /** The longest item name the API takes (`text(80)` in apps/api/src/routes/items.ts). */
@@ -22,14 +24,43 @@ type Act = (action: Action, answer: Answer) => void;
 
 /**
  * Sends a change and settles once the API answered it, without waiting for the trip to refetch:
- * the add sheet stays open until then, so a failed save keeps what was typed. Offline, the change
- * queues (shown at once) as any other, so there is nothing to wait for.
+ * the add sheet stays open until then, so a failed save keeps what was typed. Offline, known now
+ * or only once the request got no answer, the change queues (shown at once) as any other, so there
+ * is nothing to wait for.
  */
 export const saved = (act: Act, action: Action, online: boolean): Promise<void> =>
   new Promise((resolve, reject) => {
-    act(action, { onSaved: () => resolve(), onError: reject });
+    act(action, { onSaved: () => resolve(), onError: reject, onWaiting: () => resolve() });
     if (!online) resolve();
   });
+
+/** The ids of what the add sheet sent last. */
+export interface SentIds {
+  item: string;
+  category: string;
+  typed: string;
+}
+
+/**
+ * The ids to save with. Saving again after a lost answer keeps them, so nothing is added twice;
+ * once something was changed they are new, or the API would answer with the first version.
+ * Compared by what the person chose: the first save may have made the category, which then has an
+ * id in the trip, and a rule's number follows who's coming.
+ */
+export function sameIds(
+  last: SentIds | undefined,
+  item: NewItemInput,
+  category: string | undefined,
+  newId: () => string,
+): SentIds {
+  const typed = JSON.stringify({
+    ...item,
+    categoryId: undefined,
+    quantityNeeded: item.perPeople ? undefined : item.quantityNeeded,
+    category,
+  });
+  return last?.typed === typed ? last : { item: newId(), category: newId(), typed };
+}
 
 /** Marks the "new category" chip as the picked category. */
 export const NEW = 'new';
@@ -40,6 +71,8 @@ export interface Draft {
   name: string;
   kind: ItemKind;
   qty: number;
+  /** The quantity follows who's coming, one for every this many; absent: `qty` is it. */
+  perPeople?: number;
   category?: string;
   /** The name for a `NEW` category. */
   newName: string;
@@ -69,6 +102,8 @@ export function fillFromCatalog(
     list: entry.list,
     kind: entry.kind,
     qty: entry.kind === 'qty' ? entry.quantityNeeded : draft.qty,
+    // The catalog's counts are fixed numbers.
+    perPeople: undefined,
   };
   if (own) return { ...next, category: own.id };
   if (picked === undefined) return { ...next, category: NEW, newName: entry.category };
@@ -85,10 +120,25 @@ export function typedCatalogItem(draft: Draft): CatalogItem | undefined {
   return entry?.list === draft.list ? entry : undefined;
 }
 
-/** What saving the draft sends. `newCategory` is the name of a category to create for it. */
+/**
+ * The number a rule leaves when turned off: the one from `before` it, or else what it needs. At
+ * least 2, and never under what's already taken.
+ */
+export const fixedQuantity = (perPeople: number, people: number, taken: number, before?: number) =>
+  Math.max(2, before ?? neededFor(perPeople, people), taken);
+
+/** A qty draft's number as sent; with a rule, the stand-in an API from before rules accepts. */
+const quantityOf = ({ qty, perPeople }: Draft, people: number) =>
+  perPeople ? storedQuantity(perPeople, people) : qty;
+
+/**
+ * What saving the draft sends. `newCategory` is the name of a category to create for it.
+ * `people`: everyone coming, which a rule follows.
+ */
 export function toSave(
   d: Draft,
   categories: readonly Category[],
+  people: number,
 ): { item: NewItemInput; newCategory?: string } {
   const picked = pickedCategory(d, categories);
   const newName = d.newName.trim();
@@ -102,11 +152,26 @@ export function toSave(
       list: d.list,
       name: d.name.trim(),
       kind: d.kind,
-      quantityNeeded: d.kind === 'qty' ? d.qty : 1,
+      quantityNeeded: d.kind !== 'qty' ? 1 : quantityOf(d, people),
+      ...(d.kind === 'qty' && { perPeople: d.perPeople ?? null }),
       categoryId,
     },
     newCategory: picked === NEW && !existing ? newName : undefined,
   };
+}
+
+/**
+ * What saving an edit sends. `opened`: the item as the form opened with it. A quantity nobody
+ * touched is left out, or renaming an item would undo what someone else changed meanwhile.
+ */
+export function toChanges(item: NewItemInput, opened: Item): ItemChanges {
+  const { kind, quantityNeeded, perPeople, ...rest } = item;
+  const untouched =
+    kind === 'qty' &&
+    opened.kind === 'qty' &&
+    (perPeople ?? undefined) === opened.perPeople &&
+    (!!perPeople || quantityNeeded === opened.quantityNeeded);
+  return untouched ? rest : item;
 }
 
 /**

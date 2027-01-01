@@ -9,4 +9,7 @@ url: ${WEB_URL}
 - inputText: ${ITEM}
 - tapOn:
     id: item-form-save
+# The row shows at once: the sheet closes only when the API has it.
+- assertNotVisible:
+    id: item-form-name
 - assertVisible: ${ITEM}

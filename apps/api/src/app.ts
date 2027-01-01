@@ -6,6 +6,7 @@ import type { Auth } from './auth';
 import type { Db } from './db/client';
 import { clientOf, CLIENT_HEADER, type Publish } from './realtime';
 import type { ReceiptStore } from './receipts';
+import { activityRoutes } from './routes/activity';
 import { bagRoutes } from './routes/bag';
 import { bulkItemRoutes } from './routes/bulk-items';
 import { categoryRoutes } from './routes/categories';
@@ -13,11 +14,14 @@ import { feedbackRoutes, type FeedbackConfig } from './routes/feedback';
 import { githubWebhookRoutes } from './routes/github-webhook';
 import { inviteRoutes } from './routes/invites';
 import { itemRoutes } from './routes/items';
+import { mealRoutes } from './routes/meals';
 import { meRoutes } from './routes/me';
 import { moneyRoutes } from './routes/money';
 import { receiptRoutes } from './routes/receipts';
+import { rideRoutes } from './routes/rides';
 import { runRoutes } from './routes/runs';
 import { sentryWebhookRoutes, type SentryWebhookConfig } from './routes/sentry-webhook';
+import { splitRoutes } from './routes/split';
 import { telegramWebhookRoutes } from './routes/telegram-webhook';
 import { tripRoutes } from './routes/trips';
 import { reportError, tracing } from './sentry';
@@ -69,9 +73,13 @@ export function createApp(
     .route('/trips', categoryRoutes(auth, db))
     .route('/trips', itemRoutes(auth, db))
     .route('/trips', bulkItemRoutes(auth, db))
+    .route('/trips', splitRoutes(auth, db))
     .route('/trips', moneyRoutes(auth, db, receipts))
+    .route('/trips', activityRoutes(auth, db))
     .route('/trips', receiptRoutes(auth, db, receipts))
     .route('/trips', runRoutes(auth, db))
+    .route('/trips', rideRoutes(auth, db))
+    .route('/trips', mealRoutes(auth, db))
     .route('/invites', inviteRoutes(auth, db, notifyTrip));
 }
 

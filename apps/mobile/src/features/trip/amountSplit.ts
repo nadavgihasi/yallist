@@ -85,6 +85,16 @@ export function amountsOf(
   );
 }
 
+/**
+ * Who the form starts with as sharing it, when split equally or by weight. With parts, everyone
+ * who pays something: `shares` holds only who takes the rest, by amount a single person.
+ */
+export function sharesOf(
+  expense: Pick<Expense, 'amountAgorot' | 'shares' | 'parts' | 'weights'>,
+): string[] {
+  return expense.parts?.length ? Object.keys(amountsOf(expense)) : expense.shares;
+}
+
 /** Agorot as the amount field takes them: `120`, `33.5`, `20.01`. */
 const formatAmount = (agorot: number) =>
   agorot % 100 === 0 ? String(agorot / 100) : (agorot / 100).toFixed(2).replace(/0$/, '');

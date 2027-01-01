@@ -1,3 +1,4 @@
+import { PERSON_NAME_MAX } from '@yallist/domain';
 import { Link, Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -76,6 +77,7 @@ export default function Login() {
                 onChangeText={setName}
                 onSubmitEditing={start}
                 placeholder={he.login.namePlaceholder}
+                maxLength={PERSON_NAME_MAX}
                 accessibilityLabel={he.login.nameLabel}
                 {...testId('login-name')}
                 autoFocus

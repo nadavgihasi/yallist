@@ -152,6 +152,26 @@ export async function findPurchase(tx: Executor, itemId: string) {
   return purchase;
 }
 
+/** Which of the items are already bought. */
+export async function findPurchases(tx: Executor, itemIds: string[]): Promise<Set<string>> {
+  if (itemIds.length === 0) return new Set();
+  const bought = await tx
+    .select({ itemId: expenseItems.itemId })
+    .from(expenseItems)
+    .where(inArray(expenseItems.itemId, itemIds));
+  return new Set(bought.map((b) => b.itemId));
+}
+
+/** The expense of this id in any trip, locked: what a create sent again looks for. */
+export async function findExpenseById(tx: Executor, expenseId: string) {
+  const [expense] = await tx
+    .select()
+    .from(expenses)
+    .where(eq(expenses.id, expenseId))
+    .for('update');
+  return expense;
+}
+
 /** The trip's expense, or 404. Writes pass `lock`. */
 export async function findExpense(
   tx: Executor,
@@ -167,6 +187,13 @@ export async function findExpense(
   if (!expense) throw fail(404, 'Expense not found');
   return expense;
 }
+
+/** The current names of those of the trip's expenses that still exist. */
+export const expenseNames = (tx: Executor, tripId: string, ids: string[]) =>
+  tx
+    .select({ id: expenses.id, description: expenses.description })
+    .from(expenses)
+    .where(and(eq(expenses.tripId, tripId), inArray(expenses.id, ids)));
 
 export const setReceiptPath = (tx: Executor, expenseId: string, receiptPath: string | null) =>
   tx.update(expenses).set({ receiptPath }).where(eq(expenses.id, expenseId));

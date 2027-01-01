@@ -5,8 +5,9 @@ import { z } from 'zod';
 import { fail, validate } from '../access';
 import { requireUser, type Auth } from '../auth';
 import { logActivity } from '../dal/activity';
-import { addItems, copyableItems } from '../dal/bulk-items';
-import { requireMember } from '../dal/members';
+import { addItems, copyableItems, type CopiedItem } from '../dal/bulk-items';
+import { lockMeal } from '../dal/meals';
+import { countPeople, requireMember } from '../dal/members';
 import { lockTrip } from '../dal/trips';
 import type { Db } from '../db/client';
 import { KINDS, LISTS } from '../db/schema';
@@ -34,7 +35,11 @@ const bulkItem = z
   });
 
 /** At most BULK_MAX_ITEMS: with their categories and the activity row, far below DSQL's 3,000. */
-const bulkAdd = z.object({ items: z.array(bulkItem).min(1).max(BULK_MAX_ITEMS) });
+const bulkAdd = z.object({
+  items: z.array(bulkItem).min(1).max(BULK_MAX_ITEMS),
+  /** The meal they're the ingredients of. */
+  mealId: z.uuid().optional(),
+});
 
 /** Another trip's items, by id: the same cap. */
 const copyItems = z.object({
@@ -45,34 +50,47 @@ const copyItems = z.object({
 const tripParam = z.object({ tripId: z.uuid() });
 
 /**
- * Adds the items to the trip, one activity entry for them all. Lock order trip → member →
+ * Adds the items to the trip, one activity entry for them all. Lock order trip → member → meal →
  * category, as category writes take it: new categories can't race another member's of the same
- * name, nor two batches the same item.
+ * name, nor two batches the same item. If their meal was deleted meanwhile they're added all the
+ * same, as they'd have stayed had they come first.
  */
 async function addToTrip(
   tx: Tx,
   tripId: string,
   me: string,
-  load: () => Promise<BulkItem[]>,
-  activity: Record<string, unknown> = {},
+  load: () => Promise<CopiedItem[]>,
+  { mealId: sentMealId, ...activity }: { mealId?: string; fromTripId?: string } = {},
 ) {
   await lockTrip(tx, tripId);
   await requireMember(tx, tripId, me, { lock: true });
-  const { added, skipped } = await addItems(tx, tripId, me, await load());
+  const mealId = sentMealId && (await lockMeal(tx, tripId, sentMealId))?.id;
+  const batch = await load();
+  const people = await countPeople(tx, tripId);
+  const { added, linked, skipped } = await addItems(tx, tripId, me, batch, people, mealId);
   if (added.length > 0) {
     await logActivity(tx, tripId, me, 'items_added', {
       count: added.length,
       names: added.map((i) => i.name),
       ...activity,
+      ...(mealId && { mealId }),
     });
   }
-  return { added: added.map(toItem), skipped: skipped.map((i) => i.name) };
+  const names = (batch: BulkItem[]) => batch.map((i) => i.name);
+  if (linked.length > 0) {
+    await logActivity(tx, tripId, me, 'meal_items_linked', { mealId, names: names(linked) });
+  }
+  return {
+    added: added.map((i) => toItem(i, people)),
+    linked: names(linked),
+    skipped: names(skipped),
+  };
 }
 
 /**
  * Adding many items at once: typed lines and ticked suggestions (`bulk`), or what another trip of
  * mine had (`copy`). One request, one transaction, one activity entry. What the lists already
- * have is skipped and answered as `skipped`.
+ * have is skipped and answered as `skipped`, or as `linked` if it became the meal's.
  */
 export const bulkItemRoutes = (auth: Auth, db: Db) =>
   new Hono()
@@ -84,9 +102,11 @@ export const bulkItemRoutes = (auth: Auth, db: Db) =>
       validate('json', bulkAdd),
       async (c) => {
         const { tripId } = c.req.valid('param');
-        const { items } = c.req.valid('json');
+        const { items, mealId } = c.req.valid('json');
         const me = c.var.user.id;
-        const result = await transact(db, (tx) => addToTrip(tx, tripId, me, async () => items));
+        const result = await transact(db, (tx) =>
+          addToTrip(tx, tripId, me, async () => items, { mealId }),
+        );
         return c.json(result, 201);
       },
     )

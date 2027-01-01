@@ -19,6 +19,9 @@ tags: [items]
 - tapOn: לכל אחד.*
 - tapOn:
     id: item-form-save
+# The row shows at once: the sheet closes only when the API has it.
+- assertNotVisible:
+    id: item-form-name
 # Added from the shared list, it shows on my list, where it lives.
 - assertVisible: Sleeping bag
 - tapOn:

@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { TripData } from '@/state/types';
 
-import { deriveTrip } from './derive';
-import { buyItemText, perPersonText, statusLine } from './labels';
+import { deriveTrip, type TripView } from './derive';
+import { buyItemText, endedLine, perPersonText, quantityText, statusLine } from './labels';
 
 // The theme pulls in react-native, which these unit tests don't run.
 vi.mock('@/theme', () => ({ colors: {} }));
@@ -108,5 +108,88 @@ describe('buyItemText', () => {
 
   it('is the name alone without an amount', () => {
     expect(buyItemText(buy({}), ' ')).toBe('Coca Cola');
+  });
+});
+
+describe('statusLine in a shopping run someone left open', () => {
+  const ice: Item = {
+    id: 'ice',
+    list: 'buy',
+    position: 0,
+    name: 'קרח',
+    kind: 'single',
+    quantityNeeded: 1,
+  };
+  const claims = [{ itemId: 'ice', userId: 'ron', quantity: 1, packed: false }];
+  const line = (ended: boolean) => {
+    const view = {
+      shopperOf: () => 'ron',
+      nameOf: () => 'רון',
+      displayNameOf: () => 'רון',
+    } as unknown as TripView;
+    return statusLine(ice, { kind: 'inProgress', holderIds: ['ron'] }, claims, view, 'me', ended);
+  };
+
+  it('says who is buying it now, and once the trip is over who had it', () => {
+    expect(line(false).label).toBe('רון קונה עכשיו');
+    expect(line(true)).toEqual({ label: 'בטיפול', detail: 'אצל רון', tone: 'ok' });
+  });
+});
+
+describe('quantityText', () => {
+  const item: Item = {
+    id: 'i',
+    list: 'bring',
+    position: 0,
+    name: 'כיסאות',
+    kind: 'qty',
+    quantityNeeded: 6,
+  };
+  const claims = [{ itemId: 'i', userId: 'ron', quantity: 2, packed: false }];
+
+  it('counts what was taken, and once the trip is over only how many there were', () => {
+    expect(quantityText(item, claims)).toBe('2/6');
+    expect(quantityText(item, claims, true)).toBe('×6');
+    expect(quantityText({ ...item, unit: 'ליטר' }, claims, true)).toBe('6 ליטר');
+  });
+});
+
+describe('endedLine', () => {
+  const line = { label: 'x', detail: 'דנה 2', tone: 'missing' } as const;
+
+  it('says nothing of an item nobody took', () => {
+    expect(endedLine(line, { kind: 'missing' })).toBeUndefined();
+  });
+
+  it('says who has some of it, not how many are left', () => {
+    expect(endedLine(line, { kind: 'partial', missing: 3 })).toEqual({
+      label: 'דנה 2',
+      tone: 'ok',
+    });
+    // Someone's open shopping run says nothing of who has it.
+    expect(endedLine({ label: 'x', tone: 'ok' }, { kind: 'partial', missing: 3 })).toBeUndefined();
+  });
+
+  it("counts a per-person item without naming who didn't", () => {
+    expect(endedLine(line, { kind: 'each', have: 3, total: 5, missingIds: ['me'] })).toEqual({
+      label: 'x',
+      tone: 'ok',
+    });
+  });
+
+  it("says who had it, not that it's covered or under way", () => {
+    const covered = { label: 'מכוסה', detail: 'אצל דנה', tone: 'ok' } as const;
+    expect(endedLine(covered, { kind: 'covered', holderIds: ['dana'] })?.label).toBe('אצל דנה');
+    const buying = { label: 'בטיפול', detail: 'אצל דנה', tone: 'ok' } as const;
+    expect(endedLine(buying, { kind: 'inProgress', holderIds: ['dana'] })).toEqual({
+      label: 'אצל דנה',
+      tone: 'ok',
+    });
+  });
+
+  it('keeps the rest as it is', () => {
+    const mine = { label: 'עליך', tone: 'mine' } as const;
+    expect(endedLine(mine, { kind: 'mine' })).toBe(mine);
+    expect(endedLine(mine, { kind: 'covered', holderIds: ['me'] })).toBe(mine);
   });
 });

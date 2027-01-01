@@ -1,0 +1,12 @@
+const fs=require('fs');
+// Takes a cover apart: sky colour, sun colour, and the drawing without the sun and without what hangs in the sky.
+function strip(n){let s=fs.readFileSync(__dirname+`/../kit/covers/${n}.svg`,'utf8').replace(/^<svg[^>]*>/,'').replace('</svg>','');const sky=s.match(/fill="(#\w+)"/)[1];let sun='#F7F8FE';
+if(n==='bonfire'){sun='#FFF1C9';s=s.replace(/<circle cx="300" cy="70" r="24"[^>]*><\/circle><circle cx="312"[^>]*><\/circle>/,'').replace(/<circle[^>]*r="2" fill="#FFE39B"><\/circle>/g,m=>/cx="(30|70|110|150|196|232|350|372|24|190)"/.test(m)?'':m)}
+else if(n==='winter')s=s.replace(/<path[^>]*fill="#FFFFFF"><\/path>/,'').replace(/<path[^>]*fill="#E3E8F7"><\/path>/,'').replace(/<path[^>]*stroke="#425AF4"[^>]*><\/path>/,'');
+else{const m=[...s.matchAll(/<circle[^>]*fill="(#\w+)"[^>]*><\/circle>/g)][0];sun=m[1];s=s.replace(m[0],'')}
+if(n==='spring')s=s.replace(/<path[^>]*fill="#FFFFFF"><\/path>/,'');
+if(n==='picnic')s=s.replace(/^(<rect[^>]*><\/rect>)(.*?)(?=<path[^>]*fill="#5FAF84")/,'$1');
+if(n==='flight'){const i=s.indexOf('</rect>')+7,j=s.search(/<path[^>]*fill="#E6F2FB"/);s=s.slice(0,i)+s.slice(j)+`<g transform="translate(46 118) scale(.8)">${s.slice(i,j).replace(/<path[^>]*stroke-dasharray[^>]*><\/path>/,'')}</g>`}
+if(n==='ski')s=s.replace(/<path[^>]*stroke="#0E1726"[^>]*><\/path>/g,(m,i)=>i<900&&/M0 |v|V/.test(m)?'':m);
+return {body:s,sky,sun}}
+module.exports={strip};

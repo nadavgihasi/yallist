@@ -11,11 +11,19 @@ tags: [trips]
 ---
 - runFlow: ../common/sign-in.yaml
 - runFlow: ../common/new-trip.yaml
+# The top of a new trip: how long until it, and for its organizer a button to add a meetup point.
+- assertVisible:
+    id: trip-countdown
+- assertVisible:
+    id: trip-bar-add-meetup
 - tapOn:
     id: trip-tab-people
 # Nothing set yet: organizers get a button to add each.
 - assertNotVisible:
     id: trip-meetup-waze
+- scrollUntilVisible:
+    element:
+      id: trip-meetup-add
 - tapOn:
     id: trip-meetup-add
 - tapOn:
@@ -42,6 +50,9 @@ tags: [trips]
 - assertVisible:
     id: trip-meetup-maps
 # The album has its own sheet. Only Google Photos links: anything else is refused before saving.
+- scrollUntilVisible:
+    element:
+      id: trip-album-add
 - tapOn:
     id: trip-album-add
 - tapOn:
@@ -62,13 +73,16 @@ tags: [trips]
 - tapOn: E2E trip
 - assertVisible:
     id: trip-bar-album
+- assertVisible:
+    id: trip-bar-waze
 - tapOn:
     id: trip-bar-meetup
 - assertVisible:
     id: trip-meetup-text
     text: Ein Gedi parking
-- assertVisible:
-    id: trip-album-open
+- scrollUntilVisible:
+    element:
+      id: trip-album-open
 # The point was saved too: the sheet opens on the map with the pin down.
 - tapOn:
     id: trip-meetup-edit

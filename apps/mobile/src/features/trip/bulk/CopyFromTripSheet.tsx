@@ -1,4 +1,4 @@
-import { BULK_MAX_ITEMS } from '@yallist/domain';
+import { activeMemberIds, BULK_MAX_ITEMS, peopleComing } from '@yallist/domain';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -95,7 +95,8 @@ function SourceItems({
   // Set at once on the first tap, unlike `isPending`: a double tap sends one request.
   const sending = useRef(false);
 
-  const entries = source.data ? copyEntries(source.data, data.items) : [];
+  const people = peopleComing(activeMemberIds(data.members), data.rides?.companions);
+  const entries = source.data ? copyEntries(source.data, data.items, people) : [];
   const pickable = entries.filter((e) => e.status === 'add');
   const picked = copyPicked(entries, unpicked);
   const exists = entries.filter((e) => e.status === 'exists').length;
@@ -201,7 +202,7 @@ function SourceItems({
 }
 
 function SourceRow({
-  entry: { item, status },
+  entry: { item, status, byPeople },
   checked,
   onToggle,
 }: {
@@ -210,7 +211,9 @@ function SourceRow({
   onToggle: () => void;
 }) {
   const detail = [
-    item.kind === 'qty' ? he.bulk.qty(item.quantityNeeded) : item.kind === 'each' && he.bulk.each,
+    item.kind === 'qty'
+      ? (byPeople ? he.bulk.qtyByPeople : he.bulk.qty)(item.quantityNeeded)
+      : item.kind === 'each' && he.bulk.each,
     item.displayQty,
     item.category,
   ]

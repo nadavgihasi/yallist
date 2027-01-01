@@ -11,7 +11,9 @@ export type Executor = Db | Tx;
  */
 export function isRetryable(error: unknown): boolean {
   for (let e = error; e instanceof Error; e = e.cause) {
-    if ((e as { code?: unknown }).code === '40001' || /\bOC00[01]\b/.test(e.message)) return true;
+    const { code } = e as { code?: unknown };
+    // 40P01: a deadlock. Only plain Postgres (tests, local dev) has them; DSQL never waits.
+    if (code === '40001' || code === '40P01' || /\bOC00[01]\b/.test(e.message)) return true;
   }
   return false;
 }
@@ -35,3 +37,24 @@ export async function withRetry<T>(
 /** One transaction, retried as a whole on a write conflict. */
 export const transact = <T>(db: Db, fn: (tx: Tx) => Promise<T>) =>
   withRetry(() => db.transaction(fn));
+
+function isDuplicateKey(error: unknown): boolean {
+  for (let e = error; e instanceof Error; e = e.cause) {
+    if ((e as { code?: unknown }).code === '23505') return true;
+  }
+  return false;
+}
+
+/**
+ * `transact` for a create whose id the client chose. Sent twice at once, both can miss the row
+ * and the second insert fails on its key: run again from the start, where it finds the first's.
+ * Not caught inside, because Postgres has aborted that transaction.
+ */
+export async function transactCreate<T>(db: Db, fn: (tx: Tx) => Promise<T>) {
+  try {
+    return await transact(db, fn);
+  } catch (error) {
+    if (!isDuplicateKey(error)) throw error;
+    return transact(db, fn);
+  }
+}

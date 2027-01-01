@@ -6,8 +6,8 @@ import { showToast } from '@/components/Toast';
 import { he } from '@/i18n/he';
 import { api } from '@/lib/api';
 
+import { reloadTrips } from './myTrips';
 import { useMe } from './store';
-import { tripsKey } from './trips';
 
 /** Per user, like the profile. */
 const bagKey = (userId: string) => ['bag', userId] as const;
@@ -84,8 +84,7 @@ export function useBagChange() {
     onSuccess: (bag, change) => {
       if (bag) queryClient.setQueryData(key, bag);
       if (change.type === 'setQuantity') return;
-      void queryClient.invalidateQueries({ queryKey: ['trip'] });
-      void queryClient.invalidateQueries({ queryKey: tripsKey });
+      reloadTrips(queryClient);
     },
     onSettled: () =>
       queryClient.isMutating({ mutationKey: key }) > 1

@@ -1,4 +1,12 @@
-import { coverFor, type CoverId, type TemplateId } from '@yallist/domain';
+import {
+  coverFor,
+  isCold,
+  isMeetupPlace,
+  MEETUP_MAX,
+  TRIP_NAME_MAX,
+  type CoverId,
+  type TemplateId,
+} from '@yallist/domain';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -15,16 +23,27 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Cover } from '@/components/Cover';
 import { CoverPicker } from '@/components/CoverPicker';
 import { DateField } from '@/components/DateField';
+import { SuggestionChip } from '@/components/Chips';
+import { StateScreen } from '@/components/EmptyState';
 import { TextField, fieldStyles } from '@/components/Fields';
 import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
+import { Loader } from '@/components/Loader';
 import { Callout } from '@/components/Callout';
 import { PillButton } from '@/components/PillButton';
 import { TemplateTile } from '@/components/TemplateTile';
+import { comesAlong, nameForYear } from '@/features/trip/duplicate';
+import { lastGroup } from '@/features/trip/lastGroup';
+import { FadeIn } from '@/features/trip/PlanRows';
 import { he } from '@/i18n/he';
-import { addDays, endAfterMovingStart, formatRange, today } from '@/lib/dates';
+import { statusOf } from '@/lib/api';
+import { endAfterMovingStart, formatRange, nextDates, nextWeekend, today } from '@/lib/dates';
+import { keptId } from '@/lib/keptId';
+import { oneAtATime } from '@/lib/oneAtATime';
 import { testId } from '@/lib/testId';
-import { useCreateTrip } from '@/state/trips';
+import { useMe } from '@/state/store';
+import { useCreateTrip, useDuplicateTrip, useTripQuery } from '@/state/trips';
+import type { TripData } from '@/state/types';
 import { colors, radius, size, space, surface, type } from '@/theme';
 import { useBreakpoint } from '@/theme/breakpoint';
 
@@ -49,8 +68,46 @@ const coverLabelBlur = (Platform.OS === 'web' ? { backdropFilter: 'blur(14px)' }
 /** Keeps the desktop cover preview in view while the form scrolls (web only). */
 const sticky = (Platform.OS === 'web' ? { position: 'sticky', top: 24 } : {}) as ViewStyle;
 
+/** What a template puts in the two lists, by the season of the trip's first day. */
+function previewOf(template: Exclude<TemplateId, 'blank'>, startsOn: string) {
+  const cold: Partial<Record<TemplateId, readonly string[]>> = he.newTrip.coldPreviews;
+  return (isCold(startsOn) && cold[template]) || he.newTrip.previews[template];
+}
+
+/** `?from=<trip>` goes again: the same form, filled from that trip. */
 export default function NewTrip() {
-  const createTrip = useCreateTrip();
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  return from ? <Again key={from} from={from} /> : <NewTripForm />;
+}
+
+/** Loads the old trip first, so the blank form never shows in its place. */
+function Again({ from }: { from: string }) {
+  const query = useTripQuery(from);
+  const status = statusOf(query.error);
+  if (query.data && status !== 404) return <NewTripForm source={query.data} />;
+  // Offline, a query waits paused and still pending: that's the offline screen, not a wait.
+  if (query.isPending && query.fetchStatus !== 'paused') {
+    return <Loader line={he.states.loading} />;
+  }
+  const home = { label: he.states.toTrips, onPress: () => router.replace('/') };
+  return (status ?? 500) < 500 ? (
+    <StateScreen spot="signpost" {...he.states.notFound} actions={[home]} />
+  ) : (
+    <StateScreen
+      spot="noSignal"
+      {...he.states.offline}
+      actions={[{ label: he.errors.retry, onPress: () => void query.refetch() }, home]}
+    />
+  );
+}
+
+function NewTripForm({ source }: { source?: TripData }) {
+  const newTrip = useCreateTrip();
+  const duplicate = useDuplicateTrip();
+  const pending = newTrip.isPending || duplicate.isPending;
+  const me = useMe();
+  const [once] = useState(oneAtATime);
+  const [idFor] = useState(keptId);
   const insets = useSafeAreaInsets();
   const bp = useBreakpoint();
   // Tablet: a centered column with an inline button. Desktop: cover preview beside the form.
@@ -61,13 +118,26 @@ export default function NewTrip() {
   const [template, setTemplate] = useState<TemplateId>(
     () => KINDS.find((k) => k === params.template) ?? 'camp',
   );
-  const [name, setName] = useState('');
-  const [startsOn, setStartsOn] = useState(() => addDays(today(), 14));
-  const [endsOn, setEndsOn] = useState(() => addDays(today(), 15));
+  // Going again: the old name and weekdays, to change if need be. Otherwise a coming weekend.
+  const [next] = useState(() =>
+    source ? nextDates(source.trip.startsOn, source.trip.endsOn, today()) : nextWeekend(today()),
+  );
+  const [name, setName] = useState(() =>
+    source ? nameForYear(source.trip.name, source.trip.startsOn, next.startsOn) : '',
+  );
+  const [startsOn, setStartsOn] = useState(next.startsOn);
+  const [endsOn, setEndsOn] = useState(next.endsOn);
 
-  // Follows the template until one is picked.
+  const [meetup, setMeetup] = useState('');
+  // Optional: empty is left out of the request.
+  const meetupText = meetup.trim();
+  const badMeetup = meetupText !== '' && !isMeetupPlace(meetupText);
+
+  // Follows the old trip, else the template, until one is picked.
   const [pickedCover, setCover] = useState<CoverId>();
-  const cover = pickedCover ?? coverFor(template);
+  const cover = pickedCover ?? source?.trip.cover ?? coverFor(source?.trip.template ?? template);
+  const lastMeetup = source?.trip.meetupText;
+  const comes = source && comesAlong(source);
 
   const shownName = name.trim() || he.newTrip.fallbackName;
 
@@ -75,22 +145,43 @@ export default function NewTrip() {
     setStartsOn(iso);
     setEndsOn(endAfterMovingStart(startsOn, endsOn, iso));
   };
-  const createLabel = createTrip.isPending ? he.newTrip.creating : he.newTrip.create;
+  const createLabel = pending ? he.newTrip.creating : he.newTrip.create;
 
-  const create = () =>
-    createTrip.mutate(
-      {
+  // Never done after a success: the screen is leaving, and another tap has nothing to add.
+  const create = () => {
+    // Before `once`, which would count a refused tap as the one create.
+    if (badMeetup) return;
+    once((done) => {
+      const fields = {
         name: shownName,
         startsOn,
         endsOn: endsOn < startsOn ? startsOn : endsOn,
-        template,
         cover,
-      },
-      {
-        onSuccess: ({ trip }) =>
-          router.replace({ pathname: '/trips/[tripId]', params: { tripId: trip.id } }),
-      },
-    );
+        ...(meetupText && { meetupText }),
+      };
+      const open = (tripId: string, offer = false) =>
+        router.replace({
+          pathname: '/trips/[tripId]',
+          params: { tripId, ...(offer && { offer: '1' }) },
+        });
+      if (source) {
+        const from = source.trip.id;
+        duplicate.mutate(
+          { from, id: idFor({ from, ...fields }), ...fields },
+          {
+            // With people from last time to invite, the trip opens its invite sheet.
+            onSuccess: (made) => open(made.trip.id, !!lastGroup(made, [source], me.userId)),
+            onError: done,
+          },
+        );
+        return;
+      }
+      newTrip.mutate(
+        { id: idFor({ template, ...fields }), template, ...fields },
+        { onSuccess: ({ trip }) => open(trip.id), onError: done },
+      );
+    });
+  };
 
   return (
     <View style={styles.screen}>
@@ -113,7 +204,7 @@ export default function NewTrip() {
             <Icon name="back" strokeWidth={2.5} />
           </Pressable>
           <Text style={styles.h1} accessibilityRole="header">
-            {he.newTrip.title}
+            {source ? he.again.title : he.newTrip.title}
           </Text>
         </View>
 
@@ -137,6 +228,7 @@ export default function NewTrip() {
                 value={name}
                 onChangeText={setName}
                 placeholder={he.newTrip.namePlaceholder}
+                maxLength={TRIP_NAME_MAX}
                 {...testId('new-trip-name')}
               />
               <View style={styles.field}>
@@ -155,31 +247,68 @@ export default function NewTrip() {
                     onChange={setEndsOn}
                   />
                 </View>
+                {source && <Text style={styles.hint}>{he.again.datesHint}</Text>}
               </View>
+              <TextField
+                label={he.newTrip.meetup}
+                value={meetup}
+                onChangeText={setMeetup}
+                placeholder={he.newTrip.meetupPlaceholder}
+                maxLength={MEETUP_MAX}
+                error={badMeetup ? he.links.badMeetup : undefined}
+                {...testId('new-trip-meetup')}
+              />
+              {lastMeetup && !meetup && (
+                <View style={styles.lastMeetup}>
+                  <SuggestionChip
+                    label={he.again.lastMeetup}
+                    tail={lastMeetup}
+                    plus={false}
+                    onPress={() => setMeetup(lastMeetup)}
+                    testID="new-trip-meetup-last"
+                  />
+                </View>
+              )}
             </Card>
-            <View style={styles.section}>
-              <View style={styles.sectionHead}>
-                <Text style={styles.h2}>{he.newTrip.kind}</Text>
-                <Text style={styles.hint}>{he.newTrip.kindHint}</Text>
+            {source ? (
+              <FadeIn rise={space[2]}>
+                <View style={styles.card} {...testId('new-trip-from')}>
+                  <Text style={styles.h3}>{he.again.comes}</Text>
+                  {comes ? (
+                    <>
+                      <Text style={styles.previewLine}>{comes}</Text>
+                      <Text style={styles.hint}>{he.again.stays}</Text>
+                    </>
+                  ) : (
+                    <Text style={styles.hint}>{he.again.noLists}</Text>
+                  )}
+                </View>
+              </FadeIn>
+            ) : (
+              <View style={styles.section}>
+                <View style={styles.sectionHead}>
+                  <Text style={styles.h2}>{he.newTrip.kind}</Text>
+                  <Text style={styles.hint}>{he.newTrip.kindHint}</Text>
+                </View>
+                <View
+                  style={styles.grid}
+                  accessibilityRole="radiogroup"
+                  accessibilityLabel={he.newTrip.kind}
+                >
+                  {KINDS.map((k) => (
+                    <View key={k} style={styles.tile}>
+                      <TemplateTile
+                        template={k}
+                        role="radio"
+                        selected={k === template}
+                        testID={`new-trip-template-${k}`}
+                        onPress={() => setTemplate(k)}
+                      />
+                    </View>
+                  ))}
+                </View>
               </View>
-              <View
-                style={styles.grid}
-                accessibilityRole="radiogroup"
-                accessibilityLabel={he.newTrip.kind}
-              >
-                {KINDS.map((k) => (
-                  <View key={k} style={styles.tile}>
-                    <TemplateTile
-                      template={k}
-                      role="radio"
-                      selected={k === template}
-                      testID={`new-trip-template-${k}`}
-                      onPress={() => setTemplate(k)}
-                    />
-                  </View>
-                ))}
-              </View>
-            </View>
+            )}
 
             <View style={styles.section}>
               <View style={styles.sectionHead}>
@@ -189,31 +318,35 @@ export default function NewTrip() {
               <CoverPicker value={cover} onChange={setCover} />
             </View>
 
-            <View style={styles.card} accessibilityLiveRegion="polite">
-              <Text style={styles.h3}>{he.newTrip.preview}</Text>
-              {template === 'blank' ? (
-                <Text style={styles.hint}>{he.newTrip.previewBlank}</Text>
-              ) : (
-                <>
-                  <Text style={styles.previewLine}>
-                    <Text style={styles.strong}>{he.newTrip.previewBring}</Text>
-                    {he.newTrip.previews[template][0]}
-                  </Text>
-                  <Text style={styles.previewLine}>
-                    <Text style={styles.strong}>{he.newTrip.previewBuy}</Text>
-                    {he.newTrip.previews[template][1]}
-                  </Text>
-                </>
-              )}
-            </View>
-            <Callout title={he.states.tip} text={he.newTrip.tip} />
+            {!source && (
+              <>
+                <View style={styles.card} accessibilityLiveRegion="polite">
+                  <Text style={styles.h3}>{he.newTrip.preview}</Text>
+                  {template === 'blank' ? (
+                    <Text style={styles.hint}>{he.newTrip.previewBlank}</Text>
+                  ) : (
+                    <>
+                      <Text style={styles.previewLine}>
+                        <Text style={styles.strong}>{he.newTrip.previewBring}</Text>
+                        {previewOf(template, startsOn)[0]}
+                      </Text>
+                      <Text style={styles.previewLine}>
+                        <Text style={styles.strong}>{he.newTrip.previewBuy}</Text>
+                        {previewOf(template, startsOn)[1]}
+                      </Text>
+                    </>
+                  )}
+                </View>
+                <Callout title={he.states.tip} text={he.newTrip.tip} />
+              </>
+            )}
             {wide && (
               <PillButton
                 label={createLabel}
                 {...testId('new-trip-create')}
                 size="lg"
                 wide
-                disabled={createTrip.isPending}
+                disabled={pending || badMeetup}
                 onPress={create}
               />
             )}
@@ -229,7 +362,7 @@ export default function NewTrip() {
             size="lg"
             wide
             float
-            disabled={createTrip.isPending}
+            disabled={pending || badMeetup}
             onPress={create}
           />
         </View>
@@ -282,10 +415,12 @@ const styles = StyleSheet.create({
   h3: { ...type.itemTitle, color: colors.ink },
   hint: { ...type.caption, color: colors.inkMuted },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  // Strict two columns, so a lone last tile stays half width (NewTripV2 grid).
-  tile: { width: '48.8%' },
+  // Strict two columns, so a lone last tile stays half width (NewTripV2 grid). Any wider and the
+  // two don't fit beside their gap at 320px.
+  tile: { width: '48.5%' },
   card: { ...surface, padding: space[5], gap: space[3] },
   field: { gap: space[2] },
+  lastMeetup: { alignSelf: 'flex-start', maxWidth: '100%' },
   dates: { flexDirection: 'row', gap: space[2] },
   previewLine: { ...type.body, color: colors.ink },
   strong: { fontFamily: type.itemTitle.fontFamily },

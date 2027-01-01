@@ -1,4 +1,4 @@
-import { AVATAR_COLORS, parseIsraeliMobile } from '@yallist/domain';
+import { AVATAR_COLORS, parseIsraeliMobile, PERSON_NAME_MAX } from '@yallist/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -36,7 +36,7 @@ const paymentPhone = z
   .nullable();
 
 const profileChanges = z.strictObject({
-  displayName: z.string().trim().min(1).max(50).optional(),
+  displayName: z.string().trim().min(1).max(PERSON_NAME_MAX).optional(),
   avatarColor: z.enum(AVATAR_COLORS).optional(),
   paymentPhone: paymentPhone.optional(),
   notifyUpdates: z.boolean().optional(),

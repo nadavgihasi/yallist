@@ -25,18 +25,28 @@ export default function TripLayout() {
       <Stack.Screen name="expenses/[expenseId]/receipt" options={sheet} />
       <Stack.Screen name="payments/new" options={sheet} />
       <Stack.Screen name="balances/[userId]" options={sheet} />
+      <Stack.Screen name="money-history" options={sheet} />
       <Stack.Screen name="payments/[paymentId]" options={sheet} />
       <Stack.Screen name="categories/new" options={sheet} />
       <Stack.Screen name="categories/[categoryId]" options={sheet} />
       <Stack.Screen name="cover" options={sheet} />
       <Stack.Screen name="rename" options={sheet} />
       <Stack.Screen name="meetup" options={sheet} />
+      <Stack.Screen name="stay" options={sheet} />
       <Stack.Screen name="album" options={sheet} />
       <Stack.Screen name="invite" options={sheet} />
+      <Stack.Screen name="picture" options={sheet} />
       <Stack.Screen name="shop/index" />
       <Stack.Screen name="shop/start" options={sheet} />
       <Stack.Screen name="shop/finish" options={sheet} />
       <Stack.Screen name="bag" options={sheet} />
+      <Stack.Screen name="again" options={sheet} />
+      <Stack.Screen name="split" options={sheet} />
+      <Stack.Screen name="car" options={sheet} />
+      <Stack.Screen name="meals/index" />
+      <Stack.Screen name="meals/new" options={sheet} />
+      <Stack.Screen name="meals/[mealId]/index" options={sheet} />
+      <Stack.Screen name="meals/[mealId]/ingredients" options={sheet} />
       <Stack.Screen name="delete" options={sheet} />
     </Stack>
   );

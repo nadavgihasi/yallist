@@ -1,0 +1,7 @@
+// measures, per cover without its sun: the horizon behind the disc, and the ground colour
+const {chromium}=require('playwright');const fs=require('fs');const {strip}=require('./scene.cjs');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:300}});const o={};
+for(const f of fs.readdirSync('../kit/covers')){const n=f.slice(0,-4);const {body,sky}=strip(n);
+await p.setContent(`<body style="margin:0"><svg width="390" height="300" viewBox="0 0 390 300">${body}</svg>`);
+const png=(await p.screenshot()).toString('base64');o[n]=await p.evaluate(async([d,sky])=>{const i=new Image();i.src='data:image/png;base64,'+d;await i.decode();const c=document.createElement('canvas');c.width=390;c.height=300;const x=c.getContext('2d');x.drawImage(i,0,0);const D=x.getImageData(0,0,390,300).data;const s=[1,3,5].map(k=>parseInt(sky.slice(k,k+2),16));const h=[];for(let X=30;X<160;X+=10){let y=299;while(y>0){const q=(y*390+X)*4;if(Math.abs(D[q]-s[0])+Math.abs(D[q+1]-s[1])+Math.abs(D[q+2]-s[2])<6)break;y--}h.push(y)}const tp=Math.min(...h.slice(3,10));h.sort((a,b)=>a-b);const g=(298*390+380)*4;return {hz:h[3],top:tp,g:'rgb('+[D[g],D[g+1],D[g+2]]+')'}},[png,sky])}
+fs.writeFileSync('hz.json',JSON.stringify(o));console.log(JSON.stringify(o));await b.close()})()

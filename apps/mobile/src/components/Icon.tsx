@@ -31,6 +31,13 @@ const ICONS = {
     'M8 2v4',
     'M3 10h18',
   ],
+  /** Lucide car, with two wheels in CIRCLES. */
+  car: [
+    'M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2',
+    'M9 17h6',
+  ],
+  /** A part that opens in place; turned upside down once open. */
+  chevronDown: ['M6 9l6 6 6-6'],
   /** Countdowns. Clocks never flip. */
   clock: ['M12 7v5l3 2'],
   /** Upload-style share: a box with an arrow out of it. */
@@ -47,6 +54,8 @@ const ICONS = {
     'M9 8h6',
     'M17 16h6',
   ],
+  /** Lucide user, with a head in CIRCLES. */
+  user: ['M5 21a7 7 0 0 1 14 0'],
   userPlus: ['M15 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1', 'M19 8v6', 'M16 11h6'],
   bring: [
     'M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z',
@@ -105,6 +114,7 @@ const ICONS = {
     'm21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21',
   ],
   cart: ['M3 4h2l2.5 11h10L20 8H6.5'],
+  utensils: ['M7 3v18', 'M4 3v5a3 3 0 0 0 6 0V3', 'M17 21v-7', 'M17 14h-3V8c0-3 1.5-5 3-5z'],
   /** "More options" (three dots). */
   more: ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'],
   trash: [
@@ -115,6 +125,11 @@ const ICONS = {
 } as const;
 
 const CIRCLES: Partial<Record<IconName, { cx: number; cy: number; r: number }[]>> = {
+  user: [{ cx: 12, cy: 8, r: 4 }],
+  car: [
+    { cx: 7, cy: 17, r: 2 },
+    { cx: 17, cy: 17, r: 2 },
+  ],
   userPlus: [{ cx: 9, cy: 7.5, r: 3.5 }],
   clock: [{ cx: 12, cy: 12, r: 9 }],
   info: [{ cx: 12, cy: 12, r: 9 }],

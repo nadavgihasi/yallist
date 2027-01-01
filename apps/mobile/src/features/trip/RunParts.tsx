@@ -20,10 +20,13 @@ export function RunParts({
   view,
   parts,
   onChange,
+  note,
 }: {
   view: TripView;
   parts: PartDraft[];
   onChange: (parts: PartDraft[]) => void;
+  /** A line under the button that adds a part. */
+  note?: string;
 }) {
   const update = (i: number, change: Partial<PartDraft>) =>
     onChange(parts.map((p, j) => (j === i ? { ...p, ...change } : p)));
@@ -74,6 +77,7 @@ export function RunParts({
           />
         )}
         {parts.length === 0 && <Text style={styles.hint}>{he.shop.finish.addPartHint}</Text>}
+        {note !== undefined && <Text style={styles.hint}>{note}</Text>}
       </View>
     </>
   );

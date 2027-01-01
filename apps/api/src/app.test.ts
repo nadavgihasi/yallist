@@ -191,6 +191,38 @@ describe.skipIf(!DATABASE_URL)('auth', () => {
     ]);
   });
 
+  it('keeps when the person first became active, whichever of the two memberships it was', async () => {
+    const guest = await signInAsGuest('guest');
+    const account = await signInAsGuest('account');
+    const trips = await sql<{ id: string }[]>`
+      insert into trips (name, starts_on, ends_on, template, invite_token, created_by)
+      values ('A', '2026-11-01', '2026-11-02', 'camp', 'joined-a', ${account.id}),
+             ('B', '2026-11-01', '2026-11-02', 'camp', 'joined-b', ${account.id}),
+             ('C', '2026-11-01', '2026-11-02', 'camp', 'joined-c', ${account.id})
+      returning id`;
+    const [a, b, c] = trips.map((t) => t.id);
+    await sql`
+      insert into trip_members (trip_id, user_id, role, status, display_name, joined_at) values
+        (${a!}, ${guest.id}, 'member', 'active', 'guest', '2026-10-01T00:00Z'),
+        (${a!}, ${account.id}, 'member', 'active', 'account', '2026-10-05T00:00Z'),
+        (${b!}, ${guest.id}, 'member', 'pending', 'guest', '2026-10-01T00:00Z'),
+        (${b!}, ${account.id}, 'member', 'active', 'account', '2026-10-05T00:00Z'),
+        (${c!}, ${guest.id}, 'member', 'active', 'guest', '2026-10-05T00:00Z'),
+        (${c!}, ${account.id}, 'member', 'pending', 'account', '2026-10-01T00:00Z')`;
+
+    await mergeUser(db, guest.id, account.id);
+
+    const joinedOn = async (tripId: string) =>
+      (
+        await sql<{ day: string }[]>`
+          select to_char(joined_at at time zone 'UTC', 'YYYY-MM-DD') as day
+          from trip_members where trip_id = ${tripId}`
+      ).map((m) => m.day);
+    expect(await joinedOn(a!)).toEqual(['2026-10-01']);
+    expect(await joinedOn(b!)).toEqual(['2026-10-05']);
+    expect(await joinedOn(c!)).toEqual(['2026-10-05']);
+  });
+
   it('does not make the account organizer from a removed organizer membership', async () => {
     const guest = await signInAsGuest('guest');
     const account = await signInAsGuest('account');

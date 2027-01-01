@@ -33,12 +33,19 @@ export interface Item {
   position: number;
   name: string;
   kind: ItemKind;
-  /** 1 for single, ≥2 for qty, ignored for each. */
+  /**
+   * 1 for single, ≥2 for qty, ignored for each. With `perPeople`, worked out from who's coming,
+   * and may be 1.
+   */
   quantityNeeded: number;
+  /** A qty item's rule: one for every this many people coming (`neededFor`). */
+  perPeople?: number;
   unit?: string;
   /** Free text for buy items, e.g. "4 ק״ג". */
   displayQty?: string;
   note?: string;
+  /** The meal it's an ingredient of. */
+  mealId?: string;
   /** Who added it and when (ISO); the store screen shows items added during a run. */
   createdBy?: string;
   createdAt?: string;
@@ -51,6 +58,8 @@ export interface Claim {
   arrived?: boolean;
   /** The shopping run that claimed it. */
   runId?: string;
+  /** How much of it was theirs before their run took it: what they keep if it isn't bought. */
+  heldQuantity?: number;
   /** The member who assigned it to the claimer; absent when they took it themselves. */
   assignedBy?: string;
   /** Checked off in the store, while its run is active. */
@@ -120,4 +129,50 @@ export interface Payment {
   createdBy: string;
   /** When it was recorded, ISO 8601. */
   createdAt: string;
+}
+
+/** The times of a day a meal can be at, in the day's order. */
+export const MEAL_SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
+export type MealSlot = (typeof MEAL_SLOTS)[number];
+
+/** A meal the group plans to eat together. */
+export interface Meal {
+  id: string;
+  /** `YYYY-MM-DD`. Outside the trip's dates if they changed since, other than by moving it. */
+  day: string;
+  slot: MealSlot;
+  name: string;
+  /** The active members who cook it, first come first. */
+  cooks: string[];
+  /** Items can be its ingredients. Absent with an API from before that. */
+  takesItems?: boolean;
+}
+
+/** A member's car on the way to the trip. */
+export interface Car {
+  driverId: string;
+  /**
+   * Seats offered, 1 to `CAR_SEATS_MAX`, without the driver's; riders and who comes with them never
+   * outnumber them.
+   */
+  seats: number;
+  /** Where it leaves from. */
+  place?: string;
+  /** When it leaves, on the trip's first day: `HH:MM`. */
+  leavesAt?: string;
+  /** Who has a seat, first come first. */
+  riders: string[];
+}
+
+/** How the trip's active members get there; anyone in neither list has no ride yet. */
+export interface Rides {
+  /** In the order they were offered. */
+  cars: Car[];
+  /** Who said they come on their own. */
+  own: string[];
+  /**
+   * How many people without the app come with each member, who then needs that many seats more.
+   * Active members with any only.
+   */
+  companions: Record<string, number>;
 }

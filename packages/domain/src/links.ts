@@ -1,5 +1,7 @@
 /** Longest meetup place the API keeps: a name or address, or a pasted map link. */
 export const MEETUP_MAX = 300;
+/** Longest note about the place the group sleeps in: a booking number, a door code. */
+export const STAY_NOTE_MAX = 500;
 /** Longest photo album link the API keeps. */
 export const ALBUM_URL_MAX = 300;
 
@@ -19,6 +21,19 @@ const MAP_HOSTS: readonly Allowed[] = [
 
 /** Google Photos album links. */
 const ALBUM_HOSTS: readonly Allowed[] = [['photos.app.goo.gl'], ['photos.google.com']];
+
+/** Booking sites a link in the note about where the group sleeps may open. */
+const BOOKING_HOSTS: readonly Allowed[] = [
+  ['booking.com'],
+  ['www.booking.com'],
+  ['secure.booking.com'],
+  ['airbnb.com'],
+  ['www.airbnb.com'],
+  ['he.airbnb.com'],
+  ['www.airbnb.co.il'],
+  ['abnb.me'],
+  ['www.agoda.com'],
+];
 
 // https, a host (no user info or port), then an optional path, query or fragment; no spaces.
 const HTTPS_URL = /^https:\/\/([a-z0-9.-]+)([/?#]\S*)?$/i;
@@ -44,6 +59,9 @@ export const parseAlbumUrl = (text: string) => allowedUrl(text, ALBUM_HOSTS);
 
 /** A pasted Google Maps or Waze link, or undefined if it isn't one. */
 export const parseMapLink = (text: string) => allowedUrl(text, MAP_HOSTS);
+
+/** A link to a known booking site, or undefined if it isn't one. */
+export const parseBookingUrl = (text: string) => allowedUrl(text, BOOKING_HOSTS);
 
 /** A meetup place is a place's name or address, or a link to it in Google Maps or Waze. */
 export const isMeetupPlace = (text: string) =>
@@ -85,4 +103,20 @@ export function meetupLinks(
     waze: `https://waze.com/ul?q=${query}&navigate=yes`,
     maps: `https://www.google.com/maps/search/?api=1&query=${query}`,
   };
+}
+
+const WAZE_LINK = /^https:\/\/(?:(?:www|ul)\.)?waze\.com(?:[/?#]|$)/i;
+
+/**
+ * Where the one button at the top of the trip goes: Waze, or the map a pasted link is of when it
+ * isn't Waze's.
+ */
+export function meetupTarget(
+  place: string | undefined,
+  point?: LatLng,
+): { app: 'waze' | 'map'; url: string } | undefined {
+  const links = meetupLinks(place, point);
+  if (!links) return undefined;
+  if (!('link' in links)) return { app: 'waze', url: links.waze };
+  return { app: WAZE_LINK.test(links.link) ? 'waze' : 'map', url: links.link };
 }

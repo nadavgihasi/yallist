@@ -1,4 +1,4 @@
-import type { Claim } from '@yallist/domain';
+import { peopleComing, type Claim } from '@yallist/domain';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 
 import { fail } from '../access';
@@ -17,6 +17,7 @@ import {
   shoppingRuns,
   tripCategories,
   tripMembers,
+  tripRides,
   trips,
   users,
 } from '../db/schema';
@@ -26,10 +27,34 @@ import { toCategory, toExpense, toItem, toPayment, toTrip } from '../trip-data';
 import { bagClaims, bagMarks, bagRowsFor } from './bag';
 import { listCategories } from './categories';
 import { deleteParts, toWeights } from './expenses';
+import { deleteMeals, listCooks, listMeals, toMeals } from './meals';
+import { listRides, toRides } from './rides';
 
 export async function insertTrip(tx: Executor, values: typeof trips.$inferInsert) {
   const [trip] = await tx.insert(trips).values(values).returning();
   return trip!;
+}
+
+/** The trip of this id, if any, locked: what a create sent again looks for. */
+export async function findTrip(tx: Tx, tripId: string) {
+  const [trip] = await tx.select().from(trips).where(eq(trips.id, tripId)).for('update');
+  return trip;
+}
+
+/** Not locked, unlike `findTrip`: for a trip that's only read. */
+export async function readTrip(tx: Executor, tripId: string) {
+  const [trip] = await tx.select().from(trips).where(eq(trips.id, tripId));
+  if (!trip) throw fail(404, 'Trip not found');
+  return trip;
+}
+
+/** Not locked, unlike `findTrip`: for a write to something in the trip, which mustn't touch its row. */
+export async function tripDates(tx: Executor, tripId: string) {
+  const [trip] = await tx
+    .select({ startsOn: trips.startsOn, endsOn: trips.endsOn })
+    .from(trips)
+    .where(eq(trips.id, tripId));
+  return trip;
 }
 
 export async function setTrip(
@@ -47,7 +72,7 @@ export async function setTrip(
 
 /** Locks the trip row, serializing writes that must see every other one (organizer counts). */
 export async function lockTrip(tx: Tx, tripId: string) {
-  const [trip] = await tx.select().from(trips).where(eq(trips.id, tripId)).for('update');
+  const trip = await findTrip(tx, tripId);
   if (!trip) throw fail(404, 'Trip not found');
   return trip;
 }
@@ -90,6 +115,8 @@ export async function deleteTrip(tx: Executor, tripId: string) {
   await tx.delete(items).where(eq(items.tripId, tripId));
   await tx.delete(tripCategories).where(eq(tripCategories.tripId, tripId));
   await tx.delete(activity).where(eq(activity.tripId, tripId));
+  await deleteMeals(tx, tripId);
+  await tx.delete(tripRides).where(eq(tripRides.tripId, tripId));
   await tx.delete(tripMembers).where(eq(tripMembers.tripId, tripId));
   await tx.delete(trips).where(eq(trips.id, tripId));
   return deleted.flatMap((e) => (e.receiptPath ? [e.receiptPath] : []));
@@ -122,6 +149,9 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
     runRows,
     partRows,
     partShareRows,
+    rideRows,
+    mealRows,
+    cookRows,
   ] = await Promise.all([
     tx.select().from(trips).where(inArray(trips.id, tripIds)),
     tx
@@ -131,6 +161,8 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
         displayName: tripMembers.displayName,
         role: tripMembers.role,
         status: tripMembers.status,
+        joinedAt: tripMembers.joinedAt,
+        companions: tripMembers.companions,
         color: profiles.avatarColor,
         avatarKey: profiles.avatarKey,
         image: users.image,
@@ -199,6 +231,9 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
       .innerJoin(expenseParts, eq(expenseParts.id, expensePartShares.partId))
       .innerJoin(expenses, eq(expenses.id, expenseParts.expenseId))
       .where(inArray(expenses.tripId, tripIds)),
+    listRides(tx, tripIds),
+    listMeals(tx, tripIds),
+    listCooks(tx, tripIds),
   ]);
 
   // Per-person bring items count as had by whoever has them in their bag (dal/bag.ts).
@@ -214,6 +249,8 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
     const urls = await Promise.all(active.map((m) => avatarUrl(photos, m)));
     active.forEach((m, i) => avatars.set(m.userId, urls[i]));
   }
+  const activeIdsOf = (tripId: string) =>
+    memberRows.filter((m) => m.tripId === tripId && m.status === 'active').map((m) => m.userId);
   const claimsOf = (trip: (typeof tripRows)[number]) => {
     const stored = claimRows
       .filter((c) => c.tripId === trip.id)
@@ -223,16 +260,25 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
         quantity: claim.quantity,
         arrived: claim.arrivedAt !== null,
         runId: claim.runId ?? undefined,
+        heldQuantity: claim.heldQuantity ?? undefined,
         inCart: claim.inCartAt ? true : undefined,
         packed: claim.packedAt !== null,
         assignedBy: claim.assignedBy ?? undefined,
       }));
-    const activeIds = memberRows
-      .filter((m) => m.tripId === trip.id && m.status === 'active')
-      .map((m) => m.userId);
     const tripItems = itemRows.filter((i) => i.tripId === trip.id);
-    return [...stored, ...bagClaims(trip, activeIds, tripItems, stored, bagRows)];
+    return [...stored, ...bagClaims(trip, activeIdsOf(trip.id), tripItems, stored, bagRows)];
   };
+  const people = new Map(
+    tripRows.map(({ id }) => [
+      id,
+      peopleComing(
+        activeIdsOf(id),
+        Object.fromEntries(
+          memberRows.filter((m) => m.tripId === id).map((m) => [m.userId, m.companions ?? 0]),
+        ),
+      ),
+    ]),
+  );
   return tripRows.map((trip) => ({
     trip: toTrip(trip),
     inviteToken: trip.inviteToken,
@@ -244,6 +290,8 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
           avatarKey: _k,
           image: _i,
           paymentPhone,
+          // Sent with the rides.
+          companions: _n,
           ...member
         }): typeof member & {
           avatarUrl?: string;
@@ -257,7 +305,14 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
         }),
       ),
     categories: categoryRows.filter((c) => c.tripId === trip.id).map(toCategory),
-    items: itemRows.filter((i) => i.tripId === trip.id).map(toItem),
+    items: itemRows
+      .filter((i) => i.tripId === trip.id)
+      .map((i) =>
+        toItem(
+          mealRows.some((m) => m.id === i.mealId) ? i : { ...i, mealId: null },
+          people.get(trip.id)!,
+        ),
+      ),
     claims: claimsOf(trip),
     expenses: expenseRows
       .filter((e) => e.tripId === trip.id)
@@ -284,5 +339,14 @@ export async function loadTrips(tx: Executor, tripIds: string[], photos?: Receip
     runs: runRows
       .filter((r) => r.tripId === trip.id)
       .map((r) => ({ id: r.id, shopperId: r.shopperId, startedAt: r.startedAt.toISOString() })),
+    rides: toRides(
+      rideRows.filter((r) => r.tripId === trip.id),
+      memberRows.filter((m) => m.tripId === trip.id && m.status === 'active'),
+    ),
+    meals: toMeals(
+      mealRows.filter((m) => m.tripId === trip.id),
+      cookRows,
+      memberRows.filter((m) => m.tripId === trip.id && m.status === 'active').map((m) => m.userId),
+    ),
   }));
 }

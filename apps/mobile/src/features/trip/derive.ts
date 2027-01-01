@@ -5,6 +5,7 @@ import {
   isRunEligible,
   itemStatus,
   owedShares,
+  tripGlance,
   type Expense,
   type Item,
   type ListKind,
@@ -13,10 +14,12 @@ import {
 
 import type { AvatarPerson } from '@/components/Avatar';
 import { he } from '@/i18n/he';
+import { isPending } from '@/state/reducer';
 import type { TripData, TripMember } from '@/state/types';
 
 export function initial(name: string): string {
-  return name.trim().charAt(0) || '?';
+  // By code point: charAt(0) would cut an emoji in half.
+  return [...name.trim()][0] ?? '?';
 }
 
 export function toAvatar(member: TripMember): AvatarPerson {
@@ -37,12 +40,14 @@ export function deriveTrip(data: TripData, me: string) {
   };
 
   const items = [...data.items].sort((a, b) => a.position - b.position);
+  // Meals items can be ingredients of: none with an API from before that.
+  const meals = (data.meals ?? []).filter((m) => m.takesItems);
+  const mealOf = (mealId: string | undefined) => meals.find((m) => m.id === mealId);
   const done = (i: Item) => isDone(i, data.claims, data.expenses, activeIds);
-  const doneCount = items.filter(done).length;
+  const glance = tripGlance(items, data.claims, data.expenses, activeIds, me);
   const missingIn = (list: ListKind) => items.filter((i) => i.list === list && !done(i)).length;
   const myQuantity = (itemId: string) =>
     claimsFor(itemId, data.claims).find((c) => c.userId === me)?.quantity ?? 0;
-  const mine = items.filter((i) => myQuantity(i.id) > 0);
   // Shopping runs under way: mine, and who is buying each item right now.
   const myRun = data.runs.find((r) => r.shopperId === me);
   const activeRuns = new Map(data.runs.map((r) => [r.id, r]));
@@ -54,6 +59,7 @@ export function deriveTrip(data: TripData, me: string) {
   const organizer = memberById.get(me)?.role === 'organizer';
 
   return {
+    me,
     activeIds,
     active,
     memberById,
@@ -62,16 +68,20 @@ export function deriveTrip(data: TripData, me: string) {
     avatarOf,
     items,
     done,
-    doneCount,
-    missingCount: items.length - doneCount,
+    meals,
+    mealOf,
+    /** The trip's readiness: what the group shares, what of it is missing, and what's mine. */
+    glance,
+    /** Everything missing in one list, personal items too, as its own filter counts. */
     missingIn,
     myQuantity,
-    mine,
     myRun,
     shopperOf,
     runClaims,
     /** What a run may claim now: shared buy items nobody has, not bought yet. */
-    runEligible: items.filter((i) => isRunEligible(i, data.claims, data.expenses)),
+    runEligible: items.filter(
+      (i) => !isPending(i.id) && isRunEligible(i, data.claims, data.expenses, me),
+    ),
     status: (item: Item) => itemStatus(item, data.claims, data.expenses, activeIds, me),
     /** Who may edit or delete an expense, as the API allows: who added it, who paid, organizers. */
     mayChange: (e: Pick<Expense, 'createdBy' | 'paidBy'>) =>
@@ -87,3 +97,7 @@ export function deriveTrip(data: TripData, me: string) {
 }
 
 export type TripView = ReturnType<typeof deriveTrip>;
+
+/** Those of `ids` who aren't in the trip, each once: they left it, or were removed. */
+export const notIn = (view: Pick<TripView, 'activeIds'>, ids: readonly string[]) =>
+  [...new Set(ids)].filter((id) => !view.activeIds.includes(id));

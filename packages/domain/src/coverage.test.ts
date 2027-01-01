@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { claimCap, filterItems, isDone, itemStatus, purchasedCount } from './coverage';
+import { claimCap, filterItems, isDone, itemStatus, purchasedCount, tripGlance } from './coverage';
 import type { Claim, Expense, Item } from './types';
 
 const item = (over: Partial<Item> & Pick<Item, 'id'>): Item => ({
@@ -146,6 +146,17 @@ describe('claimCap', () => {
     expect(claimCap(chairs, claims, 'me')).toBe(6);
     expect(claimCap(chairs, claims, 'dana')).toBe(3);
   });
+
+  it('never drops under what the person already has', () => {
+    const chairs = item({ id: 'chairs', kind: 'qty', quantityNeeded: 4, perPeople: 2 });
+    const under = [claim('chairs', 'me', 1), claim('chairs', 'ron', 1)];
+    const at = [claim('chairs', 'me', 2), claim('chairs', 'ron', 2)];
+    const over = [claim('chairs', 'me', 3), claim('chairs', 'ron', 3)];
+    expect(claimCap(chairs, under, 'me')).toBe(3);
+    expect(claimCap(chairs, at, 'me')).toBe(2);
+    expect(claimCap(chairs, over, 'me')).toBe(3);
+    expect(claimCap(chairs, over, 'dana')).toBe(0);
+  });
 });
 
 describe('purchasedCount', () => {
@@ -165,5 +176,33 @@ describe('purchasedCount', () => {
   it('falls back to its items when the API has not counted them yet', () => {
     expect(purchasedCount(purchase({ itemIds: ['a', 'b'] }))).toBe(2);
     expect(purchasedCount(purchase({}))).toBe(0);
+  });
+});
+
+describe('tripGlance', () => {
+  const tent = item({ id: 'tent' });
+  const chairs = item({ id: 'chairs', kind: 'qty', quantityNeeded: 4 });
+  const coal = item({ id: 'coal', list: 'buy' });
+  const bag = item({ id: 'bag', kind: 'each' });
+  const items = [tent, bag, chairs, coal];
+  const ids = (list: Item[]) => list.map((i) => i.id);
+  const glance = (claims: Claim[], expenses: Expense[] = []) => {
+    const { shared, missing, mine } = tripGlance(items, claims, expenses, active, 'me');
+    return { shared: ids(shared), missing: ids(missing), mine: ids(mine) };
+  };
+
+  it('counts what the group shares, in both lists', () => {
+    const shared = ['tent', 'chairs', 'coal'];
+    expect(glance([])).toEqual({ shared, missing: shared, mine: [] });
+    // Part of a quantity is mine and still missing.
+    expect(glance([claim('tent', 'me'), claim('chairs', 'me', 2)])).toEqual({
+      shared,
+      missing: ['chairs', 'coal'],
+      mine: ['tent', 'chairs'],
+    });
+  });
+
+  it('stays the same when someone ticks what everyone brings for themselves', () => {
+    expect(glance([claim('bag', 'me')])).toEqual(glance([]));
   });
 });

@@ -1,7 +1,6 @@
 import {
   formatShekel,
   bagItemFor,
-  claimCap,
   packingStatus,
   type BagItem,
   type Claim,
@@ -17,13 +16,16 @@ import { PillButton } from '@/components/PillButton';
 import { StatusRing, type RingState } from '@/components/StatusRing';
 import { he } from '@/i18n/he';
 import { isolate } from '@/lib/bidi';
+import { isPending } from '@/state/reducer';
 import { testId } from '@/lib/testId';
 import { colors, space, type } from '@/theme';
 
 import type { TripView } from './derive';
-import { ClaimStepper } from './ClaimStepper';
-import { TONE_COLOR, packedText, quantityText, statusLine } from './labels';
+import { ClaimStepper, ClaimStrip, useChoices } from './ClaimStepper';
+import { isRunPurchase } from './receipts';
+import { TONE_COLOR, endedLine, packedText, quantityText, statusLine } from './labels';
 import { noteLine, ringClaim } from './rowActions';
+import { justClaimed } from './useClaim';
 
 /** Dashed while something is still missing, a ring once covered, a brand check once packed. */
 const RING: Record<Packing, RingState> = { missing: 'open', covered: 'held', packed: 'done' };
@@ -42,9 +44,12 @@ export function ItemRow({
   bag = [],
   onOpen,
   onOpenExpense,
-  onClaim,
+  onClaim: claim,
   onPack,
   accent,
+  showMeal = true,
+  ended = false,
+  folded = false,
 }: {
   item: Item;
   claims: readonly Claim[];
@@ -55,23 +60,40 @@ export function ItemRow({
   onOpen: () => void;
   /** A bought item's price opens its purchase. */
   onOpenExpense?: (expenseId: string) => void;
-  onClaim: (quantity: number) => void;
+  /** `picked`: taken with the button of a qty item, which says so and offers to undo. */
+  onClaim: (quantity: number, picked?: boolean) => void;
   onPack: (packed: boolean) => void;
   /** Its category card's accent, for the item's icon. */
   accent?: string;
+  /** Says which meal it's an ingredient of: not on the meal's own sheet. */
+  showMeal?: boolean;
+  /** The trip is over: who took it or what it cost, with nothing to claim or pack. */
+  ended?: boolean;
+  /** Listed under its purchase's row, which already says who bought it and for how much. */
+  folded?: boolean;
 }) {
+  // Shown before the API made it: to read only, as there's no id to send yet.
+  const pending = isPending(item.id);
+  const meal = showMeal ? view.mealOf(item.mealId) : undefined;
   const status = view.status(item);
-  const line = bagLine(
+  const planned = bagLine(
     item,
-    statusLine(item, status, claims, view, me),
+    statusLine(item, status, claims, view, me, ended),
     status.kind,
     bag,
     me,
     claims,
   );
-  const qty = quantityText(item, claims);
-  const packed = packedText(item, claims, view.activeIds);
+  const line = folded ? undefined : ended ? endedLine(planned, status) : planned;
+  const qty = quantityText(item, claims, ended);
+  const packed = ended ? undefined : packedText(item, claims, view.activeIds);
   const mine = view.myQuantity(item.id);
+  // Not the second tap of a double tap: the row it was meant for may have left the list, or its
+  // numbers closed, and this one moved up under the finger.
+  const onClaim = (quantity: number, picked?: boolean) => {
+    if (!justClaimed()) claim(quantity, picked);
+  };
+  const choices = useChoices(item, claims, me, onClaim);
   const myClaim = claims.find((c) => c.itemId === item.id && c.userId === me);
   // Nobody has it (or not all of it) and I have none of it: the dashed ring claims it.
   const ringQuantity = ringClaim(item, status, claims, me);
@@ -84,7 +106,17 @@ export function ItemRow({
   let action = null;
   // In my bag, a per-person item is mine by itself: what's left is packing it (the ring).
   const fromBag = item.kind === 'each' && !!myClaim && inMyBag(item, bag);
-  if (item.kind === 'each' && !bought) {
+  const holders = () => {
+    const people = claims.filter((c) => c.itemId === item.id).map((c) => view.avatarOf(c.userId));
+    return people.length > 0 ? <AvatarStack people={people} size={32} /> : null;
+  };
+  if (pending) {
+    // Nothing to do with it yet.
+  } else if (status.kind === 'bought' && isRunPurchase(status.expense)) {
+    // The amount is the whole run's, so no one item of it shows it as a price.
+  } else if (ended && !(bought && onOpenExpense)) {
+    action = holders();
+  } else if (item.kind === 'each' && !bought) {
     action = fromBag ? null : (
       <PillButton
         label={he.trip.have}
@@ -108,9 +140,7 @@ export function ItemRow({
       />
     );
   } else if (item.kind === 'qty' && !bought) {
-    action = (
-      <ClaimStepper mine={mine} canAdd={claimCap(item, claims, me) > mine} onChange={onClaim} />
-    );
+    action = <ClaimStepper item={item} from={choices} full={holders()} />;
   } else if (status.kind === 'missing') {
     action = (
       <PillButton
@@ -133,14 +163,17 @@ export function ItemRow({
       />
     );
   } else {
-    const holders = claims.filter((c) => c.itemId === item.id).map((c) => view.avatarOf(c.userId));
-    if (holders.length > 0) action = <AvatarStack people={holders} size={32} />;
+    action = holders();
   }
 
-  return (
+  const row = (
     <View style={styles.row}>
-      {/* My claim on a bring item: the ring packs it. Bought items are packed from my bag. */}
-      {myClaim && item.list === 'bring' ? (
+      {/* My claim on a bring item: the ring packs it. Bought items are packed from my bag; one to
+          buy that I marked as mine already is unmarked here. Once the trip is over there's no
+          ring: nothing is left to take or pack. */}
+      {ended ? null : !pending &&
+        myClaim &&
+        (item.list === 'bring' || (myClaim.packed && !bought)) ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={myClaim.packed ? he.trip.unpack : he.trip.pack}
@@ -151,7 +184,7 @@ export function ItemRow({
         >
           <StatusRing state={myClaim.packed ? 'done' : ring} label={he.status.packed} />
         </Pressable>
-      ) : ringQuantity !== undefined ? (
+      ) : !pending && ringQuantity !== undefined ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={he.trip.ringClaim(claimLabel(item), item.name)}
@@ -162,34 +195,65 @@ export function ItemRow({
           <StatusRing state={ring} />
         </Pressable>
       ) : (
-        <StatusRing state={ring} label={line.label} />
+        <StatusRing state={ring} label={folded ? he.status.bought : line?.label} />
       )}
       <ItemIcon name={item.name} list={item.list} color={accent} />
-      <Pressable style={styles.main} onPress={onOpen} accessibilityRole="button">
+      <Pressable
+        style={styles.main}
+        onPress={() => !justClaimed() && onOpen()}
+        disabled={pending}
+        accessibilityRole="button"
+      >
         <Text style={styles.name}>
           {item.name}
           {/* Isolated, so an English word or number ending the name doesn't pull it across, and
               in one piece: `500 גרם` doesn't wrap between the number and its unit. */}
           {!!qty && <Text style={styles.qty}> {isolate(qty.replaceAll(' ', '\u00a0'))}</Text>}
         </Text>
-        <Text
-          style={[
-            styles.status,
-            { color: TONE_COLOR[line.tone] },
-            line.tone === 'mine' && styles.mine,
-          ]}
-        >
-          {line.label}
-          {!!line.detail && <Text style={styles.detail}> · {line.detail}</Text>}
-          {!!packed && <Text style={styles.detail}> · {packed}</Text>}
-        </Text>
-        {!!note && (
-          <Text style={styles.note} numberOfLines={1} {...testId('item-note')}>
-            {note}
+        {line && (
+          <Text
+            style={[
+              styles.status,
+              { color: TONE_COLOR[line.tone] },
+              line.tone === 'mine' && styles.mine,
+            ]}
+          >
+            {line.label}
+            {!!line.detail && <Text style={styles.detail}> · {line.detail}</Text>}
+            {!!packed && <Text style={styles.detail}> · {packed}</Text>}
           </Text>
+        )}
+        {meal ? (
+          // One line with the note, so it costs no height where there's one already.
+          <View style={styles.meal}>
+            <Icon name="utensils" size={14} color={colors.inkMuted} />
+            <Text style={[styles.note, styles.mealText]} numberOfLines={1}>
+              <Text
+                accessibilityLabel={he.meals.ingredients.onItem(meal.name)}
+                {...testId('item-meal')}
+              >
+                {isolate(meal.name)}
+              </Text>
+              {!!note && <Text {...testId('item-note')}> · {note}</Text>}
+            </Text>
+          </View>
+        ) : (
+          !!note && (
+            <Text style={styles.note} numberOfLines={1} {...testId('item-note')}>
+              {note}
+            </Text>
+          )
         )}
       </Pressable>
       {action}
+    </View>
+  );
+  // Only on what can be taken: a pending, bought or past item has no button to open it.
+  if (item.kind !== 'qty' || pending || bought || ended) return row;
+  return (
+    <View>
+      {row}
+      <ClaimStrip item={item} from={choices} />
     </View>
   );
 }
@@ -245,4 +309,6 @@ const styles = StyleSheet.create({
   mine: { fontFamily: type.itemTitle.fontFamily },
   detail: { fontFamily: type.caption.fontFamily, color: colors.inkMuted },
   note: { ...type.caption, color: colors.inkMuted },
+  meal: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
+  mealText: { flex: 1, minWidth: 0 },
 });

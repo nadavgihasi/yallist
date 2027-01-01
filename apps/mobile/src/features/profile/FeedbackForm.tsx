@@ -22,6 +22,8 @@ export function FeedbackForm({ onClose }: { onClose: () => void }) {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const send = useMutation({
+    // Fails at once with no signal, rather than showing "sending" until it returns.
+    networkMode: 'always',
     mutationFn: () =>
       parseResponse(
         api.feedback.$post({

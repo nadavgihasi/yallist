@@ -2,6 +2,7 @@ import {
   activeMemberIds,
   balances,
   coverFor,
+  neededFor,
   suggestTransfers,
   type Category,
   type Expense,
@@ -29,17 +30,34 @@ export function toTrip(row: typeof trips.$inferSelect) {
     cover: row.cover ?? coverFor(row.template),
     status: row.status,
     requireApproval: row.requireApproval,
+    splitByPeople: row.splitByPeople ?? false,
     meetupText: opt(row.meetupText),
     meetupPoint:
       row.meetupLat !== null && row.meetupLng !== null
         ? { lat: row.meetupLat, lng: row.meetupLng }
         : undefined,
+    /** On the trip's first day: `HH:MM`. Null when unset: missing tells the app that the API is older. */
+    meetupTime: row.meetupTime,
+    /**
+     * Where the group sleeps. Always there, so that missing tells the app that the API is older.
+     * The note may hold a door code: only the trip's own members may get this.
+     */
+    stay: {
+      place: row.stayPlace,
+      checkIn: row.stayCheckIn,
+      checkOut: row.stayCheckOut,
+      note: row.stayNote,
+    },
     albumUrl: opt(row.albumUrl),
+    /** Maybe a trip the reader isn't in, or one deleted since. */
+    startedFrom: opt(row.startedFrom),
     createdAt: row.createdAt.toISOString(),
   };
 }
 
-export function toItem(row: typeof items.$inferSelect): Item {
+/** `people`: everyone coming to the item's trip (`countPeople`), which a rule follows. */
+export function toItem(row: typeof items.$inferSelect, people: number): Item {
+  const perPeople = row.kind === 'qty' ? opt(row.perPeople) : undefined;
   return {
     id: row.id,
     list: row.list,
@@ -47,10 +65,12 @@ export function toItem(row: typeof items.$inferSelect): Item {
     position: row.position,
     name: row.name,
     kind: row.kind,
-    quantityNeeded: row.quantityNeeded,
+    quantityNeeded: perPeople ? neededFor(perPeople, people) : row.quantityNeeded,
+    perPeople,
     unit: opt(row.unit),
     displayQty: opt(row.displayQty),
     note: opt(row.note),
+    mealId: opt(row.mealId),
     createdBy: row.createdBy,
     createdAt: row.createdAt.toISOString(),
   };

@@ -1,4 +1,14 @@
-import { COVER_IDS, TEMPLATES, type CoverId, type TemplateId } from '@yallist/domain';
+import { randomUUID } from 'node:crypto';
+
+import {
+  COVER_IDS,
+  PERSON_NAME_MAX,
+  templateFor,
+  TEMPLATES,
+  TRIP_NAME_MAX,
+  type CoverId,
+  type TemplateId,
+} from '@yallist/domain';
 import { testClient } from 'hono/testing';
 import type { Sql } from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -31,7 +41,14 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
 
   async function createTrip(
     user: Guest,
-    extra: { requireApproval?: boolean; template?: TemplateId; cover?: CoverId } = {},
+    extra: {
+      requireApproval?: boolean;
+      template?: TemplateId;
+      startsOn?: string;
+      endsOn?: string;
+      cover?: CoverId;
+      meetupText?: string;
+    } = {},
   ) {
     const res = await client.trips.$post(
       {
@@ -88,27 +105,37 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
       expect(data.members).toEqual([
         expect.objectContaining({ userId: dana.id, role: 'organizer', status: 'active' }),
       ]);
-      expect(data.items).toHaveLength(TEMPLATES.camp.length);
+      const camp = templateFor('camp', data.trip.startsOn);
+      expect(data.items).toHaveLength(camp.length);
       // The template's categories, in order, each holding its items.
       const names = (list: string) =>
         data.categories.filter((cat) => cat.list === list).map((cat) => cat.name);
       const templateNames = (list: string) => [
-        ...new Set(TEMPLATES.camp.filter((t) => t.list === list).map((t) => t.category)),
+        ...new Set(camp.filter((t) => t.list === list).map((t) => t.category)),
       ];
       expect(names('bring')).toEqual(templateNames('bring'));
       expect(names('buy')).toEqual(templateNames('buy'));
       const first = data.categories[0]!;
       expect(data.items.filter((i) => i.categoryId === first.id).map((i) => i.name)).toEqual(
-        TEMPLATES.camp.filter((t) => t.category === first.name).map((t) => t.name),
+        camp.filter((t) => t.category === first.name).map((t) => t.name),
       );
       expect(await activityTypes(data.trip.id)).toEqual(['trip_created']);
     });
 
     // `blank` seeds nothing.
-    it.each(Object.keys(TEMPLATES) as TemplateId[])(
-      "seeds the %s template's items, list by list in template order, with their fields",
-      async (template) => {
-        const { trip } = await createTrip(await guest('seed'), { template });
+    it.each(
+      (Object.keys(TEMPLATES) as TemplateId[]).flatMap((template) => [
+        [template, '2027-01-15'] as const,
+        [template, '2027-07-15'] as const,
+      ]),
+    )(
+      "seeds the %s template's items for %s, list by list in template order, with their fields",
+      async (template, day) => {
+        const { trip } = await createTrip(await guest('seed'), {
+          template,
+          startsOn: day,
+          endsOn: day,
+        });
 
         const rows = await sql`
           select i.list, i.position, c.name as category, i.name, i.kind,
@@ -117,7 +144,7 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
           from items i left join trip_categories c on c.id = i.category_id
           where i.trip_id = ${trip.id} order by i.list, i.position`;
         const expected = (['bring', 'buy'] as const).flatMap((list) =>
-          TEMPLATES[template]
+          templateFor(template, day)
             .filter((t) => t.list === list)
             .map((t, position) => ({
               list,
@@ -140,6 +167,10 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
       const { organizer, member, data } = await tripWithMember();
       const single = data.items.find((i) => i.kind === 'single')!;
       expect((await claim(member, data.trip.id, single.id, 1)).status).toBe(200);
+      // Everyone brings their own: mine to tick, but no part of what the group still misses.
+      const each = data.items.find((i) => i.kind === 'each')!;
+      expect((await claim(member, data.trip.id, each.id, 1)).status).toBe(200);
+      const shared = data.items.filter((i) => i.kind !== 'each');
 
       const res = await client.trips.$get({}, as(member));
       expect(res.status).toBe(200);
@@ -148,7 +179,16 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
         expect.objectContaining({
           itemCount: data.items.length,
           doneCount: 1,
-          mine: [single.name],
+          glance: {
+            shared: shared.length,
+            missing: shared.length - 1,
+            mine: 1,
+            missingNames: shared
+              .filter((i) => i.id !== single.id)
+              .slice(0, 3)
+              .map((i) => i.name),
+          },
+          mine: expect.arrayContaining([single.name, each.name]),
           missingNames: data.items
             .filter((i) => i.id !== single.id)
             .slice(0, 3)
@@ -186,6 +226,25 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
       const res = await patch(organizer, { name: 'דרום' });
       expect(res.status).toBe(200);
       expect(await res.json()).toMatchObject({ name: 'דרום', endsOn: '2026-11-07' });
+    });
+
+    it('takes a trip name up to the limit, when creating and when renaming', async () => {
+      const organizer = await guest('organizer');
+      const longest = 'x'.repeat(TRIP_NAME_MAX);
+      const create = (name: string) =>
+        client.trips.$post(
+          { json: { name, startsOn: '2026-11-05', endsOn: '2026-11-07', template: 'camp' } },
+          as(organizer),
+        );
+      expect((await create(`${longest}x`)).status).toBe(400);
+      const created = await create(longest);
+      expect(created.status).toBe(201);
+      const tripId = (await created.json()).trip.id;
+
+      const rename = (name: string) =>
+        client.trips[':tripId'].$patch({ param: { tripId }, json: { name } }, as(organizer));
+      expect((await rename(`${longest}x`)).status).toBe(400);
+      expect((await rename(longest)).status).toBe(200);
     });
 
     it("covers a trip with its template's cover unless one is picked", async () => {
@@ -238,6 +297,34 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
         );
         expect(res.status).toBe(200);
         expect(await res.json()).toMatchObject({ cover });
+      }
+    });
+
+    it('takes the meetup place with the new trip: a place or an allowed link', async () => {
+      const organizer = await guest('organizer');
+      const { trip } = await createTrip(organizer, { meetupText: '  חניון עין גדי  ' });
+      expect(trip.meetupText).toBe('חניון עין גדי');
+      const got = await client.trips[':tripId'].$get({ param: { tripId: trip.id } }, as(organizer));
+      expect(await got.json()).toMatchObject({ trip: { meetupText: 'חניון עין גדי' } });
+      expect(await activityTypes(trip.id)).toEqual(['trip_created']);
+
+      const link = 'https://maps.app.goo.gl/AbC123';
+      expect((await createTrip(organizer, { meetupText: link })).trip.meetupText).toBe(link);
+      expect((await createTrip(organizer)).trip.meetupText).toBeUndefined();
+
+      for (const meetupText of ['https://example.com/place', '  ', 'x'.repeat(301), null]) {
+        const res = await app.request('/trips', {
+          method: 'POST',
+          headers: { ...organizer.headers, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            name: 'צפון',
+            startsOn: '2026-11-05',
+            endsOn: '2026-11-07',
+            template: 'camp',
+            meetupText,
+          }),
+        });
+        expect(res.status).toBe(400);
       }
     });
 
@@ -302,6 +389,143 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
     });
   });
 
+  describe('the hour to meet', () => {
+    it('is set and cleared by organizers, seen by all, and left alone by a change without it', async () => {
+      const { organizer, member, data } = await tripWithMember();
+      const tripId = data.trip.id;
+      expect(data.trip.meetupTime).toBeNull();
+      type Changes = {
+        meetupTime?: string | null;
+        meetupText?: string | null;
+        startsOn?: string;
+        endsOn?: string;
+      };
+      const patch = (user: Guest, json: Changes) =>
+        client.trips[':tripId'].$patch({ param: { tripId }, json }, as(user));
+      const seen = async () => (await (await detail(member, tripId)).json()).trip.meetupTime;
+
+      expect((await patch(member, { meetupTime: '08:30' })).status).toBe(403);
+      for (const meetupTime of ['8:30', '24:00', '08:60', '08:30:00', '', 'בבוקר']) {
+        expect((await patch(organizer, { meetupTime })).status).toBe(400);
+      }
+      expect(await seen()).toBeNull();
+
+      // Without a place.
+      const res = await patch(organizer, { meetupTime: '08:30' });
+      expect(await res.json()).toMatchObject({ meetupTime: '08:30' });
+      expect(await seen()).toBe('08:30');
+
+      // As an app from before the hour sends a place, or no place, or other dates.
+      await patch(organizer, { meetupText: 'Ein Gedi' });
+      await patch(organizer, { meetupText: null });
+      await patch(organizer, { startsOn: '2027-03-04', endsOn: '2027-03-05' });
+      expect(await seen()).toBe('08:30');
+
+      expect((await patch(organizer, { meetupTime: null })).status).toBe(200);
+      expect(await seen()).toBeNull();
+    });
+  });
+
+  describe('where the group sleeps', () => {
+    const none = { place: null, checkIn: null, checkOut: null, note: null };
+
+    it('is written by organizers, a field at a time, and seen by members only', async () => {
+      const { organizer, member, data } = await tripWithMember();
+      const tripId = data.trip.id;
+      expect(data.trip.stay).toEqual(none);
+      type Changes = { stay?: Partial<Record<keyof typeof none, string | null>>; name?: string };
+      const patch = (user: Guest, json: Changes) =>
+        client.trips[':tripId'].$patch({ param: { tripId }, json }, as(user));
+      const seen = async () => (await (await detail(member, tripId)).json()).trip.stay;
+
+      const note = 'הזמנה 4417\nקוד לשער 2580';
+      expect((await patch(member, { stay: { note } })).status).toBe(403);
+      for (const stay of [
+        { checkIn: '15' },
+        { checkOut: '25:00' },
+        { place: 'https://evil.example/x' },
+        { place: ' ' },
+        { note: 'x'.repeat(501) },
+      ]) {
+        expect((await patch(organizer, { stay })).status).toBe(400);
+      }
+      expect(await seen()).toEqual(none);
+
+      await patch(organizer, { stay: { place: 'צימר בגליל', checkIn: '15:00' } });
+      await patch(organizer, { stay: { checkOut: '11:00', note: ` ${note} ` } });
+      const all = { place: 'צימר בגליל', checkIn: '15:00', checkOut: '11:00', note };
+      expect(await seen()).toEqual(all);
+
+      // As an app from before it changes the trip.
+      await patch(organizer, { name: 'סוף שבוע' });
+      await patch(organizer, { stay: {} });
+      expect(await seen()).toEqual(all);
+
+      // Neither the log nor the invite page, which anyone with the link can open, has any of it.
+      const logged = await sql`select payload from activity where trip_id = ${tripId}`;
+      const [row] = await sql`select invite_token from trips where id = ${tripId}`;
+      const token = row!.invite_token as string;
+      const invite = await client.invites[':token'].$get({ param: { token } });
+      expect(invite.status).toBe(200);
+      const open = JSON.stringify(logged) + (await invite.text());
+      for (const secret of ['2580', '4417', 'צימר בגליל', '15:00']) {
+        expect(open).not.toContain(secret);
+      }
+
+      await patch(organizer, { stay: { place: null, note: '  ' } });
+      expect(await seen()).toEqual({ ...none, checkIn: '15:00', checkOut: '11:00' });
+    });
+  });
+
+  describe('splitting by people', () => {
+    it('is off on a new trip and on a row from before the column', async () => {
+      const { organizer, data } = await tripWithMember();
+      expect(data.trip.splitByPeople).toBe(false);
+      const [row] = await sql`
+        select split_by_people from trips where id = ${data.trip.id}`;
+      expect(row!.split_by_people).toBeNull();
+      const read = await (await detail(organizer, data.trip.id)).json();
+      expect(read.trip.splitByPeople).toBe(false);
+    });
+
+    it('is turned on and off by organizers only, also after the trip ended', async () => {
+      const { organizer, member, data } = await tripWithMember();
+      const tripId = data.trip.id;
+      const patch = (user: Guest, json: { splitByPeople?: boolean; status?: 'ended' }) =>
+        client.trips[':tripId'].$patch({ param: { tripId }, json }, as(user));
+      const read = async (user: Guest) =>
+        (await (await detail(user, tripId)).json()).trip.splitByPeople;
+      const updates = async () =>
+        (
+          await sql<{ payload: Record<string, unknown> }[]>`
+            select payload from activity
+            where trip_id = ${tripId} and type = 'trip_updated' order by created_at`
+        ).map((r) => r.payload);
+
+      expect((await patch(member, { splitByPeople: true })).status).toBe(403);
+      expect(await read(organizer)).toBe(false);
+      expect(await updates()).toEqual([]);
+
+      const on = await patch(organizer, { splitByPeople: true });
+      expect((await on.json()).splitByPeople).toBe(true);
+      expect(await read(organizer)).toBe(true);
+      expect(await read(member)).toBe(true);
+      await patch(organizer, { status: 'ended' });
+      const off = await patch(organizer, { splitByPeople: false });
+      expect(off.status).toBe(200);
+      expect(await read(member)).toBe(false);
+      expect((await patch(organizer, { splitByPeople: true })).status).toBe(200);
+      expect(await read(member)).toBe(true);
+
+      expect(await updates()).toEqual([
+        { fields: ['splitByPeople'], splitByPeople: true },
+        { fields: ['status'] },
+        { fields: ['splitByPeople'], splitByPeople: false },
+        { fields: ['splitByPeople'], splitByPeople: true },
+      ]);
+    });
+  });
+
   describe('invites', () => {
     it('previews a trip by token without signing in, showing only the basics', async () => {
       const { data } = await tripWithMember();
@@ -316,14 +540,91 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
         'missingCount',
         'missingItems',
         'name',
+        'peopleCount',
+        'picks',
         'startsOn',
       ]);
+      // The camp list has items everyone brings for themselves, which nobody else can cover.
+      const shared = data.items.filter((i) => i.kind !== 'each');
+      expect(shared.length).toBeLessThan(data.items.length);
       expect(preview).toMatchObject({
         cover: 'camp',
         memberCount: 2,
-        missingCount: data.items.length,
+        missingCount: shared.length,
       });
-      expect(preview.missingItems).toEqual(data.items.slice(0, 6).map((i) => i.name));
+      expect(preview.missingItems).toEqual(shared.slice(0, 6).map((i) => i.name));
+      // Of what can be picked: the same six, and nothing about who holds what.
+      expect(preview.picks).toEqual(
+        shared
+          .slice(0, 6)
+          .map(({ id, name, list, quantityNeeded }) => ({ id, name, list, left: quantityNeeded })),
+      );
+    });
+
+    it('offers a guest only what the claims request would give', async () => {
+      const organizer = await guest('organizer');
+      const data = await createTrip(organizer, { template: 'blank' });
+      const tripId = data.trip.id;
+      const add = async (
+        name: string,
+        list: 'bring' | 'buy',
+        kind: 'single' | 'qty' | 'each' = 'single',
+      ) => {
+        const res = await client.trips[':tripId'].items.$post(
+          {
+            param: { tripId },
+            json: { name, list, kind, ...(kind === 'qty' && { quantityNeeded: 5 }) },
+          },
+          as(organizer),
+        );
+        return (await res.json()).id;
+      };
+      const claim = async (itemId: string, quantity: number) =>
+        expect(
+          (
+            await client.trips[':tripId'].items[':itemId'].claim.$put(
+              { param: { tripId, itemId }, json: { quantity } },
+              as(organizer),
+            )
+          ).status,
+        ).toBe(200);
+      const preview = async () =>
+        (await client.invites[':token'].$get({ param: { token: data.inviteToken } })).json();
+
+      const chairs = await add('chairs', 'bring', 'qty');
+      const tent = await add('tent', 'bring');
+      await add('bag', 'bring', 'each');
+      const water = await add('water', 'buy', 'qty');
+      for (const n of [1, 2, 3, 4]) await add(`thing ${n}`, 'bring');
+      await claim(chairs, 2);
+      await claim(tent, 1);
+      const before = await preview();
+      expect(before.picks.find((p) => p.id === chairs)?.left).toBe(3);
+      expect(before.picks.map((p) => p.name)).toEqual(before.missingItems);
+      expect(before.picks.map((p) => p.name)).not.toContain('tent');
+      expect(before.picks.map((p) => p.name)).not.toContain('bag');
+
+      // Partly in a run: still missing, and nothing takes its place.
+      await claim(water, 2);
+      const run = await client.trips[':tripId'].runs.$post(
+        { param: { tripId }, json: { itemIds: [water] } },
+        as(organizer),
+      );
+      expect(run.status).toBe(200);
+      await sql`update claims set quantity = 2 where item_id = ${water}`;
+      const during = await preview();
+      expect(during.missingItems).toContain('water');
+      expect(during.picks.map((p) => p.name)).toEqual(
+        during.missingItems.filter((n) => n !== 'water'),
+      );
+
+      await client.trips[':tripId'].$patch(
+        { param: { tripId }, json: { requireApproval: true } },
+        as(organizer),
+      );
+      const closed = await preview();
+      expect(closed.picks).toEqual([]);
+      expect(closed.missingItems).toEqual(during.missingItems);
     });
 
     it("names who's in to anyone with the link: display names and colors, nothing else", async () => {
@@ -371,6 +672,20 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
       expect(memberCount).toBe(10);
     });
 
+    it('counts who comes without the app, on the invite and on my list of trips', async () => {
+      const { member, data } = await tripWithMember();
+      const tripId = data.trip.id;
+      const res = await client.trips[':tripId'].rides.companions.$put(
+        { param: { tripId }, json: { count: 3 } },
+        as(member),
+      );
+      expect(res.status).toBe(200);
+      const preview = await client.invites[':token'].$get({ param: { token: data.inviteToken } });
+      expect(await preview.json()).toMatchObject({ memberCount: 2, peopleCount: 5 });
+      const mine = await (await client.trips.$get({}, as(member))).json();
+      expect(mine.trips.map((t) => t.peopleCount)).toEqual([5]);
+    });
+
     it("tells a signed-in caller their own membership, and a stranger nobody's", async () => {
       const organizer = await guest('organizer');
       const data = await createTrip(organizer, { requireApproval: true });
@@ -411,6 +726,18 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
       expect(await activityTypes(data.trip.id)).toEqual(['trip_created', 'member_joined']);
     });
 
+    it('takes a joining name up to the limit', async () => {
+      const data = await createTrip(await guest('organizer'));
+      const member = await guest('member');
+      const joinAs = (displayName: string) =>
+        client.invites[':token'].join.$post(
+          { param: { token: data.inviteToken }, json: { displayName } },
+          as(member),
+        );
+      expect((await joinAs('x'.repeat(PERSON_NAME_MAX + 1))).status).toBe(400);
+      expect((await joinAs('x'.repeat(PERSON_NAME_MAX))).status).toBe(200);
+    });
+
     it('rejects a rotated token, and only organizers rotate', async () => {
       const { organizer, member, data } = await tripWithMember();
       const rotate = (user: Guest) =>
@@ -440,6 +767,11 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
       await join(yes, data.inviteToken);
       await join(no, data.inviteToken);
       const members = client.trips[':tripId'].members[':userId'];
+      const joinedAt = async () =>
+        (await (await detail(organizer, data.trip.id)).json()).members.find(
+          (m) => m.userId === yes.id,
+        )?.joinedAt ?? '';
+      const askedAt = await joinedAt();
 
       expect((await members.approve.$post(memberPath(data.trip.id, yes.id), as(yes))).status).toBe(
         404,
@@ -451,6 +783,8 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
         (await members.decline.$post(memberPath(data.trip.id, no.id), as(organizer))).status,
       ).toBe(200);
 
+      // They joined when they were let in, not when they asked.
+      expect(Date.parse(await joinedAt())).toBeGreaterThan(Date.parse(askedAt));
       expect((await detail(yes, data.trip.id)).status).toBe(200);
       expect((await detail(no, data.trip.id)).status).toBe(404);
       expect((await join(no, data.inviteToken)).status).toBe(403);
@@ -1184,6 +1518,102 @@ describe.skipIf(!DATABASE_URL)('trips, invites, items and claims', () => {
           )
         ).status,
       ).toBe(404);
+    });
+  });
+
+  describe('a trip sent twice', () => {
+    const send = (user: Guest, json: { id?: string; name?: string; meetupText?: string } = {}) =>
+      client.trips.$post(
+        {
+          json: {
+            name: 'צפון',
+            startsOn: '2026-11-05',
+            endsOn: '2026-11-07',
+            template: 'camp',
+            ...json,
+          },
+        },
+        as(user),
+      );
+    const tripsOf = (user: Guest) =>
+      sql`select id, name from trips where created_by = ${user.id} order by id`;
+    const logged = (tripId: string) =>
+      sql`select type from activity where trip_id = ${tripId} and type = 'trip_created'`;
+    async function answer(res: Response) {
+      return { status: res.status, body: await res.json() };
+    }
+
+    it('keeps the place of the first send', async () => {
+      const user = await guest('twice');
+      const id = randomUUID();
+      expect((await send(user, { id, meetupText: 'Ein Gedi' })).status).toBe(201);
+      const again = await send(user, { id, meetupText: 'Masada' });
+      expect(await again.json()).toMatchObject({ trip: { meetupText: 'Ein Gedi' } });
+    });
+
+    it.each([
+      [
+        'one after the other',
+        async (again: () => Promise<Response>) => [await again(), await again()],
+      ],
+      ['at once', (again: () => Promise<Response>) => Promise.all([again(), again()])],
+    ])('is made once, %s', async (_, twice) => {
+      const user = await guest('twice');
+      const id = randomUUID();
+      const [first, second] = await Promise.all(
+        (await twice(async () => send(user, { id }))).map(answer),
+      );
+      expect(first).toMatchObject({ status: 201, body: { trip: { id } } });
+      expect(second).toEqual(first);
+      expect(await tripsOf(user)).toEqual([{ id, name: 'צפון' }]);
+      expect(await logged(id)).toHaveLength(1);
+    });
+
+    it('keeps the stored name when the repeat says otherwise', async () => {
+      const user = await guest('renamer');
+      const id = randomUUID();
+      await send(user, { id });
+      const again = await answer(await send(user, { id, name: 'דרום' }));
+      expect(again).toMatchObject({ status: 201, body: { trip: { id, name: 'צפון' } } });
+      expect(await tripsOf(user)).toEqual([{ id, name: 'צפון' }]);
+    });
+
+    it('is not shown for its id to another person, or to a creator who left', async () => {
+      const [creator, other] = await Promise.all([guest('creator'), guest('other')]);
+      const id = randomUUID();
+      const { inviteToken } = (await (await send(creator, { id })).json()) as {
+        inviteToken: string;
+      };
+      const refused = { status: 409, body: { error: 'Id already used' } };
+      expect(await answer(await send(other, { id }))).toEqual(refused);
+      expect(await tripsOf(other)).toEqual([]);
+
+      // Still refused to a member who didn't create it.
+      await client.invites[':token'].join.$post(
+        { param: { token: inviteToken }, json: {} },
+        as(other),
+      );
+      expect(await answer(await send(other, { id }))).toEqual(refused);
+
+      await client.trips[':tripId'].members[':userId'].role.$put(
+        { param: { tripId: id, userId: other.id }, json: { role: 'organizer' } },
+        as(creator),
+      );
+      const left = await client.trips[':tripId'].leave.$post(
+        { param: { tripId: id } },
+        as(creator),
+      );
+      expect(left.status).toBe(200);
+      expect(await answer(await send(creator, { id }))).toEqual(refused);
+      expect(await logged(id)).toHaveLength(1);
+    });
+
+    // Older builds send no id. Guards what worked before, so it passes without the change too.
+    it('is made each time without an id', async () => {
+      const user = await guest('old-build');
+      await send(user);
+      await send(user);
+      expect(await tripsOf(user)).toHaveLength(2);
     });
   });
 });

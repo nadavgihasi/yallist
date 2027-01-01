@@ -1,7 +1,10 @@
 import {
+  CAR_SEATS_MAX,
   CATEGORY_COLORS,
+  COMPANIONS_MAX,
   COVER_IDS,
   MAX_WEIGHT,
+  MEAL_SLOTS,
   type ItemKind,
   type ListKind,
   type MemberRole,
@@ -54,6 +57,7 @@ export const REMOVED_REASONS = ['left', 'removed', 'declined'] as const;
 export type RemovedReason = (typeof REMOVED_REASONS)[number];
 export const TRIP_STATUSES = ['planning', 'ended', 'archived'] as const;
 const PAYMENT_STATUSES = ['marked', 'confirmed'] as const;
+export const RIDE_KINDS = ['car', 'seat', 'own'] as const;
 export const RUN_STATUSES = ['active', 'done', 'cancelled'] as const;
 
 function oneOf(name: string, column: AnyPgColumn, values: readonly string[]) {
@@ -185,8 +189,28 @@ export const trips = pgTable(
     /** The meetup point picked on the map, in degrees; both or neither. */
     meetupLat: doublePrecision('meetup_lat'),
     meetupLng: doublePrecision('meetup_lng'),
+    /** When the group meets, on the trip's first day: `HH:MM`. With a place or without one. */
+    meetupTime: text('meetup_time'),
+    /** Where the group sleeps, written as `meetup_text` is. */
+    stayPlace: text('stay_place'),
+    /** When they can come in on the first day, and must be out on the last: `HH:MM`. */
+    stayCheckIn: text('stay_check_in'),
+    stayCheckOut: text('stay_check_out'),
+    /** A booking number, a door code: for the trip's members only (toTrip). */
+    stayNote: text('stay_note'),
     /** A Google Photos album link. */
     albumUrl: text('album_url'),
+    /**
+     * New expenses weigh each person by who comes with them. Null is off: DSQL can't add a
+     * default.
+     */
+    splitByPeople: boolean('split_by_people'),
+    /**
+     * The trip it was started from (`POST /trips/:tripId/duplicate`), for offering its people the
+     * invite. No foreign key: an API from before this column couldn't delete that trip. An id left
+     * behind is harmless, as it's only looked up among one's own trips.
+     */
+    startedFrom: uuid('started_from'),
     inviteToken: text('invite_token').notNull().unique(),
     status: text('status', { enum: TRIP_STATUSES }).notNull().default('planning'),
     createdBy: userRef('created_by').notNull(),
@@ -217,7 +241,13 @@ export const tripMembers = pgTable(
     removedReason: text('removed_reason', { enum: REMOVED_REASONS }),
     /** Snapshot at join, editable. */
     displayName: text('display_name').notNull(),
+    /** When they last became active, or asked to join while pending. */
     joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
+    /**
+     * How many people without the app come with them, for the rides and the split. Null: nobody, or not said.
+     * Cleared when their status changes.
+     */
+    companions: integer('companions'),
   },
   (t) => [
     primaryKey({ columns: [t.tripId, t.userId] }),
@@ -231,6 +261,11 @@ export const tripMembers = pgTable(
     check(
       'trip_members_removed_reason_status_check',
       sql`${t.status} = 'removed' or ${t.removedReason} is null`,
+    ),
+    // Not tied to `status`: an API from before this column removes a member without clearing it.
+    check(
+      'trip_members_companions_check',
+      sql`${t.companions} between 1 and ${sql.raw(String(COMPANIONS_MAX))}`,
     ),
   ],
 );
@@ -285,12 +320,26 @@ export const items = pgTable(
     position: integer('position').notNull(),
     name: text('name').notNull(),
     kind: text('kind', { enum: KINDS }).notNull(),
-    /** 1 for single, ≥2 for qty, ignored for each. */
+    /**
+     * 1 for single, ≥2 for qty, ignored for each. With a rule (`perPeople`), only a stand-in for an
+     * API from before rules: how many were needed at the item's last write, at least 2.
+     */
     quantityNeeded: integer('quantity_needed').notNull().default(1),
+    /**
+     * A qty item's rule: one for every this many people coming; null: a fixed number. Counts only
+     * while `kind` is `qty`, as an API from before it may change the kind and leave this.
+     */
+    perPeople: integer('per_people'),
     unit: text('unit'),
     /** Free text for buy items, e.g. "4 ק״ג". */
     displayQty: text('display_qty'),
     note: text('note'),
+    /**
+     * The meal it's an ingredient of. No foreign key: an API from before this column, serving
+     * during a deploy or after a rollback, couldn't delete such a meal. An id it leaves behind is
+     * read as null (loadTrips).
+     */
+    mealId: uuid('meal_id'),
     createdBy: userRef('created_by').notNull(),
     createdAt: createdAt(),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
@@ -315,6 +364,9 @@ export const claims = pgTable(
     arrivedAt: timestamp('arrived_at', { withTimezone: true }),
     /** The shopping run that claimed it. */
     runId: uuid('run_id').references((): AnyPgColumn => shoppingRuns.id),
+    /** What the shopper had claimed before the run took the item, which they keep if it isn't
+     * bought; null: nothing. */
+    heldQuantity: integer('held_quantity'),
     /** Checked off in the store; means something only while the run is active. */
     inCartAt: timestamp('in_cart_at', { withTimezone: true }),
     /** In the claimer's bag. Only they set it; claiming more clears it. */
@@ -488,7 +540,85 @@ export const payments = pgTable(
   ],
 );
 
-/** Written by the API in the same transaction as the change it records. */
+/**
+ * How a member gets to the trip: they drive (`car`), sit in someone's car (`seat`) or come on
+ * their own (`own`); no row while they haven't said. One row per person, so the key itself keeps
+ * them to one of these. A seat names its driver and not the car's row, whose key mergeUser moves;
+ * dal/rides.ts keeps the two together.
+ */
+export const tripRides = pgTable(
+  'trip_rides',
+  {
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id),
+    userId: userRef('user_id').notNull(),
+    kind: text('kind', { enum: RIDE_KINDS }).notNull(),
+    /** A car's: how many others fit, without the driver. */
+    seats: integer('seats'),
+    /** A car's, optional: where it leaves from. */
+    place: text('place'),
+    /** A car's, optional: when it leaves on the trip's first day, `HH:MM`. */
+    leavesAt: text('leaves_at'),
+    /** A seat's: whose car. */
+    driverId: userRef('driver_id'),
+    /** When they offered this car or took this seat: the order of cars, and of riders in one. */
+    since: timestamp('since', { withTimezone: true }).notNull().defaultNow(),
+    /** Written on every change to a car or its seats, which is what serializes them (lockCar). */
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tripId, t.userId] }),
+    oneOf('trip_rides_kind_check', t.kind, RIDE_KINDS),
+    check(
+      'trip_rides_seats_check',
+      sql`(${t.kind} = 'car') = (${t.seats} is not null) and ${t.seats} between 1 and ${sql.raw(String(CAR_SEATS_MAX))}`,
+    ),
+    check(
+      'trip_rides_driver_check',
+      sql`(${t.kind} = 'seat') = (${t.driverId} is not null) and ${t.driverId} <> ${t.userId}`,
+    ),
+  ],
+);
+
+/**
+ * A meal of the trip. `day` is a date and not a day's number, so changing how long the trip is
+ * doesn't move meals; moving the whole trip does (shiftMeals). `slot` has no CHECK: the API checks
+ * it, and another one then needs no change to the table, which DSQL couldn't make.
+ */
+export const tripMeals = pgTable(
+  'trip_meals',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id),
+    day: date('day').notNull(),
+    slot: text('slot', { enum: MEAL_SLOTS }).notNull(),
+    name: text('name').notNull(),
+    createdBy: userRef('created_by').notNull(),
+    createdAt: createdAt(),
+    /** Written on every change to the meal or its cooks, which is what serializes them (lockMeal). */
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('trip_meals_trip_idx').on(t.tripId)],
+);
+
+/** Who cooks a meal: nobody, one member or several. */
+export const mealCooks = pgTable(
+  'meal_cooks',
+  {
+    mealId: uuid('meal_id')
+      .notNull()
+      .references(() => tripMeals.id),
+    userId: userRef('user_id').notNull(),
+    /** The order they joined in. */
+    since: timestamp('since', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.mealId, t.userId] })],
+);
+
+/** Written by the API in the same transaction as the change it records; money history reads it. */
 export const activity = pgTable(
   'activity',
   {
@@ -500,6 +630,13 @@ export const activity = pgTable(
     actor: userRef('actor'),
     type: text('type').notNull(),
     payload: jsonb('payload').notNull().default({}),
+    /**
+     * A payment row's payer and receiver; on a ride's row, `toUser` is the driver whose seat was
+     * taken or left, or the rider who lost theirs; on a cook's row, the cook; on a claim a split handed out, who got it. In columns so that merging users moves them;
+     * null on other rows, and on payments logged before these existed.
+     */
+    fromUser: userRef('from_user'),
+    toUser: userRef('to_user'),
     createdAt: createdAt(),
   },
   (t) => [index('activity_trip_idx').on(t.tripId, t.createdAt)],

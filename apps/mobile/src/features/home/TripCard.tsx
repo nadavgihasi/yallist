@@ -1,35 +1,37 @@
 import { formatShekel } from '@yallist/domain';
 import { Link } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { AvatarStack } from '@/components/Avatar';
 import { Countdown } from '@/components/Countdown';
 import { Cover } from '@/components/Cover';
-import { Pill } from '@/components/Pill';
-import { ProgressRing } from '@/components/ProgressRing';
 import { StatusRing } from '@/components/StatusRing';
-import { TripTile } from '@/components/TripTile';
 import { toAvatar } from '@/features/trip/derive';
+import { myBalance } from '@/features/trip/settle';
 import {
+  fitNames,
+  headcountOf,
   he,
   missingCount,
   missingNames,
   openTransfers,
-  participants,
   peopleNames,
 } from '@/i18n/he';
 import { formatRange, monthName } from '@/lib/dates';
 import { testId } from '@/lib/testId';
 import { useMe } from '@/state/store';
 import type { TripSummary } from '@/state/types';
-import { colors, space, surface, type } from '@/theme';
+import { colors, radius, space, surface, type } from '@/theme';
 
-import { pastTripState } from './pastTrip';
+import { cardGlance } from './cardGlance';
+import { nextStep } from './nextStep';
+import { NextStepRow } from './NextStepRow';
 
 /**
- * An upcoming trip: its scene with the countdown, then name and dates, a ring with what's missing
+ * An upcoming trip: its scene with the countdown, then name and dates, one line with what's missing
  * and what's mine, and who's in. `now` comes from `useToday()`. The `next` trip also names the
- * first few missing items.
+ * first few missing items, and what I should do about it.
  */
 export function TripCard({
   data,
@@ -40,18 +42,21 @@ export function TripCard({
   now: string;
   next?: boolean;
 }) {
-  const { trip, itemCount, doneCount } = data;
-  const missing = itemCount - doneCount;
+  const { trip, itemCount } = data;
+  const { shared, missing, mine, missingNames: names } = cardGlance(data);
+  const [pressed, press] = usePressed();
+  const narrow = useWindowDimensions().width < 360;
   const me = useMe().userId;
   // The transfers here are only mine: what I'm owed less what I owe.
-  const balance = data.transfers.reduce(
-    (sum, t) => sum + (t.to === me ? t.amountAgorot : t.from === me ? -t.amountAgorot : 0),
-    0,
-  );
-  return (
+  const balance = myBalance(data.transfers, me);
+  const step = next ? nextStep(data, now, me) : undefined;
+  const link = (
     <Link href={{ pathname: '/trips/[tripId]', params: { tripId: trip.id } }} asChild>
       <Pressable
-        style={styles.card}
+        {...press}
+        style={
+          step ? (pressed ? styles.pressed : undefined) : pressed ? styles.cardPressed : styles.card
+        }
         accessibilityRole="link"
         {...testId(next ? 'home-next-trip' : undefined)}
       >
@@ -65,35 +70,28 @@ export function TripCard({
             <Text style={styles.name}>{trip.name}</Text>
             <Text style={styles.caption}>{formatRange(trip.startsOn, trip.endsOn)}</Text>
             {/* Where I stand, so it's known without opening the trip. */}
-            {balance !== 0 && (
-              <Text
-                style={[styles.balance, { color: balance > 0 ? colors.owed : colors.brandStrong }]}
-                {...testId('trip-card-balance')}
-              >
-                {balance > 0
-                  ? he.home.owedToMe(formatShekel(balance))
-                  : he.home.iOwe(formatShekel(-balance))}
-              </Text>
-            )}
+            {balance !== 0 && <Balance balance={balance} testID="trip-card-balance" />}
           </View>
           {itemCount === 0 ? (
             <Text style={styles.caption}>{he.home.noItems}</Text>
+          ) : shared === 0 ? (
+            <Text style={styles.caption}>{he.trip.onlyPersonal}</Text>
           ) : (
-            <View style={styles.row}>
-              <ProgressRing done={doneCount} total={itemCount} />
-              <View style={styles.side}>
-                <View style={styles.pills}>
-                  <Pill label={missing === 0 ? he.trip.allCovered : missingCount(missing)} />
-                  {data.mine.length > 0 && (
-                    <Pill label={he.status.mineQty(data.mine.length)} tone="brand" />
-                  )}
-                </View>
-                {next && missing > 0 && (
-                  <Text style={styles.missing} numberOfLines={1}>
-                    {missingNames(data.missingNames, missing)}
-                  </Text>
+            <View style={styles.glance}>
+              <Text style={styles.line} {...testId('trip-card-glance')}>
+                {whole(missing === 0 ? he.trip.allCovered : missingCount(missing))}
+                {mine > 0 && (
+                  <>
+                    <Text style={styles.dot}> · </Text>
+                    <Text style={styles.mine}>{whole(he.status.mineQty(mine))}</Text>
+                  </>
                 )}
-              </View>
+              </Text>
+              {next && missing > 0 && (
+                <Text style={styles.missing}>
+                  {missingNames(fitNames(names, narrow ? 40 : 55), missing)}
+                </Text>
+              )}
             </View>
           )}
           <AvatarStack
@@ -105,62 +103,107 @@ export function TripCard({
       </Pressable>
     </Link>
   );
+  if (!step) return link;
+  return (
+    // Side by side: a link inside another can't be reached by screen readers.
+    <View style={styles.card}>
+      {link}
+      <NextStepRow tripId={trip.id} step={step} />
+    </View>
+  );
 }
 
+/** What I'm owed, or what I have to send. */
+function Balance({ balance, testID }: { balance: number; testID: string }) {
+  return (
+    <Text
+      style={[styles.balance, { color: balance > 0 ? colors.owed : colors.brandStrong }]}
+      {...testId(testID)}
+    >
+      {balance > 0 ? he.home.owedToMe(formatShekel(balance)) : he.home.iOwe(formatShekel(-balance))}
+    </Text>
+  );
+}
+
+/** Pressed as state: a style function or array on a `Link asChild` breaks on web (see `past`). */
+function usePressed() {
+  const [pressed, setPressed] = useState(false);
+  return [
+    pressed,
+    { onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) },
+  ] as const;
+}
+
+/** Keeps a count beside its word, so the line breaks only between its halves. */
+const whole = (text: string) => text.replaceAll(' ', '\u00a0');
+
 /**
- * A past trip as one row, ending with my open transfers, how much got arranged (`0/24`) or, once
- * everything was arranged and I'm settled up, a check.
+ * A past trip as one row, with a piece of its cover as the recap has it: what I still have to send
+ * or get under its name, or a check once none of my transfers is open.
  */
 export function PastTripRow({ data }: { data: TripSummary }) {
   const { trip } = data;
   // Already only the transfers I'm part of.
   const open = data.transfers.length;
-  const state = pastTripState(data);
+  const balance = myBalance(data.transfers, useMe().userId);
+  const [pressed, press] = usePressed();
   return (
     <Link href={{ pathname: '/trips/[tripId]', params: { tripId: trip.id } }} asChild>
-      <Pressable style={styles.past} accessibilityRole="link" {...testId('home-past-trip')}>
-        <TripTile template={trip.template} />
+      <Pressable
+        {...press}
+        style={pressed ? styles.pastPressed : styles.past}
+        accessibilityRole="link"
+        {...testId('home-past-trip')}
+      >
+        <Cover scene={trip.cover} style={styles.thumb} />
         <View style={styles.texts}>
           <Text style={styles.progressText}>{trip.name}</Text>
           <Text style={styles.caption}>
-            {monthName(trip.startsOn)} · {participants(data.members.length)}
+            {monthName(trip.startsOn)} · {headcountOf(data.members.length, data.peopleCount)}
           </Text>
+          {balance !== 0 ? (
+            <Balance balance={balance} testID="past-trip-balance" />
+          ) : (
+            // Transfers that net to nothing are still to be made.
+            open > 0 && <Text style={styles.transfers}>{openTransfers(open)}</Text>
+          )}
         </View>
-        {state === 'transfers' ? (
-          <Text style={styles.mine}>{openTransfers(open)}</Text>
-        ) : state === 'partial' ? (
-          <ProgressRing done={data.doneCount} total={data.itemCount} />
-        ) : (
-          <StatusRing state="done" label={he.money.settled} />
-        )}
+        {open === 0 && <StatusRing state="done" label={he.home.pastSettled} />}
       </Pressable>
     </Link>
   );
 }
 
+const card = { ...surface, overflow: 'hidden' } as const;
+// One object, not `[card, past]`: an array style on the `Link asChild` Pressable reaches the DOM
+// as indexed keys on web and crashes the home screen (YALLIST-APP-1).
+const past = {
+  ...card,
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: space[4],
+  padding: space[5],
+} as const;
+
 const styles = StyleSheet.create({
-  card: { ...surface, overflow: 'hidden' },
+  card,
+  pressed: { opacity: 0.75 },
+  cardPressed: { ...card, opacity: 0.75 },
+  past,
+  pastPressed: { ...past, opacity: 0.75 },
   cover: { height: 88 },
+  thumb: { width: 56, height: 56, borderRadius: 56 * radius.iconRatio },
   countdown: { position: 'absolute', top: space[3], start: space[3] },
   body: { padding: space[5], gap: space[4] },
   texts: { flex: 1, gap: space[1] },
   name: { ...type.sectionTitle, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
   balance: { ...type.caption, fontFamily: type.itemTitle.fontFamily },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
-  side: { flexShrink: 1, gap: space[2] },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  glance: { gap: space[1] },
+  line: { ...type.itemTitle, color: colors.ink },
+  dot: { color: colors.inkMuted },
+  mine: { color: colors.brandStrong },
   missing: { ...type.caption, color: colors.ink },
   progressText: { ...type.itemTitle, color: colors.ink },
-  mine: { ...type.caption, fontFamily: type.itemTitle.fontFamily, color: colors.brandStrong },
-  // One object, not `[card, past]`: an array style on the `Link asChild` Pressable reaches the DOM
-  // as indexed keys on web and crashes the home screen (YALLIST-APP-1).
-  past: {
-    ...surface,
-    overflow: 'hidden',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[4],
-    padding: space[5],
-  },
+  transfers: { ...type.caption, fontFamily: type.itemTitle.fontFamily, color: colors.brandStrong },
 });

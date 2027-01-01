@@ -1,3 +1,4 @@
+import { MAX_WEIGHT, RUN_MAX_AGOROT } from '@yallist/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -5,16 +6,18 @@ import { fail, validate } from '../access';
 import { requireUser, type Auth } from '../auth';
 import { logActivity } from '../dal/activity';
 import { lockClaims } from '../dal/claims';
-import { findPurchase, insertExpense } from '../dal/expenses';
+import { expenseSplit, findExpense, findPurchase, insertExpense } from '../dal/expenses';
 import { findItem } from '../dal/items';
-import { activeUserIds, requireMember } from '../dal/members';
+import { activeUserIds, countPeople, requireMember } from '../dal/members';
 import {
   claimForRun,
   endRun,
   findActiveRun,
   insertRun,
   lockActiveRun,
+  lockRun,
   runClaims,
+  runDescription,
   setInCart,
   toRun,
 } from '../dal/runs';
@@ -26,16 +29,13 @@ const tripParam = z.object({ tripId: z.uuid() });
 const runParam = z.object({ tripId: z.uuid(), runId: z.uuid() });
 const itemParam = z.object({ tripId: z.uuid(), itemId: z.uuid() });
 
-/** ₪100,000: one supermarket bill, with room to spare. */
-const MAX_RUN_AGOROT = 10_000_000;
-
 /** At most this many parts split apart from the rest of a run (alcohol, meat, …). */
 export const MAX_PARTS = 10;
 
 /** A part of the run's total split between other people than the rest (expense_parts). */
 export const part = z.object({
   label: z.string().trim().min(1).max(40),
-  amountAgorot: z.int().min(1).max(MAX_RUN_AGOROT),
+  amountAgorot: z.int().min(1).max(RUN_MAX_AGOROT),
   shares: z.array(z.uuid()).min(1).max(100),
 });
 
@@ -49,23 +49,38 @@ export function assertPartsFit(parts: { amountAgorot: number }[], amountAgorot: 
   }
 }
 
-/** `קניות · 4 פריטים`: the run's expense, as the money tab lists it. */
-const runDescription = (n: number) => `קניות · ${n === 1 ? 'פריט אחד' : `${n} פריטים`}`;
+/** By user id, 1 to MAX_WEIGHT; see `Expense.weights`. */
+export const weights = z
+  .record(z.uuid(), z.int().min(1).max(MAX_WEIGHT))
+  // 1 is everyone's default and isn't stored: answer with what is.
+  .transform((w) => Object.fromEntries(Object.entries(w).filter(([, n]) => n !== 1)));
+
+/** Weights only for people who share the expense. */
+export function assertWeightsFit(weightsIn: Record<string, number>, shares: string[]) {
+  if (!Object.keys(weightsIn).every((id) => shares.includes(id))) {
+    throw fail(400, 'Weights are for people who share the expense');
+  }
+}
 
 /**
- * Locks the item and says why a run can't claim it, if it can't: who has it, or that it's gone,
+ * Locks the item and says why my run can't claim it, if it can't: who has it, or that it's gone,
  * bought, or not a shared buy item (an `each` item is everyone's own purchase, never one
  * expense). Locking the item serializes runs and claims on it: on Postgres the second waits;
  * on DSQL, where FOR UPDATE counts the row as written, the second fails at commit and its
  * transaction is retried, now seeing the first one's claim.
  */
-async function ineligible(tx: Tx, tripId: string, itemId: string) {
+async function ineligible(tx: Tx, tripId: string, itemId: string, me: string) {
   const item = await findItem(tx, tripId, itemId, { lock: true });
   if (item?.list !== 'buy' || item.kind === 'each') return { item, reason: 'gone' as const };
-  const [claim] = await lockClaims(tx, itemId);
-  if (claim) return { item, reason: 'claimed' as const, claimedBy: claim.userId };
+  const claims = await lockClaims(tx, itemId);
+  // What only I said I'd buy comes along, unless a run of mine already has it.
+  const taken = claims.find((cl) => cl.userId !== me) ?? claims.find((cl) => cl.runId);
+  if (taken) {
+    const onRun = claims.find((cl) => cl.userId === me)?.runId;
+    return { item, reason: 'claimed' as const, claimedBy: taken.userId, onRun };
+  }
   if (await findPurchase(tx, itemId)) return { item, reason: 'bought' as const };
-  return { item };
+  return { item, held: claims[0]?.quantity };
 }
 
 /**
@@ -92,9 +107,9 @@ export const runRoutes = (auth: Auth, db: Db) =>
           const eligible = [];
           const skipped: { itemId: string; claimedBy: string | null }[] = [];
           for (const itemId of itemIds) {
-            const { item, reason, claimedBy } = await ineligible(tx, tripId, itemId);
+            const { item, reason, claimedBy, held } = await ineligible(tx, tripId, itemId, me);
             if (reason) skipped.push({ itemId, claimedBy: claimedBy ?? null });
-            else eligible.push(item);
+            else eligible.push({ item, held });
           }
           let run = await findActiveRun(tx, tripId, me);
           if (!run && eligible.length === 0) return { run: null, claimed: [], skipped };
@@ -105,8 +120,9 @@ export const runRoutes = (auth: Auth, db: Db) =>
               count: eligible.length,
             });
           }
-          for (const item of eligible) await claimForRun(tx, run, item);
-          return { run: toRun(run), claimed: eligible.map((i) => i.id), skipped };
+          const people = await countPeople(tx, tripId);
+          for (const { item, held } of eligible) await claimForRun(tx, run, item, people, held);
+          return { run: toRun(run), claimed: eligible.map((e) => e.item.id), skipped };
         });
         return c.json(result);
       },
@@ -124,11 +140,13 @@ export const runRoutes = (auth: Auth, db: Db) =>
         await transact(db, async (tx) => {
           await requireMember(tx, tripId, me, { lock: true });
           const run = await lockActiveRun(tx, tripId, runId, me);
-          const { item, reason } = await ineligible(tx, tripId, itemId);
+          const { item, reason, held, onRun } = await ineligible(tx, tripId, itemId, me);
+          // Sent again after its answer was lost.
+          if (onRun === run.id) return;
           if (reason === 'gone') throw fail(404, 'Item not found');
           if (reason === 'claimed') throw fail(409, 'Already claimed');
           if (reason === 'bought') throw fail(409, 'Already bought');
-          await claimForRun(tx, run, item);
+          await claimForRun(tx, run, item, await countPeople(tx, tripId), held);
         });
         return c.json({ runId, itemId });
       },
@@ -155,18 +173,20 @@ export const runRoutes = (auth: Auth, db: Db) =>
       },
     )
 
-    // At the till: one expense for everything in the cart; the rest goes back to the list. Each of
+    // At the till: one expense for everything in the cart; the rest goes back to the list, or
+    // stays mine if it was before. Each of
     // `parts` (optional) is split between its own shares, and what they leave of the total between
-    // `shares`; without parts, the whole total is split between `shares`.
+    // `shares`, by `weights` (optional); without parts, the whole total is split that way.
     .post(
       '/:tripId/runs/:runId/finish',
       validate('param', runParam),
       validate(
         'json',
         z.object({
-          amountAgorot: z.int().min(1).max(MAX_RUN_AGOROT),
+          amountAgorot: z.int().min(1).max(RUN_MAX_AGOROT),
           shares: z.array(z.uuid()).min(1).max(100),
           parts: z.array(part).max(MAX_PARTS).optional(),
+          weights: weights.optional(),
         }),
       ),
       async (c) => {
@@ -177,11 +197,32 @@ export const runRoutes = (auth: Auth, db: Db) =>
           ...p,
           shares: [...new Set(p.shares)],
         }));
+        // Never filled in here: what the payer saw is what is saved.
+        const weightsIn = c.req.valid('json').weights ?? {};
         const me = c.var.user.id;
         const result = await transact(db, async (tx) => {
           await requireMember(tx, tripId, me, { lock: true });
-          await lockActiveRun(tx, tripId, runId, me);
+          const run = await lockRun(tx, tripId, runId, me);
+          if (run.status !== 'active') {
+            // Sent again after its answer got lost: the expense it made, so the app goes on to
+            // the receipt.
+            const expense =
+              run.status === 'done' && run.expenseId
+                ? await findExpense(tx, tripId, run.expenseId)
+                : undefined;
+            if (expense?.amountAgorot !== amountAgorot) throw fail(409, 'The shopping run is over');
+            const split = await expenseSplit(tx, expense.id);
+            return toExpense(
+              expense,
+              split.shares,
+              split.itemIds,
+              split.itemCount,
+              split.parts,
+              split.weights,
+            );
+          }
           assertPartsFit(parts, amountAgorot);
+          assertWeightsFit(weightsIn, shares);
           const active = await activeUserIds(tx, tripId);
           if (![...shares, ...parts.flatMap((p) => p.shares)].every((id) => active.has(id))) {
             throw fail(400, 'Every share must be an active member');
@@ -208,21 +249,23 @@ export const runRoutes = (auth: Auth, db: Db) =>
             shares,
             bought,
             parts,
+            weightsIn,
           );
           await endRun(tx, runId, { status: 'done', expenseId: expense.id });
           await logActivity(tx, tripId, me, 'shopping_finished', {
             runId,
             expenseId: expense.id,
+            description: expense.description,
             count: bought.length,
             amountAgorot,
           });
-          return toExpense(expense, shares, bought, bought.length, parts);
+          return toExpense(expense, shares, bought, bought.length, parts, weightsIn);
         });
         return c.json(result, 201);
       },
     )
 
-    // Gives up: every item of the run goes back to the list.
+    // Gives up: every item goes back to the list, or stays mine if it was before the run.
     .post('/:tripId/runs/:runId/cancel', validate('param', runParam), async (c) => {
       const { tripId, runId } = c.req.valid('param');
       const me = c.var.user.id;

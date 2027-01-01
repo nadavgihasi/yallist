@@ -4,14 +4,48 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { claims, items } from '../db/schema';
 import type { Executor, Tx } from '../db/tx';
 
+const toClaim = (c: typeof claims.$inferSelect) => ({
+  ...c,
+  runId: c.runId ?? undefined,
+  heldQuantity: c.heldQuantity ?? undefined,
+  assignedBy: c.assignedBy ?? undefined,
+});
+
 /** The item's claims, locked. */
 export async function lockClaims(tx: Tx, itemId: string): Promise<Claim[]> {
   const rows = await tx.select().from(claims).where(eq(claims.itemId, itemId)).for('update');
-  return rows.map((c) => ({
-    ...c,
-    runId: c.runId ?? undefined,
-    assignedBy: c.assignedBy ?? undefined,
-  }));
+  return rows.map(toClaim);
+}
+
+/**
+ * The claims on these items, not locked: taking or giving an item locks it first, so holding the
+ * items (`lockItems`) keeps more from being claimed. Leaving the trip, merging a guest and a
+ * shopping run's own changes don't lock it; they never add to what's claimed of it.
+ */
+export async function listClaims(tx: Tx, itemIds: string[]): Promise<Claim[]> {
+  const rows = await tx.select().from(claims).where(inArray(claims.itemId, itemIds));
+  return rows.map(toClaim);
+}
+
+/**
+ * Sets several claims at once, each to more than it was, so the extra isn't packed yet. A row with
+ * no `assignedBy` (the writer's own) keeps the record there is. Not for claims in a shopping run.
+ */
+export async function raiseClaims(
+  tx: Executor,
+  rows: { itemId: string; userId: string; quantity: number; assignedBy?: string }[],
+) {
+  await tx
+    .insert(claims)
+    .values(rows)
+    .onConflictDoUpdate({
+      target: [claims.itemId, claims.userId],
+      set: {
+        quantity: sql`excluded.quantity`,
+        packedAt: null,
+        assignedBy: sql`coalesce(excluded.assigned_by, ${claims.assignedBy})`,
+      },
+    });
 }
 
 const mine = (itemId: string, userId: string) =>
@@ -21,13 +55,14 @@ const mine = (itemId: string, userId: string) =>
  * Sets the user's claim on the item; 0 drops it. `existing`: their claim, if they have one.
  * Claiming more takes it out of their bag: the extra isn't packed yet. `assignedBy`: the other
  * member who set it for them, recorded on the claim; the user's own change keeps the record.
+ * Changed while in a run, it's also what they keep after it.
  */
 export async function setClaim(
   tx: Executor,
   itemId: string,
   userId: string,
   quantity: number,
-  existing: { quantity: number } | undefined,
+  existing: Pick<Claim, 'quantity' | 'heldQuantity'> | undefined,
   assignedBy?: string,
 ) {
   const assigned = assignedBy ? { assignedBy } : {};
@@ -35,9 +70,10 @@ export async function setClaim(
   else if (!existing) await tx.insert(claims).values({ itemId, userId, quantity, ...assigned });
   else {
     const unpack = quantity > existing.quantity ? { packedAt: null } : {};
+    const held = existing.heldQuantity ? { heldQuantity: quantity } : {};
     await tx
       .update(claims)
-      .set({ quantity, ...unpack, ...assigned })
+      .set({ quantity, ...unpack, ...held, ...assigned })
       .where(mine(itemId, userId));
   }
 }

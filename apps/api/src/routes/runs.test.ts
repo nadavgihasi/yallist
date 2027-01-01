@@ -1,4 +1,4 @@
-import { owedShares, splitEqually, type ExpensePart } from '@yallist/domain';
+import { owedShares, splitEqually, type Expense, type ExpensePart } from '@yallist/domain';
 import { testClient } from 'hono/testing';
 import type { Sql } from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -60,7 +60,12 @@ describe.skipIf(!DATABASE_URL)('shopping runs', () => {
     user: Guest,
     tripId: string,
     runId: string,
-    json: { amountAgorot: number; shares: string[]; parts?: ExpensePart[] },
+    json: {
+      amountAgorot: number;
+      shares: string[];
+      parts?: ExpensePart[];
+      weights?: Record<string, number>;
+    },
   ) => runs()[':runId'].finish.$post({ param: { tripId, runId }, json }, as(user));
   const cancel = (user: Guest, tripId: string, runId: string) =>
     runs()[':runId'].cancel.$post({ param: { tripId, runId } }, as(user));
@@ -166,7 +171,15 @@ describe.skipIf(!DATABASE_URL)('shopping runs', () => {
       select count(*)::int as count from expense_items where expense_id = ${expense.id}`;
     expect(count).toBe(2);
     expect(await activity(tripId, 'shopping_finished')).toEqual([
-      { payload: { runId: run!.id, expenseId: expense.id, count: 2, amountAgorot: 48690 } },
+      {
+        payload: {
+          runId: run!.id,
+          expenseId: expense.id,
+          description: 'קניות · 2 פריטים',
+          count: 2,
+          amountAgorot: 48690,
+        },
+      },
     ]);
 
     // Over: nothing more to do with it, and the released item is free for anyone.
@@ -318,13 +331,102 @@ describe.skipIf(!DATABASE_URL)('shopping runs', () => {
       shares: [a.id, b.id, c.id],
       parts: [{ label: 'אלכוהול', amountAgorot: 12000, shares: [b.id, c.id] }],
     };
-    const statuses = await Promise.all([
+    const answers = await Promise.all([
       finish(a, tripId, run!.id, json),
       finish(a, tripId, run!.id, json),
-    ]).then((all) => all.map((r) => r.status).sort());
-    expect(statuses).toEqual([201, 409]);
+    ]);
+    expect(answers.map((r) => r.status)).toEqual([201, 201]);
+    const [first, second] = await Promise.all(answers.map((r) => r.json() as Promise<Expense>));
+    expect(second!.id).toBe(first!.id);
     expect(await partRows(tripId)).toHaveLength(2);
     expect((await detail(a, tripId)).expenses).toHaveLength(1);
+    expect(await activity(tripId, 'shopping_finished')).toHaveLength(1);
+  });
+
+  it('answers a repeated finish with its expense only while that stands', async () => {
+    const { a, b, tripId, buy } = await trip();
+    const { run } = await startOk(a, tripId, [buy[0]!]);
+    await cart(a, tripId, buy[0]!);
+    const json = { amountAgorot: 1200, shares: [a.id] };
+    const expense = await (await finish(a, tripId, run!.id, json)).json();
+    const again = await finish(a, tripId, run!.id, json);
+    expect(again.status).toBe(201);
+    expect(await again.json()).toEqual(expense);
+
+    expect((await finish(a, tripId, run!.id, { ...json, amountAgorot: 1300 })).status).toBe(409);
+    expect((await finish(b, tripId, run!.id, json)).status).toBe(403);
+    await client.trips[':tripId'].expenses[':expenseId'].$delete(
+      { param: { tripId, expenseId: expense.id } },
+      as(a),
+    );
+    expect((await finish(a, tripId, run!.id, json)).status).toBe(409);
+    expect((await detail(a, tripId)).expenses).toEqual([]);
+  });
+
+  /** A run of `a`'s with one item in the cart, ready to finish. */
+  async function atTheTill() {
+    const t = await trip();
+    const { run } = await startOk(t.a, t.tripId, [t.buy[0]!]);
+    await cart(t.a, t.tripId, t.buy[0]!);
+    return { ...t, runId: run!.id };
+  }
+
+  it('splits what the parts leave by the weights sent', async () => {
+    const { a, b, tripId, runId } = await atTheTill();
+    const res = await finish(a, tripId, runId, {
+      amountAgorot: 10000,
+      shares: [a.id, b.id],
+      parts: [{ label: 'יין', amountAgorot: 4000, shares: [a.id, b.id] }],
+      weights: { [a.id]: 4, [b.id]: 1 },
+    });
+    expect(res.status).toBe(201);
+    const expense = await res.json();
+    // A weight of 1 is everyone's default and isn't echoed.
+    expect(expense.weights).toEqual({ [a.id]: 4 });
+    const [saved] = (await detail(b, tripId)).expenses;
+    expect(saved!.weights).toEqual({ [a.id]: 4 });
+    expect(Object.fromEntries(owedShares(saved!))).toEqual({ [a.id]: 6800, [b.id]: 3200 });
+  });
+
+  it('refuses weights that don’t fit, and leaves the run open', async () => {
+    const { a, b, c, tripId, runId } = await atTheTill();
+    const json = { amountAgorot: 10000, shares: [a.id, b.id] };
+    for (const weights of [{ [c.id]: 2 }, { [a.id]: 0 }, { [a.id]: 11 }]) {
+      expect((await finish(a, tripId, runId, { ...json, weights })).status).toBe(400);
+    }
+    const data = await detail(a, tripId);
+    expect(data.runs).toHaveLength(1);
+    expect(data.expenses).toEqual([]);
+  });
+
+  it('keeps the first weights saved when the finish is sent again', async () => {
+    const { a, b, tripId, runId } = await atTheTill();
+    const json = { amountAgorot: 10000, shares: [a.id, b.id] };
+    const first = await (
+      await finish(a, tripId, runId, { ...json, weights: { [a.id]: 4 } })
+    ).json();
+    const again = await finish(a, tripId, runId, { ...json, weights: { [b.id]: 3 } });
+    expect(again.status).toBe(201);
+    expect(await again.json()).toEqual(first);
+    expect((await detail(a, tripId)).expenses[0]!.weights).toEqual({ [a.id]: 4 });
+    expect(await activity(tripId, 'shopping_finished')).toHaveLength(1);
+  });
+
+  it('never adds weights of its own, even on a trip split by people', async () => {
+    const { a, b, tripId, runId } = await atTheTill();
+    await client.trips[':tripId'].$patch(
+      { param: { tripId }, json: { splitByPeople: true } },
+      as(a),
+    );
+    const set = await client.trips[':tripId'].rides.companions.$put(
+      { param: { tripId }, json: { count: 3 } },
+      as(a),
+    );
+    expect(set.status).toBe(200);
+    const res = await finish(a, tripId, runId, { amountAgorot: 10000, shares: [a.id, b.id] });
+    expect(res.status).toBe(201);
+    expect((await res.json()).weights).toBeUndefined();
+    expect((await detail(a, tripId)).expenses[0]!.weights).toBeUndefined();
   });
 
   it('keeps a former member’s part in the balances', async () => {
@@ -357,6 +459,43 @@ describe.skipIf(!DATABASE_URL)('shopping runs', () => {
     expect((await cancel(a, tripId, run!.id)).status).toBe(409);
   });
 
+  it("takes what I said I'd buy along, and leaves it mine unless it was bought", async () => {
+    const { a, b, tripId, buy } = await trip();
+    const [bought, left, shared] = buy as [string, string, string];
+    await sql`update items set kind = 'qty', quantity_needed = 6 where id in ${sql(buy.slice(0, 3))}`;
+    const claim = async (user: Guest, itemId: string, quantity: number) => {
+      const res = await client.trips[':tripId'].items[':itemId'].claim.$put(
+        { param: { tripId, itemId }, json: { quantity } },
+        as(user),
+      );
+      expect(res.status).toBe(200);
+    };
+    for (const id of [bought, left, shared]) await claim(a, id, 2);
+    await claim(b, shared, 1);
+    const claimsOf = async (itemId: string) =>
+      (await detail(a, tripId)).claims
+        .filter((cl) => cl.itemId === itemId)
+        .map(({ userId, quantity, runId }) => ({ userId, quantity, runId }));
+
+    const first = await startOk(a, tripId, [bought, left, shared]);
+    expect(first.claimed.sort()).toEqual([bought, left].sort());
+    // Someone else has a part of it, so it stays with the two of us.
+    expect(first.skipped).toEqual([{ itemId: shared, claimedBy: b.id }]);
+    expect(await claimsOf(left)).toEqual([{ userId: a.id, quantity: 6, runId: first.run!.id }]);
+
+    expect((await cancel(a, tripId, first.run!.id)).status).toBe(200);
+    expect(await claimsOf(left)).toEqual([{ userId: a.id, quantity: 2 }]);
+
+    const second = await startOk(a, tripId, [bought, left]);
+    // Changing it by hand meanwhile changes what's mine after the run.
+    await claim(a, left, 3);
+    expect((await cart(a, tripId, bought)).status).toBe(200);
+    const done = await finish(a, tripId, second.run!.id, { amountAgorot: 100, shares: [a.id] });
+    expect(done.status).toBe(201);
+    expect(await claimsOf(left)).toEqual([{ userId: a.id, quantity: 3 }]);
+    expect(await claimsOf(bought)).toEqual([{ userId: a.id, quantity: 6, runId: second.run!.id }]);
+  });
+
   it('lets only the shopper act on their run', async () => {
     const { a, b, tripId, buy } = await trip();
     const stranger = await signInAsGuest(app, 'stranger');
@@ -376,7 +515,8 @@ describe.skipIf(!DATABASE_URL)('shopping runs', () => {
     expect((await start(stranger, tripId, buy)).status).toBe(404);
 
     expect((await add(a)).status).toBe(200);
-    expect((await add(a)).status).toBe(409);
+    // Sent again after a lost answer.
+    expect((await add(a)).status).toBe(200);
     expect((await detail(a, tripId)).claims.filter((cl) => cl.runId === id)).toHaveLength(2);
   });
 

@@ -5,9 +5,10 @@ const PREFIX = 'yallist/dismissed/';
 
 /**
  * Whether something with this key was dismissed on this device ("לא עכשיו"), and the way to
- * dismiss it. Undefined until known, so it doesn't flash up before hiding.
+ * dismiss it. Undefined until known, so it doesn't flash up before hiding. The third brings it
+ * back, for an undo.
  */
-export function useDismissed(key: string): [boolean | undefined, () => void] {
+export function useDismissed(key: string): [boolean | undefined, () => void, () => void] {
   const [known, setKnown] = useState<{ key: string; dismissed: boolean }>();
   useEffect(() => {
     let live = true;
@@ -22,5 +23,9 @@ export function useDismissed(key: string): [boolean | undefined, () => void] {
     setKnown({ key, dismissed: true });
     AsyncStorage.setItem(PREFIX + key, '1').catch(() => {});
   }, [key]);
-  return [known?.key === key ? known.dismissed : undefined, dismiss];
+  const restore = useCallback(() => {
+    setKnown({ key, dismissed: false });
+    AsyncStorage.removeItem(PREFIX + key).catch(() => {});
+  }, [key]);
+  return [known?.key === key ? known.dismissed : undefined, dismiss, restore];
 }

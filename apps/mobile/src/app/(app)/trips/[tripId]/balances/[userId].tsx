@@ -129,6 +129,8 @@ export default function BalanceDetail() {
               }
               caption={formatShort(spentDay({ createdAt: p.createdAt }))}
               amount={p.amountAgorot}
+              // The letter before the name is the only sign of direction, so a long name wraps.
+              titleLines={2}
               onPress={() =>
                 router.push({
                   pathname: '/trips/[tripId]/payments/[paymentId]',
@@ -184,11 +186,13 @@ function Line({
   title,
   caption,
   amount,
+  titleLines = 1,
   onPress,
 }: {
   title: string;
   caption: string;
   amount: number;
+  titleLines?: number;
   onPress: () => void;
 }) {
   return (
@@ -199,7 +203,7 @@ function Line({
       {...testId('balance-line')}
     >
       <View style={styles.lineText}>
-        <Text style={[styles.title, styles.rtl]} numberOfLines={1}>
+        <Text style={[styles.title, styles.rtl]} numberOfLines={titleLines}>
           {rtl(title)}
         </Text>
         <Text style={styles.caption} numberOfLines={1}>

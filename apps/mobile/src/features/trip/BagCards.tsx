@@ -19,6 +19,7 @@ import type { TripData } from '@/state/types';
 import { colors, radius, space, type } from '@/theme';
 
 import type { TripView } from './derive';
+import { isPending } from '@/state/reducer';
 
 /** Puts the suggested common items on me, with a toast that undoes it. */
 export function useTakeFromBag(tripId: string) {
@@ -51,11 +52,17 @@ export function BagCards({
 }) {
   const ended = countdown(data.trip.startsOn, data.trip.endsOn, useToday()).phase === 'after';
   const marked = data.claims.filter((c) => c.userId === me && c.fromBag && !c.packed).length;
-  const offers = ended ? [] : bagSuggestions(view.items, data.claims, bag);
+  const offers = ended
+    ? []
+    : bagSuggestions(
+        view.items.filter((i) => !isPending(i.id)),
+        data.claims,
+        bag,
+      );
   const brought = ended ? broughtNotInBag(view.items, data.claims, bag, me) : [];
   return (
     <>
-      {(marked > 0 || offers.length > 0) && (
+      {!ended && (marked > 0 || offers.length > 0) && (
         <BagLine tripId={data.trip.id} marked={marked} offers={offers} />
       )}
       {brought.length > 0 && <AddBrought tripId={data.trip.id} brought={brought} />}

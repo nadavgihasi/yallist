@@ -11,6 +11,7 @@ import { showToast } from '@/components/Toast';
 import { useCloseSheet } from '@/features/trip/closeSheet';
 import { deriveTrip } from '@/features/trip/derive';
 import { buyItemText, buyQuantity } from '@/features/trip/labels';
+import { dropUndo } from '@/features/trip/useClaim';
 import { he } from '@/i18n/he';
 import { testId } from '@/lib/testId';
 import { useMe } from '@/state/store';
@@ -18,7 +19,7 @@ import { useTrip, useTripAction, type StartedRun } from '@/state/trips';
 import type { TripData } from '@/state/types';
 import { avatarSize, colors, space, type } from '@/theme';
 
-/** Going shopping (PACKING_SHOPPING_SPEC §6.5): pick the free buy items to take on. */
+/** Going shopping (PACKING_SHOPPING_SPEC §6.5): pick from the free buy items and my own. */
 export default function StartRun() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const data = useTrip(tripId);
@@ -33,8 +34,11 @@ function StartRunBody({ data }: { data: TripData }) {
   const close = useCloseSheet(tripId);
   const view = deriveTrip(data, me);
   const free = view.runEligible;
-  // Every free item starts selected; ones that stop being free drop out.
-  const [unpicked, setUnpicked] = useState<ReadonlySet<string>>(new Set());
+  // Every free item starts selected, but for those I marked as already with me; ones that stop
+  // being free drop out.
+  const [unpicked, setUnpicked] = useState<ReadonlySet<string>>(
+    () => new Set(data.claims.filter((c) => c.userId === me && c.packed).map((c) => c.itemId)),
+  );
   const [starting, setStarting] = useState(false);
   const picked = free.filter((i) => !unpicked.has(i.id));
   const allPicked = picked.length === free.length;
@@ -57,6 +61,7 @@ function StartRunBody({ data }: { data: TripData }) {
   const start = () => {
     if (picked.length === 0 || starting) return;
     setStarting(true);
+    dropUndo();
     // Needs the API's answer (the run, and what someone else got first), so the store screen
     // opens once it comes.
     act(
@@ -120,8 +125,12 @@ function StartRunBody({ data }: { data: TripData }) {
               <View style={[styles.box, on && styles.boxOn]}>
                 {on && <Icon name="check" size={14} color={colors.onPrimary} strokeWidth={3.5} />}
               </View>
-              <Text style={styles.name}>{item.name}</Text>
-              <Text style={styles.qty}>{buyQuantity(item)}</Text>
+              <Text style={[styles.name, styles.rtl]}>{item.name}</Text>
+              <Text style={styles.qty}>
+                {[buyQuantity(item), view.myQuantity(item.id) > 0 && he.shop.alreadyMine]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
             </Pressable>
           );
         })}

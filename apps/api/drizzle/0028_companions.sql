@@ -1,0 +1,2 @@
+ALTER TABLE "trip_members" ADD COLUMN "companions" integer;--> statement-breakpoint
+ALTER TABLE "trip_members" ADD CONSTRAINT "trip_members_companions_check" CHECK ("trip_members"."companions" between 1 and 7);

@@ -93,6 +93,19 @@ export function postForm(
   });
 }
 
+/** Once no change of mine to the trip is pending. */
+function changesSent(tripId: string) {
+  const pending = () => queryClient.isMutating({ mutationKey: tripKey(tripId) }) > 0;
+  return new Promise<void>((resolve) => {
+    if (!pending()) return resolve();
+    const unsubscribe = queryClient.getMutationCache().subscribe(() => {
+      if (pending()) return;
+      unsubscribe();
+      resolve();
+    });
+  });
+}
+
 /**
  * Uploads a shrunk photo (`pickReceipt`) as the expense's receipt: a presigned form straight to the
  * private bucket, then the API attaches it. Progress and failure show through `useReceiptUpload`;
@@ -115,6 +128,9 @@ export async function uploadReceipt(tripId: string, expenseId: string, uri: stri
     // this answer arrives (a realtime event or catch-up), and opens the viewer on that link.
     queryClient.removeQueries({ queryKey: ['receipt', expenseId] });
     await parseResponse(receipt.$post({ param, json: { key: form.key } }));
+    // Not over a change that waits: the refetch would wipe it. Nor left to that change's own
+    // refetch, which may have been on its way before the photo was attached.
+    await changesSent(tripId);
     await queryClient.invalidateQueries({ queryKey: tripKey(tripId) });
     setUpload(expenseId, undefined);
   } catch (error) {

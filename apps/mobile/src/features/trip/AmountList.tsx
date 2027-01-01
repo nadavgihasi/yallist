@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 56 },
   name: { ...type.itemTitle, color: colors.ink, flex: 1 },
   box: {
-    width: 128,
+    width: 164,
     minHeight: 48,
     paddingHorizontal: 14,
     borderRadius: 16,

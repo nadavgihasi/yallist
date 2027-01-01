@@ -122,8 +122,8 @@ export const size = {
   avatar: 44,
   buttonSm: 44,
   buttonLg: 56,
-  /** `ProgressRing` on the trip hero and on cards; `status` is the row check (`StatusRing`). */
-  ring: { hero: 72, card: 56, status: 28 },
+  /** `status` is the row check (`StatusRing`). */
+  ring: { status: 28 },
   /** A 4:3 crop of a scene, or a state spot. */
   spot: { width: 160, height: 120 },
 } as const;
@@ -131,7 +131,7 @@ export const size = {
 /** Avatar diameters; `xxl` is the profile picture. */
 export const avatarSize = { xs: 24, sm: 28, md: 32, lg: 44, xl: 56, xxl: 96 } as const;
 
-/** Orange progress (rings, bars) on a `line` track, visible at 0%. Graphics only: a count always sits beside it. */
+/** Orange progress (bars) on a `line` track, visible at 0%. Graphics only: a count always sits beside it. */
 export const progress = { fill: colors.brand, track: colors.line } as const;
 
 /** Durations in ms, and the one easing curve (cubic-bezier control points). */

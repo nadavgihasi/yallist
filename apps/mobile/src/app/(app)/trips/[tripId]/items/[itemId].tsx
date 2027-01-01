@@ -1,48 +1,64 @@
 import {
-  claimCap,
+  claimedQuantity,
   linkedExpense,
   parseShekel,
+  peopleComing,
   purchasedCount,
   shekelInput,
   type Expense,
+  type Item,
 } from '@yallist/domain';
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AmountField, Input, fieldStyles } from '@/components/Fields';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
 import { Sheet } from '@/components/Sheet';
+import { toChanges } from '@/features/trip/addItem';
 import { canAssign } from '@/features/trip/assign';
 import { AssignPicker } from '@/features/trip/AssignPicker';
-import { ClaimStepper } from '@/features/trip/ClaimStepper';
+import { ClaimStepper, ClaimStrip, useChoices } from '@/features/trip/ClaimStepper';
 import { useCloseSheet } from '@/features/trip/closeSheet';
 import { ItemForm } from '@/features/trip/ItemForm';
 import { deriveTrip } from '@/features/trip/derive';
 import { quantityText, statusLine, TONE_COLOR } from '@/features/trip/labels';
+import { bringsPeople, peopleSplit, splitNow } from '@/features/trip/peopleSplit';
 import { SharePicker, useShares } from '@/features/trip/SharePicker';
+import { dropUndo, useClaim } from '@/features/trip/useClaim';
 import { he } from '@/i18n/he';
+import { newId } from '@/lib/newId';
 import { testId } from '@/lib/testId';
+import { isPending } from '@/state/reducer';
+import { isOnItsWay, subscribeDrafts } from '@/state/moneyDrafts';
 import { useMe } from '@/state/store';
 import { useTripAction, useTripQuery } from '@/state/trips';
 import type { TripData } from '@/state/types';
-import { colors, fonts } from '@/theme';
+import { colors, fonts, type } from '@/theme';
 
 export default function ItemSheet() {
-  const { tripId, itemId } = useLocalSearchParams<{ tripId: string; itemId: string }>();
+  const { tripId, itemId, fromMeal } = useLocalSearchParams<{
+    tripId: string;
+    itemId: string;
+    /** Opened over this meal's ingredients. */
+    fromMeal?: string;
+  }>();
   const query = useTripQuery(tripId);
   const data = query.data;
-  const item = data?.items.find((i) => i.id === itemId);
+  const item = data?.items.find((i) => i.id === itemId && !isPending(i.id));
   const act = useTripAction(tripId);
-  const [editing, setEditing] = useState(false);
+  /** The item as it was when the form opened. */
+  const [editing, setEditing] = useState<Item>();
   // Opened by URL, the trip may still be loading: wait for it before deciding the item is gone.
   const gone = data ? !item : query.isError;
   // Once only: deleting this item closes the sheet, then `gone` would close it again.
   const close = useCloseSheet(tripId);
+  // Under its meal's ingredients it waits: closing now would close them instead.
+  const onTop = useIsFocused();
   useEffect(() => {
-    if (gone) close();
-  }, [gone, close]);
+    if (onTop && gone) close();
+  }, [onTop, gone, close]);
   if (!data || !item) return null;
   // Editing swaps the sheet for the item form; closing the form comes back here.
   if (editing) {
@@ -50,11 +66,16 @@ export default function ItemSheet() {
       <ItemForm
         tripId={tripId}
         item={item}
-        onSubmit={(changes, _claim, newCategory) => {
-          act({ type: 'editItem', itemId, changes, newCategory });
-          setEditing(false);
+        onSubmit={(edited, _claim, newCategory) => {
+          act({
+            type: 'editItem',
+            itemId,
+            changes: toChanges(edited, editing),
+            newCategory: newCategory ? { id: newId(), name: newCategory } : undefined,
+          });
+          setEditing(undefined);
         }}
-        onClose={() => setEditing(false)}
+        onClose={() => setEditing(undefined)}
       />
     );
   }
@@ -65,7 +86,8 @@ export default function ItemSheet() {
       data={data}
       item={item}
       onClose={close}
-      onEdit={() => setEditing(true)}
+      onEdit={() => setEditing(item)}
+      fromMeal={fromMeal}
     />
   );
 }
@@ -80,17 +102,28 @@ function ItemSheetBody({
   item,
   onClose,
   onEdit,
+  fromMeal,
 }: {
   tripId: string;
   data: TripData;
   item: TripData['items'][number];
   onClose: (then?: () => void) => void;
   onEdit: () => void;
+  fromMeal?: string;
 }) {
   const me = useMe().userId;
   const act = useTripAction(tripId);
   const view = deriveTrip(data, me);
   const expense = linkedExpense(item.id, data.expenses);
+  const meal = view.mealOf(item.mealId);
+  const openMeal = () => {
+    if (!meal) return;
+    if (fromMeal === meal.id) return onClose();
+    router.push({
+      pathname: '/trips/[tripId]/meals/[mealId]/ingredients',
+      params: { tripId, mealId: meal.id },
+    });
+  };
   const status = view.status(item);
   const line = statusLine(item, status, data.claims, view, me);
   const mine = view.myQuantity(item.id);
@@ -98,7 +131,20 @@ function ItemSheetBody({
   const [price, setPrice] = useState(expense ? shekelInput(expense.amountAgorot) : '');
   const [shares, setShares] = useShares(view, expense?.shares);
   const [note, setNote] = useState(item.note ?? '');
+  // As the expense form: a new expense follows who brings whom, a saved one keeps its weights.
+  const trip = peopleSplit(data, view);
+  const people = expense ? undefined : trip;
+  const split = splitNow({}, shares, people);
+  const splitNote = expense
+    ? bringsPeople(shares, trip)
+      ? he.addExpense.savedAsIs
+      : undefined
+    : bringsPeople(shares, people)
+      ? he.item.byPeople
+      : undefined;
 
+  const coming = peopleComing(view.activeIds, data.rides?.companions);
+  const taken = claimedQuantity(item.id, data.claims);
   const isBuy = item.list === 'buy';
   const qty = quantityText(item, data.claims);
   const amount = parseShekel(price);
@@ -108,9 +154,12 @@ function ItemSheetBody({
   // are deleted.
   const shared = !!expense && (purchasedCount(expense) > 1 || !!expense.parts?.length);
   // `each` items are everyone's own purchase, so they aren't priced as one shared expense.
-  const canPrice = isBuy && item.kind !== 'each' && (mine > 0 || !!expense) && !shared;
+  // From the expense form, and not sent yet: changed only once it is.
+  const onItsWay = useSyncExternalStore(subscribeDrafts, () => !!expense && isOnItsWay(expense.id));
+  const canPrice = isBuy && item.kind !== 'each' && (mine > 0 || !!expense) && !shared && !onItsWay;
   const expenseEdit =
     expense &&
+    !onItsWay &&
     amount &&
     shares.length > 0 &&
     (amount !== expense.amountAgorot ||
@@ -145,19 +194,25 @@ function ItemSheetBody({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const claim = (quantity: number) => act({ type: 'setClaim', itemId: item.id, quantity });
+  const setClaim = useClaim(tripId, data);
+  const claim = (quantity: number, picked?: boolean) => setClaim(item, quantity, picked);
+  const choices = useChoices(item, data.claims, me, claim);
 
   const saveBought = () => {
     if (!amount || shares.length === 0) return;
+    dropUndo();
     onClose(() =>
       act({
         type: 'addExpense',
+        at: new Date().toISOString(),
         expense: {
+          id: newId(),
           itemId: item.id,
           description: item.name,
           amountAgorot: amount,
           paidBy: me,
           shares,
+          ...(Object.keys(split.used).length > 0 && { weights: split.used }),
         },
       }),
     );
@@ -169,6 +224,7 @@ function ItemSheetBody({
   const remove = () => {
     if (!confirmingDelete) return setConfirmingDelete(true);
     edits.current = {};
+    dropUndo();
     act({ type: 'deleteItem', itemId: item.id });
   };
 
@@ -191,7 +247,10 @@ function ItemSheetBody({
               onPress={saveBought}
             />
           )}
-          {expense && !shared && (
+          {expense && !shared && onItsWay && (
+            <Text style={styles.onItsWay}>{he.drafts.onItsWay}</Text>
+          )}
+          {expense && !shared && !onItsWay && (
             <PillButton
               label={he.item.unmarkBought}
               variant="quiet"
@@ -231,13 +290,7 @@ function ItemSheetBody({
             onPress={() => claim(item.quantityNeeded)}
           />
         )}
-        {item.kind === 'qty' && !bought && (
-          <ClaimStepper
-            mine={mine}
-            canAdd={claimCap(item, data.claims, me) > mine}
-            onChange={claim}
-          />
-        )}
+        {item.kind === 'qty' && !bought && <ClaimStepper item={item} from={choices} />}
         {item.kind === 'each' && (
           <PillButton
             label={he.trip.have}
@@ -246,7 +299,33 @@ function ItemSheetBody({
           />
         )}
       </View>
+      {!bought && <ClaimStrip item={item} from={choices} />}
       {!!line.detail && <Text style={styles.detail}>{line.detail}</Text>}
+      {!!item.perPeople && (
+        <View style={styles.rule} {...testId('item-rule')}>
+          <Text style={styles.ruleText}>
+            {he.item.ruleLine(item.perPeople, coming, item.quantityNeeded)}
+          </Text>
+          {taken > item.quantityNeeded && (
+            <Text style={styles.ruleText}>{he.item.overClaimed(taken, item.quantityNeeded)}</Text>
+          )}
+        </View>
+      )}
+
+      {meal && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={openMeal}
+          style={({ pressed }) => [styles.meal, pressed && styles.pressed]}
+          {...testId('item-meal-open')}
+        >
+          <Icon name="utensils" size={18} color={colors.inkMuted} />
+          <Text style={styles.mealText}>
+            {he.meals.ingredients.forMeal(meal.name, he.meals.slotNames[meal.slot])}
+          </Text>
+          <Icon name="chevronEnd" size={16} color={colors.inkMuted} />
+        </Pressable>
+      )}
 
       {canAssign(item) && !bought && (
         <AssignPicker
@@ -254,7 +333,10 @@ function ItemSheetBody({
           claims={data.claims}
           view={view}
           me={me}
-          onAssign={(assignment) => act({ type: 'setClaim', itemId: item.id, ...assignment })}
+          onAssign={(assignment) => {
+            dropUndo();
+            act({ type: 'setClaim', itemId: item.id, ...assignment });
+          }}
         />
       )}
 
@@ -267,7 +349,16 @@ function ItemSheetBody({
             onSubmitEditing={saveBought}
             error={price.trim() && amount === undefined ? he.invalidAmount : undefined}
           />
-          <SharePicker view={view} shares={shares} onChange={setShares} amount={amount} />
+          <SharePicker
+            view={view}
+            shares={shares}
+            onChange={setShares}
+            amount={amount}
+            weights={expense ? expense.weights : split.used}
+            extra={people?.extra}
+            noteId="item-split-why"
+            note={splitNote}
+          />
         </>
       )}
 
@@ -298,6 +389,7 @@ function chipFg(tone: keyof typeof TONE_COLOR) {
 }
 
 const styles = StyleSheet.create({
+  onItsWay: { ...type.caption, color: colors.inkMuted },
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -314,7 +406,12 @@ const styles = StyleSheet.create({
   },
   chipText: { fontFamily: fonts.bold, fontSize: 15 },
   detail: { fontFamily: fonts.regular, fontSize: 14, color: colors.inkMuted, marginTop: -8 },
+  rule: { gap: 4, marginTop: -8 },
+  ruleText: { ...type.caption, color: colors.inkMuted },
   field: { gap: 8 },
+  meal: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  pressed: { opacity: 0.75 },
+  mealText: { flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
   note: {
     minHeight: 72,
     paddingVertical: 14,

@@ -22,3 +22,13 @@ export function rtl(text: string): string {
 export function isolate(text: string): string {
   return `\u2068${text}\u2069`;
 }
+
+/**
+ * Whether a text starts in a left-to-right language: its first letter decides, as in `isolate`.
+ * A text that may be cut short needs this on its own `<Text>`: in a right-to-left one, the "…"
+ * covers the start of an English line, not its end.
+ */
+export function startsLtr(text: string): boolean {
+  const first = /[A-Za-z\u00C0-\u024F\u0370-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/.exec(text)?.[0];
+  return first !== undefined && first < '\u0590';
+}

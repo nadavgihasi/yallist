@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -31,6 +32,7 @@ export function Sheet({
   top = 64,
   titleSize = type.sectionTitle.fontSize,
   gap = 20,
+  titleRef,
 }: {
   title: string;
   subtitle?: string;
@@ -41,18 +43,23 @@ export function Sheet({
   top?: number;
   titleSize?: number;
   gap?: number;
+  /** For a sheet that moves focus to its title, as its content changes under it. */
+  titleRef?: Ref<ComponentRef<typeof Text>>;
 }) {
   const insets = useSafeAreaInsets();
   const dialog = useBreakpoint() !== 'phone';
 
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !e.isComposing && onClose();
-    // Capture: react-native-web's TextInput stops keydown from bubbling, so a sheet whose field
-    // has focus (add item autofocuses one) would otherwise ignore Escape.
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
+  // Only the sheet on top: Escape would close the ones under it too.
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'web') return;
+      const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !e.isComposing && onClose();
+      // Capture: react-native-web's TextInput stops keydown from bubbling, so a sheet whose field
+      // has focus (add item autofocuses one) would otherwise ignore Escape.
+      window.addEventListener('keydown', onKey, true);
+      return () => window.removeEventListener('keydown', onKey, true);
+    }, [onClose]),
+  );
 
   return (
     <View style={styles.root}>
@@ -83,6 +90,8 @@ export function Sheet({
           <View style={[styles.header, !subtitle && { alignItems: 'center' }]}>
             <View style={styles.titles}>
               <Text
+                ref={titleRef}
+                {...(titleRef && Platform.OS === 'web' ? ({ tabIndex: -1 } as object) : {})}
                 nativeID={TITLE_ID}
                 style={[styles.title, { fontSize: titleSize, lineHeight: titleSize + 4 }]}
                 accessibilityRole="header"

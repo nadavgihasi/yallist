@@ -7,6 +7,7 @@ import {
   type ListKind,
 } from '@yallist/domain';
 import { router } from 'expo-router';
+import type { Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FilterChip, SuggestionChip } from '@/components/Chips';
@@ -17,6 +18,7 @@ import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { Progress } from '@/components/Progress';
 import { he, packedCount } from '@/i18n/he';
+import { newId } from '@/lib/newId';
 import { testId } from '@/lib/testId';
 import { useBag } from '@/state/bag';
 import { useTripAction } from '@/state/trips';
@@ -24,15 +26,21 @@ import type { TripData } from '@/state/types';
 import { categoryAccent, colors, space, type } from '@/theme';
 import { useBreakpoint } from '@/theme/breakpoint';
 
+import { AgainOffer } from './AgainOffer';
 import { BagCards } from './BagCards';
 import { CopyFromTripButton } from './bulk/AddManyLinks';
 import type { TripView } from './derive';
 import { ItemRow } from './ItemRow';
+import { ReceiptsCard } from './ReceiptsCard';
+import { foldPurchases } from './receipts';
 import { itemKey } from './reveal';
-import { RevealTarget } from './RevealTarget';
+import { RevealTarget, type ViewNode } from './RevealTarget';
 import { groupSummary } from './labels';
+import { missingTab } from './missingTab';
 import { BRING_PARTS, myItems, myPackedCount, sharedItems, type BringPart } from './parts';
 import { ShopBanner } from './ShopBanner';
+import { SplitOffer } from './SplitOffer';
+import { dropUndo, useClaim } from './useClaim';
 
 const FILTERS: ListFilter[] = ['all', 'missing', 'mine'];
 /** The shared equipment has no "אצלי": my own list is the view beside it. */
@@ -52,6 +60,10 @@ export function ListTab({
   filter: listFilter,
   onFilter,
   onPart,
+  controlsRef,
+  ended = false,
+  openReceipts,
+  onToggleReceipt,
 }: {
   list: ListKind;
   part?: BringPart;
@@ -61,6 +73,13 @@ export function ListTab({
   filter: ListFilter;
   onFilter: (filter: ListFilter) => void;
   onPart?: (part: BringPart) => void;
+  /** The last control above the list, which the floating button must not cover. */
+  controlsRef?: Ref<ViewNode>;
+  /** The trip is over: who took what, with nothing left to plan or add. */
+  ended?: boolean;
+  /** The runs showing their items, by expense id. */
+  openReceipts: ReadonlySet<string>;
+  onToggleReceipt: (expenseId: string) => void;
 }) {
   const tripId = data.trip.id;
   const act = useTripAction(tripId);
@@ -76,10 +95,19 @@ export function ListTab({
   // What this view lists, before its filter.
   const scope = !bring ? listItems : mineView ? mine : shared;
   // My list is short and all mine: no filters. A filter the view lacks shows everything.
-  const filters = mineView ? [] : bring ? SHARED_FILTERS : FILTERS;
+  const filters = ended || mineView ? [] : bring ? SHARED_FILTERS : FILTERS;
   const filter = filters.includes(listFilter) ? listFilter : 'all';
   const shown = (f: ListFilter) =>
     filterItems(scope, f, data.claims, data.expenses, view.activeIds, me);
+  const claim = useClaim(
+    tripId,
+    data,
+    (item, after) =>
+      (mineView
+        ? myItems([item], after.claims, me)
+        : filterItems([item], filter, after.claims, after.expenses, view.activeIds, me)
+      ).length > 0,
+  );
   const visible = new Set(shown(filter).map((i) => i.id));
   const sharedMissing = shared.filter((i) => !view.done(i)).length;
 
@@ -89,6 +117,13 @@ export function ListTab({
     .filter((c) => c.list === list)
     .sort((a, b) => a.position - b.position);
   const known = new Set(categories.map((c) => c.id));
+  // A shop's items go under its own row, after the categories. Counts still take them all.
+  const { receipts, folded } = foldPurchases(
+    list === 'buy' ? listItems : [],
+    visible,
+    categories,
+    data.expenses,
+  );
   const groups = [...categories, undefined]
     .map((category) => {
       const inGroup = (i: Item) =>
@@ -96,13 +131,20 @@ export function ListTab({
       const all = scope.filter(inGroup);
       return {
         category,
+        // Its place among all the list's, so a filter doesn't change its accent.
+        at: category ? categories.indexOf(category) : categories.length,
         empty: !listItems.some(inGroup),
         total: all.length,
         missing: all.filter((i) => !view.done(i)).length,
-        items: all.filter((i) => visible.has(i.id)),
+        folds: all.some((i) => folded.has(i.id)),
+        items: all.filter((i) => visible.has(i.id) && !folded.has(i.id)),
       };
     })
-    .filter((g) => g.items.length > 0 || (g.category && g.empty && filter === 'all' && !mineView));
+    .filter(
+      (g) =>
+        g.items.length > 0 ||
+        (!ended && g.category && (g.empty || g.folds) && filter === 'all' && !mineView),
+    );
 
   const addItem = (categoryId: string) =>
     router.push({ pathname: '/trips/[tripId]/items/new', params: { tripId, list, categoryId } });
@@ -112,27 +154,33 @@ export function ListTab({
       params: { tripId, categoryId },
     });
 
-  const progress = bring && !mineView && listProgress(scope, data.claims, view.activeIds);
+  const progress = !ended && bring && !mineView && listProgress(scope, data.claims, view.activeIds);
   const packed = mineView ? myPackedCount(mine, data.claims, me) : 0;
   // Adding goes on the shared view: my list only shows what's already there.
-  const adds = filter === 'all' && !mineView;
+  const adds = !ended && filter === 'all' && !mineView;
 
   return (
     <View style={[styles.wrap, tight && styles.wrapTight]}>
       {bring && onPart && (
-        <SubTabs
-          options={BRING_PARTS.map((p) => ({
-            value: p,
-            label: he.trip.tabCount(he.trip.parts[p], (p === 'mine' ? mine : shared).length),
-          }))}
-          value={part}
-          onChange={onPart}
-          testID="trip-part"
-        />
+        <View ref={filters.length === 0 ? controlsRef : undefined} collapsable={false}>
+          <SubTabs
+            options={BRING_PARTS.map((p) => ({
+              value: p,
+              ...(p === 'mine'
+                ? { label: he.trip.parts.mine }
+                : missingTab(he.trip.parts.shared, view, 'bring', ended)),
+            }))}
+            value={part}
+            onChange={onPart}
+            testID="trip-part"
+          />
+        </View>
       )}
-      {list === 'buy' && <ShopBanner data={data} view={view} me={me} />}
+      {/* After the trip, only a run I left open: the banner is how to finish or cancel it. */}
+      {list === 'buy' && (!ended || view.myRun) && <ShopBanner data={data} view={view} me={me} />}
+      {bring && !mineView && data.trip.startedFrom && <AgainOffer data={data} ended={ended} />}
       {mineView && <BagCards data={data} view={view} me={me} bag={bag} />}
-      {mineView && mine.length > 0 && (
+      {!ended && mineView && mine.length > 0 && (
         <View style={styles.progressWrap}>
           <Text style={styles.progress} {...testId('mine-packed')}>
             {he.trip.minePacked(packed, mine.length)}
@@ -155,25 +203,34 @@ export function ListTab({
         </View>
       )}
       {filters.length > 0 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filters}
-          accessibilityRole="radiogroup"
-        >
-          {filters.map((f) => (
-            <FilterChip
-              key={f}
-              label={he.trip.filters[f]}
-              count={shown(f).length}
-              selected={filter === f}
-              onPress={() => onFilter(f)}
-            />
-          ))}
-        </ScrollView>
+        <View ref={controlsRef} collapsable={false} style={styles.filterRow}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.filterScroll}
+            contentContainerStyle={styles.filters}
+            accessibilityRole="radiogroup"
+          >
+            {filters.map((f) => (
+              <FilterChip
+                key={f}
+                label={he.trip.filters[f]}
+                count={shown(f).length}
+                selected={filter === f}
+                onPress={() => onFilter(f)}
+              />
+            ))}
+          </ScrollView>
+          <SplitOffer data={data} ended={ended} />
+        </View>
       )}
       {groups.length === 0 &&
-        (mineView ? (
+        receipts.length === 0 &&
+        (ended ? (
+          <Card>
+            <Text style={styles.progress}>{he.recap.noItems}</Text>
+          </Card>
+        ) : mineView ? (
           <EmptyState
             spot={data.trip.cover}
             {...he.trip.empty.mineList}
@@ -202,8 +259,10 @@ export function ListTab({
                   onPress={() =>
                     act({
                       type: 'addItem',
+                      id: newId(),
                       item: { list, name, kind: 'single', quantityNeeded: 1, categoryId: null },
                       claim: 0,
+                      at: new Date().toISOString(),
                     })
                   }
                 />
@@ -224,18 +283,29 @@ export function ListTab({
         ) : (
           <EmptyState {...he.trip.empty.missing} />
         ))}
-      {groups.map(({ category, total, missing, items }, index) => (
+      {groups.map(({ category, at, total, missing, items, folds }) => (
         <Card key={category?.id ?? 'none'} gap={space[3]}>
-          {/* The card's small muted title (trip.html "ציוד"), with ✎ for the category sheet. */}
+          {/* The card's small muted title (trip.html "ציוד"), with ✎ for the category sheet until
+              the trip is over. */}
           <View style={styles.header}>
-            <View
-              style={[styles.dot, { backgroundColor: categoryAccent(category?.color, index) }]}
-            />
+            <View style={[styles.dot, { backgroundColor: categoryAccent(category?.color, at) }]} />
             <Text style={styles.title} accessibilityRole="header">
               {category?.name ?? he.trip.uncategorized}
             </Text>
-            {total > 0 && <Text style={styles.aside}>{groupSummary(missing)}</Text>}
-            {category && (
+            {!ended && total > 0 && <Text style={styles.aside}>{groupSummary(missing)}</Text>}
+            {/* All bought: the header alone, so what was bought isn't pushed down by empty cards. */}
+            {category && adds && folds && items.length === 0 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={he.trip.addToCategoryLabel(category.name)}
+                onPress={() => addItem(category.id)}
+                hitSlop={4} // 36px circle, 44px target
+                style={styles.edit}
+              >
+                <Icon name="plus" size={18} color={colors.primaryStrong} />
+              </Pressable>
+            )}
+            {!ended && category && (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={he.trip.editCategory(category.name)}
@@ -254,7 +324,8 @@ export function ListTab({
                 claims={data.claims}
                 view={view}
                 me={me}
-                bag={list === 'bring' ? bag : undefined}
+                bag={list === 'bring' && !ended ? bag : undefined}
+                ended={ended}
                 onOpen={() =>
                   router.push({
                     pathname: '/trips/[tripId]/items/[itemId]',
@@ -267,13 +338,16 @@ export function ListTab({
                     params: { tripId, expenseId },
                   })
                 }
-                onClaim={(quantity) => act({ type: 'setClaim', itemId: item.id, quantity })}
-                onPack={(packed) => act({ type: 'setPacked', itemId: item.id, packed })}
-                accent={categoryAccent(category?.color, index)}
+                onClaim={(quantity, picked) => claim(item, quantity, picked)}
+                onPack={(packed) => {
+                  dropUndo();
+                  act({ type: 'setPacked', itemId: item.id, packed });
+                }}
+                accent={categoryAccent(category?.color, at)}
               />
             </RevealTarget>
           ))}
-          {category && adds && (
+          {category && adds && !(folds && items.length === 0) && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={he.trip.addToCategoryLabel(category.name)}
@@ -288,6 +362,18 @@ export function ListTab({
           )}
         </Card>
       ))}
+      {receipts.length > 0 && (
+        <ReceiptsCard
+          receipts={receipts}
+          categories={categories}
+          data={data}
+          view={view}
+          me={me}
+          ended={ended}
+          open={openReceipts}
+          onToggle={onToggleReceipt}
+        />
+      )}
       {adds && (
         <PillButton
           label={he.trip.addCategory}
@@ -306,6 +392,9 @@ export function ListTab({
 const styles = StyleSheet.create({
   wrap: { gap: space[4] },
   wrapTight: { gap: space[3] },
+  // What follows the filters ends the row, or wraps under them where it doesn't fit.
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] },
+  filterScroll: { flexGrow: 0 },
   filters: { gap: space[2] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2] },
   header: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 36 },

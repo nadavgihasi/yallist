@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import {
   balances,
   formatShekel,
+  MAX_WEIGHT,
   owedShares,
   parseShekel,
   shekelInput,
   splitByWeight,
   splitEqually,
   suggestTransfers,
+  weightsByPeople,
 } from './money';
 import type { Expense, ExpensePart, Payment } from './types';
 
@@ -353,6 +355,50 @@ describe('formatShekel / parseShekel', () => {
     expect(parseShekel('+')).toBeUndefined();
     expect(parseShekel('1.234')).toBeUndefined();
   });
+
+  it('reads a comma between thousands', () => {
+    expect(parseShekel('1,000')).toBe(100000);
+    expect(parseShekel('₪2,040')).toBe(204000);
+    expect(parseShekel('1,000.50')).toBe(100050);
+    expect(parseShekel('1,234,567')).toBe(123456700);
+    expect(parseShekel('1,000+45.5')).toBe(104550);
+  });
+
+  it('still reads a decimal comma', () => {
+    expect(parseShekel('12,5')).toBe(1250);
+    expect(parseShekel('12,35')).toBe(1235);
+    expect(parseShekel('1000,50')).toBe(100050);
+  });
+
+  it('refuses a comma that is neither', () => {
+    for (const input of ['1,00,0', '10,00.5', '1,0000', '0,500', '1,000,50', '1.000,50'])
+      expect(parseShekel(input), input).toBeUndefined();
+  });
+
+  it('ignores the direction marks that come with a copied amount', () => {
+    const marks = '\u200e\u200f\u061c\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069';
+    for (const mark of marks) {
+      const input = `${mark}₪${mark}1,${mark}000${mark}`;
+      expect(parseShekel(input), `U+${mark.charCodeAt(0).toString(16)}`).toBe(100000);
+    }
+  });
+
+  it('takes the ₪ before or after a number, spaced or not', () => {
+    for (const input of ['₪ 1,000', '1,000 ₪', '1,000₪', '₪\u00a01,000', '1,000\u00a0₪'])
+      expect(parseShekel(input), input).toBe(100000);
+    expect(parseShekel('1,000 ₪ + 45.5 ₪')).toBe(104550);
+    expect(parseShekel('₪5₪')).toBe(500);
+  });
+
+  it('still refuses what is not a positive amount', () => {
+    for (const input of ['1 000', '₪', '-5', '₪-5', '-₪5', '5-', '₪₪5'])
+      expect(parseShekel(input), input).toBeUndefined();
+  });
+
+  it('parses back what it formats', () => {
+    for (const n of [1, 5, 99, 100, 1050, 99999, 100000, 204000, 4115226, 100000000, 123456789])
+      expect(parseShekel(formatShekel(n)), formatShekel(n)).toBe(n);
+  });
 });
 
 describe('splitByWeight', () => {
@@ -402,5 +448,41 @@ describe('owedShares with weights', () => {
         ['c', 5500],
       ]),
     );
+  });
+});
+
+describe('weightsByPeople', () => {
+  const owedBy = (amountAgorot: number, ids: string[], companions: Record<string, number>) =>
+    Object.fromEntries(
+      owedShares({ amountAgorot, shares: ids, weights: weightsByPeople(ids, companions) }),
+    );
+
+  it('splits ₪100 by how many people each one brings, to the agora', () => {
+    expect(owedBy(10000, ['a', 'b'], { a: 3 })).toEqual({ a: 8000, b: 2000 });
+    expect(owedBy(10000, ['a', 'b', 'c'], { a: 3 })).toEqual({ a: 6667, b: 1667, c: 1666 });
+  });
+
+  it('gives the spare agorot by user id, not to the heaviest', () => {
+    expect(owedBy(10000, ['a', 'b', 'c'], { c: 3 })).toEqual({ a: 1667, b: 1667, c: 6666 });
+  });
+
+  it('leaves out anyone who brings nobody, or is not asked about', () => {
+    expect(weightsByPeople(['a', 'b'], {})).toEqual({});
+    expect(weightsByPeople(['a'], { b: 2 })).toEqual({});
+  });
+
+  it('is 1 plus who comes along, never over MAX_WEIGHT', () => {
+    expect(weightsByPeople(['a'], { a: 7 })).toEqual({ a: 8 });
+    expect(weightsByPeople(['a'], { a: 50 })).toEqual({ a: MAX_WEIGHT });
+  });
+
+  it('weighs what the parts leave', () => {
+    const owed = owedShares({
+      amountAgorot: 10000,
+      shares: ['a', 'b'],
+      weights: weightsByPeople(['a', 'b'], { a: 3 }),
+      parts: [{ label: 'יין', amountAgorot: 4000, shares: ['a', 'b'] }],
+    });
+    expect(Object.fromEntries(owed)).toEqual({ a: 6800, b: 3200 });
   });
 });

@@ -24,6 +24,7 @@ import { ProfileButton } from '@/features/profile/ProfileButton';
 import { he } from '@/i18n/he';
 import { daysBetween } from '@/lib/dates';
 import { useToday } from '@/lib/useToday';
+import { checkConnection } from '@/state/connection';
 import { useTrips } from '@/state/trips';
 import { colors, size, space, surface, type } from '@/theme';
 import { contentMaxWidth, useBreakpoint } from '@/theme/breakpoint';
@@ -73,7 +74,8 @@ export default function Home() {
           <ProfileButton />
         </View>
 
-        {trips.isPending ? (
+        {/* Paused with nothing to show: no signal, not a load that is on its way. */}
+        {trips.isPending && trips.fetchStatus !== 'paused' ? (
           <Skeleton style={[styles.grid, { gap }]}>
             {[0, 1].map((i) => (
               <View key={i} style={wide ? cell : styles.fullTile}>
@@ -81,11 +83,19 @@ export default function Home() {
               </View>
             ))}
           </Skeleton>
-        ) : trips.isError && !trips.data ? (
+        ) : !trips.data ? (
           <EmptyState
             spot="noSignal"
             {...he.states.offline}
-            actions={[{ label: he.errors.retry, onPress: () => void trips.refetch() }]}
+            actions={[
+              {
+                label: he.errors.retry,
+                onPress: () => {
+                  void checkConnection();
+                  void trips.refetch();
+                },
+              },
+            ]}
           />
         ) : empty ? (
           <FirstHome side={desktop} />
@@ -161,17 +171,14 @@ function FirstHome({ side }: { side: boolean }) {
   );
 }
 
-/** A `TripCard` while trips load: cover band, then the title and pills beside the ring. */
+/** A `TripCard` while trips load: cover band, then the title, the dates and the line at a glance. */
 function TripCardSkeleton() {
   return (
     <Skeleton.Card cover={88}>
-      <View style={styles.skeletonRow}>
-        <View style={styles.skeletonLines}>
-          <Skeleton.Line width="70%" height={20} />
-          <Skeleton.Line width="45%" />
-          <Skeleton.Line width="55%" height={28} />
-        </View>
-        <Skeleton.Circle size={size.ring.card} />
+      <View style={styles.skeletonLines}>
+        <Skeleton.Line width="70%" height={20} />
+        <Skeleton.Line width="45%" />
+        <Skeleton.Line width="55%" />
       </View>
     </Skeleton.Card>
   );
@@ -221,8 +228,7 @@ const styles = StyleSheet.create({
   // Two equal columns at any width; a lone last tile would stretch, but there are four.
   halfTile: { flexBasis: '40%', flexGrow: 1 },
   fullTile: { width: '100%' },
-  skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
-  skeletonLines: { flex: 1, gap: space[3] },
+  skeletonLines: { gap: space[3] },
   firstStack: { gap: space[4] },
   firstSide: { flexDirection: 'row', gap: space[4], alignItems: 'flex-start' },
   half: { flex: 1 },

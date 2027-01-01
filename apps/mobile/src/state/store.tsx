@@ -11,7 +11,9 @@ import { setAuth, signOut as endSession, statusOf, type AuthResult } from '@/lib
 import { forgetKeptPhotos } from '@/lib/useKeptPhoto';
 
 import { CACHE_BUSTER, isPersisted } from './cacheBuster';
+import { clearDrafts } from './moneyDrafts';
 import type { Me } from './types';
+import { withoutWaiting } from './waiting';
 
 /**
  * The session (bearer token and user, in AsyncStorage: localStorage on web) and the API data
@@ -38,7 +40,12 @@ export const queryClient = new QueryClient({
 
 // One object: the provider restores the cache again whenever this changes.
 const persistOptions = {
-  persister: createAsyncStoragePersister({ storage: AsyncStorage, key: 'yallist/cache' }),
+  persister: createAsyncStoragePersister({
+    storage: AsyncStorage,
+    key: 'yallist/cache',
+    serialize: (client) =>
+      JSON.stringify(withoutWaiting(client, queryClient.getMutationCache().getAll())),
+  }),
   maxAge: WEEK,
   // Keyed on the shape of the cached data, not the build: an update keeps the saved trips unless
   // that shape changed (then the old cache is dropped rather than restored in a stale shape).
@@ -76,6 +83,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const forget = () => {
     AsyncStorage.removeItem(SESSION_KEY).catch(() => {});
     queryClient.clear();
+    clearDrafts();
     // The profile photos of the user's trip-mates, kept on the device.
     forgetKeptPhotos();
     activate(null);
@@ -105,6 +113,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next));
     // Another user's cached trips must never show.
     queryClient.clear();
+    clearDrafts();
     activate(next);
   };
 

@@ -17,10 +17,17 @@ tags: [money]
     id: trip-add
 - tapOn:
     id: expense-amount
-- inputText: '120'
+- inputText: '1000001'
 - tapOn:
     id: expense-what
 - inputText: Gas
+- tapOn:
+    id: expense-save
+# Over the limit: the sheet stays open, says why, and goes back to the amount. Tapping it here
+# would put the caret inside the number, and eraseText would leave what's after it.
+- assertVisible: .*גבוה מדי.*
+- eraseText
+- inputText: '120'
 - tapOn:
     id: expense-save
 - assertVisible: Gas
@@ -44,3 +51,13 @@ tags: [money]
 - tapOn:
     id: expense-save
 - assertVisible: .*150.*
+# Back on the money tab: the history says I added it and then changed it.
+- tapOn:
+    id: sheet-close
+- scrollUntilVisible:
+    element:
+      id: money-history-link
+- tapOn:
+    id: money-history-link
+- assertVisible: .*ערכתי.*
+- assertVisible: .*הוספתי.*

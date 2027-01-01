@@ -13,14 +13,21 @@ import { localReceiptStore } from './receipts-local';
 /** Postgres server for DB tests; CI provides one. Tests that need it skip without it. */
 export const DATABASE_URL = process.env.DATABASE_URL;
 
-/** Creates an empty, throwaway database on DATABASE_URL's server. */
-export async function createTestDatabase() {
+/**
+ * Creates an empty, throwaway database on DATABASE_URL's server. `snapshot`: with repeatable read,
+ * the nearest Postgres has to DSQL, where a transaction doesn't see what committed since it began
+ * and only writing the same row makes two of them conflict.
+ */
+export async function createTestDatabase({ snapshot = false } = {}) {
   const name = `yallist_test_${randomBytes(4).toString('hex')}`;
   const admin = postgres(DATABASE_URL!, { onnotice: () => {} });
   await admin.unsafe(`create database ${name}`);
   const url = new URL(DATABASE_URL!);
   url.pathname = `/${name}`;
-  const sql = postgres(url.href, { onnotice: () => {} });
+  const sql = postgres(url.href, {
+    onnotice: () => {},
+    ...(snapshot && { connection: { default_transaction_isolation: 'repeatable read' } }),
+  });
   return {
     sql,
     async drop() {
