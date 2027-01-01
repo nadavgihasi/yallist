@@ -142,6 +142,7 @@ describe('an item with a new category', () => {
     item,
     claim: 0,
     newCategory: { id: 'c9', name: 'בישול' },
+    at: 'now',
   };
 
   it('is sent with the ids of its action, however often', async () => {
@@ -195,7 +196,7 @@ describe('a new item with a rule that the person takes whole', () => {
       categoryId: null,
     };
     mocks.respond = () => Promise.resolve(Response.json({ id: 'i1', quantityNeeded: 1 }));
-    await run(change(), { type: 'addItem', id: 'i1', item, claim: 2 });
+    await run(change(), { type: 'addItem', id: 'i1', item, claim: 2, at: 'now' });
     expect(mocks.requests.map((r) => r.body)).toEqual([{ ...item, id: 'i1' }, { quantity: 1 }]);
   });
 });
@@ -247,8 +248,8 @@ describe('a new expense or payment', () => {
   const payment = { id: 'p1', toUser: 'u2', amountAgorot: 500 };
 
   it.each([
-    ['expenses', { type: 'addExpense' as const, expense }, expense],
-    ['payments', { type: 'recordPayment' as const, ...payment }, payment],
+    ['expenses', { type: 'addExpense' as const, expense, at: 'now' }, expense],
+    ['payments', { type: 'recordPayment' as const, ...payment, at: 'now' }, payment],
   ])('is sent to %s with the id of its action, however often', async (path, action, body) => {
     await run(change(), action);
     await run(change(), action);
@@ -261,7 +262,7 @@ describe('a new expense or payment', () => {
     [true, 0],
   ])('with a receipt already there (%s) uploads it %i times', async (hasReceipt, times) => {
     mocks.respond = () => Promise.resolve(Response.json({ id: 'e1', hasReceipt }));
-    await run(change(), { type: 'addExpense', expense, receipt: 'photo.jpg' });
+    await run(change(), { type: 'addExpense', expense, receipt: 'photo.jpg', at: 'now' });
     await run(change(), {
       type: 'finishRun',
       runId: 'r1',

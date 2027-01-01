@@ -262,6 +262,7 @@ export function ListTab({
                       id: newId(),
                       item: { list, name, kind: 'single', quantityNeeded: 1, categoryId: null },
                       claim: 0,
+                      at: new Date().toISOString(),
                     })
                   }
                 />

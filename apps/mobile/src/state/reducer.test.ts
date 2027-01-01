@@ -394,16 +394,107 @@ describe('trip', () => {
   });
 });
 
-describe('changes that need a server id', () => {
-  it('wait for the API', () => {
-    const t = trip();
-    const action = {
-      type: 'addItem',
+describe('new rows, before the API answers', () => {
+  const at = '2026-11-01T12:00:00.000Z';
+  const by = { createdBy: 'me', createdAt: at };
+  const melon = {
+    type: 'addItem' as const,
+    id: 'i9',
+    item: {
+      list: 'buy' as const,
+      name: 'אבטיח',
+      kind: 'single' as const,
+      quantityNeeded: 1,
+      categoryId: null,
+    },
+    claim: 0,
+    at,
+  };
+  const row = { id: 'i9', list: 'buy', name: 'אבטיח', kind: 'single', quantityNeeded: 1, ...by };
+  const food = { id: 'food', list: 'buy' as const, name: 'פירות', position: 2 };
+
+  it('puts an item last on its list, once however often applied', () => {
+    const once = applyAction(trip(), melon, 'me');
+    expect(once.items.at(-1)).toEqual({ ...row, position: 1 });
+    expect(once.claims).toEqual([]);
+    expect(applyAction(once, melon, 'me')).toEqual(once);
+  });
+
+  it('keeps its rule, meal and amount, and claims no more than it needs', () => {
+    const pots = {
+      list: 'bring' as const,
+      name: 'סיר',
+      kind: 'qty' as const,
+      quantityNeeded: 5,
+      perPeople: 2,
+      categoryId: 'sitting',
+      mealId: 'm1',
+      displayQty: '2 ק״ג',
+    };
+    const next = applyAction(trip(), { ...melon, item: pots, claim: 5 }, 'me');
+    // Two members, one for every two.
+    expect(next.items.at(-1)).toEqual({
+      ...pots,
+      ...by,
       id: 'i9',
-      item: { list: 'buy', name: 'אבטיח', kind: 'single', quantityNeeded: 1, categoryId: null },
-      claim: 1,
-    } as const;
-    expect(applyAction(t, action, 'me')).toBe(t);
+      position: 1,
+      quantityNeeded: 1,
+    });
+    expect(next.claims).toEqual([{ itemId: 'i9', userId: 'me', quantity: 1 }]);
+  });
+
+  it('makes the new category first, or takes the one of that name', () => {
+    const add = { ...melon, newCategory: { id: 'c9', name: 'פירות' } };
+    const made = applyAction(trip(), add, 'me');
+    expect(made.categories).toEqual([{ id: 'c9', list: 'buy', name: 'פירות', position: 0 }]);
+    expect(made.items.at(-1)).toMatchObject({ categoryId: 'c9' });
+    const had = applyAction(trip({ categories: [food] }), add, 'me');
+    expect(had.categories).toEqual([food]);
+    expect(had.items.at(-1)).toMatchObject({ categoryId: 'food' });
+  });
+
+  it('puts one added in the store into my run, whole', () => {
+    const next = applyAction(trip(), { ...melon, runId: 'r1' }, 'me');
+    expect(next.claims).toEqual([{ itemId: 'i9', userId: 'me', quantity: 1, runId: 'r1' }]);
+  });
+
+  it('puts a category last on its list, once', () => {
+    const add: Action = { type: 'addCategory', id: 'c9', list: 'buy', name: 'שתייה', color: 3 };
+    const once = applyAction(trip({ categories: [food] }), add, 'me');
+    expect(once.categories).toEqual([
+      food,
+      { id: 'c9', list: 'buy', name: 'שתייה', color: 3, position: 3 },
+    ]);
+    expect(applyAction(once, add, 'me')).toEqual(once);
+  });
+
+  it('adds an expense, its item bought', () => {
+    const expense = {
+      id: 'e1',
+      description: 'בשר',
+      amountAgorot: 900,
+      paidBy: 'me',
+      shares: ['me'],
+      itemId: 'meat',
+    };
+    const add: Action = { type: 'addExpense', expense, at };
+    const once = applyAction(trip(), add, 'me');
+    const { itemId: _, ...fields } = expense;
+    expect(once.expenses).toEqual([
+      { ...fields, itemIds: ['meat'], itemCount: 1, hasReceipt: false, ...by },
+    ]);
+    expect(applyAction(once, add, 'me')).toEqual(once);
+  });
+
+  it('records a payment, by me or for another', () => {
+    const add: Action = { type: 'recordPayment', id: 'p1', toUser: 'ron', amountAgorot: 500, at };
+    const once = applyAction(trip(), add, 'me');
+    expect(once.payments).toEqual([
+      { id: 'p1', fromUser: 'me', toUser: 'ron', amountAgorot: 500, ...by },
+    ]);
+    expect(applyAction(once, add, 'me')).toEqual(once);
+    const theirs = applyAction(trip(), { ...add, fromUser: 'ron', toUser: 'me' }, 'me');
+    expect(theirs.payments[0]).toMatchObject({ fromUser: 'ron', createdBy: 'me' });
   });
 });
 

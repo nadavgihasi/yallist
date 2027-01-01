@@ -98,6 +98,7 @@ export type Action =
   /** Packs or unpacks my claim on the item. */
   | { type: 'setPacked'; itemId: string; packed: boolean }
   // `id`: the app's own, so that sending it again adds nothing.
+  // `at`: for the row shown before the API answers; never sent. Expenses and payments too.
   // `newCategory`: created first, and the item put in it.
   // `runId`: added in the store, so it joins my shopping run too.
   | {
@@ -107,6 +108,7 @@ export type Action =
       claim: number;
       newCategory?: NewCategory;
       runId?: string;
+      at: string;
     }
   | { type: 'deleteItem'; itemId: string }
   // Typed on a meal's sheet. `id` and `at` are the app's own, for the rows shown until the API
@@ -120,13 +122,20 @@ export type Action =
   | { type: 'deleteCategory'; categoryId: string }
   | { type: 'setNote'; itemId: string; note: string }
   // `receipt`: a local photo (`pickReceipt`) to upload once the expense exists.
-  | { type: 'addExpense'; expense: NewExpenseInput; receipt?: string }
+  | { type: 'addExpense'; expense: NewExpenseInput; receipt?: string; at: string }
   | { type: 'editExpense'; expenseId: string; changes: ExpenseChanges }
   | { type: 'deleteExpense'; expenseId: string }
   | { type: 'deleteReceipt'; expenseId: string }
   /** Anyone records that `fromUser` (default: me) paid `toUser`; it counts at once. */
   // `id`: as an expense's.
-  | { type: 'recordPayment'; id: string; toUser: string; amountAgorot: number; fromUser?: string }
+  | {
+      type: 'recordPayment';
+      id: string;
+      toUser: string;
+      amountAgorot: number;
+      fromUser?: string;
+      at: string;
+    }
   | { type: 'deletePayment'; paymentId: string }
   | { type: 'approveMember' | 'declineMember' | 'removeMember'; userId: string }
   /** Organizers make an active member an organizer, or another organizer a regular member. */
@@ -295,6 +304,63 @@ function addIngredients(
   return { ...data, items };
 }
 
+/** `categories` with a new one last on its list, unless it is there. */
+function withCategory(
+  categories: TripData['categories'],
+  category: Omit<TripData['categories'][number], 'position'>,
+): TripData['categories'] {
+  if (categories.some((c) => c.id === category.id)) return categories;
+  const positions = categories.filter((c) => c.list === category.list).map((c) => c.position);
+  return [...categories, { ...category, position: Math.max(-1, ...positions) + 1 }];
+}
+
+/** The trip with a new item as the API will make it, with its category and my claim on it. */
+function addItem(
+  data: TripData,
+  action: Extract<Action, { type: 'addItem' }>,
+  me: string,
+): TripData {
+  // There already: the trip was loaded again after the API took it.
+  if (data.items.some((i) => i.id === action.id)) return data;
+  const { item, newCategory, runId } = action;
+  let { categories } = data;
+  let categoryId = item.categoryId ?? undefined;
+  if (newCategory) {
+    const named = categories.find(
+      (c) => c.list === item.list && c.name.toLowerCase() === newCategory.name.toLowerCase(),
+    );
+    categoryId = named?.id ?? newCategory.id;
+    if (!named) categories = withCategory(categories, { ...newCategory, list: item.list });
+  }
+  const people = peopleComing(activeMemberIds(data.members), data.rides?.companions);
+  const positions = data.items.filter((i) => i.list === item.list).map((i) => i.position);
+  const added: TripData['items'][number] = {
+    id: action.id,
+    list: item.list,
+    name: item.name,
+    kind: item.kind,
+    quantityNeeded: item.perPeople ? neededFor(item.perPeople, people) : item.quantityNeeded,
+    position: Math.max(-1, ...positions) + 1,
+    ...(item.perPeople && { perPeople: item.perPeople }),
+    ...(categoryId && { categoryId }),
+    ...(item.displayQty && { displayQty: item.displayQty }),
+    ...(item.mealId && { mealId: item.mealId }),
+    createdBy: me,
+    createdAt: action.at,
+  };
+  // In the store it joins my run whole; otherwise I take what I asked for, up to what's needed.
+  const quantity = runId ? added.quantityNeeded : Math.min(action.claim, claimCap(added, [], me));
+  return {
+    ...data,
+    categories,
+    items: [...data.items, added],
+    claims:
+      quantity > 0
+        ? [...data.claims, { itemId: added.id, userId: me, quantity, ...(runId && { runId }) }]
+        : data.claims,
+  };
+}
+
 /** `cooks` with who joins and without who leaves; joining wins, as in the API. */
 const withCooks = (cooks: string[], { add, remove }: CookChanges) => [
   ...new Set([...cooks.filter((id) => !remove.includes(id)), ...add]),
@@ -332,9 +398,9 @@ function withNeeds(data: TripData): TripData {
 }
 
 /**
- * The trip as it will be once the API accepts `action`, shown right away (optimistic update).
- * Changes that need a server-made id (new items, categories, expenses, payments) wait for the API
- * instead; a meal's ingredients show at once, under ids of the app's own (`isPending`).
+ * The trip as it will be once the API accepts `action`, shown right away (optimistic update). New
+ * rows go in under the ids the action made; balances and transfers wait for the API. Ingredients
+ * typed on a meal get their ids from the API, so until then theirs stand in (`isPending`).
  */
 export function applyAction(data: TripData, action: Action, me: string): TripData {
   return withNeeds(changedBy(data, action, me));
@@ -348,6 +414,36 @@ function changedBy(data: TripData, action: Action, me: string): TripData {
   switch (action.type) {
     case 'addIngredients':
       return addIngredients(data, action, me);
+    case 'addItem':
+      return addItem(data, action, me);
+    case 'addCategory': {
+      const { id, list, name, color } = action;
+      const category = { id, list, name, ...(color != null && { color }) };
+      return { ...data, categories: withCategory(data.categories, category) };
+    }
+    case 'addExpense': {
+      const { itemId, parts, weights, spentOn, ...expense } = action.expense;
+      if (data.expenses.some((e) => e.id === expense.id)) return data;
+      const added: TripData['expenses'][number] = {
+        ...expense,
+        // The item shows as bought at once.
+        itemIds: itemId ? [itemId] : [],
+        itemCount: itemId ? 1 : 0,
+        ...(parts?.length && { parts }),
+        ...(weights && Object.keys(weights).length > 0 && { weights }),
+        ...(spentOn && { spentOn }),
+        createdBy: me,
+        createdAt: action.at,
+        hasReceipt: false,
+      };
+      return { ...data, expenses: [...data.expenses, added] };
+    }
+    case 'recordPayment': {
+      const { id, fromUser = me, toUser, amountAgorot, at } = action;
+      if (data.payments.some((p) => p.id === id)) return data;
+      const payment = { id, fromUser, toUser, amountAgorot, createdBy: me, createdAt: at };
+      return { ...data, payments: [...data.payments, payment] };
+    }
     case 'setClaim': {
       const item = data.items.find((i) => i.id === action.itemId);
       if (!item) return data;

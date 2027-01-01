@@ -94,7 +94,7 @@ export function MoneyTab({
     if (recording.current) return;
     recording.current = true;
     const sent = { id: newId(), fromUser, toUser, amountAgorot };
-    const action: Action = { type: 'recordPayment', ...sent };
+    const action: Action = { type: 'recordPayment', ...sent, at: new Date().toISOString() };
     awaitAnswer(action, {
       onSaved: (payment) => {
         const id = (payment as { id?: string } | undefined)?.id;

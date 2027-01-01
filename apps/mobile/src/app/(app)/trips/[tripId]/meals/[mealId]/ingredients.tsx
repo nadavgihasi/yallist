@@ -126,6 +126,7 @@ function Ingredients({ data, meal, close }: { data: TripData; meal: Meal; close:
       item,
       claim: 0,
       newCategory: newCategory ? { id: newId(), name: newCategory } : undefined,
+      at: new Date().toISOString(),
     });
     setNote(undefined);
     setFlash({ name: item.name });

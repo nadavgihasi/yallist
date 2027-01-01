@@ -267,16 +267,17 @@ export function ExpenseForm({
         ...(Object.keys(usedWeights).length > 0 && { weights: usedWeights }),
       };
       const added = { id: kept.id, ...fields, ...uneven, itemId };
-      // Once the API answers, the money tab scrolls to it and marks it.
+      // The money tab scrolls to it and marks it.
       requestReveal(data.trip.id, {
         kind: 'expense',
         description: fields.description,
         amountAgorot: agorot,
         before: data.expenses.map((e) => e.id),
       });
-      // The list shows it only once the API answers, so say it went through, and what it costs me.
+      // Its row shows before the API answers, so say when it went through, and what it costs me.
       const mine = owedFor(me);
-      sendDraft(act, kept, { type: 'addExpense', expense: added, receipt }, (answer) => {
+      const at = new Date().toISOString();
+      sendDraft(act, kept, { type: 'addExpense', expense: added, receipt, at }, (answer) => {
         const said = () =>
           showToast(
             mine

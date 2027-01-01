@@ -50,6 +50,7 @@ export default function AddItem() {
             id: ids.item,
             item,
             claim: claim ? item.quantityNeeded : 0,
+            at: new Date().toISOString(),
             newCategory: newCategory ? { id: ids.category, name: newCategory } : undefined,
           },
           onlineManager.isOnline(),

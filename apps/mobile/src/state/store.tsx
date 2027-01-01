@@ -13,6 +13,7 @@ import { forgetKeptPhotos } from '@/lib/useKeptPhoto';
 import { CACHE_BUSTER, isPersisted } from './cacheBuster';
 import { clearDrafts } from './moneyDrafts';
 import type { Me } from './types';
+import { withoutWaiting } from './waiting';
 
 /**
  * The session (bearer token and user, in AsyncStorage: localStorage on web) and the API data
@@ -39,7 +40,12 @@ export const queryClient = new QueryClient({
 
 // One object: the provider restores the cache again whenever this changes.
 const persistOptions = {
-  persister: createAsyncStoragePersister({ storage: AsyncStorage, key: 'yallist/cache' }),
+  persister: createAsyncStoragePersister({
+    storage: AsyncStorage,
+    key: 'yallist/cache',
+    serialize: (client) =>
+      JSON.stringify(withoutWaiting(client, queryClient.getMutationCache().getAll())),
+  }),
   maxAge: WEEK,
   // Keyed on the shape of the cached data, not the build: an update keeps the saved trips unless
   // that shape changed (then the old cache is dropped rather than restored in a stale shape).

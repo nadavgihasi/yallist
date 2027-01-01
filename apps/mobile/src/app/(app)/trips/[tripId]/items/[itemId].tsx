@@ -200,6 +200,7 @@ function ItemSheetBody({
     onClose(() =>
       act({
         type: 'addExpense',
+        at: new Date().toISOString(),
         expense: {
           id: newId(),
           itemId: item.id,

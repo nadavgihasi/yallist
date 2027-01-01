@@ -79,7 +79,12 @@ function Form({ data, draft }: { data: TripData; draft?: PaymentDraft }) {
       const typed = { kind: 'payment' as const, tripId, refused: false, from, to, amount };
       const values = { fromUser: from, toUser: to, amountAgorot: agorot };
       const record = (id: string, saved: (answer: unknown) => void) =>
-        sendDraft(act, { ...typed, id }, { type: 'recordPayment', id, ...values }, saved);
+        sendDraft(
+          act,
+          { ...typed, id },
+          { type: 'recordPayment', id, ...values, at: new Date().toISOString() },
+          saved,
+        );
       const said = () => showToast(he.money.recordedToast(formatShekel(agorot)), 'success');
       record(draft?.id ?? newId(), (answer) => {
         const first = answer as Partial<typeof values>;

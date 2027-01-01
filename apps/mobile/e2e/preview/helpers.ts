@@ -36,6 +36,8 @@ export async function addItem(page: Page, name: string) {
   await page.locator('#trip-add').click();
   await page.locator('#item-form-name').fill(name);
   await page.locator('#item-form-save').click();
+  // The row shows at once: the sheet closes only when the API has it.
+  await expect(page.locator('#item-form-name')).toHaveCount(0);
   await expect(page.getByText(name, { exact: true }).filter({ visible: true })).toBeVisible();
 }
 

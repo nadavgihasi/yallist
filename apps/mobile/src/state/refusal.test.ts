@@ -26,10 +26,20 @@ describe('refusalText', () => {
     [{ type: 'setInCart', itemId: 'i', inCart: true }, he.errors.runOver],
     [{ type: 'cancelRun', runId: 'r' }, he.errors.runOver],
     [
-      { type: 'addItem', id: 'i', item: { ...item, categoryId: null }, claim: 0, runId: 'r' },
+      {
+        type: 'addItem',
+        id: 'i',
+        item: { ...item, categoryId: null },
+        claim: 0,
+        runId: 'r',
+        at: 'now',
+      },
       he.errors.runOver,
     ],
-    [{ type: 'addItem', id: 'i', item: { ...item, categoryId: null }, claim: 0 }, he.errors.failed],
+    [
+      { type: 'addItem', id: 'i', item: { ...item, categoryId: null }, claim: 0, at: 'now' },
+      he.errors.failed,
+    ],
     [{ type: 'deleteItem', itemId: 'i' }, he.errors.failed],
   ])('says why %o was refused as a conflict', (action, text) => {
     expect(refusalText(action, 409)).toBe(text);

@@ -112,6 +112,7 @@ function ShopRunBody({
       item: { list: 'buy', name, kind: 'single', quantityNeeded: 1, categoryId: null },
       claim: 0,
       runId,
+      at: new Date().toISOString(),
     });
   };
   // The run disappears at once, and with it this screen.

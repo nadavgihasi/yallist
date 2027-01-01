@@ -21,6 +21,7 @@ const add = {
   id: 'i1',
   item: { list: 'bring', name: 'אוהל', kind: 'single', quantityNeeded: 1, categoryId: null },
   claim: 0,
+  at: '2026-11-01T10:00:00.000Z',
 } satisfies Action;
 
 describe('saved', () => {

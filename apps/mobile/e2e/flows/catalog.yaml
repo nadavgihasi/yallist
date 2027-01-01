@@ -20,5 +20,8 @@ tags: [items]
 - tapOn: מנגל
 - tapOn:
     id: item-form-save
+# The row shows at once: the sheet closes only when the API has it.
+- assertNotVisible:
+    id: item-form-name
 - assertVisible: מנגל
 - assertVisible: בישול ועל האש

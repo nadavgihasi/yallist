@@ -71,6 +71,9 @@ async function losable(page: Page, path: string) {
   return (on: boolean) => void (lost = on);
 }
 
+/** The app sends a change with no answer again for about 15 s before it gives the draft back. */
+const GIVEN_UP = { timeout: 45_000 };
+
 test('an expense whose answer got lost is saved once, as it was corrected', async ({ page }) => {
   await signIn(page, 'Dana');
   await newTrip(page, 'Kinneret');
@@ -83,7 +86,7 @@ test('an expense whose answer got lost is saved once, as it was corrected', asyn
   await page.locator('#expense-what').fill('Ice');
   lose(true);
   await page.locator('#expense-save').click();
-  await page.locator('#toast-action').click();
+  await page.locator('#toast-action').click(GIVEN_UP);
   await page.locator('#expense-amount').fill('130');
   lose(false);
 
@@ -129,7 +132,7 @@ test('an edit whose answer got lost can be put back as it was', async ({ page })
   await page.locator('#expense-amount').fill('120');
   lose(true);
   await page.locator('#expense-save').click();
-  await page.locator('#toast-action').click();
+  await page.locator('#toast-action').click(GIVEN_UP);
   // The ₪120 did arrive. Back at ₪100 there seems to be nothing to send, and there is.
   await page.locator('#expense-amount').fill('100');
   lose(false);
@@ -174,7 +177,7 @@ test('a shop whose answer got lost keeps the split it was corrected to', async (
   const lose = await losable(page, 'runs/[\\w-]+/finish');
   lose(true);
   await page.locator('#shop-finish-save').click();
-  await page.locator('#toast-action').click();
+  await page.locator('#toast-action').click(GIVEN_UP);
   await expect(amount).toHaveValue('100');
 
   // It did arrive, split between both. Noa isn't in it after all, and it was ₪130.
@@ -243,7 +246,7 @@ test('a refused payment can be sent again, or thrown away', async ({ page, brows
   await page.locator('#payment-amount').fill('11');
   lose(true);
   await page.locator('#payment-save').click();
-  await page.locator('#toast-action').click();
+  await page.locator('#toast-action').click(GIVEN_UP);
   await page.locator('#payment-amount').fill('12');
   lose(false);
   let removable = false;

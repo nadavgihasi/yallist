@@ -9,7 +9,7 @@ export type Reveal =
   /** Item names are unique on a list, and the name stays while the item's id goes from a
    *  placeholder to the server's. */
   | { kind: 'item'; list: ListKind; name: string }
-  /** An expense shows once the API answers: the first one like it that wasn't there before. */
+  /** An expense's id isn't asked for: the first one like it that wasn't there before. */
   | { kind: 'expense'; description: string; amountAgorot: number; before: readonly string[] }
   /** A meal: on the meals page, which only takes these. Its id is the app's, so it never changes. */
   | { kind: 'meal'; id: string };
@@ -54,7 +54,7 @@ export function revealTarget(
   return expense && { tab: 'money', key: expenseKey(expense.id) };
 }
 
-/** How long a request waits for its row: an expense offline may never come. */
+/** How long a request waits for its row: one the API refuses never stays. */
 const WAIT_MS = 15_000;
 
 let pending: { tripId: string; reveal: Reveal; until: number } | undefined;

@@ -14,6 +14,7 @@ test('the evening before: ticks off what is mine, and takes a tick back', async 
   await page.getByRole('radio', { name: /^לכל אחד/ }).click();
   await page.locator('#item-form-save').click();
   // Adding it opens my list: a tap on another tab before that would be lost.
+  await expect(page.locator('#item-form-name')).toHaveCount(0);
   await expect(page.getByText('Towel').filter({ visible: true }).last()).toBeVisible();
   await expect(page.getByText(/^ארזת 0 מתוך 2/)).toBeVisible();
   await page.locator('#trip-tab-buy').last().click();

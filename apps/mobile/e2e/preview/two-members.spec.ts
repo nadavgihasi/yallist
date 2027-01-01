@@ -740,13 +740,12 @@ test('a claim that never left the phone puts no postcard up', async ({ page: dan
   await noa.close();
   await context.setOffline(false);
 
-  // Opened again while the API can't be reached: the saved copy looks covered.
+  // Opened again while the API can't be reached: the saved copy holds only what the API has.
   const again = await context.newPage();
   await again.route(`${API_URL}/**`, (route) => route.abort());
   await again.goto(url);
-  await expect(again.locator('#covered-row-faces')).toBeVisible();
-  await again.waitForTimeout(8000);
-  await expect(again.locator('#covered-postcard')).toHaveCount(0);
+  await expect(again.locator('#trip-hero-missing')).toBeVisible();
+  await expect(again.locator('#covered-row-faces')).toHaveCount(0);
 
   await again.unroute(`${API_URL}/**`);
   await expect(async () => {
