@@ -173,6 +173,14 @@ From 600 to 767px high, as on a small laptop, the panel has less in it, and noth
 - The last debt closes: everyone stands on the horizon, the sky turns to evening and "הוצאה חדשה" becomes the filled button (about 1.2s, once). Next time the screen opens on the calm horizon by day.
 - Reduced motion: everything is in its final place, with a 150ms fade. No loops and nothing animated per row while scrolling.
 
+## What the build must not lose
+
+Checked in real screenshots at 390px, screen by screen. From the critic's last look at the drawings, which passed on everything.
+
+- **The sun is big and sets behind the hills.** Home: a 208px disc with a 279px halo and an "8" about 116px high. Trip: a 132px disc, with the number about 74px high. Eight days ahead the hills cover about an eighth of the disc, and it sinks as the trip nears. It fails if the sun is a whole circle that floats, or if the number shrinks. The glow is a real gradient, with no bands.
+- **People and the tent live in the landscape.** Faces follow the curve of the hill along the dotted path, never a straight row, each with a white ring, or a yellow face sinks into the glow. In the money picture I stand on the peak. The tent breaks out above the tab bar, over the active tab, and the bar keeps its wavy top. It fails if anything is clipped or a wave turns into a straight edge.
+- **Heavy type on quiet paper, with one violet.** Titles are Rubik Black (900), never bold (700) as a fallback. The page is paper (`#F6F2EA`), never white. One filled violet button a screen. It fails if "אני אביא" turns violet on every row.
+
 ## The five tasks, in taps from home
 
 Baseline: measured in today's app (organizer / guest). After: counted on the drawings, not yet tested. Typing isn't counted.
