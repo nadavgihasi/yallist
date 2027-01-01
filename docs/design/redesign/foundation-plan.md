@@ -10,9 +10,9 @@ For the backlog item `redesign-foundation`. The look is in [direction.md](direct
 
 | Screen                                                            | In foundation                                                                                                                      | Waits                                                                                                                               |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Trip (הטיול)                                                      | Scene, sun, collapsing header, nav bar, the panel on wide; today's plan, today, recap, rides and readiness blocks as rows on paper | `redesign-trip`: one white card with my own gap and one item to take (three on wide), their order; the evening scene once it's over |
+| Trip (הטיול)                                                      | Scene, sun, collapsing header, nav bar, the panel on wide; today's plan, today, recap, rides and readiness blocks as rows on paper | `redesign-trip`: one white card with my own gap and one item to take (three on wide), their order; the evening scene once it's over; on wide, the one lead of the evening before, the days and after |
 | List                                                              | Strip, nav bar, one segment row (להביא, לקנות, אצלי), new rows, field-shaped add button that opens today's form                    | `redesign-lists`: חסר, the sentence headline, folding, ••• menu, typing in the field, walking friends, evening                      |
-| Money                                                             | Strip, nav bar, action bar, today's two views as segments                                                                          | `redesign-money`: the headline, hills and water (on wide, in the panel), transfers, one page without segments                       |
+| Money                                                             | Strip, nav bar, action bar, today's two views as segments                                                                          | `redesign-money`: the headline, hills and water (on wide, in the panel), transfers, one page without segments; "המצב של כולם" closed while I owe, on wide too                       |
 | People (החברים)                                                   | Strip, nav bar, rows; also gets "change cover" from the old header                                                                 | Its own item                                                                                                                        |
 | Home                                                              | Logo row, paper rows, `Cover` without outline, action bar                                                                          | `redesign-home`: the full scene and its rows; on wide the panel, with "לטיול" filled under the trip's name                          |
 | Bag, shopping, meals, profile, new trip, feedback, delete account | `ScreenHeader`, paper rows, action bar                                                                                             | Their own items                                                                                                                     |
@@ -21,7 +21,7 @@ For the backlog item `redesign-foundation`. The look is in [direction.md](direct
 
 The shared layer reaches all of these because old names are **deleted, not aliased**: TypeScript then lists every place left. Later items change what is on a screen, never how a button looks.
 
-**Wide, so that nothing looks half done.** The foundation builds one form of the panel, the trip's cover with its sun, and shows it on all four places. Money keeps its numbers in the content, as today, until `redesign-money` gives the panel its hills and water with my number. A trip that ended keeps its cover, with the disc half set and no words on it, until `redesign-trip` draws the evening form (phone and panel); `redesign-lists` reuses that when everything is covered. Home has no scene on any width until `redesign-home`.
+**Wide, so that nothing looks half done.** The foundation builds one form of the panel, the trip's cover with its sun, and shows it on all four places. Money keeps its numbers in the content, as today, until `redesign-money` gives the panel its hills and water with my number. A trip that ended keeps its cover, with the disc half set and no words on it, until `redesign-trip` draws the evening form (phone and panel); `redesign-lists` reuses that when everything is covered. Home has no scene on any width until `redesign-home`. On the evening before, the days and after, הטיול shows today's blocks in two equal columns, with no lead, until `redesign-trip`.
 
 ## 2. Component APIs
 
@@ -48,7 +48,8 @@ variant: 'solid' | 'pill' | 'text' | 'danger'; size: 'md' (44) | 'lg' (52)
 
 // components/Rows.tsx: replaces Card and ListGroup.
 <Group title? count? action? gap?>          // rows on paper under a section heading; no box
-<Row start? title quantity? caption? end? onPress? minHeight={58}>   // two targets: the row, and `end`
+<Row start? title quantity? caption? end? onPress? expanded? minHeight={58}>   // two targets: the row, and `end`.
+                                           // `expanded`: the row opens in place, with a chevron ("המצב של כולם")
 <NextCard>                                 // the one white card; radius 24, no outline
 <Box>                                      // a `ground` box inside a sheet
 <RadioGroup label value onChange>          // equal people, one button under them acts on the chosen one
@@ -70,7 +71,8 @@ variant: 'solid' | 'pill' | 'text' | 'danger'; size: 'md' (44) | 'lg' (52)
                                            // top: the arrow (home: the logo). children: on the night ground
 
 // features/trip/TripHeader.tsx
-<TripHeader place trip days scrollY collapsed onBack onInvite? />
+<TripHeader place trip days scrollY collapsed onBack action? />   // action: { label, icon, onPress }.
+                                           // The invitation; redesign-trip changes it to הוצאה and סיכום לקבוצה
 ```
 
 Old to new, as one mechanical pass that can be repeated after a merge:
@@ -109,8 +111,11 @@ View (flex 1, ground)
 - The status bar is light only over bonfire's open scene.
 - **Wide, from 744px** (`useWide()` in `theme/breakpoint.ts`; `useBreakpoint` stays for sheets). No collapsing header and no `Strip`: `Panel` is the only picture, full height at the start side, 290px wide, 340 from 1024 ([a4-wide.png](a4-wide.png)). It has the arrow, the title and dates, the sun, then the vertical `NavBar` and the invitation on a night ground 314px high. Only the paper beside it scrolls.
 - The first heading on the paper is level with the trip's name, 62px from the top. In the foundation הטיול has two columns from 1024px; the list, money and people are one column of at most 640px under their place's name in `headline`, with the `ActionBar` at its foot. Their own items bring the second column, and `redesign-money` moves its action beside "הוצאות".
+- What those items draw on wide, so that nothing here blocks it:
+  - **Money** ([a4-money-wide.png](a4-money-wide.png)). When I owe: my white card, then "המצב של כולם" as one closed row, balances and other people's transfers inside it, as on the phone. When I'm owed: the transfers and WhatsApp show, and only "היתרה של כל אחד" is a closed row. Both are a `Row` with `expanded`.
+  - **The evening before, the days, after** ([a4-days-wide.png](a4-days-wide.png)). One lead in `wideLead` on the line of the trip's name, with what belongs to it in a wide column, and a second column of 356px with a 24px gap. Tablet: the same order in one column. So the page's columns take a width for the second one; they aren't always equal.
 - `redesign-home` reuses `Panel`: the logo instead of the arrow, "לטיול" filled right under the name, and a ground of 146px with only the faces and the head count ([a4-home-wide.png](a4-home-wide.png)). When the trip opens from there, the ground rises to 314 and the places fade in.
-- A window under 600px high (a phone on its side) gets the phone layout. From 600 to 767px high, as on a small laptop, the panel follows "Low windows" in direction.md ([a4-low.png](a4-low.png)): rows of 44px on a ground of 206, `hz = height - 298` (270 in money, 184 on home), and the disc's radius comes from what is left under the dates. The invitation moves to the arrow's line, so it is one element with two places.
+- A window under 600px high (a phone on its side) gets the phone layout. From 600 to 767px high, as on a small laptop, the panel follows "Low windows" in direction.md ([a4-low.png](a4-low.png)): rows of 44px on a ground of 206, `hz = height - 298` (270 in money, 184 on home), and the disc's radius comes from what is left under the dates. The panel's action (the invitation, "הוצאה" or "סיכום לקבוצה") moves to the arrow's line, so it is one element with two places.
 
 ### Tried on the web
 
@@ -202,7 +207,7 @@ Each is one Engineer session, passes the four checks and works when run. Commits
 
 1. `theme/index.ts`: `fonts.black`, `colors.scene`, `motion.sun`, `space.screen` 20 and `radius.card` 24 as in section 2; `size.buttonLg` (56) becomes `size.button` (52), and `size.buttonSm` stays. `colors.illustration`, `hairline` and `surface` stay for now: commit 3 removes the last two.
 2. `app/_layout.tsx`: load `Rubik_900Black` from `@expo-google-fonts/rubik/900Black`, like the other three.
-3. The styles. Rename in every user (72 files, found by TypeScript) and delete the old names. Title and heading tracking stays about -1% of the size.
+3. The styles. Rename in every user (72 files, found by TypeScript) and delete the old names. `headline` and `tripTitle` have a `letterSpacing` of -1% of their size, `wideLead` -1; `label` keeps its own, and the rest have none.
 
 | New                                      | Size/line, weight           | Was                                 |
 | ---------------------------------------- | --------------------------- | ----------------------------------- |
@@ -210,11 +215,12 @@ Each is one Engineer session, passes the four checks and works when run. Commits
 | `section`, `sectionSm`                   | 18/24 and 16/22, 800        | `sectionTitle`                      |
 | `row`, `action`, `button`                | 17/22, 15/22 and 17/24, 700 | `itemTitle`, `buttonSm`, `buttonLg` |
 | `tripTitle.lg`, `.md`, `.sm`             | 36/38, 27/31 and 22/26, 900 | new; first used in commit 8         |
+| `wideLead.lg`, `.sm`                     | 48/54 and 36/38, 900        | new; first used in `redesign-trip`  |
 | `nextStep`                               | 20/25, 800                  | new; also correct DESIGN.md's 22/27 |
 | `body`, `bigNumber`                      | 16/22, 400; 52/58, 900      | same names                          |
 | `caption`, `label`, `stat`, `stepNumber` | as today                    | same names                          |
 
-Show every style in `/dev/components`. Test: `theme/theme.test.ts`, with `react-native` mocked as in `lib/tripInviteUrl.test.ts`, checks 4.5:1 for `ink`, `inkMuted`, `primary`, `primaryStrong`, `brandStrong` and `owed` on `ground` and on `card`, for `onPrimary` on `primary`, and for white and `scene.tent` on `scene.night`. `inkFaint` is for placeholders and isn't checked. Look at: no fallback font on web or Android; names, now 17px, that wrap at 320px.
+Show every style in `/dev/components`. Test: `theme/theme.test.ts`, with `react-native` mocked as in `lib/tripInviteUrl.test.ts`, checks 4.5:1 for `ink`, `inkMuted`, `primary`, `primaryStrong`, `brandStrong` and `owed` on `ground` and on `card`, for `onPrimary` on `primary`, and for white and `scene.tent` on `scene.night`. `inkFaint` is for placeholders and isn't checked. Look at: no fallback font on web; names, now 17px, that wrap at 320px. Android's font is checked on the phone in commit 8 and doesn't hold this one up. `sectionTitle` becomes `section` everywhere; `sectionSm` has no user until commit 3. Sizes that a screen sets over a style stay until the commit that owns that screen.
 
 **2. Tap, buttons, focus.** `Tap`, `PillButton`, `Surface`, `Segments`, `lib/a11y.ts`, `lib/open.ts`, `Chips`, `Controls`, `CheckRow`, the 20 files with `accessibilityState` and 6 with `hitSlop`, the 32 with `router.push`, `public/index.html`. Tests: the lock with a fake clock; `a11y`; a preview test that double clicks "new expense" and finds one form. Look at: every button state on paper and on white, focus ring by keyboard.
 
