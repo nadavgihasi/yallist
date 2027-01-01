@@ -510,6 +510,8 @@ export function useTripAction(tripId: string) {
       try {
         return await send(tripId, action);
       } catch (error) {
+        // Failed after they signed out: the next person isn't told that it waits.
+        if (sent.token !== sessionToken()) throw new SessionChanged();
         const status = statusOf(error);
         if (sent.lost && doneBefore(action, status)) return undefined;
         // Starting a run is not repeated: its sheet waits for the answer, and the repeat of one

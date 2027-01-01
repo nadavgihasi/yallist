@@ -47,7 +47,7 @@ Checked in `@tanstack/query-core` 5.104.5:
    - Home (`app/(app)/index.tsx`) and the trip (`trips/[tripId]/index.tsx`): with no data and `fetchStatus === 'paused'`, the offline state instead of the skeleton. Its button calls `checkConnection()` and `refetch()`.
 10. `uploadReceipt` refetches the trip only after the changes that wait, and always: a change's own refetch may have left before the photo was attached.
 11. One message per loss, `he.drafts.waiting`, whatever the change was: without it a change that waits looks saved.
-12. A new expense or payment can't be edited or deleted until it's sent (`isOnItsWay`). QA found that, refused, it came back beside its correction, and fixing both recorded the money twice.
+12. An expense or payment can't be edited or deleted while it, or an edit of it, is on its way (`isOnItsWay`), also from its item's sheet. QA found that, refused, it came back beside its correction, and fixing both recorded the money twice.
 
 ### Cut from the old plan
 

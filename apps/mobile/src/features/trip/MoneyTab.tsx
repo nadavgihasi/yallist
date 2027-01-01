@@ -1,7 +1,7 @@
 import { useIsMutating } from '@tanstack/react-query';
 import { formatShekel } from '@yallist/domain';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
@@ -17,6 +17,7 @@ import { formatMoment, today } from '@/lib/dates';
 import { newId } from '@/lib/newId';
 import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
+import { isOnItsWay, subscribeDrafts } from '@/state/moneyDrafts';
 import { useReceiptUpload } from '@/state/receipts';
 import type { Action } from '@/state/reducer';
 import { awaitAnswer, tripKey, useTripAction } from '@/state/trips';
@@ -602,6 +603,7 @@ function ReceiptButton({
   expense: TripData['expenses'][number];
 }) {
   const upload = useReceiptUpload(expense.id);
+  const onItsWay = useSyncExternalStore(subscribeDrafts, () => isOnItsWay(expense.id));
   const percent = Math.round((upload?.progress ?? 0) * 100);
   const label = upload
     ? upload.failed
@@ -620,6 +622,8 @@ function ReceiptButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={4}
+      // Not sent yet: there is nothing to attach a photo to.
+      disabled={onItsWay && !expense.hasReceipt}
       {...testId('expense-receipt')}
       onPress={() =>
         router.push({

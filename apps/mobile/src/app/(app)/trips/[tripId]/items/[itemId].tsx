@@ -9,7 +9,7 @@ import {
   type Item,
 } from '@yallist/domain';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AmountField, Input, fieldStyles } from '@/components/Fields';
@@ -31,6 +31,7 @@ import { he } from '@/i18n/he';
 import { newId } from '@/lib/newId';
 import { testId } from '@/lib/testId';
 import { isPending } from '@/state/reducer';
+import { isOnItsWay, subscribeDrafts } from '@/state/moneyDrafts';
 import { useMe } from '@/state/store';
 import { useTripAction, useTripQuery } from '@/state/trips';
 import type { TripData } from '@/state/types';
@@ -153,9 +154,12 @@ function ItemSheetBody({
   // are deleted.
   const shared = !!expense && (purchasedCount(expense) > 1 || !!expense.parts?.length);
   // `each` items are everyone's own purchase, so they aren't priced as one shared expense.
-  const canPrice = isBuy && item.kind !== 'each' && (mine > 0 || !!expense) && !shared;
+  // From the expense form, and not sent yet: changed only once it is.
+  const onItsWay = useSyncExternalStore(subscribeDrafts, () => !!expense && isOnItsWay(expense.id));
+  const canPrice = isBuy && item.kind !== 'each' && (mine > 0 || !!expense) && !shared && !onItsWay;
   const expenseEdit =
     expense &&
+    !onItsWay &&
     amount &&
     shares.length > 0 &&
     (amount !== expense.amountAgorot ||
@@ -243,7 +247,10 @@ function ItemSheetBody({
               onPress={saveBought}
             />
           )}
-          {expense && !shared && (
+          {expense && !shared && onItsWay && (
+            <Text style={styles.onItsWay}>{he.drafts.onItsWay}</Text>
+          )}
+          {expense && !shared && !onItsWay && (
             <PillButton
               label={he.item.unmarkBought}
               variant="quiet"
@@ -382,6 +389,7 @@ function chipFg(tone: keyof typeof TONE_COLOR) {
 }
 
 const styles = StyleSheet.create({
+  onItsWay: { ...type.caption, color: colors.inkMuted },
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',

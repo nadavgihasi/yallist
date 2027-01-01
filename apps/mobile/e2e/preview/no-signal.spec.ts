@@ -69,3 +69,39 @@ test('an expense whose answer got lost once is saved once', async ({ page }) => 
   await expect(page.locator('#expense-row')).toHaveCount(1);
   await expect(page.locator('#money-draft')).toHaveCount(0);
 });
+
+test('an expense that waits is not changed from its item either, nor edited twice', async ({
+  page,
+}) => {
+  await signIn(page, 'Dana');
+  await newTrip(page, 'Kinneret');
+  const tripUrl = page.url();
+  await page.goto(`${tripUrl}?tab=buy`);
+  await addItem(page, 'Charcoal');
+  await page.goto(`${tripUrl}?tab=money`);
+  await expect(page.locator('#trip-add')).toBeVisible();
+  await page.route(`${API_URL}/**`, (route) => route.abort());
+  await page.locator('#trip-add').click();
+  await page.locator('#expense-amount').fill('100');
+  await page.getByRole('button', { name: 'Charcoal' }).filter({ visible: true }).click();
+  await page.locator('#expense-save').click();
+  await expect(page.locator('#expense-row')).toContainText('Charcoal');
+
+  await page.locator('#trip-tab-buy').click();
+  await item(page).click();
+  const held = page.getByText('עוד לא נשלח', { exact: false }).filter({ visible: true });
+  await expect(held).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ביטול הסימון כנקנה' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'סגירה' }).click();
+
+  await page.unroute(`${API_URL}/**`);
+  await expect(page.getByText(/^נשמר ·/)).toBeVisible({ timeout: 45_000 });
+  await page.locator('#trip-tab-money').click();
+  await page.route(`${API_URL}/**`, (route) => route.abort());
+  await page.locator('#expense-row').click();
+  await page.locator('#expense-edit').click();
+  await page.locator('#expense-amount').fill('120');
+  await page.locator('#expense-save').click();
+  await expect(page.locator('#expense-on-its-way')).toBeVisible();
+  await expect(page.locator('#expense-edit')).toHaveCount(0);
+});

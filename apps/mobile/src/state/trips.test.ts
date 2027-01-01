@@ -541,6 +541,16 @@ describe('with no signal', () => {
     },
   );
 
+  it('does not tell the next person that a change of the last one waits', async () => {
+    mocks.respond = () => {
+      mocks.token = 'theirs';
+      return noAnswer();
+    };
+    await watched({ ...cover }).done;
+    expect(mocks.showToast).not.toHaveBeenCalled();
+    expect(onlineManager.isOnline()).toBe(true);
+  });
+
   it('gives up on a request that fails again and again while the API answers', async () => {
     mocks.connectionLost = () => {};
     mocks.respond = noAnswer;

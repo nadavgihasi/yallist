@@ -109,14 +109,15 @@ describe('money drafts', () => {
     expect(findDraft('e2')).toMatchObject({ what: 'Ice', refused: true });
   });
 
-  it('holds a new row until the API answers, and not one that was saved before', () => {
+  it('holds a row until the API answers about it, or about an edit of it', () => {
     keepDraft(expenseDraft);
     keepDraft(paymentDraft);
-    keepDraft({ ...expenseDraft, id: 'e3', expenseId: 'e3' });
-    expect(['e1', 'p1', 'e3', 'other'].map(isOnItsWay)).toEqual([true, true, false, false]);
+    keepDraft({ ...expenseDraft, id: 'edit', expenseId: 'e3' });
+    expect(['e1', 'p1', 'e3', 'other'].map(isOnItsWay)).toEqual([true, true, true, false]);
     refuseDraft('e1');
     dropDraft('p1');
-    expect(['e1', 'p1'].map(isOnItsWay)).toEqual([false, false]);
+    refuseDraft('edit');
+    expect(['e1', 'p1', 'e3'].map(isOnItsWay)).toEqual([false, false, false]);
   });
 });
 

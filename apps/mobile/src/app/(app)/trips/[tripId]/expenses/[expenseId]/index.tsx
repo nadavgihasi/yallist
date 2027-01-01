@@ -219,7 +219,7 @@ function Detail({
       )}
 
       {/* There is nothing to attach a photo to yet. */}
-      {!onItsWay && <Receipt tripId={tripId} expense={expense} />}
+      {(!onItsWay || expense.hasReceipt) && <Receipt tripId={tripId} expense={expense} />}
     </Sheet>
   );
 }
