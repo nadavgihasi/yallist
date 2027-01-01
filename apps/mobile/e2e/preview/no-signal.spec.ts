@@ -24,6 +24,13 @@ test('changes made with no signal stay, and are saved once when it is back', asy
   await page.locator('#expense-save').click();
   await expect(page.getByText('אין חיבור. יישלח כשיחזור')).toBeVisible();
   await expect(page.locator('#expense-row')).toContainText('Ice');
+  // Not to be changed until it's sent: refused, both it and the correction would come back.
+  await page.locator('#expense-row').click();
+  await expect(page.locator('#expense-on-its-way')).toBeVisible();
+  await expect(page.locator('#expense-edit')).toHaveCount(0);
+  await expect(page.locator('#expense-delete')).toHaveCount(0);
+  await page.getByRole('button', { name: 'סגירה' }).click();
+  await expect(page.locator('#expense-on-its-way')).toHaveCount(0);
   await page.locator('#trip-tab-bring').click();
   await expect(item(page)).toBeVisible();
   await expect(page.locator('#item-release')).toBeVisible();

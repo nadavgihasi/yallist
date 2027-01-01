@@ -876,6 +876,8 @@ export const he = {
   drafts: {
     sending: 'שומרים…',
     waiting: 'אין חיבור. יישלח כשיחזור',
+    /** In place of the buttons that change or delete it. */
+    onItsWay: 'עוד לא נשלח. אחרי שיישלח אפשר יהיה לשנות או למחוק.',
     refused: {
       expense: 'ההוצאה לא נשמרה',
       payment: 'התשלום לא נרשם',

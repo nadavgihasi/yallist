@@ -428,7 +428,8 @@ describe('with no signal', () => {
     expect(refetches).not.toHaveLength(0);
     expect(refetches.every((r) => r.method === 'GET')).toBe(true);
     expect(first.told.onSaved).toHaveBeenCalledOnce();
-    expect(mocks.showToast).not.toHaveBeenCalled();
+    // Said once, not for each change that waits.
+    expect(vi.mocked(mocks.showToast).mock.calls).toEqual([[he.drafts.waiting]]);
     leave();
   });
 
@@ -461,7 +462,8 @@ describe('with no signal', () => {
     back();
     await Promise.all([first.done, second.done]);
     expect(shown()).toEqual(trip);
-    expect(mocks.showToast).toHaveBeenCalledTimes(statuses.filter((s) => s === 400).length);
+    const refusals = vi.mocked(mocks.showToast).mock.calls.filter(([, tone]) => tone === 'error');
+    expect(refusals).toHaveLength(statuses.filter((s) => s === 400).length);
   });
 
   const repeats: [Action, number][] = [
@@ -509,6 +511,7 @@ describe('with no signal', () => {
     const { told, done } = watched({ ...cover });
     await offline();
     mocks.token = 'theirs';
+    vi.mocked(mocks.showToast).mockClear();
     const theirs = { trip: { cover: 'beach' } };
     client.setQueryData(tripKey('t1'), theirs);
     mocks.respond = () => answer();
@@ -519,6 +522,24 @@ describe('with no signal', () => {
     expect(told.onError).not.toHaveBeenCalled();
     expect(mocks.showToast).not.toHaveBeenCalled();
   });
+
+  it.each([400, 401])(
+    'leaves the next person alone when a refusal comes late (%i)',
+    async (status) => {
+      client.setQueryData(tripKey('t1'), before);
+      mocks.respond = () => {
+        // Signed out while the request was on its way.
+        mocks.token = undefined;
+        client.removeQueries();
+        return answer(status);
+      };
+      const { told, done } = watched({ ...cover });
+      await done;
+      expect(client.getQueryData(tripKey('t1'))).toBeUndefined();
+      expect(told.onError).not.toHaveBeenCalled();
+      expect(mocks.showToast).not.toHaveBeenCalled();
+    },
+  );
 
   it('gives up on a request that fails again and again while the API answers', async () => {
     mocks.connectionLost = () => {};

@@ -79,6 +79,14 @@ export const allDrafts = () => drafts;
 
 export const findDraft = (id: string | undefined) => drafts.find((d) => d.id === id);
 
+/**
+ * Whether the expense or payment `id` is on screen only until the API takes it. It can't be edited
+ * or deleted meanwhile: refused, it comes back as a draft, and the correction would be a second
+ * one, recorded beside it.
+ */
+export const isOnItsWay = (id: string) =>
+  drafts.some((d) => d.id === id && !d.refused && !(d.kind === 'expense' && d.expenseId));
+
 /** Keeps `draft`, newest first, in place of the one it was reopened from. */
 export const keepDraft = (draft: MoneyDraft) =>
   set([draft, ...drafts.filter((d) => d.id !== draft.id)]);

@@ -1,6 +1,6 @@
 import { formatShekel } from '@yallist/domain';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
@@ -13,6 +13,7 @@ import { deriveTrip } from '@/features/trip/derive';
 import { he } from '@/i18n/he';
 import { formatMoment } from '@/lib/dates';
 import { testId } from '@/lib/testId';
+import { isOnItsWay, subscribeDrafts } from '@/state/moneyDrafts';
 import { useMe } from '@/state/store';
 import { useTrip, useTripAction } from '@/state/trips';
 import type { TripData } from '@/state/types';
@@ -47,6 +48,7 @@ function Detail({
   const act = useTripAction(data.trip.id);
   const view = deriveTrip(data, me);
   const [confirming, setConfirming] = useState(false);
+  const onItsWay = useSyncExternalStore(subscribeDrafts, () => isOnItsWay(payment.id));
 
   const remove = () =>
     close(() => {
@@ -69,7 +71,11 @@ function Detail({
       gap={space[5]}
       footer={
         view.mayDeletePayment(payment) &&
-        (confirming ? (
+        (onItsWay ? (
+          <Text style={styles.caption} {...testId('payment-on-its-way')}>
+            {he.drafts.onItsWay}
+          </Text>
+        ) : confirming ? (
           <View style={styles.confirm} {...testId('payment-confirm-delete')}>
             <Text style={styles.confirmTitle} accessibilityRole="alert">
               {he.payment.confirmTitle}

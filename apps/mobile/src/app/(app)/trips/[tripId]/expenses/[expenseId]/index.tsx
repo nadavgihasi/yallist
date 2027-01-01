@@ -1,6 +1,6 @@
 import { formatShekel } from '@yallist/domain';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
@@ -16,6 +16,7 @@ import { he, joinNames } from '@/i18n/he';
 import { ltr, rtl } from '@/lib/bidi';
 import { formatMoment, formatRange } from '@/lib/dates';
 import { testId } from '@/lib/testId';
+import { isOnItsWay, subscribeDrafts } from '@/state/moneyDrafts';
 import { useReceiptLink } from '@/state/receipts';
 import { useMe } from '@/state/store';
 import { useTrip, useTripAction } from '@/state/trips';
@@ -52,6 +53,7 @@ function Detail({
   const act = useTripAction(tripId);
   const view = deriveTrip(data, me);
   const [confirming, setConfirming] = useState(false);
+  const onItsWay = useSyncExternalStore(subscribeDrafts, () => isOnItsWay(expense.id));
   const mayChange = view.mayChange(expense);
   const lines = owedLines(expense, view.activeIds, me);
   const covered = coveredItems(expense, data.items);
@@ -73,7 +75,11 @@ function Detail({
       gap={space[5]}
       footer={
         mayChange &&
-        (confirming ? (
+        (onItsWay ? (
+          <Text style={styles.caption} {...testId('expense-on-its-way')}>
+            {he.drafts.onItsWay}
+          </Text>
+        ) : confirming ? (
           <View style={styles.confirm} {...testId('expense-confirm-delete')}>
             <Text style={styles.confirmTitle} accessibilityRole="alert">
               {he.expense.confirmTitle}
@@ -212,7 +218,8 @@ function Detail({
         </View>
       )}
 
-      <Receipt tripId={tripId} expense={expense} />
+      {/* There is nothing to attach a photo to yet. */}
+      {!onItsWay && <Receipt tripId={tripId} expense={expense} />}
     </Sheet>
   );
 }

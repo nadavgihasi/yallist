@@ -6,6 +6,7 @@ import {
   clearDrafts,
   dropDraft,
   findDraft,
+  isOnItsWay,
   keepDraft,
   refuseDraft,
   type ExpenseDraft,
@@ -106,6 +107,16 @@ describe('money drafts', () => {
     refuseDraft('e1', 'e2');
     expect(findDraft('e1')).toBeUndefined();
     expect(findDraft('e2')).toMatchObject({ what: 'Ice', refused: true });
+  });
+
+  it('holds a new row until the API answers, and not one that was saved before', () => {
+    keepDraft(expenseDraft);
+    keepDraft(paymentDraft);
+    keepDraft({ ...expenseDraft, id: 'e3', expenseId: 'e3' });
+    expect(['e1', 'p1', 'e3', 'other'].map(isOnItsWay)).toEqual([true, true, false, false]);
+    refuseDraft('e1');
+    dropDraft('p1');
+    expect(['e1', 'p1'].map(isOnItsWay)).toEqual([false, false]);
   });
 });
 

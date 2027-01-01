@@ -1,4 +1,5 @@
 import {
+  onlineManager,
   useIsMutating,
   useMutation,
   useMutationState,
@@ -514,6 +515,8 @@ export function useTripAction(tripId: string) {
         // Starting a run is not repeated: its sheet waits for the answer, and the repeat of one
         // that arrived would report my own items as taken.
         if (status !== undefined || action.type === 'startRun') throw error;
+        // Said once a loss, or a change that waits would look saved.
+        if (!sent.lost && onlineManager.isOnline()) showToast(he.drafts.waiting);
         sent.lost = true;
         connectionLost();
         tellWaiting();
@@ -533,8 +536,9 @@ export function useTripAction(tripId: string) {
     },
     onSuccess: (data, action) => answers.get(action)?.onSaved(data),
     onError: (error, action, context) => {
-      // Nothing of the previous person's is left to roll back or to say.
-      if (error instanceof SessionChanged) return;
+      // Nothing of the previous person's is left to roll back or to say, also when the refusal
+      // came after they signed out.
+      if (sends.get(action)?.token !== sessionToken()) return;
       if (context?.before) {
         // The changes waiting behind this one stay on screen, without it.
         const later = queryClient

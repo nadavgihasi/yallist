@@ -45,7 +45,9 @@ Checked in `@tanstack/query-core` 5.104.5:
 9. **Screens that would now wait for ever** on Android:
    - `networkMode: 'always'`, so they fail with their message as today: create, duplicate and delete trip (`state/trips.ts`), photo change and remove, delete account (`state/profile.ts`), `FeedbackForm.tsx`.
    - Home (`app/(app)/index.tsx`) and the trip (`trips/[tripId]/index.tsx`): with no data and `fetchStatus === 'paused'`, the offline state instead of the skeleton. Its button calls `checkConnection()` and `refetch()`.
-10. `uploadReceipt` skips its trip refetch while a change to that trip is pending: it would wipe it, and the last change refetches anyway.
+10. `uploadReceipt` refetches the trip only after the changes that wait, and always: a change's own refetch may have left before the photo was attached.
+11. One message per loss, `he.drafts.waiting`, whatever the change was: without it a change that waits looks saved.
+12. A new expense or payment can't be edited or deleted until it's sent (`isOnItsWay`). QA found that, refused, it came back beside its correction, and fixing both recorded the money twice.
 
 ### Cut from the old plan
 
