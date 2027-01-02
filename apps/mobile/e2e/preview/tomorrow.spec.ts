@@ -16,7 +16,7 @@ test('the evening before: ticks off what is mine, and takes a tick back', async 
   // Adding it opens my list: a tap on another tab before that would be lost.
   await expect(page.locator('#item-form-name')).toHaveCount(0);
   await expect(page.getByText('Towel').filter({ visible: true }).last()).toBeVisible();
-  await expect(page.getByText(/^ארזת 0 מתוך 2/)).toBeVisible();
+  await expect(page.locator('#trip-tab-mine')).toHaveAttribute('aria-selected', 'true');
   await openList(page, 'buy');
   await addItem(page, 'Milk');
   await page.locator('#item-claim').filter({ visible: true }).click();

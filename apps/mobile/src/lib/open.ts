@@ -54,13 +54,14 @@ export function movedOn() {
 /**
  * Whether this press is the second tap of a double tap whose first one opened another view: it was
  * meant for what stood there, not for what does now. Every `Tap` asks. A keyboard's press has no
- * place, and is never one.
+ * place, and a mouse is aimed: neither is ever one.
  */
-export function isEcho({ pageX, pageY }: Partial<Spot>) {
+export function isEcho({ pageX, pageY, pointerType }: Partial<Spot> & { pointerType?: string }) {
   const spot = pageX && pageY ? { pageX, pageY } : undefined;
   if (
     spot &&
     moved &&
+    pointerType !== 'mouse' &&
     Date.now() - moved.at < ECHO_MS &&
     Math.abs(spot.pageX - moved.pageX) < ECHO_PX &&
     Math.abs(spot.pageY - moved.pageY) < ECHO_PX

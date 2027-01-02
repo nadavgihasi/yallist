@@ -296,6 +296,8 @@ test('evening falls on the list once all is taken, and moves no row on the other
   // Given back on my own list: it waits there, and is gone on what's missing.
   await openList(page, 'mine');
   const under = (await tabs.boundingBox())!.y;
+  // Past the moment in which a row ignores the second tap of a double tap.
+  await page.waitForTimeout(500);
   await page.locator('#item-release').click();
   await page.waitForTimeout(500);
   expect((await tabs.boundingBox())!.y).toBe(under);
