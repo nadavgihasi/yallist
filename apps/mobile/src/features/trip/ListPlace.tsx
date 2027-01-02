@@ -7,10 +7,12 @@ import { SuggestionChip } from '@/components/Chips';
 import { Segments } from '@/components/Controls';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
+import { PillButton } from '@/components/PillButton';
 import { Tap } from '@/components/Tap';
 import { he, missingCount, packedCount } from '@/i18n/he';
 import { newId } from '@/lib/newId';
 import { open } from '@/lib/open';
+import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
 import { useBag } from '@/state/bag';
 import { useTripAction } from '@/state/trips';
@@ -29,6 +31,7 @@ import { LIST_SEGMENTS, listOf, type ListSegment } from './place';
 import { ReceiptsCard } from './ReceiptsCard';
 import { itemKey } from './reveal';
 import { RevealTarget } from './RevealTarget';
+import { useListsMessage } from './ShareMissing';
 import { ShopBanner } from './ShopBanner';
 import { dropUndo, useClaim } from './useClaim';
 
@@ -65,6 +68,7 @@ export function ListPlace({
   // Only what we bring: there's nothing to buy of what's already at home.
   const bag = useBag().data ?? [];
   const [menu, setMenu] = useState(false);
+  const message = useListsMessage(data, view);
   const list = listOf(segment);
   const { groups, receipts, count } = listView(segment, data, view, ended);
   const claim = useClaim(tripId, data, (item, after) =>
@@ -109,6 +113,9 @@ export function ListPlace({
     </RevealTarget>
   );
 
+  const editCategory = (categoryId: string) =>
+    open({ pathname: '/trips/[tripId]/categories/[categoryId]', params: { tripId, categoryId } });
+
   const group = (g: ListGroup) => {
     const name = g.list ? he.trip.segments[g.list] : (g.category?.name ?? he.trip.uncategorized);
     const people = view.active.filter((m) =>
@@ -132,12 +139,7 @@ export function ListPlace({
             {edits ? (
               <Tap
                 label={he.trip.editCategory(name)}
-                onPress={() =>
-                  open({
-                    pathname: '/trips/[tripId]/categories/[categoryId]',
-                    params: { tripId, categoryId: g.category!.id },
-                  })
-                }
+                onPress={() => editCategory(g.category!.id)}
                 style={styles.name}
               >
                 <Text style={styles.headingText} accessibilityRole="header">
@@ -180,6 +182,16 @@ export function ListPlace({
                 <Icon name="chevronDown" size={20} color={colors.inkMuted} />
               </View>
             </Tap>
+            {allSettled && edits && shown && (
+              <Tap
+                label={he.trip.editCategory(name)}
+                onPress={() => editCategory(g.category!.id)}
+                style={styles.add}
+                testID="list-edit-settled"
+              >
+                <Icon name="pencil" size={18} color={colors.primaryStrong} />
+              </Tap>
+            )}
             {allSettled && edits && <AddTo tripId={tripId} category={g.category!} />}
           </View>
         )}
@@ -198,6 +210,7 @@ export function ListPlace({
         )
       : undefined;
   const mine = segment === 'mine' ? groups.flatMap((g) => g.rows) : [];
+  const packed = myPackedCount(mine, data.claims, me);
   return (
     <View style={styles.wrap}>
       <View style={styles.top}>
@@ -207,7 +220,9 @@ export function ListPlace({
             : bare
               ? he.list.headline.empty
               : segment === 'mine'
-                ? he.list.headline.mine(count)
+                ? count === 0 && groups.length > 0
+                  ? he.trip.segments.mine
+                  : he.list.headline.mine(count)
                 : he.list.headline[segment](count)}
         </Text>
         {!ended && (
@@ -226,7 +241,9 @@ export function ListPlace({
       <Segments options={segments} value={segment} onChange={onSegment} testID="trip-tab" endLast />
       {/* After the trip, only a run I left open: the row is how to finish or cancel it. */}
       {segment === 'buy' && (!ended || view.myRun) && (
-        <ShopBanner data={data} view={view} me={me} />
+        <View style={styles.banner}>
+          <ShopBanner data={data} view={view} me={me} />
+        </View>
       )}
       {(segment === 'bring' || segment === 'missing') && data.trip.startedFrom && (
         <AgainOffer data={data} ended={ended} />
@@ -237,9 +254,9 @@ export function ListPlace({
           {packedCount(progress.packed)}
         </Text>
       )}
-      {!ended && mine.length > 0 && (
+      {!ended && packed > 0 && (
         <Text style={styles.note} {...testId('mine-packed')}>
-          {he.trip.minePacked(myPackedCount(mine, data.claims, me), mine.length)}
+          {he.trip.minePacked(packed, mine.length)}
         </Text>
       )}
       {bare &&
@@ -280,11 +297,19 @@ export function ListPlace({
         ))}
       {segment === 'missing' && !bare && groups.length === 0 && (
         <View style={styles.covered} {...testId('list-covered')}>
-          <AvatarStack people={view.active.map(toAvatar)} max={6} size={avatarSize.lg} />
           <Text style={styles.coveredText}>{he.list.covered}</Text>
+          <PillButton
+            label={he.list.share}
+            accessibilityLabel={message.label}
+            variant="pill"
+            style={styles.share}
+            icon={<Icon name="share" size={18} color={colors.primaryStrong} />}
+            onPress={() => void shareToWhatsApp(message.text)}
+            {...testId('list-covered-share')}
+          />
         </View>
       )}
-      <View style={[styles.groups, side && styles.side]}>
+      <View style={[styles.groups, side ? styles.side : columns && styles.one]}>
         {groups.map((g) => (
           <View key={g.key} style={side && styles.half}>
             {group(g)}
@@ -331,9 +356,12 @@ const styles = StyleSheet.create({
   headline: { ...type.headline, color: colors.ink, flex: 1 },
   more: { alignItems: 'center', justifyContent: 'center', marginEnd: -10 },
   note: { ...type.caption, color: colors.inkMuted },
+  banner: { gap: space[2], marginTop: space[2] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2] },
   groups: { gap: space[3] },
   side: { flexDirection: 'row', gap: space[6] },
+  // Each row's button near its name.
+  one: { maxWidth: 480 },
   half: { flex: 1, minWidth: 0 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: space.touch },
   dot: { width: 10, height: 10, borderRadius: 5 },
@@ -347,6 +375,7 @@ const styles = StyleSheet.create({
   settledText: { ...type.body, color: colors.inkMuted, flex: 1 },
   settledName: { ...type.sectionSm, color: colors.ink },
   turned: { transform: [{ rotate: '180deg' }] },
-  covered: { alignItems: 'center', gap: space[3], paddingVertical: space[6] },
-  coveredText: { ...type.body, color: colors.inkMuted, textAlign: 'center' },
+  covered: { gap: space[4], paddingVertical: space[3] },
+  share: { alignSelf: 'flex-start' },
+  coveredText: { ...type.body, color: colors.inkMuted },
 });

@@ -171,7 +171,7 @@ function SunWords({
   const digits = r * (big.length > 2 ? 0.72 : big.length > 1 ? 0.98 : 1.12);
   const small = { fontSize: r * 0.235, lineHeight: r * 0.3 };
   return (
-    <View style={[styles.words, { paddingBottom: r * 0.06 }]}>
+    <View style={[styles.words, { paddingBottom: r * 0.16 }]}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.small, small]}>
         {over}
       </Text>

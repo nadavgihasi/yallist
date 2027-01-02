@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Platform,
   StyleSheet,
@@ -10,12 +10,15 @@ import {
 import Animated, {
   Extrapolation,
   interpolate,
+  useAnimatedReaction,
   useAnimatedStyle,
   type SharedValue,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { COVERS } from '@/components/coverScenes';
 import { Icon, type IconName } from '@/components/Icon';
+import { EVENING_H } from '@/components/scene/Evening';
 import { titleStep, tripScene } from '@/components/scene/geometry';
 import { Scene } from '@/components/scene/Scene';
 import { Strip, STRIP_H } from '@/components/scene/Strip';
@@ -35,11 +38,18 @@ const balanced = (Platform.OS === 'web' ? { textWrap: 'balance' } : {}) as TextS
 const MAX_FONT_SCALE = 1.15;
 
 /** How tall the header is on a place, open and once the page is scrolled. */
-export function useHeaderSize(place: PlaceId, width: number, inset: number) {
+export function useHeaderSize(
+  place: PlaceId,
+  width: number,
+  inset: number,
+  /** The list has its evening. */
+  evening = false,
+) {
   const { fontScale } = useWindowDimensions();
   const scene = tripScene(width, fontScale > 1);
   const min = STRIP_H + inset;
-  return { scene, min, max: place === 'trip' ? scene.height + inset : min };
+  const max = place === 'trip' ? scene.height + inset : evening ? EVENING_H + inset : min;
+  return { scene, min, max };
 }
 
 /**
@@ -58,6 +68,7 @@ export function TripHeader({
   onBack,
   action,
   walk,
+  evening,
 }: {
   place: PlaceId;
   trip: TripData['trip'];
@@ -71,14 +82,17 @@ export function TripHeader({
   action?: HeaderAction;
   /** What stands on the strip, where a place has something there. */
   walk?: ReactNode;
+  /** In the strip's place until the page scrolls: everything on the list is covered. */
+  evening?: ReactNode;
 }) {
-  const { scene, min } = useHeaderSize('trip', width, inset);
-  const way = scene.height + inset - min;
+  const { scene, min, max } = useHeaderSize(place, width, inset, !!evening);
+  const way = max - min;
   const open = place === 'trip';
-  const strip = !open || collapsed;
+  const tall = open || !!evening;
+  const strip = !tall || collapsed;
   const { disc } = scene;
   const cover = COVERS[trip.cover];
-  const onSky = cover.dark ? colors.onPrimary : colors.ink;
+  const onSky = cover.dark || evening ? colors.onPrimary : colors.ink;
   const sun = sunOf(trip.startsOn, trip.endsOn, now);
 
   // The scene moves with the page, so its wave stays on the first row, and stops under the strip.
@@ -86,11 +100,19 @@ export function TripHeader({
     transform: [{ translateY: -Math.min(Math.max(scrollY.get(), 0), way) }],
   }));
   // Gone before they reach the back button, which stays.
+  // By then they're also out of reach.
+  const [gone, setGone] = useState(false);
+  useAnimatedReaction(
+    () => scrollY.get() >= FADED,
+    (is, was) => {
+      if (is !== was) scheduleOnRN(setGone, is);
+    },
+  );
   const texts = useAnimatedStyle(() => ({
-    opacity: interpolate(scrollY.get(), [0, 36], [1, 0], Extrapolation.CLAMP),
+    opacity: interpolate(scrollY.get(), [0, FADED], [1, 0], Extrapolation.CLAMP),
   }));
   const stripShown = useAnimatedStyle(() => ({
-    opacity: open ? interpolate(scrollY.get(), [way * 0.8, way], [0, 1], Extrapolation.CLAMP) : 1,
+    opacity: tall ? interpolate(scrollY.get(), [way * 0.8, way], [0, 1], Extrapolation.CLAMP) : 1,
   }));
 
   const smallTitle = useAnimatedStyle(() => ({
@@ -153,11 +175,19 @@ export function TripHeader({
           )}
         </View>
         {action && (
-          <Animated.View style={[styles.action, { top: space[2] + inset }, texts]}>
-            <InvitePill action={action} hidden={strip} />
+          <Animated.View
+            style={[styles.action, { top: space[2] + inset }, texts]}
+            pointerEvents={gone ? 'none' : 'box-none'}
+          >
+            <InvitePill action={action} hidden={strip || gone} />
           </Animated.View>
         )}
       </Animated.View>
+      {evening && (
+        <Animated.View style={[styles.evening, moved]} pointerEvents="none">
+          {evening}
+        </Animated.View>
+      )}
       <Animated.View
         // Once it's there it takes its taps, or they would reach the rows that scrolled under it.
         pointerEvents={strip ? 'auto' : 'none'}
@@ -170,10 +200,10 @@ export function TripHeader({
       {/* Beside the arrow as soon as the large one fades, over the sky and then over the strip. */}
       <Animated.View
         pointerEvents="none"
-        aria-hidden={!strip}
+        aria-hidden={open && !strip}
         style={[
           styles.smallTitle,
-          { top: inset + space[2], end: strip ? space[4] : disc.r * 2 + space[4] },
+          { top: inset + space[2], end: strip || !open ? space[4] : disc.r * 2 + space[4] },
           smallTitle,
         ]}
       >
@@ -191,6 +221,9 @@ export function TripHeader({
     </View>
   );
 }
+
+/** How far the page scrolls until the name and the action on the sky are gone. */
+const FADED = 36;
 
 /** The trip's own action, on its sky. */
 export interface HeaderAction {
@@ -252,6 +285,7 @@ export function BackArrow({
 const styles = StyleSheet.create({
   header: { position: 'absolute', top: 0, start: 0 },
   hidden: { display: 'none' },
+  evening: { position: 'absolute', top: 0, start: 0 },
   texts: { position: 'absolute', start: space.screen, gap: 5 },
   dates: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19 },
   spoken: { position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' },

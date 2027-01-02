@@ -91,7 +91,7 @@ Rubik covers Latin and Hebrew in one family. Use 900 for headlines and the count
 
 - **The countdown is the sun.** It sinks toward the hills as the days run out: “עוד 8 ימים”, “מחר”, “היום!”. On the days it says “יום 2 מתוך 3”, and after them evening falls. Bonfire has a full moon and winter a pale disc, so there is always a disc.
 - The disc's text never lies on a tree or a roof, and what hangs in the sky is left out of the header.
-- **On the list the friends walk to the tent** along a dotted path; the leader shows how much is covered (on phones: on wide the headline says it alone). When everything is, evening falls and the tent lights up.
+- **On the list the friends walk to the tent** along a dotted path; the leader shows how much is covered (on phones: on wide the headline says it alone). When everything is, evening falls (`Evening`): in the strip's place on a phone and over the whole panel on wide, the tent is lit from inside and the friends gather around it. It comes and goes only on `חסר` or on the way into the list, so no row moves under a finger elsewhere.
 - **Money** is hills and water; see [Money](#money). In friends, on phones, everyone who comes stands by the tent.
 - Scenes are decoration for a screen reader, except the sentence they say: the countdown, the share covered, the balances.
 

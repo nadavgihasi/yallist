@@ -4,7 +4,7 @@ vi.mock('react-native', () => ({ Platform: { OS: 'web' } }));
 vi.mock('react-native-svg', () => ({ Circle: '', G: '', Path: '', Rect: '' }));
 
 const { COVERS } = await import('../coverScenes');
-const { coverSunY, homeScene, landPlace, panelScene, sunY, titleStep, tripScene } =
+const { coverSunY, eveningSpots, homeScene, landPlace, panelScene, sunY, titleStep, tripScene } =
   await import('./geometry');
 const { sunOf } = await import('./sun');
 
@@ -136,5 +136,19 @@ describe('the sun at home', () => {
         }
       }
     }
+  });
+});
+
+describe('eveningSpots', () => {
+  it('has the friends around the tent, all on the narrowest screen', () => {
+    const spots = eveningSpots(9, 320);
+    expect(spots).toHaveLength(5);
+    for (const x of spots) {
+      expect(x).toBeGreaterThanOrEqual(17);
+      expect(x).toBeLessThanOrEqual(303);
+      // The tent stands from 78 before the middle to 38 after it.
+      expect(x < 160 - 78 + 1 || x > 160 + 38).toBe(true);
+    }
+    expect(eveningSpots(1, 390)).toHaveLength(1);
   });
 });

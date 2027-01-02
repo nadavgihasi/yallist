@@ -98,8 +98,8 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line,
   },
   words: { alignItems: 'center', marginBottom: -1 },
-  // The word's own length, from the page's edge.
-  first: { alignItems: 'flex-start' },
+  // The word's own length, from the page's edge; the rest of its target is in the margin.
+  first: { alignItems: 'flex-start', marginStart: -14, paddingStart: 14 },
   underline: {
     flex: 1,
     justifyContent: 'center',

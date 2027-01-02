@@ -26,6 +26,7 @@ import { StateScreen } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
 import { NavBar, NavRail } from '@/components/NavBar';
 import { PillButton } from '@/components/PillButton';
+import { Evening } from '@/components/scene/Evening';
 import { PANEL_NAME_TOP } from '@/components/scene/geometry';
 import { Strip } from '@/components/scene/Strip';
 import { Skeleton } from '@/components/Skeleton';
@@ -79,7 +80,7 @@ import { he, headcount, missingCount, peopleNames } from '@/i18n/he';
 import { countdown } from '@/lib/dates';
 import { statusOf } from '@/lib/api';
 import { pickedToSay } from '@/lib/joinPicks';
-import { open } from '@/lib/open';
+import { movedOn, open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { useDismissed } from '@/lib/useDismissed';
 import { useReducedMotion } from '@/lib/useReducedMotion';
@@ -123,8 +124,23 @@ export default function TripScreen() {
   const columns = panel !== undefined && windowWidth >= 1024;
   // Where we are lives in the URL (`features/trip/place.ts`), so reload and Back keep it.
   const { place, list: segment, money: moneyView } = placeOf(params);
-  const phoneHeader = useHeaderSize(place, width, insets.top);
-  const header = panel ? { min: 0, max: PANEL_NAME_TOP } : phoneHeader;
+  const clock = useDayAndHour();
+  const now = clock.day;
+  // Above the loading return: the covered hook runs on every render.
+  const derived = data && deriveTrip(data, me.userId);
+  const ended = !!data && countdown(data.trip.startsOn, data.trip.endsOn, now).phase === 'after';
+  // Everything the group shares is taken: evening falls on the list. It comes and goes on the view
+  // of what's missing, or on the way in: on the others the rows would move under the finger.
+  const allTaken =
+    !ended && !!derived && derived.glance.shared.length > 0 && derived.glance.missing.length === 0;
+  const [evening, setEvening] = useState(place === 'list' && allTaken);
+  const [wasPlace, setWasPlace] = useState(place);
+  if (wasPlace !== place) setWasPlace(place);
+  const dusk =
+    place === 'list' && (segment === 'missing' || wasPlace !== place ? allTaken : evening);
+  if (dusk !== evening) setEvening(dusk);
+  const phoneHeader = useHeaderSize(place, width, insets.top, dusk);
+  const header = panel ? { min: 0, max: PANEL_NAME_TOP + insets.top } : phoneHeader;
   // The bar comes back to the list's last view.
   const [lastSegment, setLastSegment] = useState<ListSegment>(
     place === 'list' ? segment : 'missing',
@@ -183,6 +199,7 @@ export default function TripScreen() {
       scrollRef.current?.scrollTo({ y: 0, animated: !reduced });
       return;
     }
+    movedOn();
     router.setParams(next === 'list' ? listParams(lastSegment) : paramsFor(next));
   };
   const reduced = useReducedMotion();
@@ -283,11 +300,6 @@ export default function TripScreen() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flashing]);
-  const clock = useDayAndHour();
-  const now = clock.day;
-  // Above the loading return: the covered hook runs on every render.
-  const derived = data && deriveTrip(data, me.userId);
-  const ended = !!data && countdown(data.trip.startsOn, data.trip.endsOn, now).phase === 'after';
   // After the trip there's no one to ask who's coming and what they'll bring.
   const joined = !ended && !!params.joined;
   const picked = joined ? pickedToSay(params.picked, derived?.glance.mine.length ?? 0) : undefined;
@@ -430,6 +442,7 @@ export default function TripScreen() {
   });
   const openList = ({ tab, part, filter }: ListTarget) => {
     left.current.list = 0;
+    movedOn();
     openSegment(
       filter === 'missing' ? 'missing' : filter === 'mine' || part === 'mine' ? 'mine' : tab,
     );
@@ -611,7 +624,7 @@ export default function TripScreen() {
     ) : null;
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
-  const dark = COVERS[trip.cover].dark && place === 'trip' && !collapsed;
+  const dark = (dusk || (COVERS[trip.cover].dark && place === 'trip')) && !collapsed;
 
   const action: HeaderAction | undefined = ended
     ? undefined
@@ -627,6 +640,8 @@ export default function TripScreen() {
           width={panel}
           onBack={goBack}
           action={action}
+          evening={dusk}
+          people={view.active.map(toAvatar)}
           rail={(rowHeight) => (
             <NavRail
               places={places}
@@ -772,6 +787,11 @@ export default function TripScreen() {
               collapsed={collapsed}
               onBack={goBack}
               action={action}
+              evening={
+                dusk && (
+                  <Evening width={width} inset={insets.top} people={view.active.map(toAvatar)} />
+                )
+              }
               walk={
                 place === 'list' && (
                   <Walk
@@ -788,7 +808,7 @@ export default function TripScreen() {
         {bar && (
           <View
             style={[
-              panel !== undefined && styles.barWide,
+              panel !== undefined && [styles.barWide, { paddingBottom: space[4] + insets.bottom }],
               columns && place === 'list' && styles.barTwo,
             ]}
           >
@@ -840,7 +860,7 @@ const styles = StyleSheet.create({
   contentWide: { maxWidth: 680, paddingHorizontal: space.screen },
   contentTwo: { maxWidth: 1000 },
   // As wide as the page over it.
-  barWide: { maxWidth: 680, paddingHorizontal: space[3], paddingBottom: space[4] },
+  barWide: { maxWidth: 680, paddingHorizontal: space[3] },
   barTwo: { maxWidth: 1000 },
   headline: { ...type.headline, color: colors.ink, paddingHorizontal: space[2] },
   // The page and the header over its top; the bars are under them, and cover nothing.
@@ -857,8 +877,13 @@ const styles = StyleSheet.create({
   stack: { gap: space[3] },
   columns: { flexDirection: 'row', gap: space[6] },
   half: { flex: 1, minWidth: 0 },
-  // On the line of the first row beside it.
-  section: { ...type.section, color: colors.ink, paddingHorizontal: space[2], marginTop: space[3] },
+  // On the line of the headline over the other column, so the rows under both start level.
+  section: {
+    ...type.headline,
+    color: colors.ink,
+    paddingHorizontal: space[2],
+    marginTop: -type.headline.lineHeight - space[3],
+  },
   hero: { paddingHorizontal: space[2] },
   again: { paddingHorizontal: space[2] },
   people: {

@@ -20,7 +20,7 @@ export function homeScene(width: number) {
   const small = width < 360;
   const r = small ? 88 : 104;
   const height = small ? 338 : 394;
-  return { height, hz: height - 144, disc: { r, x: width / 2, top: 34 } satisfies Disc };
+  return { height, hz: height - 136, disc: { r, x: width / 2, top: 34 } satisfies Disc };
 }
 
 /**
@@ -112,3 +112,9 @@ export function panelScene(
 
 /** The line of the trip's name in the panel, which the page beside it starts on too. */
 export const PANEL_NAME_TOP = 62;
+
+/** Beside the lit tent, two before it and three after, from the left. */
+export function eveningSpots(count: number, width: number): number[] {
+  const middle = width / 2;
+  return [-102, 62, -140, 100, 138].slice(0, count).map((x) => middle + x);
+}

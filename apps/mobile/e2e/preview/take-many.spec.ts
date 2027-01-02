@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { addItem, newTrip, signIn, openList } from './helpers';
+import { addItem, newTrip, openList, openTrip, signIn } from './helpers';
 
 /** The quantities my claims were set to, as the app sends them. */
 function claimsSent(page: Page) {
@@ -207,4 +207,98 @@ test('a double tap takes one item, not the next one that moves up', async ({ pag
   expect(sent).toEqual([1]);
   await claims.click();
   await expect.poll(() => sent).toEqual([1, 1]);
+});
+
+test('a double tap on the white card takes one thing, on the trip and on home', async ({
+  page,
+}) => {
+  await signIn(page, 'Dana');
+  await newTrip(page);
+  for (const name of ['Tent', 'Stove', 'Lamp', 'Rope', 'Axe']) await addItem(page, name);
+  await openTrip(page);
+  const sent = claimsSent(page);
+  const take = page.locator('#next-take').filter({ visible: true });
+  // Two presses on the same place, whatever is there by the second.
+  const twice = async () => {
+    await take.first().click({ trial: true });
+    const box = (await take.first().boundingBox())!;
+    for (let i = 0; i < 2; i++) {
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(150);
+    }
+  };
+  await expect(take).toHaveCount(2);
+  await twice();
+  await page.waitForTimeout(1_000);
+  expect(sent).toEqual([1]);
+
+  await page.locator('#trip-back').click();
+  await expect(take).toHaveCount(2);
+  await twice();
+  await page.waitForTimeout(1_000);
+  expect(sent).toEqual([1, 1]);
+});
+
+test("home offers what is missing now, after a friend's change while it was out of sight", async ({
+  page,
+}) => {
+  await signIn(page, 'Dana');
+  await newTrip(page);
+  const tripId = new URL(page.url()).pathname.split('/').at(-1)!;
+  await addItem(page, 'Tent');
+  await openTrip(page);
+  await page.locator('#trip-back').click();
+  const take = page.locator('#next-take').filter({ visible: true });
+  await expect(take).toHaveCount(1);
+  // The profile covers home; meanwhile the tent is taken elsewhere.
+  const asked = page.waitForRequest(
+    (r) => r.resourceType() === 'fetch' && r.url().endsWith(`/trips/${tripId}`),
+  );
+  await page.reload();
+  const trip = (await asked).url();
+  const { authorization, cookie, origin } = await (await asked).allHeaders();
+  const headers = Object.fromEntries(
+    Object.entries({ authorization, cookie, origin }).filter((h): h is [string, string] => !!h[1]),
+  );
+  await expect(take).toHaveCount(1);
+  await page.locator('#home-profile').click();
+  await expect(page).toHaveURL(/profile/);
+  const { items } = (await (await page.request.get(trip, { headers })).json()) as {
+    items: { id: string }[];
+  };
+  const claimed = await page.request.put(`${trip}/items/${items[0]!.id}/claim`, {
+    data: { quantity: 1 },
+    headers,
+  });
+  expect(claimed.ok()).toBe(true);
+  // An answer counts as fresh for ten seconds.
+  await page.waitForTimeout(10_000);
+  await page.goBack();
+  await expect(take).toHaveCount(0);
+});
+
+test('evening falls on the list once all is taken, and moves no row on the other views', async ({
+  page,
+}) => {
+  await signIn(page, 'Dana');
+  await newTrip(page);
+  await addItem(page, 'Tent');
+  const evening = page.locator('#list-evening').filter({ visible: true });
+  const tabs = page.locator('#trip-tab-bring');
+  // Taken on its own list: nothing there moves.
+  const top = (await tabs.boundingBox())!.y;
+  await page.locator('#item-claim').click();
+  await expect(page.locator('#item-claim')).toHaveCount(0);
+  await expect(evening).toHaveCount(0);
+  expect((await tabs.boundingBox())!.y).toBe(top);
+  await openList(page, 'missing');
+  await expect(evening).toBeVisible();
+  // Given back on my own list: it waits there, and is gone on what's missing.
+  await openList(page, 'mine');
+  const under = (await tabs.boundingBox())!.y;
+  await page.locator('#item-release').click();
+  await page.waitForTimeout(500);
+  expect((await tabs.boundingBox())!.y).toBe(under);
+  await openList(page, 'missing');
+  await expect(evening).toHaveCount(0);
 });
