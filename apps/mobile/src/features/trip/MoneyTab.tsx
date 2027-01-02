@@ -231,9 +231,7 @@ export function MoneyTab({
                       {/* The bare name: a Hebrew letter before an English one would make the line
                           right to left, and cut off the name's start. */}
                       <View style={styles.owedWho}>
-                        <Text style={styles.owedName} numberOfLines={1}>
-                          {view.displayNameOf(t.from)}
-                        </Text>
+                        <Text style={styles.owedName}>{view.displayNameOf(t.from)}</Text>
                         <Text style={styles.amount}>{formatShekel(t.amountAgorot)}</Text>
                       </View>
                     </View>
@@ -508,14 +506,8 @@ function Expenses({
                     <View style={styles.expenseBody}>
                       <View style={styles.expenseHead}>
                         <View style={styles.expenseBody}>
-                          <Text style={styles.expenseWhat} numberOfLines={uneven ? 2 : 1}>
-                            {e.description}
-                          </Text>
-                          {!uneven && (
-                            <Text style={styles.expenseWho} numberOfLines={1}>
-                              {who}
-                            </Text>
-                          )}
+                          <Text style={styles.expenseWhat}>{e.description}</Text>
+                          {!uneven && <Text style={styles.expenseWho}>{who}</Text>}
                         </View>
                         <View style={styles.expenseEnd}>
                           <Text style={styles.amount}>{formatShekel(e.amountAgorot)}</Text>
@@ -577,25 +569,18 @@ function EffectLine({ effect }: { effect: ExpenseEffect }) {
   return <Text style={[styles.myPart, { color }]}>{text}</Text>;
 }
 
-/**
- * "who → whom": each side gets half the row and a long name ends in "…", so the row stays one
- * line and a short name is never squeezed by a long one.
- */
+/** "who → whom": each side gets half the row, so a short name is never squeezed by a long one. */
 function FromTo({ view, from, to }: { view: TripView; from: string; to: string }) {
   return (
     <View style={styles.transferWho}>
       <View style={styles.transferPerson}>
         <Avatar person={view.avatarOf(from)} ring={false} />
-        <Text style={styles.transferName} numberOfLines={1}>
-          {view.nameOf(from)}
-        </Text>
+        <Text style={styles.transferName}>{view.nameOf(from)}</Text>
       </View>
       <Icon name="arrowEnd" size={18} color={colors.inkFaint} />
       <View style={styles.transferPerson}>
         <Avatar person={view.avatarOf(to)} ring={false} />
-        <Text style={styles.transferName} numberOfLines={1}>
-          {view.nameOf(to)}
-        </Text>
+        <Text style={styles.transferName}>{view.nameOf(to)}</Text>
       </View>
     </View>
   );

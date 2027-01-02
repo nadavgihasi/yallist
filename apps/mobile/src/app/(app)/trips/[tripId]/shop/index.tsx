@@ -7,9 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tap } from '@/components/Tap';
 import { Avatar } from '@/components/Avatar';
 import { Input } from '@/components/Fields';
-import { FLOATING_CLEARANCE, FloatingAction } from '@/components/FloatingAction';
+import { ActionBar } from '@/components/ActionBar';
 import { Icon } from '@/components/Icon';
 import { Group } from '@/components/Rows';
+import { ScreenHeader } from '@/components/ScreenHeader';
 import { Loader } from '@/components/Loader';
 import { PillButton } from '@/components/PillButton';
 import { Progress } from '@/components/Progress';
@@ -25,7 +26,7 @@ import { testId } from '@/lib/testId';
 import { useMe } from '@/state/store';
 import { useFinishWaiting, useTripAction, useTripQuery, useTripUpdates } from '@/state/trips';
 import type { TripData } from '@/state/types';
-import { avatarSize, colors, radius, size, space, type } from '@/theme';
+import { avatarSize, colors, layout, radius, space, type } from '@/theme';
 
 /** How many items others added during the run show at once. */
 const LIVE_ADDITIONS = 3;
@@ -126,34 +127,27 @@ function ShopRunBody({
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.page, { paddingTop: space[6] + insets.top }]}
+        contentContainerStyle={[styles.page, { paddingTop: space[2] + insets.top }]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.header}>
-          <View style={styles.titles}>
-            <Text style={styles.title} accessibilityRole="header" {...testId('shop-title')}>
-              {he.shop.title}
-            </Text>
-            <Text style={styles.caption}>{he.shop.subtitle(data.trip.name)}</Text>
-          </View>
-          <Tap
-            label={he.shop.menu}
-            state={{ expanded: menu !== 'closed' }}
-            onPress={() => setMenu(menu === 'closed' ? 'open' : 'closed')}
-            style={styles.round}
-            {...testId('shop-menu')}
-          >
-            <Icon name="more" strokeWidth={3} />
-          </Tap>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={he.shop.back}
-            onPress={() => toTrip(tripId)}
-            style={styles.round}
-          >
-            <Icon name="back" strokeWidth={2.5} />
-          </Pressable>
-        </View>
+        <ScreenHeader
+          title={he.shop.title}
+          titleId="shop-title"
+          caption={he.shop.subtitle(data.trip.name)}
+          backLabel={he.shop.back}
+          onBack={() => toTrip(tripId)}
+          end={
+            <Tap
+              label={he.shop.menu}
+              state={{ expanded: menu !== 'closed' }}
+              onPress={() => setMenu(menu === 'closed' ? 'open' : 'closed')}
+              style={styles.menu}
+              {...testId('shop-menu')}
+            >
+              <Icon name="more" strokeWidth={3} />
+            </Tap>
+          }
+        />
 
         {menu !== 'closed' && (
           <Group gap={space[2]}>
@@ -251,11 +245,10 @@ function ShopRunBody({
             ))}
           </Group>
         )}
-        {/* The last rows scroll clear of the checkout button. */}
-        <View style={{ height: FLOATING_CLEARANCE + insets.bottom }} />
       </ScrollView>
       {!typing && (
-        <FloatingAction
+        <ActionBar
+          safe
           label={he.shop.checkout}
           icon="check"
           testID="shop-checkout"
@@ -293,26 +286,16 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.ground },
   page: {
     width: '100%',
-    maxWidth: 640,
+    maxWidth: layout.wideMax,
     alignSelf: 'center',
     paddingHorizontal: space.screen,
+    paddingBottom: space[6],
     gap: space.group,
   },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
   titles: { flex: 1, gap: space[1] },
-  title: { ...type.headline, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
   body: { ...type.body, color: colors.ink },
-  round: {
-    width: size.avatar,
-    height: size.avatar,
-    borderRadius: size.avatar / 2,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  menu: { alignItems: 'center', justifyContent: 'center' },
   menuRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   pill: {
     flexDirection: 'row',

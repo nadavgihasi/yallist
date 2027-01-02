@@ -1,16 +1,17 @@
 import type { Meal, MealSlot } from '@yallist/domain';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SuggestionChip } from '@/components/Chips';
 import { EmptyState, StateScreen } from '@/components/EmptyState';
-import { FLOATING_CLEARANCE, FloatingAction } from '@/components/FloatingAction';
+import { ActionBar } from '@/components/ActionBar';
 import { Icon } from '@/components/Icon';
 import { Group } from '@/components/Rows';
 import { Pill } from '@/components/Pill';
 import { PillButton } from '@/components/PillButton';
+import { ScreenHeader } from '@/components/ScreenHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { useCloseSheet } from '@/features/trip/closeSheet';
 import { deriveTrip } from '@/features/trip/derive';
@@ -37,7 +38,7 @@ import { useToday } from '@/lib/useToday';
 import { useMe } from '@/state/store';
 import { useTripAction, useTripQuery, useTripUpdates } from '@/state/trips';
 import type { TripData } from '@/state/types';
-import { colors, size, space, type } from '@/theme';
+import { colors, layout, space, type } from '@/theme';
 
 /** How long a meal just saved stays marked after the page scrolls to it. */
 const FLASH_MS = 2400;
@@ -62,7 +63,7 @@ export default function MealsPage() {
   if (query.isPending || old) {
     return (
       <View style={styles.screen}>
-        <Skeleton style={[styles.page, { paddingTop: space[6] + insets.top }]}>
+        <Skeleton style={[styles.page, { paddingTop: space[2] + insets.top }]}>
           {[0, 1].map((i) => (
             <Skeleton.Card key={i}>
               <Skeleton.Line width="50%" />
@@ -127,27 +128,16 @@ function Menu({ data, meals }: { data: TripData; meals: Meal[] }) {
       <ScrollView
         ref={scrollRef}
         onLayout={(e) => onViewport(e.nativeEvent.layout.height)}
-        contentContainerStyle={[styles.page, { paddingTop: space[6] + insets.top }]}
+        contentContainerStyle={[styles.page, { paddingTop: space[2] + insets.top }]}
       >
-        <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={he.shop.back}
-            onPress={() => close()}
-            style={styles.round}
-            {...testId('meals-back')}
-          >
-            <Icon name="back" strokeWidth={2.5} />
-          </Pressable>
-          <View style={styles.titles}>
-            <Text style={styles.title} accessibilityRole="header" {...testId('meals-title')}>
-              {he.meals.title}
-            </Text>
-            <Text style={styles.caption} numberOfLines={1}>
-              {rtl(trip.name)}
-            </Text>
-          </View>
-        </View>
+        <ScreenHeader
+          title={he.meals.title}
+          titleId="meals-title"
+          caption={rtl(trip.name)}
+          backLabel={he.shop.back}
+          backId="meals-back"
+          onBack={() => close()}
+        />
 
         {message && (
           <PillButton
@@ -206,10 +196,10 @@ function Menu({ data, meals }: { data: TripData; meals: Meal[] }) {
             </>
           )}
         </RevealProvider>
-        <View style={{ height: FLOATING_CLEARANCE + insets.bottom }} />
       </ScrollView>
       {!ended && (
-        <FloatingAction
+        <ActionBar
+          safe
           label={he.meals.add}
           accessibilityLabel={he.meals.addLabel}
           onPress={() => add()}
@@ -297,25 +287,13 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.ground },
   page: {
     width: '100%',
-    maxWidth: 640,
+    maxWidth: layout.wideMax,
     alignSelf: 'center',
     paddingHorizontal: space.screen,
+    paddingBottom: space[6],
     gap: space.group,
   },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  titles: { flex: 1, minWidth: 0 },
-  title: { ...type.section, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
-  round: {
-    width: size.avatar,
-    height: size.avatar,
-    borderRadius: size.avatar / 2,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   share: { alignSelf: 'flex-start' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
 });

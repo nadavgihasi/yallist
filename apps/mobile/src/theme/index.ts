@@ -132,6 +132,8 @@ export const space = {
 export const layout = {
   /** The single content column on web and tablets. */
   contentMax: 448,
+  /** A screen's content, and its action bar, on a wide window. */
+  wideMax: 640,
 } as const;
 
 export const radius = {

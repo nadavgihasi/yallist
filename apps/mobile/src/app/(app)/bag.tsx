@@ -7,16 +7,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CatalogPicker } from '@/components/CatalogPicker';
 import { EmptyState } from '@/components/EmptyState';
 import { TextField } from '@/components/Fields';
-import { FLOATING_CLEARANCE, FloatingAction } from '@/components/FloatingAction';
+import { ActionBar } from '@/components/ActionBar';
 import { Icon, type IconName } from '@/components/Icon';
 import { ItemIcon } from '@/components/ItemIcon';
 import { Group, Row } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
+import { ScreenHeader } from '@/components/ScreenHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { he } from '@/i18n/he';
 import { testId } from '@/lib/testId';
 import { useBag, useBagChange } from '@/state/bag';
-import { colors, layout, size, space, type } from '@/theme';
+import { colors, layout, space, type } from '@/theme';
 
 const MAX_QUANTITY = 99;
 
@@ -33,22 +34,15 @@ export default function BagScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: space[6] + insets.top }]}
+        contentContainerStyle={[styles.content, { paddingTop: space[2] + insets.top }]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.topBar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={he.bag.back}
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}
-            style={styles.back}
-          >
-            <Icon name="back" strokeWidth={2.5} />
-          </Pressable>
-          <Text style={styles.h1} accessibilityRole="header" {...testId('bag-title')}>
-            {he.bag.title}
-          </Text>
-        </View>
+        <ScreenHeader
+          title={he.bag.title}
+          titleId="bag-title"
+          backLabel={he.bag.back}
+          onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}
+        />
         <Text style={styles.caption}>{he.bag.intro}</Text>
 
         {adding && bag.data && (
@@ -92,10 +86,9 @@ export default function BagScreen() {
             </Skeleton.Card>
           </Skeleton>
         )}
-        <View style={{ height: FLOATING_CLEARANCE + insets.bottom }} />
       </ScrollView>
       {!adding && bag.data && (
-        <FloatingAction label={he.bag.add} testID="bag-add" onPress={() => setAdding(true)} />
+        <ActionBar safe label={he.bag.add} testID="bag-add" onPress={() => setAdding(true)} />
       )}
     </View>
   );
@@ -213,23 +206,12 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.ground },
   content: {
     width: '100%',
-    maxWidth: layout.contentMax,
+    maxWidth: layout.wideMax,
     alignSelf: 'center',
     paddingHorizontal: space.screen,
+    paddingBottom: space[6],
     gap: space[4],
   },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  back: {
-    width: size.avatar,
-    height: size.avatar,
-    borderRadius: size.avatar / 2,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  h1: { ...type.section, color: colors.ink, flexShrink: 1 },
   caption: { ...type.caption, color: colors.inkMuted },
   // Plus at the start in RTL, as in the trip's stepper.
   stepper: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -6 },

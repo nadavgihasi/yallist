@@ -84,9 +84,7 @@ export function BalanceList({
                   { flexBasis: fontScale * paidAndShareWidth(paid, share, type.caption.fontSize) },
                 ]}
               >
-                <Text style={styles.name} numberOfLines={1}>
-                  {view.nameOf(id)}
-                </Text>
+                <Text style={styles.name}>{view.nameOf(id)}</Text>
                 <Text style={styles.caption} numberOfLines={2}>
                   {he.balances.paidAndShare(paid, share)}
                 </Text>

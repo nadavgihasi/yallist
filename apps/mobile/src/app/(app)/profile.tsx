@@ -6,15 +6,7 @@ import {
 } from '@yallist/domain';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Tap } from '@/components/Tap';
@@ -26,6 +18,7 @@ import { Switch } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
 import { Group, Row } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
+import { ScreenHeader } from '@/components/ScreenHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { showToast } from '@/components/Toast';
 import { VersionLine } from '@/components/VersionLine';
@@ -39,10 +32,7 @@ import { useBag } from '@/state/bag';
 import { useAvatar, useProfile, useUpdateProfile, type Profile } from '@/state/profile';
 import { useSession } from '@/state/store';
 import { avatarSize, colors, layout, size, space, type } from '@/theme';
-import { useBreakpoint, type Breakpoint } from '@/theme/breakpoint';
-
-/** Keeps the desktop profile column in view while the settings scroll (web only). */
-const sticky = (Platform.OS === 'web' ? { position: 'sticky', top: 24 } : {}) as ViewStyle;
+import { useBreakpoint } from '@/theme/breakpoint';
 
 /**
  * The user's profile and settings: rows under a heading per section. A new setting is a `Row` in its
@@ -51,37 +41,27 @@ const sticky = (Platform.OS === 'web' ? { position: 'sticky', top: 24 } : {}) as
 export default function ProfileScreen() {
   const profile = useProfile();
   const insets = useSafeAreaInsets();
-  // Tablet: a wider centered column. Desktop: the profile beside the settings.
-  const bp = useBreakpoint();
-  const wide = bp !== 'phone';
+  const wide = useBreakpoint() !== 'phone';
 
   return (
     <ScrollView
       style={styles.screen}
       contentContainerStyle={[
         styles.content,
-        wide && styles.contentWide,
-        bp === 'desktop' && styles.contentDesktop,
-        { paddingTop: (wide ? 32 : 12) + insets.top, paddingBottom: 32 + insets.bottom },
+        { paddingTop: (wide ? 32 : space[2]) + insets.top, paddingBottom: 32 + insets.bottom },
       ]}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={styles.topBar}>
-        <Tap
-          label={he.profile.back}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-          style={(state) => [styles.back, (state.hovered || state.pressed) && styles.hover]}
-        >
-          <Icon name="back" strokeWidth={2.5} />
-        </Tap>
-        <Text style={styles.h1} accessibilityRole="header" {...testId('profile-title')}>
-          {he.profile.title}
-        </Text>
-      </View>
+      <ScreenHeader
+        title={he.profile.title}
+        titleId="profile-title"
+        backLabel={he.profile.back}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      />
 
       {profile.data ? (
         // Keyed: after linking Google it's another user, whose fields start fresh.
-        <Settings key={profile.data.id} profile={profile.data} bp={bp} />
+        <Settings key={profile.data.id} profile={profile.data} />
       ) : profile.isError ? (
         <EmptyState
           spot="noSignal"
@@ -108,7 +88,7 @@ export default function ProfileScreen() {
   );
 }
 
-function Settings({ profile, bp }: { profile: Profile; bp: Breakpoint }) {
+function Settings({ profile }: { profile: Profile }) {
   const update = useUpdateProfile();
   const { signIn } = useSession();
   const guest = profile.account.type === 'guest';
@@ -137,8 +117,6 @@ function Settings({ profile, bp }: { profile: Profile; bp: Breakpoint }) {
       .then(signIn)
       .then(() => showToast(he.profile.linked, 'success'))
       .catch(() => showToast(he.errors.signIn, 'error'));
-
-  const desktop = bp === 'desktop';
 
   const you = (
     <>
@@ -258,12 +236,7 @@ function Settings({ profile, bp }: { profile: Profile; bp: Breakpoint }) {
     </>
   );
 
-  return desktop ? (
-    <View style={styles.columns}>
-      <View style={[styles.side, sticky]}>{you}</View>
-      <View style={styles.main}>{settings}</View>
-    </View>
-  ) : (
+  return (
     <>
       {you}
       {settings}
@@ -387,31 +360,12 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.ground },
   content: {
     width: '100%',
-    maxWidth: layout.contentMax,
+    maxWidth: layout.wideMax,
     alignSelf: 'center',
     paddingHorizontal: space.screen,
     gap: space.group,
   },
-  // Tablet: one column, as wide as the trip screen's.
-  contentWide: { maxWidth: 640, paddingHorizontal: space[6] },
-  contentDesktop: { maxWidth: 960, gap: space[6] },
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space[6] },
-  // Fits the seven color swatches on one row.
-  side: { width: 400, gap: space.group },
-  main: { flex: 1, minWidth: 0, gap: space.group },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  back: {
-    width: size.avatar,
-    height: size.avatar,
-    borderRadius: size.avatar / 2,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   hover: { opacity: 0.8 },
-  h1: { ...type.headline, color: colors.ink, flexShrink: 1 },
   skeleton: { gap: space[4] },
   identity: { alignItems: 'center', gap: space[2] },
   photoBusy: {

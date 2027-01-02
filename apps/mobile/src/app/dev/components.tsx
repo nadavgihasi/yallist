@@ -11,7 +11,8 @@ import { Countdown } from '@/components/Countdown';
 import { Cover } from '@/components/Cover';
 import { CoverPicker } from '@/components/CoverPicker';
 import { AmountField, TextField } from '@/components/Fields';
-import { FloatingAction } from '@/components/FloatingAction';
+import { ActionBar } from '@/components/ActionBar';
+import { ScreenHeader } from '@/components/ScreenHeader';
 import { Icon } from '@/components/Icon';
 import { EmptyState } from '@/components/EmptyState';
 import { Group, NextCard, Row } from '@/components/Rows';
@@ -78,6 +79,8 @@ export default function ComponentsPreview() {
             <Text style={[style, styles.sample]}>קמפינג בכנרת 12:30</Text>
           </View>
         ))}
+
+        <ScreenHeader title="התיק שלי" caption="קמפינג בכנרת" backLabel="חזרה" onBack={() => {}} />
 
         <View style={styles.row}>
           {TEMPLATES.map((s) => (
@@ -196,7 +199,7 @@ export default function ComponentsPreview() {
         <EmptyState title="אין כאן מה שחסר" text="כל הפריטים ברשימה הזו מכוסים." />
         <View style={styles.spacer} />
       </ScrollView>
-      <FloatingAction label="פריט חדש" onPress={() => {}} />
+      <ActionBar safe label="פריט חדש" onPress={() => {}} />
     </View>
   );
 }

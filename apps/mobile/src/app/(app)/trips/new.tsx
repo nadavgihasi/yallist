@@ -9,28 +9,20 @@ import {
 } from '@yallist/domain';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Cover } from '@/components/Cover';
+import { ActionBar } from '@/components/ActionBar';
 import { CoverPicker } from '@/components/CoverPicker';
 import { DateField } from '@/components/DateField';
 import { SuggestionChip } from '@/components/Chips';
 import { StateScreen } from '@/components/EmptyState';
 import { TextField, fieldStyles } from '@/components/Fields';
-import { Icon } from '@/components/Icon';
 import { Group } from '@/components/Rows';
 import { Loader } from '@/components/Loader';
 import { Callout } from '@/components/Callout';
-import { PillButton } from '@/components/PillButton';
+import { ScreenHeader } from '@/components/ScreenHeader';
 import { TemplateTile } from '@/components/TemplateTile';
 import { comesAlong, nameForYear } from '@/features/trip/duplicate';
 import { lastGroup } from '@/features/trip/lastGroup';
@@ -44,7 +36,7 @@ import { testId } from '@/lib/testId';
 import { useMe } from '@/state/store';
 import { useCreateTrip, useDuplicateTrip, useTripQuery } from '@/state/trips';
 import type { TripData } from '@/state/types';
-import { colors, radius, size, space, type } from '@/theme';
+import { colors, layout, radius, space, type } from '@/theme';
 import { useBreakpoint } from '@/theme/breakpoint';
 
 const KINDS: TemplateId[] = [
@@ -64,9 +56,6 @@ const KINDS: TemplateId[] = [
  * Cast because RN's ViewStyle lacks the web-only `backdropFilter` without the generated expo types (as in CI).
  */
 const coverLabelBlur = (Platform.OS === 'web' ? { backdropFilter: 'blur(14px)' } : {}) as ViewStyle;
-
-/** Keeps the desktop cover preview in view while the form scrolls (web only). */
-const sticky = (Platform.OS === 'web' ? { position: 'sticky', top: 24 } : {}) as ViewStyle;
 
 /** What a template puts in the two lists, by the season of the trip's first day. */
 function previewOf(template: Exclude<TemplateId, 'blank'>, startsOn: string) {
@@ -109,10 +98,7 @@ function NewTripForm({ source }: { source?: TripData }) {
   const [once] = useState(oneAtATime);
   const [idFor] = useState(keptId);
   const insets = useSafeAreaInsets();
-  const bp = useBreakpoint();
-  // Tablet: a centered column with an inline button. Desktop: cover preview beside the form.
-  const wide = bp !== 'phone';
-  const desktop = bp === 'desktop';
+  const wide = useBreakpoint() !== 'phone';
   // `?template=` from a home tile preselects it.
   const params = useLocalSearchParams<{ template?: string }>();
   const [template, setTemplate] = useState<TemplateId>(
@@ -188,212 +174,171 @@ function NewTripForm({ source }: { source?: TripData }) {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          wide && styles.contentWide,
-          desktop && styles.contentDesktop,
-          { paddingTop: (wide ? 32 : 12) + insets.top },
+          { paddingTop: (wide ? 32 : space[2]) + insets.top },
         ]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.topBar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={he.newTrip.back}
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-            style={styles.back}
-          >
-            <Icon name="back" strokeWidth={2.5} />
-          </Pressable>
-          <Text style={styles.h1} accessibilityRole="header">
-            {source ? he.again.title : he.newTrip.title}
-          </Text>
-        </View>
+        <ScreenHeader
+          title={source ? he.again.title : he.newTrip.title}
+          backLabel={he.newTrip.back}
+          onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        />
 
-        <View style={[styles.body, desktop && styles.columns]}>
-          <View style={desktop && [styles.coverCol, sticky]}>
-            <Cover scene={cover} style={[styles.cover, desktop && styles.coverDesktop]}>
-              <View style={[styles.coverLabel, coverLabelBlur]}>
-                <Text style={styles.coverName} numberOfLines={2}>
-                  {shownName}
-                </Text>
-                <Text style={styles.coverDates}>{formatRange(startsOn, endsOn)}</Text>
-              </View>
-            </Cover>
-          </View>
+        <View style={styles.body}>
+          <Cover scene={cover} style={styles.cover}>
+            <View style={[styles.coverLabel, coverLabelBlur]}>
+              <Text style={styles.coverName} numberOfLines={2}>
+                {shownName}
+              </Text>
+              <Text style={styles.coverDates}>{formatRange(startsOn, endsOn)}</Text>
+            </View>
+          </Cover>
 
-          <View style={[styles.body, desktop && styles.formCol]}>
-            {/* What it's called and when first: the cover above shows them as they're typed. */}
-            <Group gap={space[4]}>
-              <TextField
-                label={he.newTrip.name}
-                value={name}
-                onChangeText={setName}
-                placeholder={he.newTrip.namePlaceholder}
-                maxLength={TRIP_NAME_MAX}
-                {...testId('new-trip-name')}
-              />
-              <View style={styles.field}>
-                <Text style={fieldStyles.label}>{he.newTrip.when}</Text>
-                <View style={styles.dates}>
-                  <DateField
-                    label={he.newTrip.from}
-                    value={startsOn}
-                    min={today()}
-                    onChange={setStart}
-                  />
-                  <DateField
-                    label={he.newTrip.to}
-                    value={endsOn}
-                    min={startsOn}
-                    onChange={setEndsOn}
-                  />
-                </View>
-                {source && <Text style={styles.hint}>{he.again.datesHint}</Text>}
+          {/* What it's called and when first: the cover above shows them as they're typed. */}
+          <Group gap={space[4]}>
+            <TextField
+              label={he.newTrip.name}
+              value={name}
+              onChangeText={setName}
+              placeholder={he.newTrip.namePlaceholder}
+              maxLength={TRIP_NAME_MAX}
+              {...testId('new-trip-name')}
+            />
+            <View style={styles.field}>
+              <Text style={fieldStyles.label}>{he.newTrip.when}</Text>
+              <View style={styles.dates}>
+                <DateField
+                  label={he.newTrip.from}
+                  value={startsOn}
+                  min={today()}
+                  onChange={setStart}
+                />
+                <DateField
+                  label={he.newTrip.to}
+                  value={endsOn}
+                  min={startsOn}
+                  onChange={setEndsOn}
+                />
               </View>
-              <TextField
-                label={he.newTrip.meetup}
-                value={meetup}
-                onChangeText={setMeetup}
-                placeholder={he.newTrip.meetupPlaceholder}
-                maxLength={MEETUP_MAX}
-                error={badMeetup ? he.links.badMeetup : undefined}
-                {...testId('new-trip-meetup')}
-              />
-              {lastMeetup && !meetup && (
-                <View style={styles.lastMeetup}>
-                  <SuggestionChip
-                    label={he.again.lastMeetup}
-                    tail={lastMeetup}
-                    plus={false}
-                    onPress={() => setMeetup(lastMeetup)}
-                    testID="new-trip-meetup-last"
-                  />
-                </View>
-              )}
-            </Group>
-            {source ? (
-              <FadeIn rise={space[2]}>
-                <View style={styles.card} {...testId('new-trip-from')}>
-                  <Text style={styles.h3}>{he.again.comes}</Text>
-                  {comes ? (
-                    <>
-                      <Text style={styles.previewLine}>{comes}</Text>
-                      <Text style={styles.hint}>{he.again.stays}</Text>
-                    </>
-                  ) : (
-                    <Text style={styles.hint}>{he.again.noLists}</Text>
-                  )}
-                </View>
-              </FadeIn>
-            ) : (
-              <View style={styles.section}>
-                <View style={styles.sectionHead}>
-                  <Text style={styles.h2}>{he.newTrip.kind}</Text>
-                  <Text style={styles.hint}>{he.newTrip.kindHint}</Text>
-                </View>
-                <View
-                  style={styles.grid}
-                  accessibilityRole="radiogroup"
-                  accessibilityLabel={he.newTrip.kind}
-                >
-                  {KINDS.map((k) => (
-                    <View key={k} style={styles.tile}>
-                      <TemplateTile
-                        template={k}
-                        role="radio"
-                        selected={k === template}
-                        testID={`new-trip-template-${k}`}
-                        onPress={() => setTemplate(k)}
-                      />
-                    </View>
-                  ))}
-                </View>
+              {source && <Text style={styles.hint}>{he.again.datesHint}</Text>}
+            </View>
+            <TextField
+              label={he.newTrip.meetup}
+              value={meetup}
+              onChangeText={setMeetup}
+              placeholder={he.newTrip.meetupPlaceholder}
+              maxLength={MEETUP_MAX}
+              error={badMeetup ? he.links.badMeetup : undefined}
+              {...testId('new-trip-meetup')}
+            />
+            {lastMeetup && !meetup && (
+              <View style={styles.lastMeetup}>
+                <SuggestionChip
+                  label={he.again.lastMeetup}
+                  tail={lastMeetup}
+                  plus={false}
+                  onPress={() => setMeetup(lastMeetup)}
+                  testID="new-trip-meetup-last"
+                />
               </View>
             )}
-
+          </Group>
+          {source ? (
+            <FadeIn rise={space[2]}>
+              <View style={styles.card} {...testId('new-trip-from')}>
+                <Text style={styles.h3}>{he.again.comes}</Text>
+                {comes ? (
+                  <>
+                    <Text style={styles.previewLine}>{comes}</Text>
+                    <Text style={styles.hint}>{he.again.stays}</Text>
+                  </>
+                ) : (
+                  <Text style={styles.hint}>{he.again.noLists}</Text>
+                )}
+              </View>
+            </FadeIn>
+          ) : (
             <View style={styles.section}>
               <View style={styles.sectionHead}>
-                <Text style={styles.h2}>{he.cover.title}</Text>
-                <Text style={styles.hint}>{he.cover.hint}</Text>
+                <Text style={styles.h2}>{he.newTrip.kind}</Text>
+                <Text style={styles.hint}>{he.newTrip.kindHint}</Text>
               </View>
-              <CoverPicker value={cover} onChange={setCover} />
+              <View
+                style={styles.grid}
+                accessibilityRole="radiogroup"
+                accessibilityLabel={he.newTrip.kind}
+              >
+                {KINDS.map((k) => (
+                  <View key={k} style={styles.tile}>
+                    <TemplateTile
+                      template={k}
+                      role="radio"
+                      selected={k === template}
+                      testID={`new-trip-template-${k}`}
+                      onPress={() => setTemplate(k)}
+                    />
+                  </View>
+                ))}
+              </View>
             </View>
+          )}
 
-            {!source && (
-              <>
-                <View style={styles.card} accessibilityLiveRegion="polite">
-                  <Text style={styles.h3}>{he.newTrip.preview}</Text>
-                  {template === 'blank' ? (
-                    <Text style={styles.hint}>{he.newTrip.previewBlank}</Text>
-                  ) : (
-                    <>
-                      <Text style={styles.previewLine}>
-                        <Text style={styles.strong}>{he.newTrip.previewBring}</Text>
-                        {previewOf(template, startsOn)[0]}
-                      </Text>
-                      <Text style={styles.previewLine}>
-                        <Text style={styles.strong}>{he.newTrip.previewBuy}</Text>
-                        {previewOf(template, startsOn)[1]}
-                      </Text>
-                    </>
-                  )}
-                </View>
-                <Callout title={he.states.tip} text={he.newTrip.tip} />
-              </>
-            )}
-            {wide && (
-              <PillButton
-                once
-                label={createLabel}
-                {...testId('new-trip-create')}
-                size="lg"
-                wide
-                disabled={pending || badMeetup}
-                onPress={create}
-              />
-            )}
+          <View style={styles.section}>
+            <View style={styles.sectionHead}>
+              <Text style={styles.h2}>{he.cover.title}</Text>
+              <Text style={styles.hint}>{he.cover.hint}</Text>
+            </View>
+            <CoverPicker value={cover} onChange={setCover} />
           </View>
+
+          {!source && (
+            <>
+              <View style={styles.card} accessibilityLiveRegion="polite">
+                <Text style={styles.h3}>{he.newTrip.preview}</Text>
+                {template === 'blank' ? (
+                  <Text style={styles.hint}>{he.newTrip.previewBlank}</Text>
+                ) : (
+                  <>
+                    <Text style={styles.previewLine}>
+                      <Text style={styles.strong}>{he.newTrip.previewBring}</Text>
+                      {previewOf(template, startsOn)[0]}
+                    </Text>
+                    <Text style={styles.previewLine}>
+                      <Text style={styles.strong}>{he.newTrip.previewBuy}</Text>
+                      {previewOf(template, startsOn)[1]}
+                    </Text>
+                  </>
+                )}
+              </View>
+              <Callout title={he.states.tip} text={he.newTrip.tip} />
+            </>
+          )}
         </View>
-        <View style={{ height: wide ? 40 : 110 }} />
       </ScrollView>
-      {!wide && (
-        <View style={[styles.ctaWrap, { bottom: 24 + insets.bottom }]}>
-          <PillButton
-            once
-            label={createLabel}
-            {...testId('new-trip-create')}
-            size="lg"
-            wide
-            disabled={pending || badMeetup}
-            onPress={create}
-          />
-        </View>
-      )}
+      <ActionBar
+        safe
+        once
+        icon={false}
+        label={createLabel}
+        testID="new-trip-create"
+        disabled={pending || badMeetup}
+        onPress={create}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.ground },
-  content: { paddingHorizontal: space.screen, gap: space[4] },
-  contentWide: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: space[6] },
-  contentDesktop: { maxWidth: 1040, gap: space[6] },
-  body: { gap: space[4] },
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 32 },
-  coverCol: { flex: 1 },
-  formCol: { flex: 1.2 },
-  coverDesktop: { height: 320 },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  back: {
-    width: size.avatar,
-    height: size.avatar,
-    borderRadius: size.avatar / 2,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.line,
-    alignItems: 'center',
-    justifyContent: 'center',
+  content: {
+    width: '100%',
+    maxWidth: layout.wideMax,
+    alignSelf: 'center',
+    paddingHorizontal: space.screen,
+    paddingBottom: space[6],
+    gap: space[4],
   },
-  h1: { ...type.headline, color: colors.ink },
+  body: { gap: space.group },
   // Phone and tablet: short enough that the form starts in view, the name field right under it.
   cover: { height: 150, borderRadius: radius.card },
   coverLabel: {
@@ -425,5 +370,4 @@ const styles = StyleSheet.create({
   dates: { flexDirection: 'row', gap: space[2] },
   previewLine: { ...type.body, color: colors.ink },
   strong: { fontFamily: type.row.fontFamily },
-  ctaWrap: { position: 'absolute', start: space.screen, end: space.screen },
 });
