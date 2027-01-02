@@ -53,88 +53,90 @@ export function NextSteps({
   const claim = useClaim(tripId, data, () => false);
   if (!ride && count === 0) return null;
   return (
-    <NextCard gap={0}>
-      {ride && (
-        // One target: the words and what looks like a button.
-        <Tap
-          state={{ expanded: ridesOpen }}
-          onPress={onRide}
-          testID="plan-ride"
-          style={({ pressed }) => [styles.step, pressed && styles.pressed]}
-        >
-          <View style={styles.texts}>
-            {ride.second && <Text style={styles.caption}>{ride.second}</Text>}
-            <Text style={styles.lead}>{ride.line}</Text>
-          </View>
-          <View style={[styles.act, (quiet || ridesOpen) && styles.actOpen]}>
-            <Text style={[styles.actText, (quiet || ridesOpen) && styles.actTextOpen]}>
-              {he.rides.choose}
-            </Text>
-          </View>
-        </Tap>
-      )}
-      {count > 0 &&
-        steps.map(({ item, take }, at) => {
-          const buy = item.list === 'buy';
-          const act = buy ? he.trip.claimBuy : he.trip.claimBring;
-          const needed = neededText(item);
-          const show = () =>
-            open({
-              pathname: '/trips/[tripId]/items/[itemId]',
-              params: { tripId, itemId: item.id },
-            });
-          return (
-            <View key={item.id} style={[styles.step, (ride || at > 0) && styles.divided]}>
-              <Tap
-                onPress={show}
-                style={({ pressed }) => [styles.texts, pressed && styles.pressed]}
-                testID={`next-item-${item.list}`}
-              >
-                <Text style={styles.caption}>
-                  {view.status(item).kind === 'partial'
-                    ? missingCount(missingOf(item, data))
-                    : buy
-                      ? he.next.nobodyBuys
-                      : he.next.nobodyBrings}
-                </Text>
-                <Text style={ride || at > 0 ? styles.name : styles.lead}>
-                  {item.name}
-                  {!!needed && (
-                    <Text style={styles.needed}>
-                      {`\u00a0${isolate(needed.replaceAll(' ', '\u00a0'))}`}
-                    </Text>
-                  )}
-                </Text>
-              </Tap>
-              <PillButton
-                label={take === undefined ? he.next.howMany : act}
-                accessibilityLabel={
-                  take === undefined
-                    ? `${he.trip.take.howMany[item.list]} ${item.name}`
-                    : he.trip.ringClaim(act, item.name)
-                }
-                variant="pill"
-                onPress={() => (take === undefined ? show() : claim(item, take, true))}
-                {...testId('next-take')}
-              />
-            </View>
-          );
-        })}
-      {count > 0 && (
-        <View style={[styles.all, styles.divided]}>
+    <View style={styles.card}>
+      <NextCard gap={0}>
+        {ride && (
+          // One target: the words and what looks like a button.
           <Tap
-            onPress={onMissing}
-            label={he.hero.openMissing(missingCount(count))}
-            style={({ pressed }) => [styles.toAll, pressed && styles.pressed]}
-            testID="trip-hero-missing"
+            state={{ expanded: ridesOpen }}
+            onPress={onRide}
+            testID="plan-ride"
+            style={({ pressed }) => [styles.step, pressed && styles.pressed]}
           >
-            <Text style={styles.allText}>{he.next.all(count)}</Text>
-            <Icon name="chevronEnd" size={18} strokeWidth={2.5} color={colors.primaryStrong} />
+            <View style={styles.texts}>
+              {ride.second && <Text style={styles.caption}>{ride.second}</Text>}
+              <Text style={styles.lead}>{ride.line}</Text>
+            </View>
+            <View style={[styles.act, (quiet || ridesOpen) && styles.actOpen]}>
+              <Text style={[styles.actText, (quiet || ridesOpen) && styles.actTextOpen]}>
+                {he.rides.choose}
+              </Text>
+            </View>
           </Tap>
-          {share && <ShareMissing data={data} view={view} />}
-        </View>
-      )}
-    </NextCard>
+        )}
+        {count > 0 &&
+          steps.map(({ item, take }, at) => {
+            const buy = item.list === 'buy';
+            const act = buy ? he.trip.claimBuy : he.trip.claimBring;
+            const needed = neededText(item);
+            const show = () =>
+              open({
+                pathname: '/trips/[tripId]/items/[itemId]',
+                params: { tripId, itemId: item.id },
+              });
+            return (
+              <View key={item.id} style={[styles.step, (ride || at > 0) && styles.divided]}>
+                <Tap
+                  onPress={show}
+                  style={({ pressed }) => [styles.texts, pressed && styles.pressed]}
+                  testID={`next-item-${item.list}`}
+                >
+                  <Text style={styles.caption}>
+                    {view.status(item).kind === 'partial'
+                      ? missingCount(missingOf(item, data))
+                      : buy
+                        ? he.next.nobodyBuys
+                        : he.next.nobodyBrings}
+                  </Text>
+                  <Text style={ride || at > 0 ? styles.name : styles.lead}>
+                    {item.name}
+                    {!!needed && (
+                      <Text style={styles.needed}>
+                        {`\u00a0${isolate(needed.replaceAll(' ', '\u00a0'))}`}
+                      </Text>
+                    )}
+                  </Text>
+                </Tap>
+                <PillButton
+                  label={take === undefined ? he.next.howMany : act}
+                  accessibilityLabel={
+                    take === undefined
+                      ? `${he.trip.take.howMany[item.list]} ${item.name}`
+                      : he.trip.ringClaim(act, item.name)
+                  }
+                  variant="pill"
+                  onPress={() => (take === undefined ? show() : claim(item, take, true))}
+                  {...testId('next-take')}
+                />
+              </View>
+            );
+          })}
+        {count > 0 && (
+          <View style={[styles.all, styles.divided]}>
+            <Tap
+              onPress={onMissing}
+              label={he.hero.openMissing(missingCount(count))}
+              style={({ pressed }) => [styles.toAll, pressed && styles.pressed]}
+              testID="trip-hero-missing"
+            >
+              <Text style={styles.allText}>{he.next.all(count)}</Text>
+              <Icon name="chevronEnd" size={18} strokeWidth={2.5} color={colors.primaryStrong} />
+            </Tap>
+            {share && <ShareMissing data={data} view={view} />}
+          </View>
+        )}
+      </NextCard>
+    </View>
   );
 }
 
@@ -143,6 +145,7 @@ const missingOf = (item: TripData['items'][number], data: TripData) =>
   data.claims.reduce((n, c) => (c.itemId === item.id ? n + c.quantity : n), 0);
 
 const styles = StyleSheet.create({
+  card: { paddingVertical: space[2] },
   step: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[2] },
   divided: { borderTopWidth: 1, borderTopColor: colors.line },
   texts: { flex: 1, minWidth: 0, justifyContent: 'center' },

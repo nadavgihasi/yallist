@@ -69,6 +69,8 @@ export function HomeTop({
           ].join(', ')}
           onPress={() => openTrip(next)}
           testID="home-next-trip"
+          // On the web a hovered link darkens, which would show the picture's edge on the paper.
+          {...({ dataSet: { still: true } } as object)}
           style={({ pressed }) => pressed && styles.pressed}
         >
           <View {...testId(`trip-card-cover-${cover}`)}>{scene}</View>
