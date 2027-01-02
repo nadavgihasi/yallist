@@ -18,3 +18,13 @@ function breakpointFor(width: number): Breakpoint {
 export function useBreakpoint(): Breakpoint {
   return breakpointFor(useWindowDimensions().width);
 }
+
+/** A phone on its side is wide too, but has no height for the panel. */
+const PANEL_MIN_HEIGHT = 600;
+
+/** How wide a trip's panel is beside the page, or undefined where the phone's layout is used. */
+export function usePanelWidth(): number | undefined {
+  const { width, height } = useWindowDimensions();
+  if (width < breakpoints.tablet || height < PANEL_MIN_HEIGHT) return undefined;
+  return width >= breakpoints.desktop ? 340 : 290;
+}

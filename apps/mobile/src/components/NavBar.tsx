@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 import Animated, { Easing, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -45,18 +53,7 @@ export function NavBar<T extends string>({
   // Transforms aren't mirrored: in RTL the first place is at the right.
   const tent = useAnimatedStyle(() => {
     const x = -at * step;
-    return {
-      transform: [
-        {
-          translateX: reduced
-            ? x
-            : withTiming(x, {
-                duration: motion.base,
-                easing: Easing.bezier(...motion.easing.out),
-              }),
-        },
-      ],
-    };
+    return { transform: [{ translateX: reduced ? x : withTiming(x, glide) }] };
   }, [at, step, reduced]);
   const height = HILL + 64 + insets.bottom;
   return (
@@ -72,39 +69,104 @@ export function NavBar<T extends string>({
         )}
         {width > 0 && (
           <Animated.View style={[styles.tent, { start: step / 2 - TENT.width / 2 }, tent]}>
-            <Svg width={TENT.width} height={TENT.height} aria-hidden>
-              <Path d="M0 24 L15 0 L30 24 Z" fill={colors.scene.tent} />
-              <Path d="M15 24 V9 L23 24 Z" fill={colors.scene.tentDoor} />
-            </Svg>
+            <Tent />
           </Animated.View>
         )}
         <View style={styles.places} accessibilityRole="tablist" accessibilityLabel={label}>
-          {places.map((p) => {
-            const on = p.id === value;
-            return (
-              <Pressable
-                key={p.id}
-                accessibilityRole="tab"
-                aria-selected={on}
-                accessibilityLabel={p.spoken ?? p.label}
-                onPress={() => onChange(p.id)}
-                style={({ pressed }) => [styles.place, pressed && styles.pressed]}
-                {...testId(`trip-tab-${p.id}`)}
-              >
-                <Text
-                  maxFontSizeMultiplier={1.15}
-                  numberOfLines={1}
-                  style={[styles.label, on && styles.on]}
-                >
-                  {p.label}
-                  {!!p.count && <Text style={styles.count}> {p.count}</Text>}
-                </Text>
-              </Pressable>
-            );
-          })}
+          {places.map((p) => (
+            <PlaceTab
+              key={p.id}
+              place={p}
+              on={p.id === value}
+              onPress={() => onChange(p.id)}
+              style={styles.place}
+            />
+          ))}
         </View>
       </View>
     </View>
+  );
+}
+
+/** The same places on the panel of a wide window, one under the other on its night ground. */
+export function NavRail<T extends string>({
+  places,
+  value,
+  onChange,
+  label,
+  rowHeight,
+}: {
+  places: readonly Place<T>[];
+  value: T;
+  onChange: (id: T) => void;
+  label: string;
+  rowHeight: number;
+}) {
+  const reduced = useReducedMotion();
+  const at = places.findIndex((p) => p.id === value);
+  const tent = useAnimatedStyle(() => {
+    const y = at * rowHeight;
+    return { transform: [{ translateY: reduced ? y : withTiming(y, glide) }] };
+  }, [at, rowHeight, reduced]);
+  return (
+    <View accessibilityRole="tablist" accessibilityLabel={label}>
+      <Animated.View style={[styles.railTent, { height: rowHeight }, tent]}>
+        <Tent />
+      </Animated.View>
+      {places.map((p) => (
+        <PlaceTab
+          key={p.id}
+          place={p}
+          on={p.id === value}
+          onPress={() => onChange(p.id)}
+          style={[styles.railPlace, { height: rowHeight }]}
+          textStyle={styles.railLabel}
+        />
+      ))}
+    </View>
+  );
+}
+
+const glide = { duration: motion.base, easing: Easing.bezier(...motion.easing.out) };
+
+const Tent = () => (
+  <Svg width={TENT.width} height={TENT.height} aria-hidden>
+    <Path d="M0 24 L15 0 L30 24 Z" fill={colors.scene.tent} />
+    <Path d="M15 24 V9 L23 24 Z" fill={colors.scene.tentDoor} />
+  </Svg>
+);
+
+function PlaceTab<T extends string>({
+  place,
+  on,
+  onPress,
+  style,
+  textStyle,
+}: {
+  place: Place<T>;
+  on: boolean;
+  onPress: () => void;
+  style: StyleProp<ViewStyle>;
+  textStyle?: TextStyle;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      aria-selected={on}
+      accessibilityLabel={place.spoken ?? place.label}
+      onPress={onPress}
+      style={({ pressed }) => [style, pressed && styles.pressed]}
+      {...testId(`trip-tab-${place.id}`)}
+    >
+      <Text
+        maxFontSizeMultiplier={1.15}
+        numberOfLines={1}
+        style={[styles.label, textStyle, on && styles.on]}
+      >
+        {place.label}
+        {!!place.count && <Text style={styles.count}> {place.count}</Text>}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -115,6 +177,9 @@ const styles = StyleSheet.create({
   tent: { position: 'absolute', top: -TENT.above },
   places: { flexDirection: 'row', height: 64, marginTop: HILL },
   place: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 4 },
+  railTent: { position: 'absolute', top: 0, start: 0, justifyContent: 'center' },
+  railPlace: { justifyContent: 'center', paddingStart: TENT.width + 12 },
+  railLabel: { fontSize: 18, lineHeight: 24 },
   pressed: { opacity: 0.7 },
   label: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: colors.onPrimary },
   on: { fontFamily: fonts.extraBold },

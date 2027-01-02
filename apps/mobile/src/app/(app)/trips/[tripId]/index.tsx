@@ -26,8 +26,9 @@ import { SubTabs } from '@/components/Controls';
 import { COVERS } from '@/components/coverScenes';
 import { StateScreen } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
-import { NavBar } from '@/components/NavBar';
+import { NavBar, NavRail } from '@/components/NavBar';
 import { PillButton } from '@/components/PillButton';
+import { PANEL_NAME_TOP } from '@/components/scene/geometry';
 import { Strip } from '@/components/scene/Strip';
 import { Skeleton } from '@/components/Skeleton';
 import type { CompanionsPlace } from '@/features/trip/CompanionsRow';
@@ -72,7 +73,8 @@ import { TodayCard } from '@/features/trip/TodayCard';
 import { justClaimed } from '@/features/trip/useClaim';
 import { useCovered } from '@/features/trip/useCovered';
 import { useTomorrow } from '@/features/trip/useTomorrow';
-import { TripHeader, useHeaderSize } from '@/features/trip/TripHeader';
+import { TripHeader, useHeaderSize, type HeaderAction } from '@/features/trip/TripHeader';
+import { TripPanel } from '@/features/trip/TripPanel';
 import { AlbumPill, MeetupRow } from '@/features/trip/TripLinks';
 import { he, headcount, missingCount, peopleNames } from '@/i18n/he';
 import { countdown } from '@/lib/dates';
@@ -86,6 +88,7 @@ import { checkConnection } from '@/state/connection';
 import { useMe } from '@/state/store';
 import { useLeaveTrip, useTripQuery, useTripUpdates } from '@/state/trips';
 import { colors, layout, size, space, type } from '@/theme';
+import { usePanelWidth } from '@/theme/breakpoint';
 
 /** How long a row just added stays marked after the page scrolls to it. */
 const FLASH_MS = 2400;
@@ -113,11 +116,14 @@ export default function TripScreen() {
   const me = useMe();
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
-  // A phone's width on every screen, in the middle of a wider one.
+  // A phone's width where there is no room for the panel.
   const width = Math.min(windowWidth, layout.contentMax);
+  // A wide window has the trip's picture and its places in a panel beside the page.
+  const panel = usePanelWidth();
   // Where we are lives in the URL (`features/trip/place.ts`), so reload and Back keep it.
   const { place, list: segment, money: moneyView } = placeOf(params);
-  const header = useHeaderSize(place, width, insets.top);
+  const phoneHeader = useHeaderSize(place, width, insets.top);
+  const header = panel ? { min: 0, max: PANEL_NAME_TOP } : phoneHeader;
   // The bar comes back to the list's last view.
   const [lastSegment, setLastSegment] = useState(segment);
   if (place === 'list' && lastSegment !== segment) setLastSegment(segment);
@@ -150,7 +156,7 @@ export default function TripScreen() {
     scrollY.set(e.contentOffset.y);
   });
   const [collapsed, setCollapsed] = useState(false);
-  const way = header.max - header.min;
+  const way = panel ? 0 : header.max - header.min;
   useAnimatedReaction(
     () => way > 0 && scrollY.get() >= way - 1,
     (is, was) => {
@@ -372,7 +378,7 @@ export default function TripScreen() {
   if (!data || !derived) {
     // Paused with nothing to show: no signal, not a load that is on its way.
     if (query.isPending && query.fetchStatus !== 'paused') {
-      return <TripSkeleton width={width} inset={insets.top} />;
+      return <TripSkeleton width={width} inset={insets.top} panel={panel} />;
     }
     // Not a member (or no such trip) is a 4xx; anything else may pass.
     return (statusOf(query.error) ?? 500) < 500 ? (
@@ -611,10 +617,32 @@ export default function TripScreen() {
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const dark = COVERS[trip.cover].dark && place === 'trip' && !collapsed;
 
+  const action: HeaderAction | undefined = ended
+    ? undefined
+    : { label: he.trip.invite, icon: 'userPlus', onPress: invite, testID: 'trip-invite' };
+
   return (
-    <View style={styles.screen}>
-      {dark && <StatusBar style="light" />}
-      <View style={[styles.column, { width }]}>
+    <View style={[styles.screen, panel !== undefined && styles.wide]}>
+      {dark && !panel && <StatusBar style="light" />}
+      {panel !== undefined && (
+        <TripPanel
+          trip={trip}
+          now={now}
+          width={panel}
+          onBack={goBack}
+          action={action}
+          rail={(rowHeight) => (
+            <NavRail
+              places={places}
+              value={place}
+              onChange={goTo}
+              label={trip.name}
+              rowHeight={rowHeight}
+            />
+          )}
+        />
+      )}
+      <View style={panel ? styles.beside : [styles.column, { width }]}>
         <View style={styles.page}>
           <Animated.ScrollView
             ref={scrollRef}
@@ -625,8 +653,17 @@ export default function TripScreen() {
             <View
               ref={contentRef}
               collapsable={false}
-              style={[styles.content, { paddingTop: header.max + space[2] }]}
+              style={[
+                styles.content,
+                panel !== undefined && styles.contentWide,
+                { paddingTop: header.max + (panel ? 0 : space[2]) },
+              ]}
             >
+              {panel !== undefined && (
+                <Text style={styles.headline} accessibilityRole="header">
+                  {place === 'trip' && before ? he.trip.beforeLeaving : he.trip.places[place]}
+                </Text>
+              )}
               <RevealProvider value={reveals}>
                 {place === 'trip' && (
                   <>
@@ -728,40 +765,42 @@ export default function TripScreen() {
               </RevealProvider>
             </View>
           </Animated.ScrollView>
-          <TripHeader
-            place={place}
-            trip={trip}
-            now={now}
-            width={width}
-            inset={insets.top}
-            scrollY={scrollY}
-            collapsed={collapsed}
-            onBack={goBack}
-            action={
-              ended
-                ? undefined
-                : {
-                    label: he.trip.invite,
-                    icon: 'userPlus',
-                    onPress: invite,
-                    testID: 'trip-invite',
-                  }
-            }
-          />
+          {!panel && (
+            <TripHeader
+              place={place}
+              trip={trip}
+              now={now}
+              width={width}
+              inset={insets.top}
+              scrollY={scrollY}
+              collapsed={collapsed}
+              onBack={goBack}
+              action={action}
+            />
+          )}
         </View>
-        {bar}
-        <NavBar places={places} value={place} onChange={goTo} label={trip.name} />
+        {bar && <View style={panel !== undefined && styles.barWide}>{bar}</View>}
+        {!panel && <NavBar places={places} value={place} onChange={goTo} label={trip.name} />}
       </View>
     </View>
   );
 }
 
 /** The trip while it loads: its strip, then a few rows. */
-function TripSkeleton({ width, inset }: { width: number; inset: number }) {
+function TripSkeleton({
+  width,
+  inset,
+  panel,
+}: {
+  width: number;
+  inset: number;
+  panel: number | undefined;
+}) {
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, panel !== undefined && styles.wide]}>
+      {panel !== undefined && <View style={[styles.panelLoading, { width: panel }]} />}
       <View style={[styles.column, { width }]}>
-        <Strip width={width} inset={inset} />
+        {!panel && <Strip width={width} inset={inset} />}
         <Skeleton style={[styles.content, styles.skeleton]}>
           <Skeleton.Line width="60%" height={28} />
           {[55, 70, 45, 60, 70, 50].map((w, i) => (
@@ -779,6 +818,13 @@ function TripSkeleton({ width, inset }: { width: number; inset: number }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.ground, alignItems: 'center' },
   column: { flex: 1 },
+  wide: { flexDirection: 'row', alignItems: 'stretch' },
+  beside: { flex: 1, minWidth: 0 },
+  panelLoading: { backgroundColor: colors.illustration.sky },
+  // Its text starts 40 from the panel; a long line is hard to read across.
+  contentWide: { maxWidth: 680, paddingHorizontal: space.screen },
+  barWide: { maxWidth: 680, paddingBottom: space[4] },
+  headline: { ...type.headline, color: colors.ink, paddingHorizontal: space[2] },
   // The page and the header over its top; the bars are under them, and cover nothing.
   page: { flex: 1, overflow: 'hidden' },
   content: { paddingHorizontal: space[3], paddingBottom: space[6], gap: space[3] },

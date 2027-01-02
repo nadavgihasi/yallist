@@ -70,3 +70,29 @@ export function titleStep(name: string, room: number): 'lg' | 'md' | 'sm' {
   if (name.length <= 18 && fits(36)) return 'lg';
   return name.length <= 30 && fits(27) ? 'md' : 'sm';
 }
+
+/**
+ * The full-height panel beside a wide page (docs/design/redesign/direction.md, Wide). Windows under
+ * 768px high get a lower night ground, and a sun that takes what the name leaves.
+ */
+export function panelScene(name: string, width: number, height: number) {
+  const low = height < 768;
+  const title =
+    name.length <= 18
+      ? { size: 33, line: 37 }
+      : low && name.length > 30
+        ? { size: 22, line: 26 }
+        : { size: 27, line: 31 };
+  // Where the name and the dates end, from the letters' average width.
+  const lines = Math.ceil((name.length * title.size * 0.55) / (width - 44));
+  const end = PANEL_NAME_TOP + title.line * lines + 5 + 22;
+  const ground = low ? 206 : 314;
+  const hz = height - ground - (low ? 92 : 104);
+  const r = height > 1000 ? 84 : low ? Math.min(74, (hz - end - 14) / 2.34) : 74;
+  // Under the name and its glow, however many lines it takes.
+  const top = Math.max(end + 8 + r * 0.34, low ? 0 : height > 1000 ? 230 : 172);
+  return { low, title, ground, hz, disc: { r, x: width / 2, top } satisfies Disc };
+}
+
+/** The line of the trip's name in the panel, which the page beside it starts on too. */
+export const PANEL_NAME_TOP = 62;

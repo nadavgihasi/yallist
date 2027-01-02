@@ -4,7 +4,7 @@ vi.mock('react-native', () => ({ Platform: { OS: 'web' } }));
 vi.mock('react-native-svg', () => ({ Circle: '', G: '', Path: '', Rect: '' }));
 
 const { COVERS } = await import('../coverScenes');
-const { coverSunY, landPlace, sunY, titleStep, tripScene } = await import('./geometry');
+const { coverSunY, landPlace, panelScene, sunY, titleStep, tripScene } = await import('./geometry');
 const { sunOf } = await import('./sun');
 
 const covers = Object.entries(COVERS);
@@ -94,5 +94,27 @@ describe('titleStep', () => {
   it('does not break a long word', () => {
     expect(titleStep('International', 202)).toBe('sm');
     expect(titleStep('International', 230)).toBe('md');
+  });
+});
+
+describe('the panel of a wide window', () => {
+  const names = ['כנרת', 'קמפינג בחוף דור', 'הטיול השנתי של כל המשפחה המורחבת לאילת'];
+
+  it('keeps a sun worth looking at between the name and the night ground', () => {
+    for (const width of [290, 340]) {
+      for (const height of [600, 680, 768, 900, 1180]) {
+        for (const name of names) {
+          const { disc, hz, ground } = panelScene(name, width, height);
+          const at = `${name} at ${width}x${height}`;
+          expect(disc.r, at).toBeGreaterThan(44);
+          expect(hz + ground, at).toBeLessThan(height);
+          for (const [id, cover] of covers) {
+            const y = coverSunY(cover, 8, width, hz, disc);
+            expect(y - disc.r, `${id}, ${at}`).toBeGreaterThanOrEqual(disc.top - 0.001);
+            expect(y, `${id}, ${at}`).toBeLessThan(hz);
+          }
+        }
+      }
+    }
   });
 });

@@ -235,6 +235,8 @@ export const he = {
     whoComes: (count: string, names: string) => `${count}: ${names}. מי בא, ומי בא איתי`,
     /** The bar at the bottom of a trip. */
     places: { trip: 'הטיול', list: 'הרשימה', money: 'הכסף', people: 'החברים' },
+    /** Over the plan, beside the panel of a wide window. */
+    beforeLeaving: 'לפני שיוצאים',
     /** The list's views: the group's gear, the shopping, then what's mine. */
     segments: { bring: 'להביא', buy: 'לקנות', mine: 'אצלי' },
     /** Looks like the field that opens from it. */

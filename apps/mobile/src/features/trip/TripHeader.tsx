@@ -66,7 +66,7 @@ export function TripHeader({
   /** The page is scrolled past the scene: only the strip is left. */
   collapsed: boolean;
   onBack: () => void;
-  action?: { label: string; icon: IconName; onPress: () => void; testID: string };
+  action?: HeaderAction;
 }) {
   const { scene, min } = useHeaderSize('trip', width, inset);
   const way = scene.height + inset - min;
@@ -150,19 +150,7 @@ export function TripHeader({
         </View>
         {action && (
           <Animated.View style={[styles.action, { top: space[2] + inset }, texts]}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={action.onPress}
-              aria-hidden={strip}
-              tabIndex={strip ? -1 : 0}
-              style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
-              {...testId(action.testID)}
-            >
-              <Icon name={action.icon} size={20} color={colors.ink} />
-              <Text style={styles.pillText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                {action.label}
-              </Text>
-            </Pressable>
+            <InvitePill action={action} hidden={strip} />
           </Animated.View>
         )}
       </Animated.View>
@@ -194,16 +182,67 @@ export function TripHeader({
           {trip.name}
         </Text>
       </Animated.View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={he.trip.back}
-        onPress={onBack}
-        style={({ pressed }) => [styles.back, { top: inset + space[2] }, pressed && styles.pressed]}
-        {...testId('trip-back')}
-      >
-        <Icon name="back" size={28} strokeWidth={2.5} color={strip ? colors.ink : onSky} />
-      </Pressable>
+      <BackArrow onPress={onBack} color={strip ? colors.ink : onSky} top={inset + space[2]} />
     </View>
+  );
+}
+
+/** The trip's own action, on its sky. */
+export interface HeaderAction {
+  label: string;
+  icon: IconName;
+  onPress: () => void;
+  testID: string;
+}
+
+export function InvitePill({
+  action,
+  hidden = false,
+  wide = false,
+}: {
+  action: HeaderAction;
+  /** Scrolled away: out of reach of screen readers and the keyboard. */
+  hidden?: boolean;
+  /** As wide as what it's in. */
+  wide?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={action.onPress}
+      aria-hidden={hidden}
+      tabIndex={hidden ? -1 : 0}
+      style={({ pressed }) => [styles.pill, wide && styles.pillWide, pressed && styles.pressed]}
+      {...testId(action.testID)}
+    >
+      <Icon name={action.icon} size={20} color={colors.ink} />
+      <Text style={styles.pillText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+        {action.label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Back to all the trips. `top` is its distance from the top of the screen. */
+export function BackArrow({
+  onPress,
+  color,
+  top,
+}: {
+  onPress: () => void;
+  color: string;
+  top: number;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={he.trip.back}
+      onPress={onPress}
+      style={({ pressed }) => [styles.back, { top }, pressed && styles.pressed]}
+      {...testId('trip-back')}
+    >
+      <Icon name="back" size={28} strokeWidth={2.5} color={color} />
+    </Pressable>
   );
 }
 
@@ -223,6 +262,7 @@ const styles = StyleSheet.create({
     borderRadius: space.touch / 2,
     backgroundColor: colors.ground,
   },
+  pillWide: { justifyContent: 'center' },
   pillText: { ...type.action, color: colors.ink },
   pressed: { opacity: 0.75 },
   strip: { position: 'absolute', top: 0, start: 0, end: 0 },
