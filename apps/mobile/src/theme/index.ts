@@ -6,9 +6,9 @@ import { Platform, type TextStyle } from 'react-native';
  * The page background is `ground` and cards are `card`, so "surface" never has two meanings.
  */
 export const colors = {
-  /** Page background behind cards: warm paper. */
+  /** Page background: warm paper. */
   ground: '#F6F2EA',
-  /** Cards and sheets, always on `ground`, outlined with `hairline`. */
+  /** Sheets and the one card of a screen: white is where you act. */
   card: '#FFFFFF',
   /** Night ink: headings and body text. */
   ink: '#1A1833',
@@ -47,8 +47,6 @@ export const colors = {
   inkFaint: '#8E8B9C',
   /** Tracks: the switch when off, progress, the sheet grabber. */
   line: '#DDD5C7',
-  /** The 1px outline of a card on `ground`. */
-  hairline: '#E7E0D3',
   scrim: 'rgba(26,24,51,0.45)',
 } as const;
 
@@ -123,6 +121,8 @@ export const space = {
   4: 16,
   5: 20,
   6: 24,
+  /** Between a group of rows and the next heading. */
+  group: 28,
   /** Screen side padding. */
   screen: 20,
   /** Minimum touch target. */
@@ -183,12 +183,4 @@ export const webDir = (Platform.OS === 'web' ? { dir: isRTL ? 'rtl' : 'ltr' } : 
 /** Only what floats has a shadow: the toast. Cards stay flat. */
 export const shadow = {
   float: { boxShadow: '0 8px 24px rgba(69,40,196,0.28)' },
-} as const;
-
-/** The card: white on `ground`, outlined with a hairline. Spread into any view that is one. */
-export const surface = {
-  borderRadius: radius.card,
-  borderWidth: 1,
-  borderColor: colors.hairline,
-  backgroundColor: colors.card,
 } as const;

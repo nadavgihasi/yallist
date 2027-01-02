@@ -8,7 +8,7 @@ import { SuggestionChip } from '@/components/Chips';
 import { EmptyState, StateScreen } from '@/components/EmptyState';
 import { FLOATING_CLEARANCE, FloatingAction } from '@/components/FloatingAction';
 import { Icon } from '@/components/Icon';
-import { Card } from '@/components/ListGroup';
+import { Group } from '@/components/Rows';
 import { Pill } from '@/components/Pill';
 import { PillButton } from '@/components/PillButton';
 import { Skeleton } from '@/components/Skeleton';
@@ -174,17 +174,12 @@ function Menu({ data, meals }: { data: TripData; meals: Meal[] }) {
                 const title = he.meals.day(formatRange(day, day));
                 return (
                   <RevealTarget key={day} id={dayKey(day)}>
-                    <Card>
-                      <View style={styles.dayRow}>
-                        <Text
-                          style={styles.dayTitle}
-                          accessibilityRole="header"
-                          {...testId(`meals-day-${day}`)}
-                        >
-                          {title}
-                        </Text>
-                        {day === now && <Pill label={he.meals.todayPill} tone="primary" />}
-                      </View>
+                    <Group
+                      title={title}
+                      titleId={`meals-day-${day}`}
+                      action={day === now && <Pill label={he.meals.todayPill} tone="primary" />}
+                      gap={space[3]}
+                    >
                       {planned.map((m) => row(m))}
                       {open.length > 0 && (
                         <View style={styles.chips}>
@@ -199,17 +194,14 @@ function Menu({ data, meals }: { data: TripData; meals: Meal[] }) {
                           ))}
                         </View>
                       )}
-                    </Card>
+                    </Group>
                   </RevealTarget>
                 );
               })}
               {outside.length > 0 && (
-                <Card>
-                  <Text style={styles.dayTitle} accessibilityRole="header">
-                    {he.meals.outside}
-                  </Text>
+                <Group title={he.meals.outside} gap={space[3]}>
                   {outside.map((m) => row(m, true))}
-                </Card>
+                </Group>
               )}
             </>
           )}
@@ -308,7 +300,7 @@ const styles = StyleSheet.create({
     maxWidth: 640,
     alignSelf: 'center',
     paddingHorizontal: space.screen,
-    gap: space[4],
+    gap: space.group,
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   titles: { flex: 1, minWidth: 0 },
@@ -320,17 +312,10 @@ const styles = StyleSheet.create({
     borderRadius: size.avatar / 2,
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.hairline,
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
   share: { alignSelf: 'flex-start' },
-  dayRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: space[2],
-  },
-  dayTitle: { ...type.row, fontFamily: type.section.fontFamily, color: colors.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
 });

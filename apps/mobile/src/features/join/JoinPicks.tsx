@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[2],
     borderRadius: 22,
     borderWidth: 1.5,
-    borderColor: colors.hairline,
+    borderColor: colors.line,
     backgroundColor: colors.card,
     flexDirection: 'row',
     alignItems: 'center',

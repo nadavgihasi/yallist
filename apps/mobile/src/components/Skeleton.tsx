@@ -4,7 +4,7 @@ import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } fr
 import { he } from '@/i18n/he';
 import { testId } from '@/lib/testId';
 import { useReducedMotion } from '@/lib/useReducedMotion';
-import { colors, space, surface } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 /** Placeholder fill (`well`). */
 const WELL = colors.ground;
@@ -56,7 +56,7 @@ function SkeletonCircle({ size }: { size: number }) {
   );
 }
 
-/** A white card, with a cover band of `cover` px on top. */
+/** A block of lines on the paper, under a cover of `cover` px. */
 function SkeletonCard({
   cover,
   children,
@@ -67,8 +67,10 @@ function SkeletonCard({
   style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={[styles.card, style]}>
-      {cover !== undefined && <View style={{ height: cover, backgroundColor: WELL }} />}
+    <View style={style}>
+      {cover !== undefined && (
+        <View style={{ height: cover, borderRadius: radius.card, backgroundColor: WELL }} />
+      )}
       {children && <View style={styles.body}>{children}</View>}
     </View>
   );
@@ -81,6 +83,5 @@ export const Skeleton = Object.assign(SkeletonRoot, {
 });
 
 const styles = StyleSheet.create({
-  card: { ...surface, overflow: 'hidden' },
-  body: { padding: space[5], gap: space[3] },
+  body: { paddingVertical: space[3], gap: space[3] },
 });

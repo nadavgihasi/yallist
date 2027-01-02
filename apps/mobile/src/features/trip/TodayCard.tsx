@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { Card } from '@/components/ListGroup';
+import { Group } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
 import { andMore, he, peopleNames } from '@/i18n/he';
 import { isolate, startsLtr } from '@/lib/bidi';
@@ -48,12 +48,12 @@ export function TodayCard({
 
   return (
     <View {...testId('today-card')}>
-      <Card gap={space[2]} style={styles.card}>
-        <View style={rowStyles.band}>
-          <Text style={rowStyles.bandTitle} accessibilityRole="header" {...testId('today-title')}>
-            {today.lastDay ? `${title} · ${he.today.lastDay}` : title}
-          </Text>
-          {meals && (
+      <Group
+        title={today.lastDay ? `${title} · ${he.today.lastDay}` : title}
+        titleId="today-title"
+        style={styles.card}
+        action={
+          meals && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={he.today.menuLabel}
@@ -64,8 +64,9 @@ export function TodayCard({
               <Text style={rowStyles.bandLinkText}>{he.meals.open}</Text>
               <Icon name="chevronEnd" size={16} color={colors.ink} />
             </Pressable>
-          )}
-        </View>
+          )
+        }
+      >
         {today.meetup && (
           <MeetupRow
             bare
@@ -188,14 +189,14 @@ export function TodayCard({
             <PictureButton tripId={tripId} id="today-picture" />
           </View>
         )}
-      </Card>
+      </Group>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 0, overflow: 'hidden', paddingBottom: space[2] },
-  picture: { paddingHorizontal: space[4] },
+  card: { paddingHorizontal: space[2] },
+  picture: { paddingTop: space[2] },
   meal: { flex: 1, minWidth: 0, minHeight: space.touch, justifyContent: 'center' },
   // As on the line at a glance: ink for what's missing, orange for what's mine.
   ask: { fontFamily: type.row.fontFamily, color: colors.ink },

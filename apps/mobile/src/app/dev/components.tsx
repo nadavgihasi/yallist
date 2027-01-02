@@ -14,7 +14,7 @@ import { AmountField, TextField } from '@/components/Fields';
 import { FloatingAction } from '@/components/FloatingAction';
 import { Icon } from '@/components/Icon';
 import { EmptyState } from '@/components/EmptyState';
-import { Card, ListGroup } from '@/components/ListGroup';
+import { Group, NextCard, Row } from '@/components/Rows';
 import { Logo } from '@/components/Logo';
 import { Pill } from '@/components/Pill';
 import { PillButton } from '@/components/PillButton';
@@ -94,7 +94,7 @@ export default function ComponentsPreview() {
           </View>
         </Cover>
 
-        <Card>
+        <Group gap={space[3]}>
           <View style={styles.row}>
             <Pill label="חסרים 13" />
             <Pill label="אצלך 2" tone="brand" />
@@ -105,9 +105,9 @@ export default function ComponentsPreview() {
             <Stat value="₪60.00" label="את חייבת" />
           </View>
           <AvatarStack people={PEOPLE.slice(0, 3)} label="דנה, מיכל ורון" />
-        </Card>
+        </Group>
 
-        <Card>
+        <Group gap={space[3]}>
           <Progress done={9} total={20} />
           <AvatarStack people={PEOPLE} />
           <View style={styles.row}>
@@ -115,7 +115,7 @@ export default function ComponentsPreview() {
             <StatusRing state="held" />
             <StatusRing state="done" label="נקנה" />
           </View>
-        </Card>
+        </Group>
 
         {(['paper', 'white'] as const).map((ground) => (
           <Surface key={ground} on={ground}>
@@ -173,7 +173,7 @@ export default function ComponentsPreview() {
           value={list}
           onChange={setList}
         />
-        <Card>
+        <Group gap={space[3]}>
           <View style={styles.row}>
             <PersonChip person={PEOPLE[0]!} name="דנה" selected={on} onPress={() => setOn(!on)} />
             <SuggestionChip label="מלקחיים" onPress={() => {}} />
@@ -184,12 +184,15 @@ export default function ComponentsPreview() {
           </View>
           <TextField label="שם הטיול" placeholder="למשל: קמפינג בכנרת" />
           <AmountField label="כמה?" value={amount} onChangeText={setAmount} />
-        </Card>
+        </Group>
 
-        <ListGroup title="ציוד" aside="חסר 1">
-          <Text style={styles.body}>מנגל</Text>
-          <Text style={styles.body}>פחמים</Text>
-        </ListGroup>
+        <Group title="ציוד" count="חסר 1">
+          <Row start={<Icon name="bag" color={colors.inkMuted} />} title="מנגל" quantity="2" />
+          <Row title="פחמים" caption="אף אחד לא מביא" link onPress={() => {}} />
+        </Group>
+        <NextCard>
+          <Row title="מנגל" end={<PillButton label="אני אביא" variant="pill" />} />
+        </NextCard>
         <EmptyState title="אין כאן מה שחסר" text="כל הפריטים ברשימה הזו מכוסים." />
         <View style={styles.spacer} />
       </ScrollView>

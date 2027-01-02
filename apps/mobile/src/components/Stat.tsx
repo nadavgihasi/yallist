@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, space, type } from '@/theme';
 
-/** A big value over its label ("₪180" / "הוצאות בטיול"); a row of them goes in a plain `Card`. */
+/** A big value over its label ("₪180" / "הוצאות בטיול"); several stand in a row. */
 export function Stat({ value, label }: { value: string; label: string }) {
   return (
     <View style={styles.stat}>

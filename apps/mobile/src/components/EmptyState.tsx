@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Spot } from './Cover';
-import { Card } from './ListGroup';
 import { PillButton } from './PillButton';
 import type { SpotId } from './stateSpots';
 
@@ -20,7 +19,7 @@ interface Action {
 /**
  * Empty, error, not-found and waiting states: an optional spot, a title, one line, up to two
  * actions (tonal, then quiet) and `children` (chips, tiles). Without a spot it's the small
- * text-only card, for secondary cases.
+ * text alone, for secondary cases.
  */
 export function EmptyState({
   spot,
@@ -36,7 +35,7 @@ export function EmptyState({
   children?: ReactNode;
 }) {
   return (
-    <Card gap={space[3]} style={styles.card}>
+    <View style={styles.card}>
       {spot && <Spot id={spot} />}
       <View style={styles.texts}>
         <Text style={[styles.title, spot && styles.titleLarge]} accessibilityRole="header">
@@ -54,7 +53,7 @@ export function EmptyState({
         />
       ))}
       {children}
-    </Card>
+    </View>
   );
 }
 
@@ -70,7 +69,7 @@ export function StateScreen(props: Parameters<typeof EmptyState>[0]) {
 }
 
 const styles = StyleSheet.create({
-  card: { alignItems: 'center' },
+  card: { alignItems: 'center', gap: space[3], paddingVertical: space[5] },
   texts: { alignItems: 'center', gap: space[1] },
   title: { ...type.row, color: colors.ink, textAlign: 'center' },
   titleLarge: { ...type.section, fontSize: 24, lineHeight: 30 },

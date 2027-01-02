@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { Card } from '@/components/ListGroup';
+import { Group } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
 import { he } from '@/i18n/he';
 import { testId } from '@/lib/testId';
@@ -54,7 +54,7 @@ function DraftCard({ draft, view }: { draft: MoneyDraft; view: TripView }) {
   const photo = draft.kind !== 'payment' && !!draft.receipt;
   return (
     <View {...testId('money-draft')}>
-      <Card gap={space[3]}>
+      <Group gap={space[3]}>
         <View style={styles.head}>
           <Icon name="alert" size={20} color={colors.brandStrong} />
           <View style={styles.text}>
@@ -92,7 +92,7 @@ function DraftCard({ draft, view }: { draft: MoneyDraft; view: TripView }) {
             <PillButton label={he.drafts.dropNo} variant="text" onPress={() => setAsking(false)} />
           )}
         </View>
-      </Card>
+      </Group>
     </View>
   );
 }

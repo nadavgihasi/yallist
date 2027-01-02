@@ -1,7 +1,7 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Pressable } from 'react-native';
 
-import { DateTile, dateTileStyles } from '@/components/Fields';
+import { DateTile, dateTileStyles, useFieldGround } from '@/components/Fields';
 import { he } from '@/i18n/he';
 import { testId } from '@/lib/testId';
 
@@ -26,6 +26,7 @@ export function TimeField({
   onChange: (value: string) => void;
   testID?: string;
 }) {
+  const ground = useFieldGround();
   const open = () => {
     const [hours, minutes] = (value ?? OPENS_AT).split(':').map(Number);
     DateTimePickerAndroid.open({
@@ -45,7 +46,7 @@ export function TimeField({
       accessibilityLabel={said}
       onPress={open}
       {...testId(testID)}
-      style={({ pressed }) => [dateTileStyles.tile, pressed && dateTileStyles.active]}
+      style={({ pressed }) => [dateTileStyles.tile, ground, pressed && dateTileStyles.active]}
     >
       {({ pressed }) => (
         <DateTile

@@ -26,7 +26,7 @@ import { useReducedMotion } from '@/lib/useReducedMotion';
 import { takePicks } from '@/state/split';
 import { useSession } from '@/state/store';
 import { joinTrip, tripsKey, useInvite } from '@/state/trips';
-import { avatarSize, colors, layout, space, surface, type } from '@/theme';
+import { avatarSize, colors, layout, radius, space, type } from '@/theme';
 
 type Preview = NonNullable<ReturnType<typeof useInvite>['data']>;
 
@@ -246,7 +246,7 @@ export default function Join() {
       keyboardShouldPersistTaps="handled"
     >
       <Text style={styles.kicker}>{he.join.invited}</Text>
-      <View style={[styles.card, styles.invite]}>
+      <View style={styles.card}>
         <Cover
           scene={trip.cover}
           style={styles.cover}
@@ -366,10 +366,8 @@ const styles = StyleSheet.create({
     gap: space[4],
   },
   kicker: { ...type.action, color: colors.inkMuted },
-  card: { ...surface, padding: space[5], gap: space[2] },
-  // The cover runs edge to edge across the card's top.
-  invite: { overflow: 'hidden' },
-  cover: { height: 120, margin: -space[5], marginBottom: space[2] },
+  card: { gap: space[2] },
+  cover: { height: 120, borderRadius: radius.card, overflow: 'hidden', marginBottom: space[2] },
   name: { ...type.headline, color: colors.ink },
   meta: { ...type.caption, color: colors.inkMuted },
   members: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginTop: space[1] },

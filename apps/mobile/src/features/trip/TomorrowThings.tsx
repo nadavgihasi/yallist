@@ -126,15 +126,15 @@ const styles = StyleSheet.create({
   heading: {
     ...type.caption,
     color: colors.inkMuted,
-    paddingHorizontal: space[4],
     marginTop: space[2],
   },
   // The ring sits over the other rows' icons, in a full-size target.
-  row: { flexDirection: 'row', alignItems: 'center', paddingEnd: space[4] },
+  row: { flexDirection: 'row', alignItems: 'center' },
   toggle: {
     width: space.touch,
     height: space.touch,
-    marginStart: space[1],
+    // The ring's edge, not its target's, is on the rows' edge.
+    marginStart: -space[2],
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   // A long free text gives way before the name does; a number never does.
   qty: { flexShrink: 2, minWidth: 0 },
   tag: { flexShrink: 0, marginStart: 'auto' },
-  more: { minHeight: space.touch, justifyContent: 'center', paddingHorizontal: space[4] },
+  more: { minHeight: space.touch, justifyContent: 'center' },
   moreText: { ...type.action, color: colors.primaryStrong },
-  done: { ...type.caption, color: colors.ink, paddingHorizontal: space[4], paddingTop: space[1] },
+  done: { ...type.caption, color: colors.ink, paddingTop: space[1] },
 });

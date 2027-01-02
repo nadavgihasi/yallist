@@ -5,7 +5,7 @@ import { he } from '@/i18n/he';
 import { ltr, startsLtr } from '@/lib/bidi';
 import { once, open } from '@/lib/open';
 import { testId } from '@/lib/testId';
-import { colors, space, type } from '@/theme';
+import { colors, radius, space, type } from '@/theme';
 
 import type { NextStep } from './nextStep';
 
@@ -59,12 +59,16 @@ const styles = StyleSheet.create({
     gap: space[2],
     minHeight: 48,
     paddingVertical: space[3],
-    paddingHorizontal: space[5],
     borderTopWidth: 1,
-    borderTopColor: colors.hairline,
+    borderTopColor: colors.line,
   },
   pressed: { opacity: 0.75 },
-  leaving: { backgroundColor: colors.illustration.sky },
+  leaving: {
+    backgroundColor: colors.illustration.sky,
+    paddingHorizontal: space[3],
+    borderRadius: radius.input,
+    borderTopWidth: 0,
+  },
   texts: { flex: 1, minWidth: 0 },
   title: { ...type.row, color: colors.primaryStrong },
   leavingTitle: { ...type.row, color: colors.ink },

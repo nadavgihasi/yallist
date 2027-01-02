@@ -9,7 +9,7 @@ import { Avatar } from '@/components/Avatar';
 import { Input } from '@/components/Fields';
 import { FLOATING_CLEARANCE, FloatingAction } from '@/components/FloatingAction';
 import { Icon } from '@/components/Icon';
-import { Card, ListGroup } from '@/components/ListGroup';
+import { Group } from '@/components/Rows';
 import { Loader } from '@/components/Loader';
 import { PillButton } from '@/components/PillButton';
 import { Progress } from '@/components/Progress';
@@ -156,7 +156,7 @@ function ShopRunBody({
         </View>
 
         {menu !== 'closed' && (
-          <Card gap={space[2]}>
+          <Group gap={space[2]}>
             {menu === 'confirm' && <Text style={styles.body}>{cancelText}</Text>}
             <View style={styles.menuRow}>
               <PillButton
@@ -169,7 +169,7 @@ function ShopRunBody({
                 <PillButton label={he.shop.keep} variant="text" onPress={() => setMenu('closed')} />
               )}
             </View>
-          </Card>
+          </Group>
         )}
 
         <View style={styles.pill}>
@@ -179,25 +179,25 @@ function ShopRunBody({
           </Text>
         </View>
 
-        <Card gap={space[1]}>
+        <View>
           <Text style={styles.cartCount} accessibilityLiveRegion="polite">
             {he.shop.inCart(inCart.length, total)}
           </Text>
           <View style={styles.bar}>
             <Progress done={inCart.length} total={total} />
           </View>
-        </Card>
+        </View>
 
         {groups.map(({ category, items }) => (
-          <ListGroup key={category?.id ?? 'none'} title={category?.name ?? he.trip.uncategorized}>
+          <Group key={category?.id ?? 'none'} title={category?.name ?? he.trip.uncategorized}>
             {items.map((item) => (
               <CartRow key={item.id} item={item} on={false} onPress={() => toggle(item)} />
             ))}
-          </ListGroup>
+          </Group>
         ))}
 
         {added.map((item) => (
-          <Card key={item.id} style={styles.added}>
+          <View key={item.id} style={styles.added}>
             <Avatar person={view.avatarOf(item.createdBy ?? '')} size={avatarSize.md} />
             <View style={styles.titles}>
               <Text style={styles.caption}>
@@ -214,10 +214,10 @@ function ShopRunBody({
             >
               <Icon name="close" size={18} color={colors.inkMuted} />
             </Pressable>
-          </Card>
+          </View>
         ))}
 
-        <Card gap={space[2]}>
+        <Group gap={space[2]}>
           <Text style={styles.forgotTitle}>{he.shop.forgot}</Text>
           <View style={styles.forgotRow}>
             <Input
@@ -242,14 +242,14 @@ function ShopRunBody({
               {...testId('shop-forgot-add')}
             />
           </View>
-        </Card>
+        </Group>
 
         {inCart.length > 0 && (
-          <ListGroup title={he.shop.cartSection}>
+          <Group title={he.shop.cartSection}>
             {inCart.map((item) => (
               <CartRow key={item.id} item={item} on onPress={() => toggle(item)} />
             ))}
-          </ListGroup>
+          </Group>
         )}
         {/* The last rows scroll clear of the checkout button. */}
         <View style={{ height: FLOATING_CLEARANCE + insets.bottom }} />
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
     maxWidth: 640,
     alignSelf: 'center',
     paddingHorizontal: space.screen,
-    gap: space[4],
+    gap: space.group,
   },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
   titles: { flex: 1, gap: space[1] },
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     borderRadius: size.avatar / 2,
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.hairline,
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -323,13 +323,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.hairline,
+    borderColor: colors.line,
     backgroundColor: colors.card,
   },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brand },
   cartCount: { ...type.row, color: colors.ink },
   bar: { marginTop: 6, marginBottom: space[2] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 52 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 58 },
   check: {
     width: 32,
     height: 32,
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
     minHeight: space.touch,
     paddingHorizontal: space[4],
     borderRadius: radius.pill,
-    backgroundColor: colors.ground,
+    backgroundColor: colors.card,
     ...type.body,
     color: colors.ink,
   },

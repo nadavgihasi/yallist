@@ -5,7 +5,7 @@ import { Tap } from '@/components/Tap';
 import { Avatar } from '@/components/Avatar';
 import { Switch } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
-import { Card, ListGroup } from '@/components/ListGroup';
+import { Group } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
 import { showToast } from '@/components/Toast';
 import { he, headcount, removeWarning } from '@/i18n/he';
@@ -163,7 +163,7 @@ export function PeopleTab({
     <View style={styles.wrap}>
       {/* People first: who waits for an answer, then who's coming and who comes with me. */}
       {organizer && pending.length > 0 && (
-        <ListGroup title={he.people.pending}>
+        <Group title={he.people.pending} gap={space[3]}>
           {pending.map((m) => (
             <View key={m.userId} style={styles.person}>
               <Avatar person={toAvatar(m)} size={44} />
@@ -178,10 +178,10 @@ export function PeopleTab({
               )}
             </View>
           ))}
-        </ListGroup>
+        </Group>
       )}
 
-      <ListGroup title={headcount(view.activeIds.length, rides?.extra ?? 0)}>
+      <Group title={headcount(view.activeIds.length, rides?.extra ?? 0)} gap={space[3]}>
         {mineFirst.map((m) => {
           const who = view.displayNameOf(m.userId);
           const manageable = organizer && m.userId !== me;
@@ -310,9 +310,9 @@ export function PeopleTab({
             </View>
           );
         })}
-      </ListGroup>
+      </Group>
 
-      <Card>
+      <Group gap={space[3]}>
         <View style={styles.texts}>
           <Text style={styles.title}>{he.people.inviteTitle}</Text>
           <Text style={styles.text}>{he.people.inviteText}</Text>
@@ -325,12 +325,12 @@ export function PeopleTab({
           {...testId('people-invite')}
           onPress={onInvite}
         />
-      </Card>
+      </Group>
 
       {/* Also after the trip: expenses added late still follow it. */}
       {split !== undefined &&
         (organizer ? (
-          <Card>
+          <View>
             {/* The whole row toggles; the switch stays the one control screen readers and Tab
                 reach, as in the item form. */}
             <Pressable
@@ -351,7 +351,7 @@ export function PeopleTab({
                 testID="people-split-switch"
               />
             </Pressable>
-          </Card>
+          </View>
         ) : (
           split && (
             <Text style={styles.text} {...testId('people-split-note')}>
@@ -361,67 +361,69 @@ export function PeopleTab({
         ))}
 
       {/* Then the trip itself: its name and dates, which organizers edit. */}
-      {organizer && (
-        <Card gap={space[3]}>
-          <View style={styles.nameRow}>
-            <Icon name="calendar" size={20} color={colors.inkMuted} />
-            <Text style={[styles.title, styles.grow]}>{he.renameTrip.title}</Text>
-            <PillButton
-              label={he.links.edit}
-              accessibilityLabel={he.renameTrip.edit}
-              variant="text"
-              icon={<Icon name="pencil" size={16} color={colors.primaryStrong} />}
-              {...testId('trip-rename-edit')}
-              onPress={() =>
-                open({
-                  pathname: '/trips/[tripId]/rename',
-                  params: { tripId: data.trip.id },
-                })
-              }
-            />
+      <View style={styles.trip}>
+        {organizer && (
+          <View style={styles.details}>
+            <View style={styles.nameRow}>
+              <Icon name="calendar" color={colors.inkMuted} />
+              <Text style={[styles.title, styles.grow]}>{he.renameTrip.title}</Text>
+              <PillButton
+                label={he.links.edit}
+                accessibilityLabel={he.renameTrip.edit}
+                variant="text"
+                icon={<Icon name="pencil" size={16} color={colors.primaryStrong} />}
+                {...testId('trip-rename-edit')}
+                onPress={() =>
+                  open({
+                    pathname: '/trips/[tripId]/rename',
+                    params: { tripId: data.trip.id },
+                  })
+                }
+              />
+            </View>
+            <View style={styles.texts}>
+              <Text style={styles.name} {...testId('trip-details-name')}>
+                {data.trip.name}
+              </Text>
+              <Text style={styles.text}>{formatRange(data.trip.startsOn, data.trip.endsOn)}</Text>
+            </View>
           </View>
-          <View style={styles.texts}>
-            <Text style={styles.name} {...testId('trip-details-name')}>
-              {data.trip.name}
-            </Text>
-            <Text style={styles.text}>{formatRange(data.trip.startsOn, data.trip.endsOn)}</Text>
-          </View>
-        </Card>
-      )}
+        )}
 
-      {organizer && (
-        <PillButton
-          label={he.cover.change}
-          variant="text"
-          icon={<Icon name="image" size={18} color={colors.primaryStrong} />}
-          {...testId('trip-cover-edit')}
-          onPress={() =>
-            open({ pathname: '/trips/[tripId]/cover', params: { tripId: data.trip.id } })
-          }
-        />
-      )}
+        {organizer && (
+          <PillButton
+            label={he.cover.change}
+            variant="text"
+            icon={<Icon name="image" size={18} color={colors.primaryStrong} />}
+            {...testId('trip-cover-edit')}
+            onPress={() =>
+              open({ pathname: '/trips/[tripId]/cover', params: { tripId: data.trip.id } })
+            }
+          />
+        )}
 
-      {/* The rows on the trip's cards open the tab at these two. */}
-      {/* Only what shows something: an empty target would still take the gap between sections. */}
-      {(organizer || hasMeetup(data.trip)) && (
-        <RevealTarget id={MEETUP_KEY}>
-          <MeetupSection trip={data.trip} organizer={organizer} />
-        </RevealTarget>
-      )}
-      {!!data.trip.stay && (organizer || hasStay(data.trip.stay)) && (
-        <RevealTarget id={STAY_KEY}>
-          <StaySection trip={data.trip} organizer={organizer} />
-        </RevealTarget>
-      )}
-      <CalendarButton trip={data.trip} />
-      <AlbumSection trip={data.trip} organizer={organizer} />
+        {/* The rows on the trip's cards open the tab at these two. */}
+        {/* Only what shows something: an empty target would still take the gap between sections. */}
+        {(organizer || hasMeetup(data.trip)) && (
+          <RevealTarget id={MEETUP_KEY}>
+            <MeetupSection trip={data.trip} organizer={organizer} />
+          </RevealTarget>
+        )}
+        {!!data.trip.stay && (organizer || hasStay(data.trip.stay)) && (
+          <RevealTarget id={STAY_KEY}>
+            <StaySection trip={data.trip} organizer={organizer} />
+          </RevealTarget>
+        )}
+        <CalendarButton trip={data.trip} />
+        <AlbumSection trip={data.trip} organizer={organizer} />
+      </View>
 
       {onlyOrganizer ? (
         <Text style={styles.text}>
           {view.active.length > 1 ? he.leaveTrip.onlyOrganizer : he.leaveTrip.lastOrganizer}
         </Text>
       ) : confirming === 'leave' ? (
-        <Card gap={space[3]}>
+        <Group gap={space[3]}>
           <Text style={styles.text} accessibilityRole="alert">
             {he.leaveTrip.warning}
           </Text>
@@ -442,7 +444,7 @@ export function PeopleTab({
               />
             )}
           </View>
-        </Card>
+        </Group>
       ) : (
         <PillButton
           label={he.leaveTrip.action}
@@ -468,7 +470,9 @@ export function PeopleTab({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: space[4] },
+  wrap: { gap: space.group, paddingHorizontal: space[2] },
+  details: { gap: space[2], paddingVertical: space[2] },
+  trip: { gap: space[2] },
   actions: { flexDirection: 'row', gap: space[2] },
   texts: { gap: space[1] },
   grow: { flex: 1 },
@@ -486,11 +490,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  moreOpen: { backgroundColor: colors.ground },
+  moreOpen: { backgroundColor: colors.card },
   wrapping: { flexWrap: 'wrap' },
   // On the web, a long name without spaces only breaks when it may be narrower than itself.
   shrink: { flexShrink: 1, minWidth: 0 },
-  person: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: space.touch },
+  person: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 58 },
   personBody: { flex: 1, gap: space[1] },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   who: {
@@ -510,7 +514,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     paddingHorizontal: space[2],
     borderRadius: 999,
-    backgroundColor: colors.ground,
+    backgroundColor: colors.card,
     color: colors.inkMuted,
     overflow: 'hidden',
   },

@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { TextField } from '@/components/Fields';
-import { Card } from '@/components/ListGroup';
+import { Group } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
 import { showToast } from '@/components/Toast';
 import { he } from '@/i18n/he';
@@ -55,7 +55,7 @@ export function PayNumberAsk({
 
   return (
     <View {...testId('pay-number-ask')}>
-      <Card>
+      <Group gap={space[3]}>
         <Text style={styles.title} accessibilityRole="header">
           {he.settle.addPhoneTitle}
         </Text>
@@ -101,7 +101,7 @@ export function PayNumberAsk({
             />
           )}
         </View>
-      </Card>
+      </Group>
     </View>
   );
 }

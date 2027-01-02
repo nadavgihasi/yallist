@@ -1,7 +1,7 @@
 import { createElement, useState } from 'react';
 import { View } from 'react-native';
 
-import { DateTile, dateTileStyles } from '@/components/Fields';
+import { DateTile, dateTileStyles, useFieldGround } from '@/components/Fields';
 import { formatRange, formatShort } from '@/lib/dates';
 
 type DateInput = HTMLInputElement & { showPicker?: () => void };
@@ -21,6 +21,7 @@ export function DateField({
   min?: string;
   onChange: (iso: string) => void;
 }) {
+  const ground = useFieldGround();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const open = (input: DateInput) => {
@@ -34,6 +35,7 @@ export function DateField({
     <View
       style={[
         dateTileStyles.tile,
+        ground,
         (hovered || focused) && dateTileStyles.active,
         focused && dateTileStyles.focused,
       ]}

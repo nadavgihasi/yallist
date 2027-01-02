@@ -2,6 +2,7 @@ import type { ComponentRef, Ref } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { useSurface } from '@/components/Surface';
 import { testId } from '@/lib/testId';
 import { colors, fonts, radius } from '@/theme';
 
@@ -17,7 +18,10 @@ export function Input(props: TextInputProps & { ref?: InputRef }) {
 
 const webRtl = Platform.OS === 'web' ? ({ dir: 'rtl' } as object) : {};
 
-/** Labelled text input on a paper field. */
+/** A field is white on paper, and paper on white. */
+export const useFieldGround = () => (useSurface() === 'paper' ? styles.onPaper : undefined);
+
+/** Labelled text input. */
 export function TextField({
   label,
   hint,
@@ -31,13 +35,14 @@ export function TextField({
   /** Shown under the field, e.g. when the text isn't a link it takes. */
   error?: string;
 }) {
+  const ground = useFieldGround();
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>
         {label}
         {hint && <Text style={styles.hint}> {hint}</Text>}
       </Text>
-      <Input accessibilityLabel={label} {...input} style={[styles.input, style]} />
+      <Input accessibilityLabel={label} {...input} style={[styles.input, ground, style]} />
       {error && (
         <Text style={styles.error} accessibilityLiveRegion="polite">
           {error}
@@ -76,10 +81,11 @@ export function AmountField({
   testID?: string;
 }) {
   const sz = AMOUNT_SIZES[size];
+  const ground = useFieldGround();
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>{label}</Text>
-      <View style={[styles.amountBox, { minHeight: sz.box, borderRadius: sz.radius }]}>
+      <View style={[styles.amountBox, { minHeight: sz.box, borderRadius: sz.radius }, ground]}>
         <Text style={[styles.currency, { fontSize: sz.sign }]}>₪</Text>
         <TextInput
           ref={ref}
@@ -161,6 +167,7 @@ export const fieldStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  onPaper: { backgroundColor: colors.card },
   wrap: { gap: 8 },
   label: fieldStyles.label,
   hint: { fontFamily: fonts.regular, color: colors.inkMuted },

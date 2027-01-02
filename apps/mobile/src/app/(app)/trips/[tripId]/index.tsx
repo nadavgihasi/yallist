@@ -517,17 +517,18 @@ export default function TripScreen() {
         onOpenList={openList}
         onOpenMoney={openMoney}
       />
-      {/* White and outlined, so the settle row stays the one tinted thing to tap. */}
-      <PillButton
-        label={he.again.button}
-        accessibilityLabel={he.again.buttonLabel(trip.name)}
-        variant="pill"
-        size="lg"
-        wide
-        icon={<Icon name="calendar" size={20} color={colors.ink} />}
-        onPress={() => open({ pathname: '/trips/new', params: { from: tripId } })}
-        {...testId('trip-again')}
-      />
+      <View style={styles.again}>
+        <PillButton
+          label={he.again.button}
+          accessibilityLabel={he.again.buttonLabel(trip.name)}
+          variant="pill"
+          size="lg"
+          wide
+          icon={<Icon name="calendar" size={20} color={colors.ink} />}
+          onPress={() => open({ pathname: '/trips/new', params: { from: tripId } })}
+          {...testId('trip-again')}
+        />
+      </View>
     </>
   );
 
@@ -812,6 +813,7 @@ const styles = StyleSheet.create({
     minHeight: space.touch,
   },
   slot: { gap: space[2] },
+  again: { paddingHorizontal: space[2] },
   people: {
     flexDirection: 'row',
     alignItems: 'center',

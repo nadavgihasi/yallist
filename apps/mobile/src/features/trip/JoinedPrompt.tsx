@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { Card } from '@/components/ListGroup';
+import { Group } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
 import { andMore, he } from '@/i18n/he';
 import type { Picked } from '@/lib/joinPicks';
@@ -61,9 +61,9 @@ export function JoinedPrompt({
   };
   // One tree whether or not something is missing, so the stepper and its focus stay as that changes.
   return (
-    <Card gap={space[3]}>
+    <Group gap={space[3]} style={styles.card}>
       <View style={styles.header} accessibilityLiveRegion="polite">
-        <Icon name="userPlus" size={20} color={colors.primaryStrong} />
+        <Icon name="userPlus" color={colors.primaryStrong} />
         <View style={styles.texts}>
           <Text style={styles.title}>{he.joined.title}</Text>
           {has ? (
@@ -121,7 +121,7 @@ export function JoinedPrompt({
           />
         )}
       </View>
-    </Card>
+    </Group>
   );
 }
 
@@ -137,6 +137,7 @@ function text(picked: 'none' | 'failed' | undefined, missing: number) {
 }
 
 const styles = StyleSheet.create({
+  card: { paddingHorizontal: space[2] },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
   texts: { flex: 1, gap: space[1] },
   title: { ...type.row, color: colors.ink },

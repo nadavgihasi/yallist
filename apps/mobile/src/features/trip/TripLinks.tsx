@@ -4,9 +4,8 @@ import type { ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
-import { Card } from '@/components/ListGroup';
+import { Row } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
-import { Surface } from '@/components/Surface';
 import { showToast } from '@/components/Toast';
 import { he } from '@/i18n/he';
 import { startsLtr } from '@/lib/bidi';
@@ -17,7 +16,7 @@ import { testId } from '@/lib/testId';
 import { siteUrl } from '@/lib/tripInviteUrl';
 import { useToday } from '@/lib/useToday';
 import type { TripData } from '@/state/types';
-import { colors, radius, size, space, surface, type } from '@/theme';
+import { colors, radius, size, space, type } from '@/theme';
 
 import { hasStay, noteParts, type StayHour } from './stay';
 
@@ -75,13 +74,11 @@ function Section({
   if (!set) {
     // Unset: one compact row, so the tab stays short.
     return (
-      <Card>
-        <View style={styles.header}>
-          <Icon name={icon} size={20} color={colors.inkMuted} />
-          <View style={styles.texts}>
-            <Text style={styles.title}>{title}</Text>
-            <Text style={styles.text}>{hint}</Text>
-          </View>
+      <Row
+        start={<Icon name={icon} color={colors.inkMuted} />}
+        title={title}
+        caption={hint}
+        end={
           <PillButton
             label={he.links.add}
             accessibilityLabel={addLabel}
@@ -90,14 +87,14 @@ function Section({
             {...testId(`${id}-add`)}
             onPress={edit}
           />
-        </View>
-      </Card>
+        }
+      />
     );
   }
   return (
-    <Card gap={space[3]}>
+    <View style={styles.section}>
       <View style={styles.header}>
-        <Icon name={icon} size={20} color={colors.inkMuted} />
+        <Icon name={icon} color={colors.inkMuted} />
         <Text style={[styles.title, styles.grow]}>{title}</Text>
         {organizer && (
           <PillButton
@@ -111,7 +108,7 @@ function Section({
         )}
       </View>
       {children}
-    </Card>
+    </View>
   );
 }
 
@@ -461,43 +458,41 @@ function PlaceRow({
   const pin = !(useWindowDimensions().width < 360 && bare);
   return (
     // Two targets side by side: one inside the other can't be reached by screen readers.
-    <Surface on="white">
-      <View style={bare ? styles.meetupBare : styles.meetup}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          {...testId(id)}
-          onPress={onOpen}
-          style={({ pressed }) => [styles.place, pressed && styles.pressed]}
-        >
-          {pin && <Icon name="pin" size={20} color={colors.inkMuted} />}
-          <View style={styles.placeTexts}>
-            {/* The hour is above the place, so a long name can't push it off. */}
-            <Text style={styles.text}>
-              {caption}
-              {name && hour && (
-                <>
-                  {before ? ` · ${before} ` : ' · '}
-                  <Text style={styles.placeText} {...testId(`${id}-time`)}>
-                    {hour}
-                  </Text>
-                </>
-              )}
-            </Text>
-            {name ? (
-              <Text style={[styles.placeText, startsLtr(name) && styles.ltr]} numberOfLines={2}>
-                {name}
-              </Text>
-            ) : (
-              <Text style={styles.placeText} {...testId(`${id}-time`)}>
-                {hour}
-              </Text>
+    <View style={[styles.meetup, !bare && styles.alone]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        {...testId(id)}
+        onPress={onOpen}
+        style={({ pressed }) => [styles.place, pressed && styles.pressed]}
+      >
+        {pin && <Icon name="pin" color={colors.inkMuted} />}
+        <View style={styles.placeTexts}>
+          {/* The hour is above the place, so a long name can't push it off. */}
+          <Text style={styles.text}>
+            {caption}
+            {name && hour && (
+              <>
+                {before ? ` · ${before} ` : ' · '}
+                <Text style={styles.placeText} {...testId(`${id}-time`)}>
+                  {hour}
+                </Text>
+              </>
             )}
-          </View>
-        </Pressable>
-        {children}
-      </View>
-    </Surface>
+          </Text>
+          {name ? (
+            <Text style={[styles.placeText, startsLtr(name) && styles.ltr]} numberOfLines={2}>
+              {name}
+            </Text>
+          ) : (
+            <Text style={styles.placeText} {...testId(`${id}-time`)}>
+              {hour}
+            </Text>
+          )}
+        </View>
+      </Pressable>
+      {children}
+    </View>
   );
 }
 
@@ -522,7 +517,7 @@ export function AlbumPill({ trip }: { trip: Trip }) {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   texts: { flex: 1, gap: 2 },
   title: { ...type.row, color: colors.ink },
   text: { ...type.caption, color: colors.inkMuted },
@@ -531,30 +526,17 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   grow: { flexGrow: 1 },
   addMeetup: { alignSelf: 'flex-start', marginTop: space[1] },
-  meetup: {
-    ...surface,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[2],
-    minHeight: 60,
-    marginTop: space[1],
-    padding: space[2],
-    paddingStart: space[3],
-  },
-  meetupBare: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[2],
-    minHeight: space.touch,
-    paddingHorizontal: space[4],
-  },
+  section: { gap: space[3], paddingVertical: space[2] },
+  meetup: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 58 },
+  // Not inside the today or the plan card, which already keep to the rows' edge.
+  alone: { paddingHorizontal: space[2] },
   place: {
     flex: 1,
     minWidth: 0,
     minHeight: size.buttonSm,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[2],
+    gap: space[3],
   },
   placeTexts: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
   placeText: { ...type.row, color: colors.ink, writingDirection: 'rtl' },

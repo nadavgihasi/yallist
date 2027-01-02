@@ -2,7 +2,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Tap } from '@/components/Tap';
 import { Icon } from '@/components/Icon';
-import { Card } from '@/components/ListGroup';
+import { Group } from '@/components/Rows';
 import { andMore, fitNames, he, missingCount, missingNames, peopleNames } from '@/i18n/he';
 import { aloud } from '@/lib/aloud';
 import { rtl } from '@/lib/bidi';
@@ -48,7 +48,7 @@ export function ReadinessHero({
   const mineText = he.status.mineQty(mine.length);
 
   return (
-    <Card gap={space[3]}>
+    <Group gap={space[3]} style={styles.card}>
       <View style={styles.top}>
         <View style={styles.line}>
           {missing.length > 0 ? (
@@ -121,7 +121,7 @@ export function ReadinessHero({
           </View>
         )
       )}
-    </Card>
+    </Group>
   );
 }
 
@@ -198,6 +198,7 @@ function NamesRow({
 }
 
 const styles = StyleSheet.create({
+  card: { paddingHorizontal: space[2] },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
   // Long counts wrap to a second line, each half whole.
   line: {

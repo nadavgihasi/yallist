@@ -22,7 +22,7 @@ import { formatRange, monthName } from '@/lib/dates';
 import { testId } from '@/lib/testId';
 import { useMe } from '@/state/store';
 import type { TripSummary } from '@/state/types';
-import { colors, radius, space, surface, type } from '@/theme';
+import { colors, radius, space, type } from '@/theme';
 
 import { cardGlance } from './cardGlance';
 import { nextStep } from './nextStep';
@@ -174,27 +174,26 @@ export function PastTripRow({ data }: { data: TripSummary }) {
   );
 }
 
-const card = { ...surface, overflow: 'hidden' } as const;
-// One object, not `[card, past]`: an array style on the `Link asChild` Pressable reaches the DOM
-// as indexed keys on web and crashes the home screen (YALLIST-APP-1).
+// One object, not an array: an array style on the `Link asChild` Pressable reaches the DOM as
+// indexed keys on web and crashes the home screen (YALLIST-APP-1).
 const past = {
-  ...card,
   flexDirection: 'row',
   alignItems: 'center',
-  gap: space[4],
-  padding: space[5],
+  gap: space[3],
+  minHeight: 72,
+  paddingVertical: space[2],
 } as const;
 
 const styles = StyleSheet.create({
-  card,
+  card: {},
   pressed: { opacity: 0.75 },
-  cardPressed: { ...card, opacity: 0.75 },
+  cardPressed: { opacity: 0.75 },
   past,
   pastPressed: { ...past, opacity: 0.75 },
-  cover: { height: 88 },
+  cover: { height: 88, borderRadius: radius.card, overflow: 'hidden' },
   thumb: { width: 56, height: 56, borderRadius: 56 * radius.iconRatio },
   countdown: { position: 'absolute', top: space[3], start: space[3] },
-  body: { padding: space[5], gap: space[4] },
+  body: { paddingTop: space[3], paddingBottom: space[2], gap: space[3] },
   texts: { flex: 1, gap: space[1] },
   name: { ...type.section, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },

@@ -4,7 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from
 
 import { Avatar, type AvatarPerson } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
-import { Card } from '@/components/ListGroup';
+import { Group } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
 import { showToast } from '@/components/Toast';
 import { he, joinNames } from '@/i18n/he';
@@ -20,6 +20,7 @@ import type { TripData } from '@/state/types';
 import { avatarSize, colors, radius, space, type } from '@/theme';
 
 import { Companions } from './CompanionsRow';
+import { PillLook } from './PlanRows';
 import type { TripView } from './derive';
 import {
   canSetCompanions,
@@ -102,7 +103,7 @@ export function RidesCard({
 
   return (
     <View {...testId('rides-card')}>
-      <Card gap={space[3]} style={styles.card}>
+      <Group gap={space[3]} style={styles.card}>
         {toggles ? (
           // The whole row opens and closes the cars, so what looks like a button in it is not one.
           <Pressable
@@ -115,9 +116,7 @@ export function RidesCard({
           >
             {texts}
             {!open && !ended && state === 'none' && fits ? (
-              <View style={styles.choose}>
-                <Text style={styles.chooseText}>{he.rides.choose}</Text>
-              </View>
+              <PillLook label={he.rides.choose} />
             ) : (
               <View style={[styles.chevron, open && styles.chevronOpen]}>
                 <Icon name="chevronDown" size={20} color={colors.inkMuted} />
@@ -174,7 +173,7 @@ export function RidesCard({
             )}
           </>
         )}
-      </Card>
+      </Group>
     </View>
   );
 }
@@ -507,32 +506,23 @@ function Names({
 }
 
 const styles = StyleSheet.create({
-  card: { padding: space[4] },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: space.touch },
+  card: { paddingHorizontal: space[2] },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 58 },
   pressed: { opacity: 0.75 },
   texts: { flex: 1, minWidth: 0 },
   title: { ...type.row, color: colors.ink },
   status: { ...type.caption, color: colors.inkMuted },
-  // Looks like a small soft PillButton; the row around it is what's pressed.
-  choose: {
-    minHeight: 44,
-    paddingHorizontal: 16,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primaryTint,
-    justifyContent: 'center',
-  },
-  chooseText: { ...type.action, color: colors.primaryStrong },
   chevron: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   chevronOpen: { transform: [{ rotate: '180deg' }] },
-  tile: {
+  tile: { paddingTop: space[3], gap: space[2], borderTopWidth: 1, borderTopColor: colors.line },
+  myTile: {
     padding: space[3],
-    gap: space[2],
+    marginHorizontal: -space[2],
     borderRadius: radius.input,
     borderWidth: 2,
-    borderColor: 'transparent',
-    backgroundColor: colors.ground,
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryTint,
   },
-  myTile: { backgroundColor: colors.primaryTint, borderColor: colors.primary },
   driver: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
   details: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[3] },
   detail: { flexDirection: 'row', alignItems: 'center', gap: space[1], flexShrink: 1 },

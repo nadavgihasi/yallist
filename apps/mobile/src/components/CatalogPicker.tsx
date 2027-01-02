@@ -11,9 +11,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ChipGroup, FilterChip, SuggestionChip } from '@/components/Chips';
 import { PillButton } from '@/components/PillButton';
+import { Box } from './Rows';
 import { ItemIcon } from '@/components/ItemIcon';
 import { he } from '@/i18n/he';
-import { colors, radius, space, type } from '@/theme';
+import { colors, space, type } from '@/theme';
 
 /** How many items of a category show at once; the rest come with "more". */
 const PAGE = 24;
@@ -59,7 +60,7 @@ export function CatalogPicker({
     if (results.length === 0 || results.some((r) => normalizeName(r.name) === normalizeName(query)))
       return null;
     return (
-      <View style={styles.results} accessibilityLabel={he.catalog.results}>
+      <Box style={styles.results} accessibilityLabel={he.catalog.results}>
         {results.map((item) => (
           <Pressable
             key={item.name}
@@ -77,7 +78,7 @@ export function CatalogPicker({
             </Text>
           </Pressable>
         ))}
-      </View>
+      </Box>
     );
   }
 
@@ -136,7 +137,7 @@ export function CatalogPicker({
 }
 
 const styles = StyleSheet.create({
-  results: { borderRadius: radius.card, backgroundColor: colors.ground, padding: space[1] },
+  results: { padding: space[1] },
   result: {
     minHeight: space.touch + 8,
     flexDirection: 'row',

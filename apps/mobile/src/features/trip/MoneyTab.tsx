@@ -9,7 +9,7 @@ import { Callout } from '@/components/Callout';
 import { Segments } from '@/components/Controls';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
-import { Card, ListGroup } from '@/components/ListGroup';
+import { Group, NextCard } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
 import { showToast } from '@/components/Toast';
 import { he, joinNames } from '@/i18n/he';
@@ -170,7 +170,7 @@ export function MoneyTab({
         // Nothing spent yet: nothing to celebrate, and nothing to settle.
         <EmptyState title={he.money.noExpenses} text={he.money.noExpensesText} />
       ) : (
-        <Card gap={space[1]}>
+        <Standing open={!square}>
           {square ? (
             // Nothing to pay or receive: the done check, as on a packed item, instead of ₪0.
             <View style={styles.square}>
@@ -255,7 +255,7 @@ export function MoneyTab({
               </View>
             )
           )}
-        </Card>
+        </Standing>
       )}
 
       {toMe.length > 0 && <PayNumberAsk tripId={data.trip.id} canDecline={false} />}
@@ -276,7 +276,7 @@ export function MoneyTab({
 
       {/* Everyone else's open transfers, then the payments recorded so far, folded. */}
       {data.expenses.length + data.payments.length > 0 && (
-        <ListGroup title={he.money.settling}>
+        <Group title={he.money.settling}>
           {others.length === 0 && (
             <Text style={styles.expenseWho}>
               {view.transfers.length === 0 ? he.money.noneOpen : he.money.othersSquare}
@@ -371,12 +371,21 @@ export function MoneyTab({
                 </View>
               </Pressable>
             ))}
-        </ListGroup>
+        </Group>
       )}
 
       {data.expenses.length > 0 && <BalanceList data={data} view={view} me={me} saving={saving} />}
       <HistoryLink tripId={data.trip.id} />
     </View>
+  );
+}
+
+/** My own sum: the white card while there's something to act on, and on the paper once square. */
+function Standing({ open, children }: { open: boolean; children: ReactNode }) {
+  return open ? (
+    <NextCard gap={space[1]}>{children}</NextCard>
+  ) : (
+    <View style={styles.summary}>{children}</View>
   );
 }
 
@@ -437,7 +446,7 @@ function Expenses({
     </>
   ) : (
     <>
-      <Card gap={space[3]}>
+      <View style={styles.summary}>
         <View style={styles.totals}>
           <View style={styles.total}>
             <Text style={styles.heroText}>{he.money.wholeTrip}</Text>
@@ -469,10 +478,10 @@ function Expenses({
             <Icon name="chevronEnd" size={16} color={state.color} />
           </Pressable>
         )}
-      </Card>
+      </View>
       {askNumber()}
       {expenseDays(data.expenses, data.payments).map(({ day, expenses, payments, totalAgorot }) => (
-        <ListGroup key={day} title={dayLabel(day, today())} aside={formatShekel(totalAgorot)}>
+        <Group key={day} title={dayLabel(day, today())} count={formatShekel(totalAgorot)}>
           {expenses.map((e) => {
             const who = [view.nameOf(e.paidBy), sharedText(e, view.activeIds, view.nameOf)]
               .filter(Boolean)
@@ -549,7 +558,7 @@ function Expenses({
               <Text style={[styles.amount, styles.paid]}>{formatShekel(p.amountAgorot)}</Text>
             </Pressable>
           ))}
-        </ListGroup>
+        </Group>
       ))}
     </>
   );
@@ -644,7 +653,8 @@ function ReceiptButton({
 
 const styles = StyleSheet.create({
   historyLink: { alignSelf: 'center' },
-  wrap: { gap: space[4] },
+  wrap: { gap: space.group, paddingHorizontal: space[2] },
+  summary: { gap: space[1] },
   receipt: {
     width: space.touch,
     height: space.touch,
@@ -680,13 +690,13 @@ const styles = StyleSheet.create({
     alignContent: 'center',
     columnGap: space[3],
     rowGap: space[1],
-    minHeight: 56,
+    minHeight: 58,
     paddingVertical: space[1],
   },
   owedPerson: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[3] },
   // At the row's end also when it is on a line of its own.
   owedButton: { marginStart: 'auto' },
-  rowRule: { borderTopWidth: 1, borderTopColor: colors.hairline },
+  rowRule: { borderTopWidth: 1, borderTopColor: colors.line },
   why: { ...type.caption, fontSize: 13, lineHeight: 18, color: colors.inkMuted },
   logPayment: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: space.touch },
   logPaymentIcon: {
@@ -698,7 +708,7 @@ const styles = StyleSheet.create({
   owedWho: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
   owedName: { ...type.row, color: colors.ink, maxWidth: '100%' },
   paid: { color: colors.inkMuted },
-  divider: { height: 1, backgroundColor: colors.hairline, marginVertical: space[1] },
+  divider: { height: 1, backgroundColor: colors.line, marginVertical: space[1] },
   subhead: { ...type.label, color: colors.inkMuted },
   square: { alignItems: 'center', gap: space[2], paddingVertical: space[2] },
   squareCheck: {
@@ -712,7 +722,7 @@ const styles = StyleSheet.create({
   squareTitle: { ...type.section, color: colors.ink },
   totals: { flexDirection: 'row', alignItems: 'stretch', gap: space[3] },
   total: { flex: 1, gap: 2 },
-  totalsRule: { width: 1, backgroundColor: colors.hairline },
+  totalsRule: { width: 1, backgroundColor: colors.line },
   // Half a card each: smaller than `stat`, so ₪2,040.00 fits on one line.
   stat: { ...type.stat, fontSize: 22, lineHeight: 28, color: colors.ink },
   balanceLink: {
@@ -737,7 +747,7 @@ const styles = StyleSheet.create({
   transferPerson: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] },
   transferName: { ...type.row, color: colors.ink, flexShrink: 1 },
   amount: { ...type.row, color: colors.ink },
-  expense: { flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: space.touch },
+  expense: { flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: 58 },
   expenseOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[3] },
   expenseHead: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   expenseBody: { flex: 1, gap: space[1] },

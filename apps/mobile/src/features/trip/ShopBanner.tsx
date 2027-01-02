@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
-import { Card } from '@/components/ListGroup';
+import { Group as Card } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
 import { he } from '@/i18n/he';
 import { open } from '@/lib/open';

@@ -12,6 +12,7 @@ import {
 
 import { AvatarStack, type AvatarPerson } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
+import { useSurface } from '@/components/Surface';
 import { he } from '@/i18n/he';
 import { isolate, startsLtr } from '@/lib/bidi';
 import { testId } from '@/lib/testId';
@@ -60,7 +61,7 @@ export function RideRow({
       ]}
       {...testId(id)}
     >
-      {!narrow && <Icon name="car" size={20} color={colors.inkMuted} />}
+      {!narrow && <Icon name="car" color={colors.inkMuted} />}
       <View style={rowStyles.grow}>
         {driver ? (
           <NameLine lead={line} leadStyle={rowStyles.name} name={driver} />
@@ -91,8 +92,9 @@ export function RideRow({
 
 /** Looks like a small soft PillButton; the row around it is what's pressed. */
 export function PillLook({ label }: { label: string }) {
+  const onPaper = useSurface() === 'paper';
   return (
-    <View style={styles.pill}>
+    <View style={[styles.pill, onPaper && styles.onPaper]}>
       <Text style={styles.pillText}>{label}</Text>
     </View>
   );
@@ -156,20 +158,10 @@ export const rowStyles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[2],
-    minHeight: space.touch,
-    paddingHorizontal: space[4],
+    gap: space[3],
+    minHeight: 58,
   },
-  // The one warm fill on the screen, on the evening before and on the trip's days: "we're out", not another form.
-  band: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[2],
-    minHeight: space.touch,
-    paddingHorizontal: space[4],
-    backgroundColor: colors.illustration.sky,
-  },
-  /** A button at the band's end. */
+  /** A button at a heading's end. */
   bandLink: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -178,7 +170,6 @@ export const rowStyles = StyleSheet.create({
     minWidth: space.touch,
   },
   bandLinkText: { ...type.action, color: colors.ink },
-  bandTitle: { ...type.row, color: colors.ink, flex: 1 },
   pressed: { opacity: 0.75 },
   grow: { flex: 1, minWidth: 0 },
   name: { ...type.row, color: colors.ink },
@@ -200,6 +191,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryTint,
     justifyContent: 'center',
   },
+  onPaper: { backgroundColor: colors.card },
   pillText: { ...type.action, color: colors.primaryStrong },
   chevronOpen: { transform: [{ rotate: '180deg' }] },
 });

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
-import { ListGroup } from '@/components/ListGroup';
+import { Group } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
 import { he } from '@/i18n/he';
 import { open } from '@/lib/open';
@@ -48,7 +48,7 @@ export function BalanceList({
       .map((m) => m.userId),
   ];
   return (
-    <ListGroup title={he.balances.title}>
+    <Group title={he.balances.title}>
       {ids.map((id) => {
         const balance = data.balances[id] ?? 0;
         const parts = balanceBreakdown(id, data.expenses, data.payments);
@@ -120,7 +120,7 @@ export function BalanceList({
         onPress={() => shareToWhatsApp(summaryShareText(data.trip.name, data.expenses, view))}
         {...testId('balances-share')}
       />
-    </ListGroup>
+    </Group>
   );
 }
 
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
-    minHeight: 56,
+    minHeight: 58,
     paddingVertical: space[1],
     paddingHorizontal: space[2],
     marginHorizontal: -space[2],

@@ -5,7 +5,7 @@ import {
   PERSON_NAME_MAX,
 } from '@yallist/domain';
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -24,7 +24,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { TextField } from '@/components/Fields';
 import { Switch } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
-import { Card, ListGroup } from '@/components/ListGroup';
+import { Group, Row } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
 import { Skeleton } from '@/components/Skeleton';
 import { showToast } from '@/components/Toast';
@@ -38,15 +38,15 @@ import { signInWithGoogle } from '@/lib/api';
 import { useBag } from '@/state/bag';
 import { useAvatar, useProfile, useUpdateProfile, type Profile } from '@/state/profile';
 import { useSession } from '@/state/store';
-import { avatarSize, colors, layout, radius, size, space, surface, type } from '@/theme';
+import { avatarSize, colors, layout, size, space, type } from '@/theme';
 import { useBreakpoint, type Breakpoint } from '@/theme/breakpoint';
 
 /** Keeps the desktop profile column in view while the settings scroll (web only). */
 const sticky = (Platform.OS === 'web' ? { position: 'sticky', top: 24 } : {}) as ViewStyle;
 
 /**
- * The user's profile and settings: cards of rows, one per section. A new setting is a row in
- * its section's card (`SettingRow`), or a new card.
+ * The user's profile and settings: rows under a heading per section. A new setting is a `Row` in its
+ * section, or a new section.
  */
 export default function ProfileScreen() {
   const profile = useProfile();
@@ -142,7 +142,7 @@ function Settings({ profile, bp }: { profile: Profile; bp: Breakpoint }) {
 
   const you = (
     <>
-      <Card>
+      <Group gap={space[4]}>
         <Photo profile={profile} />
         {/* A photo covers the color, so picking one only matters without a photo. */}
         {!profile.avatarUrl && (
@@ -182,13 +182,13 @@ function Settings({ profile, bp }: { profile: Profile; bp: Breakpoint }) {
           maxLength={PERSON_NAME_MAX}
           returnKeyType="done"
         />
-      </Card>
+      </Group>
 
       <BagLink />
 
       <DisplaySettings profile={profile} />
 
-      <ListGroup title={he.profile.payments}>
+      <Group title={he.profile.payments} gap={space[3]}>
         <TextField
           label={he.profile.phone}
           value={phone}
@@ -211,45 +211,41 @@ function Settings({ profile, bp }: { profile: Profile; bp: Breakpoint }) {
         ) : (
           <Text style={styles.caption}>{he.profile.phoneHint}</Text>
         )}
-      </ListGroup>
+      </Group>
     </>
   );
 
   const settings = (
     <>
-      <ListGroup title={he.profile.account}>
+      <Group title={he.profile.account} gap={space[3]}>
         {guest ? (
           <>
-            <SettingRow label={he.profile.guest} hint={he.profile.guestHint} />
+            <Row title={he.profile.guest} caption={he.profile.guestHint} />
             <GoogleButton onIdToken={(idToken) => void linkGoogle(idToken)} />
           </>
         ) : (
-          <SettingRow label={he.profile.google} hint={profile.account.email ?? undefined} />
+          <Row title={he.profile.google} caption={profile.account.email ?? undefined} />
         )}
-      </ListGroup>
+      </Group>
 
       <Callout {...he.profile.notifications} />
 
-      <ListGroup title={he.profile.feedback}>
-        <Tap
+      <Group title={he.profile.feedback}>
+        <Row
+          link
+          title={he.profile.suggest}
+          caption={he.profile.suggestHint}
           onPress={() => open('/feedback')}
-          style={(state) => [styles.linkRow, (state.hovered || state.pressed) && styles.hover]}
-        >
-          <SettingRow label={he.profile.suggest} hint={he.profile.suggestHint}>
-            <Icon name="chevronEnd" size={20} color={colors.inkMuted} />
-          </SettingRow>
-        </Tap>
-        <Tap
+        />
+        <Row
+          link
           role="link"
+          title={he.profile.privacy}
+          caption={he.profile.privacyHint}
           onPress={() => open('/privacy')}
-          style={(state) => [styles.linkRow, (state.hovered || state.pressed) && styles.hover]}
-          {...testId('profile-privacy')}
-        >
-          <SettingRow label={he.profile.privacy} hint={he.profile.privacyHint}>
-            <Icon name="chevronEnd" size={20} color={colors.inkMuted} />
-          </SettingRow>
-        </Tap>
-      </ListGroup>
+          id="profile-privacy"
+        />
+      </Group>
 
       <SignOut guest={guest} />
       <PillButton
@@ -321,15 +317,19 @@ function Photo({ profile }: { profile: Profile }) {
 function DisplaySettings({ profile }: { profile: Profile }) {
   const update = useUpdateProfile();
   return (
-    <ListGroup title={he.profile.display}>
-      <SettingRow label={he.profile.itemIcons} hint={he.profile.itemIconsHint}>
-        <Switch
-          value={profile.showItemIcons}
-          onChange={(showItemIcons) => update.mutate({ showItemIcons })}
-          label={he.profile.itemIcons}
-        />
-      </SettingRow>
-    </ListGroup>
+    <Group title={he.profile.display}>
+      <Row
+        title={he.profile.itemIcons}
+        caption={he.profile.itemIconsHint}
+        end={
+          <Switch
+            value={profile.showItemIcons}
+            onChange={(showItemIcons) => update.mutate({ showItemIcons })}
+            label={he.profile.itemIcons}
+          />
+        }
+      />
+    </Group>
   );
 }
 
@@ -337,44 +337,15 @@ function DisplaySettings({ profile }: { profile: Profile }) {
 function BagLink() {
   const bag = useBag().data;
   return (
-    <Tap
+    <Row
+      link
       role="link"
+      start={<Icon name="bag" color={colors.inkMuted} />}
+      title={he.bag.title}
+      caption={bag && bag.length > 0 ? he.bag.row(itemsCount(bag.length)) : he.bag.rowEmpty}
       onPress={() => open('/bag')}
-      style={(state) => [styles.bagLink, (state.hovered || state.pressed) && styles.hover]}
-      {...testId('profile-bag')}
-    >
-      <View style={styles.bagIcon}>
-        <Icon name="bag" size={24} color={colors.primaryStrong} />
-      </View>
-      <View style={styles.rowTexts}>
-        <Text style={styles.rowLabel}>{he.bag.title}</Text>
-        <Text style={styles.caption}>
-          {bag && bag.length > 0 ? he.bag.row(itemsCount(bag.length)) : he.bag.rowEmpty}
-        </Text>
-      </View>
-      <Icon name="chevronEnd" size={20} color={colors.inkMuted} />
-    </Tap>
-  );
-}
-
-/** A row in a settings card: label and optional hint at the start, a control at the end. */
-function SettingRow({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <View style={styles.row}>
-      <View style={styles.rowTexts}>
-        <Text style={styles.rowLabel}>{label}</Text>
-        {hint && <Text style={styles.caption}>{hint}</Text>}
-      </View>
-      {children}
-    </View>
+      id="profile-bag"
+    />
   );
 }
 
@@ -390,7 +361,7 @@ function SignOut({ guest }: { guest: boolean }) {
     );
   }
   return (
-    <Card gap={space[3]}>
+    <Group gap={space[3]}>
       <Text style={styles.rowLabel} accessibilityRole="alert">
         {he.profile.signOutConfirm}
       </Text>
@@ -408,7 +379,7 @@ function SignOut({ guest }: { guest: boolean }) {
         />
         <PillButton label={he.profile.cancel} variant="text" onPress={() => setConfirming(false)} />
       </View>
-    </Card>
+    </Group>
   );
 }
 
@@ -419,15 +390,15 @@ const styles = StyleSheet.create({
     maxWidth: layout.contentMax,
     alignSelf: 'center',
     paddingHorizontal: space.screen,
-    gap: space[4],
+    gap: space.group,
   },
   // Tablet: one column, as wide as the trip screen's.
   contentWide: { maxWidth: 640, paddingHorizontal: space[6] },
   contentDesktop: { maxWidth: 960, gap: space[6] },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space[6] },
   // Fits the seven color swatches on one row.
-  side: { width: 400, gap: space[4] },
-  main: { flex: 1, minWidth: 0, gap: space[4] },
+  side: { width: 400, gap: space.group },
+  main: { flex: 1, minWidth: 0, gap: space.group },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   back: {
     width: size.avatar,
@@ -435,7 +406,7 @@ const styles = StyleSheet.create({
     borderRadius: size.avatar / 2,
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.hairline,
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -464,25 +435,6 @@ const styles = StyleSheet.create({
   swatchOn: { borderColor: colors.primary },
   swatchFill: { flex: 1, borderRadius: size.avatar / 2 },
   ltr: { writingDirection: 'ltr', textAlign: 'right' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: space.touch },
-  linkRow: { borderRadius: radius.input },
-  bagLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    minHeight: 72,
-    paddingHorizontal: space[5],
-    ...surface,
-  },
-  bagIcon: {
-    width: size.avatar,
-    height: size.avatar,
-    borderRadius: size.avatar / 2,
-    backgroundColor: colors.primaryTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rowTexts: { flex: 1, gap: space[1] },
   rowLabel: { ...type.row, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
   error: { ...type.caption, fontFamily: type.row.fontFamily, color: colors.brandStrong },

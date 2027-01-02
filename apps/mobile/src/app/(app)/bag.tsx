@@ -10,7 +10,7 @@ import { TextField } from '@/components/Fields';
 import { FLOATING_CLEARANCE, FloatingAction } from '@/components/FloatingAction';
 import { Icon, type IconName } from '@/components/Icon';
 import { ItemIcon } from '@/components/ItemIcon';
-import { Card } from '@/components/ListGroup';
+import { Group, Row } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
 import { Skeleton } from '@/components/Skeleton';
 import { he } from '@/i18n/he';
@@ -61,7 +61,7 @@ export default function BagScreen() {
 
         {bag.data ? (
           bag.data.length > 0 ? (
-            <Card gap={0} style={styles.list}>
+            <View>
               {bag.data.map((item) => (
                 <BagRow
                   key={item.id}
@@ -73,7 +73,7 @@ export default function BagScreen() {
                   }
                 />
               ))}
-            </Card>
+            </View>
           ) : (
             !adding && <EmptyState spot="camp" {...he.bag.empty} />
           )
@@ -120,7 +120,7 @@ function AddItem({
     setName('');
   };
   return (
-    <Card gap={space[3]}>
+    <Group gap={space[3]}>
       <TextField
         label={he.bag.addLabel}
         value={name}
@@ -152,7 +152,7 @@ function AddItem({
         />
         <PillButton label={he.close} variant="text" onPress={onDone} />
       </View>
-    </Card>
+    </Group>
   );
 }
 
@@ -160,24 +160,26 @@ function AddItem({
 function BagRow({ item, onQuantity }: { item: BagItem; onQuantity: (quantity: number) => void }) {
   const last = item.quantity === 1;
   return (
-    <View style={styles.row}>
-      <ItemIcon name={item.name} />
-      <Text style={styles.name}>{item.name}</Text>
-      <View style={styles.stepper}>
-        <Step
-          icon="plus"
-          label={he.bag.more(item.name)}
-          disabled={item.quantity >= MAX_QUANTITY}
-          onPress={() => onQuantity(item.quantity + 1)}
-        />
-        <Text style={styles.count}>{item.quantity}</Text>
-        <Step
-          icon={last ? 'trash' : 'minus'}
-          label={last ? he.bag.remove(item.name) : he.bag.less(item.name)}
-          onPress={() => onQuantity(item.quantity - 1)}
-        />
-      </View>
-    </View>
+    <Row
+      start={<ItemIcon name={item.name} />}
+      title={item.name}
+      end={
+        <View style={styles.stepper}>
+          <Step
+            icon="plus"
+            label={he.bag.more(item.name)}
+            disabled={item.quantity >= MAX_QUANTITY}
+            onPress={() => onQuantity(item.quantity + 1)}
+          />
+          <Text style={styles.count}>{item.quantity}</Text>
+          <Step
+            icon={last ? 'trash' : 'minus'}
+            label={last ? he.bag.remove(item.name) : he.bag.less(item.name)}
+            onPress={() => onQuantity(item.quantity - 1)}
+          />
+        </View>
+      }
+    />
   );
 }
 
@@ -223,15 +225,12 @@ const styles = StyleSheet.create({
     borderRadius: size.avatar / 2,
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.hairline,
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
   h1: { ...type.section, color: colors.ink, flexShrink: 1 },
   caption: { ...type.caption, color: colors.inkMuted },
-  list: { paddingVertical: space[1] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 56 },
-  name: { ...type.row, color: colors.ink, flex: 1 },
   // Plus at the start in RTL, as in the trip's stepper.
   stepper: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -6 },
   step: { width: space.touch, height: space.touch, alignItems: 'center', justifyContent: 'center' },

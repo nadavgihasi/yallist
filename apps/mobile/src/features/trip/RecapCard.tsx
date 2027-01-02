@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
-import { Card } from '@/components/ListGroup';
+import { Group } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
 import { andMore, fitNames, he, missingNames, openTransfers, peopleNames } from '@/i18n/he';
 import { rtl, startsLtr } from '@/lib/bidi';
@@ -12,7 +12,7 @@ import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { siteUrl } from '@/lib/tripInviteUrl';
 import type { TripData } from '@/state/types';
-import { avatarSize, colors, fonts, radius, size, space, type } from '@/theme';
+import { avatarSize, colors, fonts, size, space, type } from '@/theme';
 
 import type { TripView } from './derive';
 import { FitAmount } from './FitAmount';
@@ -52,15 +52,13 @@ export function RecapCard({
 
   return (
     <View {...testId('trip-recap')}>
-      <Card gap={0} style={styles.card}>
-        <View style={styles.band}>
-          <Text style={styles.title} accessibilityRole="header">
-            {he.recap.title}
-          </Text>
-          {story && (
-            <ShareButton label={he.recap.share} id="trip-recap-share" message={story} onTint />
-          )}
-        </View>
+      <Group
+        title={he.recap.title}
+        style={styles.card}
+        action={
+          story && <ShareButton label={he.recap.share} id="trip-recap-share" message={story} />
+        }
+      >
         <View style={styles.body}>
           {people && <People tripId={tripId} view={view} people={people} />}
           <PictureButton tripId={tripId} id="recap-picture" variant="pill" />
@@ -133,7 +131,7 @@ export function RecapCard({
             />
           )}
         </View>
-      </Card>
+      </Group>
     </View>
   );
 }
@@ -279,18 +277,8 @@ function Link({
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 0, overflow: 'hidden' },
-  // As on the today card, which is never on screen with this one.
-  band: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: space.touch,
-    paddingHorizontal: space[4],
-    paddingVertical: space[2],
-    backgroundColor: colors.illustration.sky,
-  },
-  title: { ...type.section, color: colors.ink, flex: 1 },
-  body: { padding: space[4], gap: space[4] },
+  card: { paddingHorizontal: space[2] },
+  body: { paddingTop: space[2], gap: space[4] },
   block: { gap: space[2] },
   heading: { ...type.label, color: colors.inkMuted },
   caption: { ...type.caption, color: colors.inkMuted },
@@ -323,12 +311,6 @@ const styles = StyleSheet.create({
     rowGap: space[1],
     minHeight: size.button,
     paddingVertical: space[2],
-    paddingHorizontal: space[4],
-    borderRadius: radius.input,
-    // Not a tint: the green of an amount I'm owed is too faint on it.
-    backgroundColor: colors.ground,
-    borderWidth: 1,
-    borderColor: colors.hairline,
   },
   standing: { flexDirection: 'row', alignItems: 'center', gap: space[2], flexShrink: 1 },
   settleText: { ...type.row, flexShrink: 1 },

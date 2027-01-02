@@ -12,7 +12,7 @@ import {
 
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
-import { Card } from '@/components/ListGroup';
+import { Group } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
 import { he, peopleNames } from '@/i18n/he';
 import { aloud } from '@/lib/aloud';
@@ -73,7 +73,7 @@ export function CoveredPostcard({
       accessibilityLiveRegion={animate ? 'polite' : 'none'}
       style={{ opacity: card }}
     >
-      <Card gap={0} style={styles.card}>
+      <Group style={styles.card}>
         <View style={styles.band}>
           <Text style={styles.title} accessibilityRole="header">
             {he.covered.title}
@@ -141,7 +141,7 @@ export function CoveredPostcard({
             {...testId('covered-share')}
           />
         </View>
-      </Card>
+      </Group>
     </Animated.View>
   );
 }
@@ -192,16 +192,12 @@ function useEntrance(animate: boolean, onPlayed: () => void) {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 0, overflow: 'hidden' },
-  // Not the sky of the today card, which is above this one on the trip's days.
+  card: { paddingHorizontal: space[2] },
   band: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[2],
     minHeight: space.touch,
-    paddingHorizontal: space[4],
-    paddingVertical: space[2],
-    backgroundColor: colors.illustration.sun,
   },
   title: { ...type.section, color: colors.ink, flex: 1 },
   stamp: {
@@ -216,8 +212,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
-    paddingVertical: space[3],
-    paddingHorizontal: space[4],
+    paddingVertical: space[2],
   },
   faces: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
   row: { flexDirection: 'row' },

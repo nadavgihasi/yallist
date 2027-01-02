@@ -15,7 +15,6 @@ import { Callout } from '@/components/Callout';
 import { Cover } from '@/components/Cover';
 import { EmptyState } from '@/components/EmptyState';
 import { FLOATING_CLEARANCE, FloatingAction } from '@/components/FloatingAction';
-import { Card } from '@/components/ListGroup';
 import { Skeleton } from '@/components/Skeleton';
 import { TemplateTile } from '@/components/TemplateTile';
 import { VersionLine } from '@/components/VersionLine';
@@ -27,7 +26,7 @@ import { open } from '@/lib/open';
 import { useToday } from '@/lib/useToday';
 import { checkConnection } from '@/state/connection';
 import { useTrips } from '@/state/trips';
-import { colors, size, space, surface, type } from '@/theme';
+import { colors, radius, size, space, type } from '@/theme';
 import { contentMaxWidth, useBreakpoint } from '@/theme/breakpoint';
 
 /** The templates home offers as one-tap starts (the blank list stays in the new-trip picker). */
@@ -145,7 +144,7 @@ export default function Home() {
 function FirstHome({ side }: { side: boolean }) {
   return (
     <View style={side ? styles.firstSide : styles.firstStack}>
-      <View style={[styles.illustrated, side && styles.half]}>
+      <View style={side && styles.half}>
         <Cover scene="camp" style={styles.illustration} />
         <View style={styles.illustratedBody}>
           <Text style={styles.cardTitle}>{he.firstHome.emptyTitle}</Text>
@@ -153,7 +152,7 @@ function FirstHome({ side }: { side: boolean }) {
         </View>
       </View>
       <View style={[styles.firstStack, side && styles.half]}>
-        <Card gap={space[6]}>
+        <View style={styles.steps}>
           {he.firstHome.steps.map(([title, text], i) => (
             <View key={title} style={styles.step}>
               <View style={styles.stepNum}>
@@ -165,7 +164,7 @@ function FirstHome({ side }: { side: boolean }) {
               </View>
             </View>
           ))}
-        </Card>
+        </View>
         <Starts title={he.home.startFrom} columns={2} />
       </View>
     </View>
@@ -216,7 +215,7 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', alignItems: 'flex-start' },
   main: { flex: 1 },
   side: { width: SIDE_COLUMN },
-  starts: { gap: space[3] },
+  starts: { gap: space[2] },
   startsHead: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -248,10 +247,10 @@ const styles = StyleSheet.create({
   },
   caption: { ...type.caption, color: colors.inkMuted },
   body: { ...type.body, color: colors.inkMuted },
-  illustrated: { ...surface, overflow: 'hidden' },
   // Tall enough that the `slice` crop keeps the tent in view at any card width.
-  illustration: { aspectRatio: 390 / 240 },
-  illustratedBody: { padding: space[5], gap: space[3] },
+  illustration: { aspectRatio: 390 / 240, borderRadius: radius.card, overflow: 'hidden' },
+  illustratedBody: { paddingTop: space[4], gap: space[2] },
+  steps: { gap: space[5], paddingVertical: space[3] },
   cardTitle: { ...type.section, color: colors.ink },
   step: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   stepNum: {

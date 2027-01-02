@@ -27,7 +27,7 @@ import { SuggestionChip } from '@/components/Chips';
 import { StateScreen } from '@/components/EmptyState';
 import { TextField, fieldStyles } from '@/components/Fields';
 import { Icon } from '@/components/Icon';
-import { Card } from '@/components/ListGroup';
+import { Group } from '@/components/Rows';
 import { Loader } from '@/components/Loader';
 import { Callout } from '@/components/Callout';
 import { PillButton } from '@/components/PillButton';
@@ -44,7 +44,7 @@ import { testId } from '@/lib/testId';
 import { useMe } from '@/state/store';
 import { useCreateTrip, useDuplicateTrip, useTripQuery } from '@/state/trips';
 import type { TripData } from '@/state/types';
-import { colors, radius, size, space, surface, type } from '@/theme';
+import { colors, radius, size, space, type } from '@/theme';
 import { useBreakpoint } from '@/theme/breakpoint';
 
 const KINDS: TemplateId[] = [
@@ -221,8 +221,8 @@ function NewTripForm({ source }: { source?: TripData }) {
           </View>
 
           <View style={[styles.body, desktop && styles.formCol]}>
-            {/* What it's called and when first: the card above shows them as they're typed. */}
-            <Card>
+            {/* What it's called and when first: the cover above shows them as they're typed. */}
+            <Group gap={space[4]}>
               <TextField
                 label={he.newTrip.name}
                 value={name}
@@ -269,7 +269,7 @@ function NewTripForm({ source }: { source?: TripData }) {
                   />
                 </View>
               )}
-            </Card>
+            </Group>
             {source ? (
               <FadeIn rise={space[2]}>
                 <View style={styles.card} {...testId('new-trip-from')}>
@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
     borderRadius: size.avatar / 2,
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.hairline,
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
   // Strict two columns, so a lone last tile stays half width (NewTripV2 grid). Any wider and the
   // two don't fit beside their gap at 320px.
   tile: { width: '48.5%' },
-  card: { ...surface, padding: space[5], gap: space[3] },
+  card: { gap: space[2] },
   field: { gap: space[2] },
   lastMeetup: { alignSelf: 'flex-start', maxWidth: '100%' },
   dates: { flexDirection: 'row', gap: space[2] },

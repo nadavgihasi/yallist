@@ -6,7 +6,7 @@ import { TripTile } from './TripTile';
 
 import { he, itemsCount } from '@/i18n/he';
 import { testId } from '@/lib/testId';
-import { colors, space, surface, type } from '@/theme';
+import { colors, radius, space, type } from '@/theme';
 
 /**
  * A trip template to start from: its tile, name and how many items it brings. `row` lays it out
@@ -36,7 +36,6 @@ export function TemplateTile({
       {...testId(testID)}
       onPress={onPress}
       style={({ pressed }) => [
-        styles.tile,
         row ? styles.row : styles.stack,
         selected && styles.on,
         pressed && styles.pressed,
@@ -52,9 +51,22 @@ export function TemplateTile({
 }
 
 const styles = StyleSheet.create({
-  tile: { ...surface, padding: space[4] },
-  stack: { minHeight: 120, gap: space[2] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  stack: {
+    minHeight: 120,
+    gap: space[2],
+    padding: space[4],
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.card,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    minHeight: 58,
+    paddingVertical: space[1],
+    borderRadius: radius.input,
+  },
   texts: { gap: space[2], flexShrink: 1 },
   on: { borderColor: colors.primary, backgroundColor: colors.primaryTint },
   pressed: { opacity: 0.75 },

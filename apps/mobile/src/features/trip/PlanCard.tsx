@@ -1,7 +1,7 @@
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { Card } from '@/components/ListGroup';
+import { Group } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
 import { andMore, fitNames, he, missingCount, missingNames, peopleNames } from '@/i18n/he';
 import { rtl } from '@/lib/bidi';
@@ -108,25 +108,18 @@ export function PlanCard({
 
   return (
     <View {...group} {...testId('plan-card')}>
-      <Card gap={space[2]} style={[styles.card, eve && styles.eve]}>
-        {eve && (
-          <View style={rowStyles.band}>
-            <Text
-              style={rowStyles.bandTitle}
-              accessibilityRole="header"
-              {...testId('plan-tomorrow')}
-            >
-              {he.tomorrow.title}
-            </Text>
-            {send && <SendTomorrow data={data} view={view} />}
-          </View>
-        )}
+      <Group
+        title={eve ? he.tomorrow.title : undefined}
+        titleId="plan-tomorrow"
+        action={eve && send && <SendTomorrow data={data} view={view} />}
+        style={styles.card}
+      >
         {place === 'set' && (
           <MeetupRow bare showHour trip={data.trip} organizer={organizer} onOpen={onMeetup} />
         )}
         {place === 'add' && (
           <View style={rowStyles.row}>
-            {!narrow && <Icon name="pin" size={20} color={colors.inkMuted} />}
+            {!narrow && <Icon name="pin" color={colors.inkMuted} />}
             <Text style={[rowStyles.name, rowStyles.grow]}>{he.plan.place}</Text>
             <PillButton
               label={he.links.add}
@@ -164,7 +157,7 @@ export function PlanCard({
             style={({ pressed }) => [rowStyles.row, pressed && rowStyles.pressed]}
             {...testId('meals-card')}
           >
-            {!narrow && <Icon name="utensils" size={20} color={colors.inkMuted} />}
+            {!narrow && <Icon name="utensils" color={colors.inkMuted} />}
             <View style={rowStyles.grow}>
               <Text style={rowStyles.name}>{he.meals.title}</Text>
               <View style={styles.wrap}>
@@ -186,7 +179,7 @@ export function PlanCard({
             )}
           </Pressable>
         )}
-      </Card>
+      </Group>
     </View>
   );
 }
@@ -251,7 +244,7 @@ function ListsRow({
       style={({ pressed }) => [styles.lists, pressed && rowStyles.pressed]}
       {...testId(state === 'missing' ? 'trip-hero-missing' : 'plan-lists')}
     >
-      {!narrow && <Icon name="bag" size={20} color={colors.inkMuted} />}
+      {!narrow && <Icon name="bag" color={colors.inkMuted} />}
       <View style={rowStyles.grow}>
         <Text style={rowStyles.name}>{line}</Text>
         {faces && <CoveredFaces people={faces.map(toAvatar)} />}
@@ -275,19 +268,16 @@ function ListsRow({
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 0, paddingVertical: space[2] },
-  // The band fills the card's top.
-  eve: { paddingTop: 0, overflow: 'hidden' },
-  // A row and what's beside it: the row brings its own side at the start.
-  pair: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingEnd: space[4] },
+  card: { paddingHorizontal: space[2] },
+  // A row and what's beside it.
+  pair: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   lists: {
     flex: 1,
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[2],
-    minHeight: space.touch,
-    paddingStart: space[4],
+    gap: space[3],
+    minHeight: 58,
   },
   mineTarget: {
     minWidth: space.touch,

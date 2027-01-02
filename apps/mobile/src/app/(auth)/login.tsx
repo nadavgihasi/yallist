@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvatarStack } from '@/components/Avatar';
 import { Input } from '@/components/Fields';
-import { Card } from '@/components/ListGroup';
+import { Group } from '@/components/Rows';
 import { Logo } from '@/components/Logo';
 import { PillButton } from '@/components/PillButton';
 import { StatusRing } from '@/components/StatusRing';
@@ -128,7 +128,7 @@ export default function Login() {
 function Sample() {
   const s = he.login.sample;
   return (
-    <Card accessibilityLabel={s.label}>
+    <Group accessibilityLabel={s.label} gap={space[3]}>
       <View style={styles.sampleHead}>
         <View style={styles.texts}>
           <Text style={styles.itemTitle}>{s.trip}</Text>
@@ -156,7 +156,7 @@ function Sample() {
           <Text style={styles.claimText}>{s.claim}</Text>
         </View>
       </View>
-    </Card>
+    </Group>
   );
 }
 
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5],
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.hairline,
+    borderColor: colors.line,
     backgroundColor: colors.card,
     ...type.body,
     color: colors.ink,

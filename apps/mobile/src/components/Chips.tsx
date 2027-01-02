@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { useSurface } from './Surface';
 import { Tap } from './Tap';
 import { Avatar, type AvatarPerson } from './Avatar';
 import { Icon } from './Icon';
@@ -107,11 +108,17 @@ export function SuggestionChip({
   accessibilityLabel?: string;
   testID?: string;
 }) {
+  const onPaper = useSurface() === 'paper';
   return (
     <Tap
       label={accessibilityLabel}
       onPress={onPress}
-      style={[styles.chip, styles.suggestion, tail !== undefined && styles.tailed]}
+      style={[
+        styles.chip,
+        styles.suggestion,
+        onPaper && styles.suggestionOnPaper,
+        tail !== undefined && styles.tailed,
+      ]}
       {...testId(testID)}
     >
       {icon ?? (plus && <Text style={[type.action, styles.plus]}>+</Text>)}
@@ -152,7 +159,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  filter: { borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.card },
+  filter: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
   filterOn: { borderColor: colors.primary, backgroundColor: colors.primary },
   count: { ...type.caption, fontVariant: ['tabular-nums'] },
   person: { paddingStart: 6, maxWidth: '100%', borderWidth: 1.5 },
@@ -161,6 +168,7 @@ const styles = StyleSheet.create({
   personName: { flexShrink: 1 },
   mark: { flexShrink: 0 },
   suggestion: { maxWidth: 220, backgroundColor: colors.ground },
+  suggestionOnPaper: { backgroundColor: colors.card },
   tailed: { maxWidth: '100%', gap: 4 },
   lead: { flexShrink: 0 },
   ltr: { writingDirection: 'ltr' },

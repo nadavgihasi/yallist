@@ -10,9 +10,9 @@ type Tone = 'neutral' | 'primary' | 'brand' | 'onCover';
 const TONES: Record<Tone, { bg: string; fg: string; border?: string }> = {
   neutral: { bg: colors.ground, fg: colors.ink },
   primary: { bg: colors.primaryTint, fg: colors.primaryStrong },
-  /** "אצלך": orange text needs `card` under it, so it gets a hairline instead of a fill. */
-  brand: { bg: colors.card, fg: colors.brandStrong, border: colors.hairline },
-  onCover: { bg: colors.card, fg: colors.ink, border: colors.hairline },
+  /** "אצלך": orange text needs `card` under it, so it gets an outline instead of a fill. */
+  brand: { bg: colors.card, fg: colors.brandStrong, border: colors.line },
+  onCover: { bg: colors.card, fg: colors.ink, border: colors.line },
 };
 
 /** A badge, not a button: a count or a state ("חסרים 13", "אצלך 2", "עוד 14 ימים"). */
