@@ -121,8 +121,7 @@ export function PeopleLine({
           <PillButton
             label={words.count(people)}
             accessibilityLabel={words.countLabel(people)}
-            variant="quiet"
-            size="sm"
+            variant="text"
             onPress={tap(() => onChange(true))}
             {...testId('people-offer-accept')}
           />
@@ -131,8 +130,7 @@ export function PeopleLine({
           <PillButton
             label={words.wholeTrip}
             accessibilityLabel={words.wholeTripLabel}
-            variant="quiet"
-            size="sm"
+            variant="text"
             onPress={tap(() => {
               setTurnedOn(true);
               act({ type: 'setSplitByPeople', on: true });
@@ -143,8 +141,7 @@ export function PeopleLine({
         {state !== 'before' && (
           <PillButton
             label={words.undo}
-            variant="quiet"
-            size="sm"
+            variant="text"
             onPress={undo}
             {...testId('people-offer-undo')}
           />

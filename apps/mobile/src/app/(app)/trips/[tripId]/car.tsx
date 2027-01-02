@@ -120,7 +120,7 @@ function Form({
               />
               <PillButton
                 label={he.rides.sheet.cancel}
-                variant="quiet"
+                variant="text"
                 onPress={() => setConfirming(false)}
                 {...testId('car-delete-cancel')}
               />
@@ -129,6 +129,7 @@ function Form({
         ) : (
           <>
             <PillButton
+              once
               label={opened ? he.rides.sheet.save : he.rides.sheet.add}
               size="lg"
               wide
@@ -210,8 +211,7 @@ function Form({
         {leavesAt && (
           <PillButton
             label={he.rides.sheet.clearTime}
-            variant="quiet"
-            size="sm"
+            variant="text"
             onPress={() => setLeavesAt(undefined)}
             style={styles.clear}
             {...testId('car-time-clear')}

@@ -6,7 +6,7 @@ import { AVATAR_COLORS, type CoverId, type TemplateId } from '@yallist/domain';
 
 import { AvatarStack, type AvatarPerson } from '@/components/Avatar';
 import { FilterChip, PersonChip, SuggestionChip } from '@/components/Chips';
-import { SegmentedControl, Switch } from '@/components/Controls';
+import { SegmentedControl, Segments, Switch } from '@/components/Controls';
 import { Countdown } from '@/components/Countdown';
 import { Cover } from '@/components/Cover';
 import { CoverPicker } from '@/components/CoverPicker';
@@ -21,6 +21,7 @@ import { PillButton } from '@/components/PillButton';
 import { Progress } from '@/components/Progress';
 import { Stat } from '@/components/Stat';
 import { StatusRing } from '@/components/StatusRing';
+import { Surface } from '@/components/Surface';
 import { TripTile } from '@/components/TripTile';
 import { addDays, today } from '@/lib/dates';
 import { colors, space, type } from '@/theme';
@@ -116,16 +117,38 @@ export default function ComponentsPreview() {
           </View>
         </Card>
 
-        <View style={styles.row}>
-          <PillButton label="אני אביא" variant="soft" />
-          <PillButton label="ביטול" variant="quiet" icon={<Icon name="close" size={16} />} />
-          <PillButton
-            label="יש לי"
-            icon={<Icon name="check" size={16} color={colors.onPrimary} />}
-          />
-        </View>
-        <PillButton label="יצירת הטיול" size="lg" wide />
-        <PillButton label="מחיקת הפריט" variant="danger" />
+        {(['paper', 'white'] as const).map((ground) => (
+          <Surface key={ground} on={ground}>
+            <View style={[styles.buttons, ground === 'white' && styles.white]}>
+              {[false, true].map((disabled) => (
+                <View key={String(disabled)} style={styles.row}>
+                  <PillButton
+                    label="יש לי"
+                    disabled={disabled}
+                    icon={<Icon name="check" size={16} color={colors.onPrimary} />}
+                  />
+                  <PillButton label="אני אביא" variant="pill" disabled={disabled} />
+                  <PillButton
+                    label="ביטול"
+                    variant="text"
+                    disabled={disabled}
+                    icon={<Icon name="close" size={16} color={colors.primaryStrong} />}
+                  />
+                  <PillButton label="מחיקת הפריט" variant="danger" disabled={disabled} />
+                </View>
+              ))}
+              <PillButton label="יצירת הטיול" size="lg" wide />
+            </View>
+          </Surface>
+        ))}
+        <Segments
+          options={[
+            { value: 'bring', label: 'להביא' },
+            { value: 'buy', label: 'לקנות' },
+          ]}
+          value={list}
+          onChange={setList}
+        />
 
         <View style={styles.row}>
           {[
@@ -191,6 +214,8 @@ const styles = StyleSheet.create({
   cover: { height: 160, borderRadius: 24 },
   band: { height: 88, borderRadius: 24 },
   onCover: { padding: space[3] },
+  buttons: { gap: space[2] },
+  white: { backgroundColor: colors.card, padding: space[3], borderRadius: 24 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], alignItems: 'center' },
   body: { ...type.body, color: colors.ink, flex: 1 },
   spacer: { height: 120 },

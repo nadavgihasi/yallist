@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
 import { Callout } from '@/components/Callout';
 import { andMore, fitNames, he, joinNames } from '@/i18n/he';
 import { isolate, ltr, rtl, startsLtr } from '@/lib/bidi';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { useDismissed } from '@/lib/useDismissed';
 import { useMe } from '@/state/store';
@@ -126,8 +126,7 @@ export function AgainOffer({ data, ended }: { data: TripData; ended: boolean }) 
             offered.length > 1
               ? {
                   label: words.pick,
-                  onPress: () =>
-                    router.push({ pathname: '/trips/[tripId]/again', params: { tripId } }),
+                  onPress: () => open({ pathname: '/trips/[tripId]/again', params: { tripId } }),
                   testID: 'again-offer-pick',
                 }
               : undefined

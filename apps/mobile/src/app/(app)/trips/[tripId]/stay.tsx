@@ -52,6 +52,7 @@ function Form({ trip }: { trip: TripData['trip'] }) {
       onClose={close}
       footer={
         <PillButton
+          once
           label={he.links.save}
           size="lg"
           wide
@@ -140,8 +141,7 @@ function Hour({
         <PillButton
           label={he.stay.clear}
           accessibilityLabel={clearLabel}
-          variant="quiet"
-          size="sm"
+          variant="text"
           onPress={() => onChange(null)}
           style={styles.clear}
           {...testId(`${id}-clear`)}

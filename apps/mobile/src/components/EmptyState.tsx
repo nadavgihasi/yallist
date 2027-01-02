@@ -48,7 +48,7 @@ export function EmptyState({
         <PillButton
           key={a.label}
           label={a.label}
-          variant={i === 0 ? 'soft' : 'quiet'}
+          variant={i === 0 ? 'pill' : 'text'}
           onPress={a.onPress}
           {...testId(a.testID ?? (i === 0 ? 'empty-state-action' : undefined))}
         />

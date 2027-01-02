@@ -10,6 +10,7 @@ import type { MapHandle } from './types';
 import { TextField } from '@/components/Fields';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
+import { Surface } from '@/components/Surface';
 import { he } from '@/i18n/he';
 import { testId } from '@/lib/testId';
 import { colors, radius, space, type } from '@/theme';
@@ -57,11 +58,10 @@ export function MeetupMap({
   // Before the map opens it sits next to "בחירה במפה"; then it floats on the map, in sight
   // without scrolling, as in map apps.
   const onMap = open && !failed;
-  const locateButton = (
+  const button = (
     <PillButton
       label={locating === 'busy' ? he.links.locating : he.links.myLocation}
-      variant={onMap ? 'card' : 'soft'}
-      size={onMap ? 'sm' : 'md'}
+      variant="pill"
       disabled={locating === 'busy'}
       icon={<Icon name="locate" size={18} color={colors.primaryStrong} />}
       {...testId('meetup-my-location')}
@@ -69,13 +69,15 @@ export function MeetupMap({
       style={onMap && [styles.onMap, ON_MAP_CORNER]}
     />
   );
+  // The map is not white, whatever the sheet around it is.
+  const locateButton = onMap ? <Surface on="paper">{button}</Surface> : button;
 
   if (!open) {
     return (
       <View style={styles.startRow}>
         <PillButton
           label={he.links.pickOnMap}
-          variant="soft"
+          variant="pill"
           icon={<Icon name="pin" size={18} color={colors.primaryStrong} />}
           {...testId('meetup-map-open')}
           onPress={() => setOpen(true)}
@@ -123,7 +125,7 @@ export function MeetupMap({
         </View>
         <PillButton
           label={he.links.search}
-          variant="soft"
+          variant="pill"
           disabled={!query.trim() || search === 'busy'}
           {...testId('meetup-search-go')}
           onPress={find}
@@ -186,8 +188,7 @@ export function MeetupMap({
       {point && (
         <PillButton
           label={he.links.removePoint}
-          variant="quiet"
-          size="sm"
+          variant="text"
           {...testId('meetup-point-remove')}
           onPress={remove}
           style={styles.remove}

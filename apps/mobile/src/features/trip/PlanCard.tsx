@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
@@ -6,6 +5,7 @@ import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { andMore, fitNames, he, missingCount, missingNames, peopleNames } from '@/i18n/he';
 import { rtl } from '@/lib/bidi';
+import { open } from '@/lib/open';
 import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
 import { useToday } from '@/lib/useToday';
@@ -98,9 +98,8 @@ export function PlanCard({
       {ride.noCars && (
         <PillButton
           label={he.rides.offer}
-          variant="soft"
-          size="sm"
-          onPress={() => router.push({ pathname: '/trips/[tripId]/car', params: { tripId } })}
+          variant="pill"
+          onPress={() => open({ pathname: '/trips/[tripId]/car', params: { tripId } })}
           {...testId('rides-offer')}
         />
       )}
@@ -132,11 +131,8 @@ export function PlanCard({
             <PillButton
               label={he.links.add}
               accessibilityLabel={he.links.addMeetup}
-              variant="soft"
-              size="sm"
-              onPress={() =>
-                router.push({ pathname: '/trips/[tripId]/meetup', params: { tripId } })
-              }
+              variant="pill"
+              onPress={() => open({ pathname: '/trips/[tripId]/meetup', params: { tripId } })}
               {...testId('trip-bar-add-meetup')}
             />
           </View>
@@ -164,7 +160,7 @@ export function PlanCard({
             ]
               .filter(Boolean)
               .join(' ')}
-            onPress={() => router.push({ pathname: '/trips/[tripId]/meals', params: { tripId } })}
+            onPress={() => open({ pathname: '/trips/[tripId]/meals', params: { tripId } })}
             style={({ pressed }) => [rowStyles.row, pressed && rowStyles.pressed]}
             {...testId('meals-card')}
           >

@@ -1,5 +1,5 @@
 import { formatShekel } from '@yallist/domain';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -15,6 +15,7 @@ import { coveredItems, owedLines } from '@/features/trip/expenseDetail';
 import { he, joinNames } from '@/i18n/he';
 import { ltr, rtl } from '@/lib/bidi';
 import { formatMoment, formatRange } from '@/lib/dates';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { isOnItsWay, subscribeDrafts } from '@/state/moneyDrafts';
 import { useReceiptLink } from '@/state/receipts';
@@ -95,7 +96,7 @@ function Detail({
               />
               <PillButton
                 label={he.expense.cancel}
-                variant="quiet"
+                variant="text"
                 onPress={() => setConfirming(false)}
               />
             </View>
@@ -108,7 +109,7 @@ function Detail({
               wide
               icon={<Icon name="pencil" size={18} color={colors.onPrimary} />}
               onPress={() =>
-                router.push({ pathname: '/trips/[tripId]/expenses/[expenseId]/edit', params })
+                open({ pathname: '/trips/[tripId]/expenses/[expenseId]/edit', params })
               }
               {...testId('expense-edit')}
             />
@@ -236,8 +237,8 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 /** The receipt inline, opening full screen; or a way to add one. */
 function Receipt({ tripId, expense }: { tripId: string; expense: Expense }) {
   const { data: link } = useReceiptLink(tripId, expense.id, !!expense.hasReceipt);
-  const open = () =>
-    router.push({
+  const view = () =>
+    open({
       pathname: '/trips/[tripId]/expenses/[expenseId]/receipt',
       params: { tripId, expenseId: expense.id },
     });
@@ -245,10 +246,10 @@ function Receipt({ tripId, expense }: { tripId: string; expense: Expense }) {
     return (
       <PillButton
         label={he.receipt.add}
-        variant="soft"
+        variant="pill"
         icon={<Icon name="receipt" size={18} color={colors.primaryStrong} />}
         style={styles.addReceipt}
-        onPress={open}
+        onPress={view}
         {...testId('expense-detail-receipt')}
       />
     );
@@ -261,7 +262,7 @@ function Receipt({ tripId, expense }: { tripId: string; expense: Expense }) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={he.expense.openReceipt}
-        onPress={open}
+        onPress={view}
         style={({ pressed }) => [styles.receipt, pressed && { opacity: 0.85 }]}
         {...testId('expense-detail-receipt')}
       >

@@ -7,8 +7,9 @@ import {
 } from '@yallist/domain';
 import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
+import { Tap } from '@/components/Tap';
 import { SegmentedControl } from '@/components/Controls';
 import { AmountField } from '@/components/Fields';
 import { Icon } from '@/components/Icon';
@@ -203,7 +204,7 @@ function FinishRunBody({
         inCart.length === 0 ? (
           <>
             <PillButton label={he.shop.finish.empty} size="lg" wide disabled />
-            <PillButton label={he.shop.cancel} variant="quiet" wide onPress={cancel} />
+            <PillButton label={he.shop.cancel} variant="text" wide onPress={cancel} />
           </>
         ) : (
           <>
@@ -221,6 +222,7 @@ function FinishRunBody({
             />
             {draft && <DraftReason />}
             <PillButton
+              once
               label={he.shop.finish.save}
               size="lg"
               wide
@@ -246,7 +248,7 @@ function FinishRunBody({
       ) : (
         <PillButton
           label={he.shop.finish.receipt}
-          variant="soft"
+          variant="pill"
           wide
           icon={<Icon name="camera" size={20} color={colors.primaryStrong} />}
           onPress={() => void photo()}
@@ -287,14 +289,13 @@ function FinishRunBody({
         title={title()}
         text={text()}
         action={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: editShares }}
+          <Tap
+            state={{ expanded: editShares }}
             onPress={() => setEditShares(!editShares)}
             style={styles.change}
           >
             <Text style={styles.changeText}>{he.shop.finish.change}</Text>
-          </Pressable>
+          </Tap>
         }
       />
       {editShares && (

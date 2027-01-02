@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Tap } from './Tap';
 import { Icon } from './Icon';
 
 import { testId } from '@/lib/testId';
@@ -20,9 +21,9 @@ export function CheckRow({
   testID?: string;
 }) {
   return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+    <Tap
+      role="checkbox"
+      state={{ checked }}
       onPress={onToggle}
       style={styles.row}
       {...testId(testID)}
@@ -32,7 +33,7 @@ export function CheckRow({
       </View>
       <Text style={styles.name}>{label}</Text>
       {!!detail && <Text style={styles.detail}>{detail}</Text>}
-    </Pressable>
+    </Tap>
   );
 }
 

@@ -150,7 +150,7 @@ function AddItem({
           onPress={add}
           {...testId('bag-add-save')}
         />
-        <PillButton label={he.close} variant="quiet" onPress={onDone} />
+        <PillButton label={he.close} variant="text" onPress={onDone} />
       </View>
     </Card>
   );

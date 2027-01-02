@@ -53,6 +53,7 @@ function Form({ trip }: { trip: TripData['trip'] }) {
       onClose={close}
       footer={
         <PillButton
+          once
           label={he.renameTrip.save}
           size="lg"
           wide

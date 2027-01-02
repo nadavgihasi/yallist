@@ -1,5 +1,5 @@
 import { formatShekel, owedShares } from '@yallist/domain';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -13,6 +13,7 @@ import { deriveTrip } from '@/features/trip/derive';
 import { he } from '@/i18n/he';
 import { rtl } from '@/lib/bidi';
 import { formatShort, spentDay } from '@/lib/dates';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { useMe } from '@/state/store';
 import { useTrip } from '@/state/trips';
@@ -41,7 +42,7 @@ export default function BalanceDetail() {
         : state.label
     : state.label;
   const openExpense = (expenseId: string) =>
-    router.push({
+    open({
       pathname: '/trips/[tripId]/expenses/[expenseId]',
       params: { tripId, expenseId },
     });
@@ -132,7 +133,7 @@ export default function BalanceDetail() {
               // The letter before the name is the only sign of direction, so a long name wraps.
               titleLines={2}
               onPress={() =>
-                router.push({
+                open({
                   pathname: '/trips/[tripId]/payments/[paymentId]',
                   params: { tripId, paymentId: p.id },
                 })

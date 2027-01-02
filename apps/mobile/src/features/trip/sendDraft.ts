@@ -1,11 +1,11 @@
 import type { Expense } from '@yallist/domain';
 import { onlineManager } from '@tanstack/react-query';
-import { router } from 'expo-router';
 
 import { showToast } from '@/components/Toast';
 import { he } from '@/i18n/he';
 import { statusOf } from '@/lib/api';
 import { newId } from '@/lib/newId';
+import { open } from '@/lib/open';
 import {
   dropDraft,
   findDraft,
@@ -116,15 +116,15 @@ export function openDraft(id: string) {
   const params = { tripId: draft.tripId, draft: id };
   const to = draftForm(draft, data);
   if (to.form === 'edit') {
-    router.push({
+    open({
       pathname: '/trips/[tripId]/expenses/[expenseId]/edit',
       params: { ...params, expenseId: to.expenseId },
     });
   } else if (to.form === 'payment') {
-    router.push({ pathname: '/trips/[tripId]/payments/new', params });
+    open({ pathname: '/trips/[tripId]/payments/new', params });
   } else if (to.form === 'run') {
-    router.push({ pathname: '/trips/[tripId]/shop/finish', params });
+    open({ pathname: '/trips/[tripId]/shop/finish', params });
   } else {
-    router.push({ pathname: '/trips/[tripId]/expenses/new', params });
+    open({ pathname: '/trips/[tripId]/expenses/new', params });
   }
 }

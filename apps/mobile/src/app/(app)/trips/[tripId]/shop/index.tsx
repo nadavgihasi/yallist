@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Tap } from '@/components/Tap';
 import { Avatar } from '@/components/Avatar';
 import { Input } from '@/components/Fields';
 import { FLOATING_CLEARANCE, FloatingAction } from '@/components/FloatingAction';
@@ -19,6 +20,7 @@ import { forgottenMatch, shopList } from '@/features/trip/shopList';
 import { dropUndo } from '@/features/trip/useClaim';
 import { he } from '@/i18n/he';
 import { newId } from '@/lib/newId';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { useMe } from '@/state/store';
 import { useFinishWaiting, useTripAction, useTripQuery, useTripUpdates } from '@/state/trips';
@@ -134,16 +136,15 @@ function ShopRunBody({
             </Text>
             <Text style={styles.caption}>{he.shop.subtitle(data.trip.name)}</Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={he.shop.menu}
-            accessibilityState={{ expanded: menu !== 'closed' }}
+          <Tap
+            label={he.shop.menu}
+            state={{ expanded: menu !== 'closed' }}
             onPress={() => setMenu(menu === 'closed' ? 'open' : 'closed')}
             style={styles.round}
             {...testId('shop-menu')}
           >
             <Icon name="more" strokeWidth={3} />
-          </Pressable>
+          </Tap>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={he.shop.back}
@@ -165,11 +166,7 @@ function ShopRunBody({
                 {...testId('shop-cancel')}
               />
               {menu === 'confirm' && (
-                <PillButton
-                  label={he.shop.keep}
-                  variant="quiet"
-                  onPress={() => setMenu('closed')}
-                />
+                <PillButton label={he.shop.keep} variant="text" onPress={() => setMenu('closed')} />
               )}
             </View>
           </Card>
@@ -208,7 +205,7 @@ function ShopRunBody({
               </Text>
               <Text style={[styles.name, styles.rtl]}>{buyItemText(item, ' · ')}</Text>
             </View>
-            <PillButton label={he.shop.alsoMine} variant="soft" onPress={() => addToRun(item.id)} />
+            <PillButton label={he.shop.alsoMine} variant="pill" onPress={() => addToRun(item.id)} />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={he.shop.dismiss}
@@ -239,7 +236,7 @@ function ShopRunBody({
             />
             <PillButton
               label={he.shop.forgotAdd}
-              variant="soft"
+              variant="pill"
               disabled={!forgotten.trim()}
               onPress={addForgotten}
               {...testId('shop-forgot-add')}
@@ -262,9 +259,7 @@ function ShopRunBody({
           label={he.shop.checkout}
           icon="check"
           testID="shop-checkout"
-          onPress={() =>
-            router.push({ pathname: '/trips/[tripId]/shop/finish', params: { tripId } })
-          }
+          onPress={() => open({ pathname: '/trips/[tripId]/shop/finish', params: { tripId } })}
         />
       )}
     </View>

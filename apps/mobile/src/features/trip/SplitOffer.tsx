@@ -1,8 +1,8 @@
-import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
 import { PillButton } from '@/components/PillButton';
 import { he } from '@/i18n/he';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import type { TripData } from '@/state/types';
 
@@ -15,12 +15,9 @@ export function SplitOffer({ data, ended }: { data: TripData; ended: boolean }) 
     <PillButton
       label={he.split.offer}
       accessibilityLabel={he.split.offerLabel}
-      variant="soft"
-      size="sm"
+      variant="pill"
       style={styles.end}
-      onPress={() =>
-        router.push({ pathname: '/trips/[tripId]/split', params: { tripId: data.trip.id } })
-      }
+      onPress={() => open({ pathname: '/trips/[tripId]/split', params: { tripId: data.trip.id } })}
       {...testId('split-open')}
     />
   );

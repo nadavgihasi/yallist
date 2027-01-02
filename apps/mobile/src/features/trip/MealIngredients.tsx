@@ -1,9 +1,9 @@
 import type { Item, Meal } from '@yallist/domain';
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { he } from '@/i18n/he';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { colors, space, type } from '@/theme';
 
@@ -33,7 +33,7 @@ export function MealIngredients({
       accessibilityRole="button"
       accessibilityLabel={he.meals.ingredients.open(meal.name, status ?? '')}
       onPress={() =>
-        router.push({
+        open({
           pathname: '/trips/[tripId]/meals/[mealId]/ingredients',
           params: { tripId, mealId: meal.id },
         })

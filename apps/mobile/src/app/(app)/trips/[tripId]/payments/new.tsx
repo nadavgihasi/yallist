@@ -108,6 +108,7 @@ function Form({ data, draft }: { data: TripData; draft?: PaymentDraft }) {
         <>
           {draft && <DraftReason />}
           <PillButton
+            once
             label={agorot ? he.payment.save(formatShekel(agorot)) : he.payment.saveEmpty}
             size="lg"
             wide

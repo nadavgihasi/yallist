@@ -342,6 +342,7 @@ function NewTripForm({ source }: { source?: TripData }) {
             )}
             {wide && (
               <PillButton
+                once
                 label={createLabel}
                 {...testId('new-trip-create')}
                 size="lg"
@@ -357,11 +358,11 @@ function NewTripForm({ source }: { source?: TripData }) {
       {!wide && (
         <View style={[styles.ctaWrap, { bottom: 24 + insets.bottom }]}>
           <PillButton
+            once
             label={createLabel}
             {...testId('new-trip-create')}
             size="lg"
             wide
-            float
             disabled={pending || badMeetup}
             onPress={create}
           />

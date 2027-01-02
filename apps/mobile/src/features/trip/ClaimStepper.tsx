@@ -94,7 +94,7 @@ export function ClaimStepper({
         ref={take}
         label={action}
         accessibilityLabel={he.trip.take.one(action, item.name)}
-        variant={open ? 'solid' : 'soft'}
+        variant={open ? 'solid' : 'pill'}
         aria-expanded={choices.length > 0 ? open : undefined}
         onPress={onTake}
         {...testId('item-take')}
@@ -142,8 +142,7 @@ export function ClaimStrip({ item, from }: { item: Item; from: Choices }) {
             ref={at === 0 ? first : undefined}
             label={all ? words.all(n) : String(n)}
             accessibilityLabel={(all ? words.allLabel : words.some)(action, n, item.name)}
-            variant="soft"
-            size="sm"
+            variant="pill"
             style={stepperStyles.choice}
             onPress={() => choose(n)}
             {...testId(`take-${n}`)}

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { Icon, type IconName } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
 import { he } from '@/i18n/he';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { useTrips } from '@/state/trips';
 import { colors, space, type } from '@/theme';
@@ -52,9 +53,9 @@ export function CopyFromTripButton({ tripId }: { tripId: string }) {
   return (
     <PillButton
       label={he.bulk.copy.open}
-      variant="soft"
+      variant="pill"
       icon={<Icon name="calendar" size={18} color={colors.primaryStrong} />}
-      onPress={() => router.push({ pathname: '/trips/[tripId]/items/copy', params: { tripId } })}
+      onPress={() => open({ pathname: '/trips/[tripId]/items/copy', params: { tripId } })}
       {...testId('empty-copy')}
     />
   );

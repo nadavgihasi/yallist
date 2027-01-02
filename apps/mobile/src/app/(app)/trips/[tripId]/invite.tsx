@@ -79,7 +79,7 @@ export default function Invite() {
               />
               <PillButton
                 label={he.invite.otherShare}
-                variant="quiet"
+                variant="text"
                 wide
                 {...testId('invite-share')}
                 onPress={() => void share()}
@@ -98,7 +98,7 @@ export default function Invite() {
           {Platform.OS === 'web' && (
             <PillButton
               label={he.invite.copyLink}
-              variant="quiet"
+              variant="text"
               wide
               {...testId('invite-copy-link')}
               onPress={() => void copyLink()}

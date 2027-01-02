@@ -1,12 +1,12 @@
 import { useIsMutating } from '@tanstack/react-query';
 import { formatShekel } from '@yallist/domain';
-import { router } from 'expo-router';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { Tap } from '@/components/Tap';
 import { Avatar } from '@/components/Avatar';
 import { Callout } from '@/components/Callout';
-import { SubTabs } from '@/components/Controls';
+import { Segments } from '@/components/Controls';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
 import { Card, ListGroup } from '@/components/ListGroup';
@@ -15,6 +15,7 @@ import { showToast } from '@/components/Toast';
 import { he, joinNames } from '@/i18n/he';
 import { formatMoment, today } from '@/lib/dates';
 import { newId } from '@/lib/newId';
+import { open } from '@/lib/open';
 import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
 import { isOnItsWay, subscribeDrafts } from '@/state/moneyDrafts';
@@ -128,7 +129,7 @@ export function MoneyTab({
   const square = myOpen.length === 0 && toMe.length === 0;
 
   const tabs = (
-    <SubTabs
+    <Segments
       options={MONEY_PARTS.map((p) => ({
         value: p,
         label:
@@ -242,8 +243,7 @@ export function MoneyTab({
                         formatShekel(t.amountAgorot),
                         view.displayNameOf(t.from),
                       )}
-                      variant="soft"
-                      size="sm"
+                      variant="pill"
                       style={styles.owedButton}
                       icon={<Icon name="check" size={16} color={colors.primaryStrong} />}
                       disabled={saving}
@@ -264,10 +264,10 @@ export function MoneyTab({
         <PillButton
           label={he.money.shareSettle}
           accessibilityLabel={he.money.shareSettleLabel}
-          variant="card"
+          variant="pill"
           size="md"
           wide
-          icon={<Icon name="share" size={20} color={colors.ink} />}
+          icon={<Icon name="share" size={20} color={colors.primaryStrong} />}
           disabled={saving}
           onPress={() => shareToWhatsApp(settleShareText(data.trip.name, view, me))}
           {...testId('settle-share')}
@@ -297,8 +297,7 @@ export function MoneyTab({
                     view.displayNameOf(t.to),
                     formatShekel(t.amountAgorot),
                   )}
-                  variant="soft"
-                  size="sm"
+                  variant="pill"
                   disabled={saving}
                   onPress={() => record(t.from, t.to, t.amountAgorot)}
                   {...testId('transfer-paid')}
@@ -315,9 +314,8 @@ export function MoneyTab({
           {data.payments.length > 0 && (
             <>
               <View style={styles.divider} />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ expanded: showPayments }}
+              <Tap
+                state={{ expanded: showPayments }}
                 onPress={() => setShowPayments(!showPayments)}
                 style={({ pressed }) => [styles.toggle, pressed && { opacity: 0.75 }]}
                 {...testId('payments-toggle')}
@@ -328,7 +326,7 @@ export function MoneyTab({
                 <View style={{ transform: [{ rotate: showPayments ? '90deg' : '-90deg' }] }}>
                   <Icon name="chevronEnd" size={18} color={colors.inkMuted} />
                 </View>
-              </Pressable>
+              </Tap>
             </>
           )}
           {showPayments &&
@@ -342,7 +340,7 @@ export function MoneyTab({
                   formatShekel(p.amountAgorot),
                 )}
                 onPress={() =>
-                  router.push({
+                  open({
                     pathname: '/trips/[tripId]/payments/[paymentId]',
                     params: { tripId: data.trip.id, paymentId: p.id },
                   })
@@ -387,10 +385,10 @@ function HistoryLink({ tripId }: { tripId: string }) {
   return (
     <PillButton
       label={he.history.title}
-      variant="quiet"
-      icon={<Icon name="clock" size={18} color={colors.inkMuted} />}
+      variant="text"
+      icon={<Icon name="clock" size={18} color={colors.primaryStrong} />}
       style={styles.historyLink}
-      onPress={() => router.push({ pathname: '/trips/[tripId]/money-history', params: { tripId } })}
+      onPress={() => open({ pathname: '/trips/[tripId]/money-history', params: { tripId } })}
       {...testId('money-history-link')}
     />
   );
@@ -428,7 +426,7 @@ function Expenses({
           {
             label: he.money.addExpense,
             onPress: () =>
-              router.push({
+              open({
                 pathname: '/trips/[tripId]/expenses/new',
                 params: { tripId: data.trip.id },
               }),
@@ -490,7 +488,7 @@ function Expenses({
                     accessibilityLabel={he.expense.open(e.description)}
                     {...testId('expense-row')}
                     onPress={() =>
-                      router.push({
+                      open({
                         pathname: '/trips/[tripId]/expenses/[expenseId]',
                         params: { tripId: data.trip.id, expenseId: e.id },
                       })
@@ -534,7 +532,7 @@ function Expenses({
                 formatShekel(p.amountAgorot),
               )}
               onPress={() =>
-                router.push({
+                open({
                   pathname: '/trips/[tripId]/payments/[paymentId]',
                   params: { tripId: data.trip.id, paymentId: p.id },
                 })
@@ -618,15 +616,13 @@ function ReceiptButton({
       ? colors.primaryStrong
       : colors.inkFaint;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={4}
+    <Tap
+      label={label}
       // Not sent yet: there is nothing to attach a photo to.
       disabled={onItsWay && !expense.hasReceipt}
       {...testId('expense-receipt')}
       onPress={() =>
-        router.push({
+        open({
           pathname: '/trips/[tripId]/expenses/[expenseId]/receipt',
           params: { tripId, expenseId: expense.id },
         })
@@ -642,7 +638,7 @@ function ReceiptButton({
       ) : (
         <Icon name="receipt" size={20} color={color} />
       )}
-    </Pressable>
+    </Tap>
   );
 }
 

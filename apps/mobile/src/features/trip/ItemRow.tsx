@@ -7,8 +7,9 @@ import {
   type Item,
   type Packing,
 } from '@yallist/domain';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Tap } from '@/components/Tap';
 import { AvatarStack } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { ItemIcon } from '@/components/ItemIcon';
@@ -29,12 +30,6 @@ import { justClaimed } from './useClaim';
 
 /** Dashed while something is still missing, a ring once covered, a brand check once packed. */
 const RING: Record<Packing, RingState> = { missing: 'open', covered: 'held', packed: 'done' };
-
-/** `aria-pressed` on web, which React Native's types lack; native reads it as selected. */
-const pressed = (on: boolean) =>
-  Platform.OS === 'web'
-    ? ({ 'aria-pressed': on } as object)
-    : { accessibilityState: { selected: on } };
 
 export function ItemRow({
   item,
@@ -120,9 +115,9 @@ export function ItemRow({
     action = fromBag ? null : (
       <PillButton
         label={he.trip.have}
-        variant={mine ? 'solid' : 'soft'}
+        variant={mine ? 'solid' : 'pill'}
         icon={mine ? <Icon name="check" size={16} color={colors.onPrimary} /> : undefined}
-        accessibilityState={{ checked: mine > 0 }}
+        state={{ pressed: mine > 0 }}
         onPress={() => onClaim(mine ? 0 : 1)}
       />
     );
@@ -132,8 +127,7 @@ export function ItemRow({
     action = (
       <PillButton
         label={formatShekel(expense.amountAgorot)}
-        variant="soft"
-        size="sm"
+        variant="pill"
         accessibilityLabel={he.expense.open(expense.description)}
         {...testId('item-expense')}
         onPress={() => onOpenExpense(expense.id)}
@@ -145,7 +139,7 @@ export function ItemRow({
     action = (
       <PillButton
         label={item.list === 'buy' ? he.trip.claimBuy : he.trip.claimBring}
-        variant="soft"
+        variant="pill"
         {...testId('item-claim')}
         onPress={() => onClaim(item.quantityNeeded)}
       />
@@ -154,11 +148,10 @@ export function ItemRow({
     action = (
       <PillButton
         label={he.trip.release}
-        variant="quiet"
-        size="sm"
+        variant="text"
         accessibilityLabel={he.trip.releaseLabel}
         {...testId('item-release')}
-        icon={<Icon name="close" size={16} color={colors.inkMuted} />}
+        icon={<Icon name="close" size={16} color={colors.primaryStrong} />}
         onPress={() => onClaim(0)}
       />
     );
@@ -174,26 +167,24 @@ export function ItemRow({
       {ended ? null : !pending &&
         myClaim &&
         (item.list === 'bring' || (myClaim.packed && !bought)) ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={myClaim.packed ? he.trip.unpack : he.trip.pack}
-          {...pressed(!!myClaim.packed)}
+        <Tap
+          label={myClaim.packed ? he.trip.unpack : he.trip.pack}
+          state={{ pressed: !!myClaim.packed }}
           {...testId(myClaim.packed ? 'item-unpack' : 'item-pack')}
           onPress={() => onPack(!myClaim.packed)}
           style={styles.toggle}
         >
           <StatusRing state={myClaim.packed ? 'done' : ring} label={he.status.packed} />
-        </Pressable>
+        </Tap>
       ) : !pending && ringQuantity !== undefined ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={he.trip.ringClaim(claimLabel(item), item.name)}
+        <Tap
+          label={he.trip.ringClaim(claimLabel(item), item.name)}
           {...testId('item-ring-claim')}
           onPress={() => onClaim(ringQuantity)}
           style={styles.toggle}
         >
           <StatusRing state={ring} />
-        </Pressable>
+        </Tap>
       ) : (
         <StatusRing state={ring} label={folded ? he.status.bought : line?.label} />
       )}

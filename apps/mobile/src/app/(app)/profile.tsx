@@ -9,16 +9,15 @@ import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
-  type PressableStateCallbackType,
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Tap } from '@/components/Tap';
 import { Avatar } from '@/components/Avatar';
 import { Callout } from '@/components/Callout';
 import { EmptyState } from '@/components/EmptyState';
@@ -33,6 +32,7 @@ import { VersionLine } from '@/components/VersionLine';
 import { GoogleButton } from '@/features/auth/GoogleButton';
 import { initial } from '@/features/trip/derive';
 import { he, itemsCount } from '@/i18n/he';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { signInWithGoogle } from '@/lib/api';
 import { useBag } from '@/state/bag';
@@ -40,9 +40,6 @@ import { useAvatar, useProfile, useUpdateProfile, type Profile } from '@/state/p
 import { useSession } from '@/state/store';
 import { avatarSize, colors, layout, radius, size, space, surface, type } from '@/theme';
 import { useBreakpoint, type Breakpoint } from '@/theme/breakpoint';
-
-/** react-native-web adds these to Pressable's state. */
-type WebState = PressableStateCallbackType & { hovered?: boolean; focused?: boolean };
 
 /** Keeps the desktop profile column in view while the settings scroll (web only). */
 const sticky = (Platform.OS === 'web' ? { position: 'sticky', top: 24 } : {}) as ViewStyle;
@@ -70,18 +67,13 @@ export default function ProfileScreen() {
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.topBar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={he.profile.back}
+        <Tap
+          label={he.profile.back}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-          style={(state: WebState) => [
-            styles.back,
-            (state.hovered || state.pressed) && styles.hover,
-            state.focused && styles.focus,
-          ]}
+          style={(state) => [styles.back, (state.hovered || state.pressed) && styles.hover]}
         >
           <Icon name="back" strokeWidth={2.5} />
-        </Pressable>
+        </Tap>
         <Text style={styles.h1} accessibilityRole="header" {...testId('profile-title')}>
           {he.profile.title}
         </Text>
@@ -162,21 +154,20 @@ function Settings({ profile, bp }: { profile: Profile; bp: Breakpoint }) {
             {AVATAR_COLORS.map((color, i) => {
               const selected = color === profile.avatarColor;
               return (
-                <Pressable
+                <Tap
                   key={color}
-                  accessibilityRole="radio"
-                  accessibilityLabel={he.profile.colorOption(i + 1)}
-                  accessibilityState={{ checked: selected }}
+                  role="radio"
+                  label={he.profile.colorOption(i + 1)}
+                  state={{ checked: selected }}
                   onPress={() => selected || update.mutate({ avatarColor: color })}
-                  style={(state: WebState) => [
+                  style={(state) => [
                     styles.swatch,
                     state.hovered && styles.swatchHover,
                     selected && styles.swatchOn,
-                    state.focused && styles.focus,
                   ]}
                 >
                   <View style={[styles.swatchFill, { backgroundColor: color }]} />
-                </Pressable>
+                </Tap>
               );
             })}
           </View>
@@ -240,41 +231,32 @@ function Settings({ profile, bp }: { profile: Profile; bp: Breakpoint }) {
       <Callout {...he.profile.notifications} />
 
       <ListGroup title={he.profile.feedback}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/feedback')}
-          style={(state: WebState) => [
-            styles.linkRow,
-            (state.hovered || state.pressed) && styles.hover,
-            state.focused && styles.focus,
-          ]}
+        <Tap
+          onPress={() => open('/feedback')}
+          style={(state) => [styles.linkRow, (state.hovered || state.pressed) && styles.hover]}
         >
           <SettingRow label={he.profile.suggest} hint={he.profile.suggestHint}>
             <Icon name="chevronEnd" size={20} color={colors.inkMuted} />
           </SettingRow>
-        </Pressable>
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => router.push('/privacy')}
-          style={(state: WebState) => [
-            styles.linkRow,
-            (state.hovered || state.pressed) && styles.hover,
-            state.focused && styles.focus,
-          ]}
+        </Tap>
+        <Tap
+          role="link"
+          onPress={() => open('/privacy')}
+          style={(state) => [styles.linkRow, (state.hovered || state.pressed) && styles.hover]}
           {...testId('profile-privacy')}
         >
           <SettingRow label={he.profile.privacy} hint={he.profile.privacyHint}>
             <Icon name="chevronEnd" size={20} color={colors.inkMuted} />
           </SettingRow>
-        </Pressable>
+        </Tap>
       </ListGroup>
 
       <SignOut guest={guest} />
       <PillButton
         label={he.profile.deleteAccount}
-        variant="quiet"
+        variant="text"
         {...testId('profile-delete-account')}
-        onPress={() => router.push('/delete-account')}
+        onPress={() => open('/delete-account')}
       />
       <VersionLine />
     </>
@@ -314,8 +296,7 @@ function Photo({ profile }: { profile: Profile }) {
       <View style={styles.actions}>
         <PillButton
           label={profile.avatarUrl ? he.profile.changePhoto : he.profile.addPhoto}
-          variant="soft"
-          size="sm"
+          variant="pill"
           icon={<Icon name="image" size={18} color={colors.primaryStrong} />}
           disabled={busy}
           onPress={() => change.mutate()}
@@ -324,8 +305,7 @@ function Photo({ profile }: { profile: Profile }) {
         {profile.customAvatar && (
           <PillButton
             label={he.profile.removePhoto}
-            variant="quiet"
-            size="sm"
+            variant="text"
             disabled={busy}
             onPress={() => remove.mutate()}
             {...testId('profile-photo-remove')}
@@ -357,14 +337,10 @@ function DisplaySettings({ profile }: { profile: Profile }) {
 function BagLink() {
   const bag = useBag().data;
   return (
-    <Pressable
-      accessibilityRole="link"
-      onPress={() => router.push('/bag')}
-      style={(state: WebState) => [
-        styles.bagLink,
-        (state.hovered || state.pressed) && styles.hover,
-        state.focused && styles.focus,
-      ]}
+    <Tap
+      role="link"
+      onPress={() => open('/bag')}
+      style={(state) => [styles.bagLink, (state.hovered || state.pressed) && styles.hover]}
       {...testId('profile-bag')}
     >
       <View style={styles.bagIcon}>
@@ -377,7 +353,7 @@ function BagLink() {
         </Text>
       </View>
       <Icon name="chevronEnd" size={20} color={colors.inkMuted} />
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -422,7 +398,7 @@ function SignOut({ guest }: { guest: boolean }) {
       <View style={styles.actions}>
         <PillButton
           label={he.profile.signOutYes}
-          variant="soft"
+          variant="pill"
           disabled={busy}
           onPress={() => {
             setBusy(true);
@@ -430,11 +406,7 @@ function SignOut({ guest }: { guest: boolean }) {
             void signOut();
           }}
         />
-        <PillButton
-          label={he.profile.cancel}
-          variant="quiet"
-          onPress={() => setConfirming(false)}
-        />
+        <PillButton label={he.profile.cancel} variant="text" onPress={() => setConfirming(false)} />
       </View>
     </Card>
   );
@@ -468,8 +440,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   hover: { opacity: 0.8 },
-  // A ring for keyboard focus on web; the width matches the selected swatch's border.
-  focus: { outlineColor: colors.primary, outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 },
   h1: { ...type.headline, color: colors.ink, flexShrink: 1 },
   skeleton: { gap: space[4] },
   identity: { alignItems: 'center', gap: space[2] },

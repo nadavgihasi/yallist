@@ -75,25 +75,18 @@ export function PayRow({
       <View style={styles.actions}>
         <PillButton
           label={he.settle.copyAmount}
-          variant="soft"
-          size="sm"
+          variant="pill"
           onPress={() => void copy(shekelInput(amountAgorot))}
         />
         {phone ? (
           <PillButton
             label={he.settle.copyPhone}
-            variant="soft"
-            size="sm"
+            variant="pill"
             onPress={() => void copy(localPhone(phone))}
             {...testId('pay-copy-phone')}
           />
         ) : (
-          <PillButton
-            label={he.settle.askPhone}
-            variant="soft"
-            size="sm"
-            onPress={() => void askPhone()}
-          />
+          <PillButton label={he.settle.askPhone} variant="pill" onPress={() => void askPhone()} />
         )}
       </View>
 
@@ -101,15 +94,13 @@ export function PayRow({
         <View style={styles.actions}>
           <PillButton
             label={he.settle.markPaid}
-            size="sm"
             disabled={saving}
             onPress={() => onMark(amountAgorot)}
             {...testId('pay-mark')}
           />
           <PillButton
             label={he.settle.otherAmount}
-            variant="quiet"
-            size="sm"
+            variant="text"
             disabled={saving}
             onPress={() => setOther('')}
             {...testId('pay-other')}
@@ -131,7 +122,6 @@ export function PayRow({
                   ? he.settle.markPart(formatShekel(partial.agorot))
                   : he.settle.markPaid
               }
-              size="sm"
               disabled={saving || !partial?.agorot}
               onPress={() => {
                 if (!partial?.agorot) return;
@@ -142,8 +132,7 @@ export function PayRow({
             />
             <PillButton
               label={he.settle.cancel}
-              variant="quiet"
-              size="sm"
+              variant="text"
               onPress={() => setOther(undefined)}
             />
           </View>

@@ -314,6 +314,7 @@ export function ExpenseForm({
           )}
           {draft && <DraftReason runOver={draft.kind === 'run'} />}
           <PillButton
+            once
             label={expense ? he.editExpense.save : he.addExpense.save}
             size="lg"
             wide
@@ -338,8 +339,7 @@ export function ExpenseForm({
       <View style={styles.sumRow}>
         <PillButton
           label={he.addExpense.addToSum}
-          variant="soft"
-          size="sm"
+          variant="pill"
           icon={<Icon name="plus" size={16} color={colors.primaryStrong} />}
           onPress={() => {
             setAmount((a) => (a.trim() && !a.trim().endsWith('+') ? `${a.trim()}+` : a));

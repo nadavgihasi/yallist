@@ -306,6 +306,7 @@ export default function Join() {
       {!asGuest ? (
         <>
           <PillButton
+            once
             label={joinLabel}
             size="lg"
             wide
@@ -338,6 +339,7 @@ export default function Join() {
             </View>
           )}
           <PillButton
+            once
             label={asked && taken && !busy ? he.join.notMe : joinLabel}
             size="lg"
             wide

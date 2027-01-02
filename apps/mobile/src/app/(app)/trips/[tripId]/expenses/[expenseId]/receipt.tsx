@@ -1,8 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Tap } from '@/components/Tap';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
 import { Progress } from '@/components/Progress';
@@ -62,7 +63,6 @@ function AddReceipt({ tripId, expense }: { tripId: string; expense: Expense }) {
             {upload.failed ? (
               <PillButton
                 label={he.receipt.retry}
-                size="sm"
                 style={styles.retry}
                 onPress={() => start(upload.uri)}
               />
@@ -93,15 +93,9 @@ function Viewer({ data, expense }: { data: TripData; expense: Expense }) {
         <Text style={styles.barTitle} numberOfLines={1}>
           {he.receipt.title} · {expense.description}
         </Text>
-        <Pressable
-          onPress={() => close()}
-          accessibilityRole="button"
-          accessibilityLabel={he.receipt.close}
-          hitSlop={8}
-          style={styles.close}
-        >
+        <Tap onPress={() => close()} label={he.receipt.close} style={styles.close}>
           <Icon name="close" color={colors.onPrimary} />
-        </Pressable>
+        </Tap>
       </View>
       {/* Pinch to zoom on iOS; Android and the web show it fitted. */}
       <ScrollView
@@ -127,9 +121,8 @@ function Viewer({ data, expense }: { data: TripData; expense: Expense }) {
         <View style={styles.actions}>
           <PillButton
             label={confirm ? he.receipt.confirmDelete : he.receipt.delete}
-            variant={confirm ? 'card' : 'quiet'}
-            size="sm"
-            icon={<Icon name="trash" size={18} color={confirm ? colors.ink : colors.inkMuted} />}
+            variant={confirm ? 'pill' : 'text'}
+            icon={<Icon name="trash" size={18} color={colors.primaryStrong} />}
             {...testId('receipt-delete')}
             onPress={() => {
               if (!confirm) return setConfirm(true);

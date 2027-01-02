@@ -1,8 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from './Icon';
+import { Tap } from './Tap';
 
-import { testId } from '@/lib/testId';
 import { colors, radius, size, space, type } from '@/theme';
 
 /**
@@ -28,9 +28,8 @@ export function ActionBar({
   const ink = look === 'solid' ? colors.onPrimary : field ? colors.inkMuted : colors.primaryStrong;
   return (
     <View style={styles.bar}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
+      <Tap
+        label={accessibilityLabel}
         onPress={onPress}
         style={({ pressed }) => [
           styles.button,
@@ -38,13 +37,13 @@ export function ActionBar({
           field && styles.field,
           pressed && styles.pressed,
         ]}
-        {...testId(testID)}
+        testID={testID}
       >
         <Icon name="plus" color={field ? colors.primary : ink} strokeWidth={2.75} />
         <Text style={[styles.label, field && styles.hint, { color: ink }]} numberOfLines={1}>
           {label}
         </Text>
-      </Pressable>
+      </Tap>
     </View>
   );
 }

@@ -33,7 +33,7 @@ export function FloatingAction({
       <PillButton
         label={label}
         size="lg"
-        float
+        once
         disabled={disabled}
         accessibilityLabel={accessibilityLabel}
         {...testId(testID)}

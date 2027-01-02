@@ -115,7 +115,7 @@ export function JoinedPrompt({
         {missing > 0 && (
           <PillButton
             label={has ? he.joined.more : he.joined.later}
-            variant="quiet"
+            variant="text"
             {...testId(has ? 'joined-more' : 'joined-later')}
             onPress={has ? pick : onClose}
           />

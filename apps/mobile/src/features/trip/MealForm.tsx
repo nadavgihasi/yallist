@@ -91,7 +91,7 @@ export function MealForm({
               />
               <PillButton
                 label={he.meals.sheet.cancel}
-                variant="quiet"
+                variant="text"
                 onPress={() => setConfirming(false)}
                 {...testId('meal-delete-cancel')}
               />
@@ -100,6 +100,7 @@ export function MealForm({
         ) : (
           <>
             <PillButton
+              once
               label={onDelete ? he.meals.sheet.save : he.meals.sheet.add}
               size="lg"
               wide

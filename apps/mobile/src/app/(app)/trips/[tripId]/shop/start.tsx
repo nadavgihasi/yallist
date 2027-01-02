@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Tap } from '@/components/Tap';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
@@ -89,6 +90,7 @@ function StartRunBody({ data }: { data: TripData }) {
       gap={space[3]}
       footer={
         <PillButton
+          once
           label={picked.length === 0 ? he.shop.pickOne : he.shop.claim(picked.length)}
           size="lg"
           wide
@@ -115,10 +117,10 @@ function StartRunBody({ data }: { data: TripData }) {
         {free.map((item) => {
           const on = !unpicked.has(item.id);
           return (
-            <Pressable
+            <Tap
               key={item.id}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: on }}
+              role="checkbox"
+              state={{ checked: on }}
               onPress={() => toggle(item.id)}
               style={styles.row}
             >
@@ -131,7 +133,7 @@ function StartRunBody({ data }: { data: TripData }) {
                   .filter(Boolean)
                   .join(' · ')}
               </Text>
-            </Pressable>
+            </Tap>
           );
         })}
       </View>

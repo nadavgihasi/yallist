@@ -88,7 +88,6 @@ export function PayNumberAsk({
         <View style={styles.actions}>
           <PillButton
             label={saving ? he.settle.savingPhone : he.settle.savePhone}
-            size="sm"
             disabled={saving || !phone.trim()}
             onPress={save}
             {...testId('pay-number-save')}
@@ -96,8 +95,7 @@ export function PayNumberAsk({
           {canDecline && !saving && (
             <PillButton
               label={he.settle.phoneLater}
-              variant="quiet"
-              size="sm"
+              variant="text"
               onPress={decline}
               {...testId('pay-number-later')}
             />

@@ -31,6 +31,7 @@ import { dropUndo, useClaim } from '@/features/trip/useClaim';
 import { he } from '@/i18n/he';
 import { formatTiny, countdown } from '@/lib/dates';
 import { newId } from '@/lib/newId';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { useToday } from '@/lib/useToday';
@@ -185,8 +186,7 @@ function Ingredients({ data, meal, close }: { data: TripData; meal: Meal; close:
             {note?.again && (
               <PillButton
                 label={words.addAnyway}
-                size="sm"
-                variant="soft"
+                variant="pill"
                 onPress={() => again(note.again!)}
                 {...testId('ingredient-add-anyway')}
               />
@@ -215,13 +215,13 @@ function Ingredients({ data, meal, close }: { data: TripData; meal: Meal; close:
                     index < 0 ? categories.length : index,
                   )}
                   onOpen={() =>
-                    router.push({
+                    open({
                       pathname: '/trips/[tripId]/items/[itemId]',
                       params: { tripId, itemId: item.id, fromMeal: meal.id },
                     })
                   }
                   onOpenExpense={(expenseId) =>
-                    router.push({
+                    open({
                       pathname: '/trips/[tripId]/expenses/[expenseId]',
                       params: { tripId, expenseId },
                     })

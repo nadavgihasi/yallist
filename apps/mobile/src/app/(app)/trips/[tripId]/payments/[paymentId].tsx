@@ -91,7 +91,7 @@ function Detail({
               />
               <PillButton
                 label={he.payment.cancel}
-                variant="quiet"
+                variant="text"
                 onPress={() => setConfirming(false)}
               />
             </View>

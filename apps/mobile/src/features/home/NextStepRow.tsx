@@ -1,40 +1,28 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { he } from '@/i18n/he';
 import { ltr, startsLtr } from '@/lib/bidi';
+import { once, open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { colors, space, type } from '@/theme';
 
 import type { NextStep } from './nextStep';
 
 /** The trip, with the sheet over it where the step has one: closing the sheet leads to the trip. */
-function open(kind: NextStep['kind'], tripId: string) {
+function openStep(kind: NextStep['kind'], tripId: string) {
   const params = { tripId };
-  router.push({ pathname: '/trips/[tripId]', params });
-  if (kind === 'invite') router.push({ pathname: '/trips/[tripId]/invite', params });
+  open({ pathname: '/trips/[tripId]', params });
+  if (kind === 'invite') open({ pathname: '/trips/[tripId]/invite', params });
   if (kind === 'place' || kind === 'hour') {
-    router.push({ pathname: '/trips/[tripId]/meetup', params });
+    open({ pathname: '/trips/[tripId]/meetup', params });
   }
 }
 
 /** The bottom of the next trip's card: the one thing to do about it, and a way there. */
 export function NextStepRow({ tripId, step }: { tripId: string; step: NextStep }) {
-  // A double tap opens it once: a second trip and sheet would wait under the first. The row works
-  // again when the home screen is back.
-  const opened = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      opened.current = false;
-    }, []),
-  );
-  const press = () => {
-    if (opened.current) return;
-    opened.current = true;
-    open(step.kind, tripId);
-  };
+  // The trip and the sheet over it are one press.
+  const press = () => once('home-next-step', () => openStep(step.kind, tripId));
   const leaving = step.kind === 'tomorrow' || step.kind === 'today';
   const title =
     step.kind === 'tomorrow'

@@ -1,13 +1,13 @@
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Tap } from '@/components/Tap';
 import { StatusRing } from '@/components/StatusRing';
 import { he } from '@/i18n/he';
 import { startsLtr } from '@/lib/bidi';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { colors, space, type } from '@/theme';
 
-import { pressedState } from './MealRow';
 import type { ListTarget } from './plan';
 import { rowStyles } from './PlanRows';
 import type { ThingRow, Tomorrow } from './tomorrow';
@@ -49,26 +49,23 @@ export function TomorrowThings({
                 <StatusRing state={ring} />
               </View>
             ) : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={(ticked
-                  ? words.untick
-                  : action === 'buy'
-                    ? words.have
-                    : words.pack)(item.name)}
-                {...pressedState(ticked)}
+              <Tap
+                label={(ticked ? words.untick : action === 'buy' ? words.have : words.pack)(
+                  item.name,
+                )}
+                state={{ pressed: ticked }}
                 onPress={() => onToggle(row)}
                 style={({ pressed }) => [styles.toggle, pressed && rowStyles.pressed]}
                 {...testId(`tomorrow-tick-${item.id}`)}
               >
                 <StatusRing state={ring} />
-              </Pressable>
+              </Tap>
             )}
             <Pressable
               accessibilityRole="button"
               disabled={pending}
               onPress={() =>
-                router.push({
+                open({
                   pathname: '/trips/[tripId]/items/[itemId]',
                   params: { tripId, itemId: item.id },
                 })

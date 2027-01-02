@@ -94,7 +94,7 @@ export default function Login() {
               />
               <PillButton
                 label={he.login.otherWays}
-                variant="quiet"
+                variant="text"
                 wide
                 disabled={busy}
                 onPress={() => setAskName(false)}

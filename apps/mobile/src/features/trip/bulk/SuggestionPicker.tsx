@@ -6,8 +6,9 @@ import {
   type ListKind,
 } from '@yallist/domain';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Tap } from '@/components/Tap';
 import { ChipGroup, FilterChip } from '@/components/Chips';
 import { fieldStyles } from '@/components/Fields';
 import { Icon } from '@/components/Icon';
@@ -88,8 +89,7 @@ export function SuggestionPicker({
           {items.length > shown && (
             <PillButton
               label={he.catalog.more(items.length - shown)}
-              variant="quiet"
-              size="sm"
+              variant="text"
               onPress={() => setShown(shown + PAGE)}
             />
           )}
@@ -112,10 +112,10 @@ function ToggleChip({
   onToggle: (name: string) => void;
 }) {
   return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
-      accessibilityLabel={name}
+    <Tap
+      role="checkbox"
+      state={{ checked }}
+      label={name}
       onPress={() => onToggle(name)}
       style={[styles.chip, checked && styles.chipOn]}
     >
@@ -127,7 +127,7 @@ function ToggleChip({
       <Text style={[styles.label, checked && styles.labelOn]} numberOfLines={1}>
         {name}
       </Text>
-    </Pressable>
+    </Tap>
   );
 }
 

@@ -143,6 +143,7 @@ function SourceItems({
             </Text>
           )}
           <PillButton
+            once
             label={he.bulk.cta(picked.length)}
             size="lg"
             wide

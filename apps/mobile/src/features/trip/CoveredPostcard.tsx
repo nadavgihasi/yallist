@@ -126,8 +126,7 @@ export function CoveredPostcard({
           <PillButton
             label={he.covered.toGroup}
             accessibilityLabel={he.covered.share}
-            variant="soft"
-            size="sm"
+            variant="pill"
             icon={<Icon name="share" size={16} color={colors.primaryStrong} />}
             onPress={() =>
               shareToWhatsApp(

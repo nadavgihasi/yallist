@@ -1,12 +1,13 @@
 import { formatShekel, type Category } from '@yallist/domain';
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Tap } from '@/components/Tap';
 import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
 import { StatusRing } from '@/components/StatusRing';
 import { he } from '@/i18n/he';
 import { isolate, startsLtr } from '@/lib/bidi';
+import { open as openRoute } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { useTripAction } from '@/state/trips';
 import type { TripData } from '@/state/types';
@@ -63,7 +64,7 @@ export function ReceiptsCard({
                 accessibilityRole="button"
                 accessibilityLabel={he.shop.receipt.open(count, amount, who, description)}
                 onPress={() =>
-                  router.push({
+                  openRoute({
                     pathname: '/trips/[tripId]/expenses/[expenseId]',
                     params: { tripId, expenseId: expense.id },
                   })
@@ -88,11 +89,9 @@ export function ReceiptsCard({
                   </Text>
                 )}
               </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={chevron(count, who, amount)}
-                accessibilityState={{ expanded: shown }}
-                aria-expanded={shown}
+              <Tap
+                label={chevron(count, who, amount)}
+                state={{ expanded: shown }}
                 onPress={() => onToggle(expense.id)}
                 style={styles.toggle}
                 {...testId(`receipt-toggle-${expense.id}`)}
@@ -100,7 +99,7 @@ export function ReceiptsCard({
                 <View style={shown && styles.turned}>
                   <Icon name="chevronDown" size={18} color={colors.inkMuted} />
                 </View>
-              </Pressable>
+              </Tap>
             </View>
             {shown && (
               <FadeIn>
@@ -122,7 +121,7 @@ export function ReceiptsCard({
                           at < 0 ? categories.length : at,
                         )}
                         onOpen={() =>
-                          router.push({
+                          openRoute({
                             pathname: '/trips/[tripId]/items/[itemId]',
                             params: { tripId, itemId: item.id },
                           })

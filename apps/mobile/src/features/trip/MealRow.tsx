@@ -1,5 +1,4 @@
 import type { Meal } from '@yallist/domain';
-import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -9,6 +8,7 @@ import { PillButton } from '@/components/PillButton';
 import { he, peopleNames } from '@/i18n/he';
 import { isolate } from '@/lib/bidi';
 import { formatShort } from '@/lib/dates';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import type { Action } from '@/state/reducer';
@@ -70,7 +70,7 @@ export function MealRow({
           accessibilityRole="button"
           accessibilityLabel={he.meals.edit(when, name)}
           onPress={() =>
-            router.push({
+            open({
               pathname: '/trips/[tripId]/meals/[mealId]',
               params: { tripId, mealId: id },
             })
@@ -101,9 +101,8 @@ export function MealRow({
             <PillButton
               label={he.meals.cook}
               accessibilityLabel={he.meals.cookLabel(name)}
-              {...pressedState(mine)}
-              variant={mine ? 'solid' : 'soft'}
-              size="sm"
+              state={{ pressed: mine }}
+              variant={mine ? 'solid' : 'pill'}
               icon={mine ? <Check /> : undefined}
               onPress={toggle}
               {...testId(`meal-cook-${id}`)}
@@ -115,12 +114,6 @@ export function MealRow({
     </View>
   );
 }
-
-/** A toggle button: the web has a state of its own for one. */
-export const pressedState = (on: boolean) =>
-  Platform.OS === 'web'
-    ? ({ 'aria-pressed': on } as object)
-    : { accessibilityState: { selected: on } };
 
 /** The check on "I cook": it pops in when tapped, but not on meals that open with it. */
 export function Check() {

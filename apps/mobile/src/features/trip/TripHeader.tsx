@@ -1,6 +1,5 @@
 import {
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   type TextStyle,
@@ -20,6 +19,7 @@ import { titleStep, tripScene } from '@/components/scene/geometry';
 import { Scene } from '@/components/scene/Scene';
 import { Strip, STRIP_H } from '@/components/scene/Strip';
 import { sunOf } from '@/components/scene/sun';
+import { Tap } from '@/components/Tap';
 import { he } from '@/i18n/he';
 import { formatRange } from '@/lib/dates';
 import { testId } from '@/lib/testId';
@@ -207,19 +207,18 @@ export function InvitePill({
   wide?: boolean;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Tap
       onPress={action.onPress}
       aria-hidden={hidden}
       tabIndex={hidden ? -1 : 0}
       style={({ pressed }) => [styles.pill, wide && styles.pillWide, pressed && styles.pressed]}
-      {...testId(action.testID)}
+      testID={action.testID}
     >
       <Icon name={action.icon} size={20} color={colors.ink} />
       <Text style={styles.pillText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
         {action.label}
       </Text>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -234,15 +233,14 @@ export function BackArrow({
   top: number;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={he.trip.back}
+    <Tap
+      label={he.trip.back}
       onPress={onPress}
       style={({ pressed }) => [styles.back, { top }, pressed && styles.pressed]}
-      {...testId('trip-back')}
+      testID="trip-back"
     >
       <Icon name="back" size={28} strokeWidth={2.5} color={color} />
-    </Pressable>
+    </Tap>
   );
 }
 

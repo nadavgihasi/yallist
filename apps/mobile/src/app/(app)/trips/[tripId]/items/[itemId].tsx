@@ -8,7 +8,7 @@ import {
   type Expense,
   type Item,
 } from '@yallist/domain';
-import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -29,6 +29,7 @@ import { SharePicker, useShares } from '@/features/trip/SharePicker';
 import { dropUndo, useClaim } from '@/features/trip/useClaim';
 import { he } from '@/i18n/he';
 import { newId } from '@/lib/newId';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { isPending } from '@/state/reducer';
 import { isOnItsWay, subscribeDrafts } from '@/state/moneyDrafts';
@@ -119,7 +120,7 @@ function ItemSheetBody({
   const openMeal = () => {
     if (!meal) return;
     if (fromMeal === meal.id) return onClose();
-    router.push({
+    open({
       pathname: '/trips/[tripId]/meals/[mealId]/ingredients',
       params: { tripId, mealId: meal.id },
     });
@@ -240,6 +241,7 @@ function ItemSheetBody({
         <>
           {canPrice && !expense && (
             <PillButton
+              once
               label={he.item.markBought}
               size="lg"
               wide
@@ -253,7 +255,7 @@ function ItemSheetBody({
           {expense && !shared && !onItsWay && (
             <PillButton
               label={he.item.unmarkBought}
-              variant="quiet"
+              variant="text"
               size="lg"
               wide
               onPress={() => act({ type: 'deleteExpense', expenseId: expense.id })}
@@ -262,8 +264,8 @@ function ItemSheetBody({
           <PillButton
             label={he.item.edit}
             {...testId('item-edit')}
-            variant="quiet"
-            icon={<Icon name="pencil" size={18} color={colors.inkMuted} />}
+            variant="text"
+            icon={<Icon name="pencil" size={18} color={colors.primaryStrong} />}
             onPress={onEdit}
           />
           <PillButton
@@ -282,7 +284,7 @@ function ItemSheetBody({
           <Text style={[styles.chipText, { color: chipFg(line.tone) }]}>{line.label}</Text>
         </View>
         {item.kind === 'single' && status.kind === 'mine' && (
-          <PillButton label={he.item.releaseMine} variant="quiet" onPress={() => claim(0)} />
+          <PillButton label={he.item.releaseMine} variant="text" onPress={() => claim(0)} />
         )}
         {item.kind === 'single' && status.kind === 'missing' && (
           <PillButton
@@ -294,7 +296,7 @@ function ItemSheetBody({
         {item.kind === 'each' && (
           <PillButton
             label={he.trip.have}
-            variant={mine ? 'solid' : 'soft'}
+            variant={mine ? 'solid' : 'pill'}
             onPress={() => claim(mine ? 0 : 1)}
           />
         )}

@@ -1,5 +1,4 @@
 import { seatsTaken, type Car } from '@yallist/domain';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -11,6 +10,7 @@ import { showToast } from '@/components/Toast';
 import { he, joinNames } from '@/i18n/he';
 import { isolate, ltr, startsLtr } from '@/lib/bidi';
 import { countdown } from '@/lib/dates';
+import { open as openRoute } from '@/lib/open';
 import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
 import { tripInviteUrl } from '@/lib/tripInviteUrl';
@@ -79,7 +79,7 @@ export function RidesCard({
   const status = ridesStatus(rides, view, ended);
   const title = ended ? he.rides.titleAfter : he.rides.title;
   const offer = () =>
-    router.push({ pathname: '/trips/[tripId]/car', params: { tripId: data.trip.id } });
+    openRoute({ pathname: '/trips/[tripId]/car', params: { tripId: data.trip.id } });
   const toggles = cars.length > 0;
   const offers = offersFirstCar(rides, offered);
   const expanded = toggles && open;
@@ -129,8 +129,7 @@ export function RidesCard({
             {texts}
             <PillButton
               label={he.rides.offer}
-              variant="soft"
-              size="sm"
+              variant="pill"
               onPress={offer}
               {...testId('rides-offer')}
             />
@@ -163,7 +162,7 @@ export function RidesCard({
                 act={act}
                 onEdit={offer}
                 onFuel={() =>
-                  router.push({
+                  openRoute({
                     pathname: '/trips/[tripId]/expenses/new',
                     params: { tripId: data.trip.id, car: car.driverId },
                   })
@@ -233,9 +232,8 @@ function CarTile({
       <PillButton
         label={he.rides.edit}
         accessibilityLabel={he.rides.editLabel}
-        variant="card"
-        size="sm"
-        icon={<Icon name="pencil" size={16} color={colors.ink} />}
+        variant="pill"
+        icon={<Icon name="pencil" size={16} color={colors.primaryStrong} />}
         onPress={onEdit}
         style={styles.action}
         {...testId('rides-edit')}
@@ -283,8 +281,7 @@ function CarTile({
               ? he.rides.fullLabel(driver)
               : (moving ? he.rides.moveLabel : he.rides.joinLabel)(driver, need)
         }
-        variant={mine ? 'card' : 'soft'}
-        size="sm"
+        variant="pill"
         disabled={full}
         onPress={mine ? leave : join}
         style={styles.action}
@@ -370,9 +367,8 @@ function CarTile({
         <PillButton
           label={he.rides.fuel}
           accessibilityLabel={he.rides.fuelLabel(drives ? undefined : driver)}
-          variant="card"
-          size="sm"
-          icon={<Icon name="receipt" size={16} color={colors.ink} />}
+          variant="pill"
+          icon={<Icon name="receipt" size={16} color={colors.primaryStrong} />}
           onPress={onFuel}
           style={styles.fuel}
           {...testId(`rides-fuel-${driverId}`)}
@@ -439,7 +435,7 @@ function Footer({
         <View style={styles.buttons}>
           <PillButton
             label={he.rides.offer}
-            variant="soft"
+            variant="pill"
             icon={<Icon name="car" size={18} color={colors.primaryStrong} />}
             onPress={onOffer}
             style={styles.button}
@@ -448,7 +444,7 @@ function Footer({
           {state === 'none' && (
             <PillButton
               label={he.rides.onOwn}
-              variant="quiet"
+              variant="text"
               onPress={() => act({ type: 'setRide', ride: { kind: 'own' } })}
               style={styles.button}
               {...testId('rides-own')}
@@ -457,7 +453,7 @@ function Footer({
           {state === 'own' && (
             <PillButton
               label={he.rides.wantRide}
-              variant="quiet"
+              variant="text"
               onPress={() => act({ type: 'dropRide', kind: 'own' })}
               style={styles.button}
               {...testId('rides-want')}
@@ -471,9 +467,8 @@ function Footer({
       <PillButton
         label={he.rides.share}
         accessibilityLabel={he.rides.shareLabel}
-        variant="quiet"
-        size="sm"
-        icon={<Icon name="share" size={16} color={colors.ink} />}
+        variant="text"
+        icon={<Icon name="share" size={16} color={colors.primaryStrong} />}
         style={styles.share}
         onPress={() =>
           shareToWhatsApp(

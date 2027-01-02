@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Tap } from '@/components/Tap';
 import { Avatar } from '@/components/Avatar';
 import { PersonChip } from '@/components/Chips';
 import { Icon } from '@/components/Icon';
@@ -123,6 +124,7 @@ function SplitBody({
           <>
             {nothing ? (
               <PillButton
+                once
                 label={he.split.newDraft}
                 size="lg"
                 wide
@@ -131,6 +133,7 @@ function SplitBody({
               />
             ) : (
               <PillButton
+                once
                 label={he.split.send}
                 size="lg"
                 wide
@@ -141,7 +144,7 @@ function SplitBody({
             )}
             <PillButton
               label={he.close}
-              variant="quiet"
+              variant="text"
               wide
               onPress={() => close()}
               {...testId('split-close')}
@@ -207,6 +210,7 @@ function SplitBody({
             )
           )}
           <PillButton
+            once
             label={
               applying
                 ? he.split.applying
@@ -374,8 +378,7 @@ function DraftList({
             ref={node(`back:${row.itemId}:${userId}`)}
             label={he.split.putBack}
             accessibilityLabel={he.split.putBackLabel(row.name)}
-            variant="soft"
-            size="sm"
+            variant="pill"
             disabled={disabled}
             onPress={() => change(setOff(edits, row.itemId, userId, false), key)}
             {...testId(`split-back-${row.itemId}`)}
@@ -387,16 +390,14 @@ function DraftList({
     return (
       <View key={row.itemId}>
         <View style={styles.line}>
-          <Pressable
+          <Tap
             ref={node(key)}
-            accessibilityRole="button"
-            accessibilityLabel={
+            label={
               buys
                 ? he.split.lineLabelBuy(row.name, row.amount ?? row.add, view.displayNameOf(userId))
                 : he.split.lineLabel(row.name, row.add, view.displayNameOf(userId))
             }
-            accessibilityState={{ expanded: open, disabled }}
-            aria-expanded={open}
+            state={{ expanded: open, disabled }}
             disabled={disabled}
             onPress={() => setPicking(open ? undefined : key)}
             style={({ pressed }) => [styles.tap, pressed && styles.pressed]}
@@ -412,7 +413,7 @@ function DraftList({
             <View style={open && styles.turned}>
               <Icon name="chevronDown" size={18} color={colors.inkMuted} />
             </View>
-          </Pressable>
+          </Tap>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={he.split.takeOutLabel(row.name)}
@@ -468,8 +469,7 @@ function DraftList({
                 <PillButton
                   label={he.split.notThisTime}
                   accessibilityLabel={he.split.notThisTimeLabel(view.displayNameOf(userId))}
-                  variant="quiet"
-                  size="sm"
+                  variant="text"
                   style={styles.leave}
                   disabled={disabled}
                   onPress={() => leave(userId)}

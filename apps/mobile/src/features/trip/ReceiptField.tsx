@@ -35,14 +35,14 @@ export function ReceiptSources({ onPick }: { onPick: (uri: string) => void }) {
       {Platform.OS !== 'web' && (
         <PillButton
           label={he.receipt.camera}
-          variant="soft"
+          variant="pill"
           icon={<Icon name="camera" size={18} color={colors.primaryStrong} />}
           onPress={() => pick('camera')}
         />
       )}
       <PillButton
         label={Platform.OS === 'web' ? he.receipt.choose : he.receipt.gallery}
-        variant="soft"
+        variant="pill"
         icon={<Icon name="image" size={18} color={colors.primaryStrong} />}
         onPress={() => pick('library')}
         {...testId('receipt-choose')}
@@ -73,8 +73,7 @@ export function ReceiptField({
           />
           <PillButton
             label={he.receipt.remove}
-            variant="quiet"
-            size="sm"
+            variant="text"
             onPress={() => onChange(undefined)}
           />
         </View>

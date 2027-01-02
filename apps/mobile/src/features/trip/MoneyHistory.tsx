@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { EmptyState } from '@/components/EmptyState';
@@ -7,6 +6,7 @@ import { PillButton } from '@/components/PillButton';
 import { Skeleton } from '@/components/Skeleton';
 import { he } from '@/i18n/he';
 import { statusOf } from '@/lib/api';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { useToday } from '@/lib/useToday';
 import { useMoneyHistory, type MoneyEntry } from '@/state/moneyHistory';
@@ -77,7 +77,7 @@ export function MoneyHistory({
                   ? he.errors.retry
                   : he.history.more
             }
-            variant="quiet"
+            variant="text"
             wide
             // Also while the loaded pages refetch: asking for more would cancel that.
             disabled={history.isFetching}
@@ -139,7 +139,7 @@ function Row({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={row.label}
-      onPress={() => router.push(target)}
+      onPress={() => open(target)}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.75 }]}
       {...testId('money-history-row')}
     >

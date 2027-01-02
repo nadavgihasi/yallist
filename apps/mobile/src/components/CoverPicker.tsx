@@ -1,6 +1,7 @@
 import { COVER_IDS, type CoverId } from '@yallist/domain';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Tap } from './Tap';
 import { Cover } from './Cover';
 import { Icon } from './Icon';
 
@@ -26,11 +27,11 @@ export function CoverPicker({
       {COVER_IDS.map((id) => {
         const selected = id === value;
         return (
-          <Pressable
+          <Tap
             key={id}
-            accessibilityRole="radio"
-            accessibilityLabel={he.cover.names[id]}
-            accessibilityState={{ checked: selected }}
+            role="radio"
+            label={he.cover.names[id]}
+            state={{ checked: selected }}
             {...testId(`trip-cover-${id}`)}
             onPress={() => onChange(id)}
             style={({ pressed }) => [
@@ -45,7 +46,7 @@ export function CoverPicker({
                 <Icon name="check" size={14} strokeWidth={3} color={colors.onPrimary} />
               </View>
             )}
-          </Pressable>
+          </Tap>
         );
       })}
     </View>

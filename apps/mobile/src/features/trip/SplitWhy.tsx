@@ -24,8 +24,7 @@ export function SplitWhy({ canReset, onReset }: { canReset: boolean; onReset: ()
     return (
       <PillButton
         label={he.addExpense.resetWeights}
-        variant="quiet"
-        size="sm"
+        variant="text"
         style={styles.reset}
         onPress={() => {
           asked.current = true;

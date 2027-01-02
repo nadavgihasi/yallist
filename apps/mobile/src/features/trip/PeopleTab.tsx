@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { Tap } from '@/components/Tap';
 import { Avatar } from '@/components/Avatar';
 import { Switch } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
@@ -12,6 +12,7 @@ import { he, headcount, removeWarning } from '@/i18n/he';
 import { aloud } from '@/lib/aloud';
 import { isolate, ltr, startsLtr } from '@/lib/bidi';
 import { formatRange } from '@/lib/dates';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import type { Action } from '@/state/reducer';
 import { awaitAnswer, useExitTrip, useTripAction } from '@/state/trips';
@@ -123,8 +124,7 @@ export function PeopleTab({
     return (
       <PillButton
         label={armed ? confirmLabel : label}
-        variant={armed ? 'danger' : 'quiet'}
-        size="sm"
+        variant={armed ? 'danger' : 'text'}
         onPress={() => {
           if (!armed) return setConfirming(`${action}:${userId}`);
           run();
@@ -170,7 +170,6 @@ export function PeopleTab({
               <View style={styles.personBody}>{name(m)}</View>
               <PillButton
                 label={he.people.approve}
-                size="sm"
                 {...testId('people-approve')}
                 onPress={() => act({ type: 'approveMember', userId: m.userId })}
               />
@@ -202,16 +201,15 @@ export function PeopleTab({
                   <Text style={styles.chipText}>{taken(m.userId)}</Text>
                 </View>
                 {manageable && (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={he.people.options(who)}
-                    accessibilityState={{ expanded: open }}
+                  <Tap
+                    label={he.people.options(who)}
+                    state={{ expanded: open }}
                     onPress={() => setConfirming(open ? undefined : `menu:${m.userId}`)}
                     style={[styles.more, open && styles.moreOpen]}
                     {...testId('people-menu')}
                   >
                     <Icon name="more" strokeWidth={3} color={colors.inkMuted} />
-                  </Pressable>
+                  </Tap>
                 )}
               </View>
               {m.userId === me && canSetCompanions(rides, ended) && (
@@ -236,16 +234,14 @@ export function PeopleTab({
                   <PillButton
                     label={roleOption}
                     accessibilityLabel={he.people.optionLabel(who, roleOption)}
-                    variant="quiet"
-                    size="sm"
+                    variant="text"
                     {...testId('people-role')}
                     onPress={() => setConfirming(question)}
                   />
                   <PillButton
                     label={he.people.removeFromTrip}
                     accessibilityLabel={he.people.optionLabel(who, he.people.removeFromTrip)}
-                    variant="quiet"
-                    size="sm"
+                    variant="text"
                     {...testId('people-remove')}
                     onPress={() => setConfirming(`remove:${m.userId}`)}
                   />
@@ -267,8 +263,7 @@ export function PeopleTab({
                       label={
                         promoting ? he.people.confirmMakeOrganizer : he.people.confirmMakeMember
                       }
-                      variant={promoting ? 'soft' : 'danger'}
-                      size="sm"
+                      variant={promoting ? 'pill' : 'danger'}
                       {...testId('people-role-confirm')}
                       onPress={() => {
                         if (read.current) setRole(m.userId, promoting ? 'organizer' : 'member');
@@ -276,8 +271,7 @@ export function PeopleTab({
                     />
                     <PillButton
                       label={he.profile.cancel}
-                      variant="quiet"
-                      size="sm"
+                      variant="text"
                       onPress={() => setConfirming(undefined)}
                     />
                   </View>
@@ -297,7 +291,6 @@ export function PeopleTab({
                     <PillButton
                       label={he.people.confirmRemove}
                       variant="danger"
-                      size="sm"
                       {...testId('people-remove-confirm')}
                       onPress={() => {
                         if (!read.current) return;
@@ -308,8 +301,7 @@ export function PeopleTab({
                     />
                     <PillButton
                       label={he.profile.cancel}
-                      variant="quiet"
-                      size="sm"
+                      variant="text"
                       onPress={() => setConfirming(undefined)}
                     />
                   </View>
@@ -327,7 +319,7 @@ export function PeopleTab({
         </View>
         <PillButton
           label={he.trip.invite}
-          variant="soft"
+          variant="pill"
           wide
           icon={<Icon name="userPlus" size={18} color={colors.primaryStrong} />}
           {...testId('people-invite')}
@@ -377,12 +369,11 @@ export function PeopleTab({
             <PillButton
               label={he.links.edit}
               accessibilityLabel={he.renameTrip.edit}
-              variant="quiet"
-              size="sm"
-              icon={<Icon name="pencil" size={16} color={colors.inkMuted} />}
+              variant="text"
+              icon={<Icon name="pencil" size={16} color={colors.primaryStrong} />}
               {...testId('trip-rename-edit')}
               onPress={() =>
-                router.push({
+                open({
                   pathname: '/trips/[tripId]/rename',
                   params: { tripId: data.trip.id },
                 })
@@ -401,11 +392,11 @@ export function PeopleTab({
       {organizer && (
         <PillButton
           label={he.cover.change}
-          variant="quiet"
-          icon={<Icon name="image" size={18} color={colors.inkMuted} />}
+          variant="text"
+          icon={<Icon name="image" size={18} color={colors.primaryStrong} />}
           {...testId('trip-cover-edit')}
           onPress={() =>
-            router.push({ pathname: '/trips/[tripId]/cover', params: { tripId: data.trip.id } })
+            open({ pathname: '/trips/[tripId]/cover', params: { tripId: data.trip.id } })
           }
         />
       )}
@@ -446,7 +437,7 @@ export function PeopleTab({
             {!exit.isPending && (
               <PillButton
                 label={he.profile.cancel}
-                variant="quiet"
+                variant="text"
                 onPress={() => setConfirming(undefined)}
               />
             )}
@@ -455,7 +446,7 @@ export function PeopleTab({
       ) : (
         <PillButton
           label={he.leaveTrip.action}
-          variant="quiet"
+          variant="text"
           {...testId('trip-leave')}
           onPress={() => setConfirming('leave')}
         />
@@ -468,7 +459,7 @@ export function PeopleTab({
           icon={<Icon name="trash" size={18} color={colors.brandStrong} />}
           {...testId('trip-delete')}
           onPress={() =>
-            router.push({ pathname: '/trips/[tripId]/delete', params: { tripId: data.trip.id } })
+            open({ pathname: '/trips/[tripId]/delete', params: { tripId: data.trip.id } })
           }
         />
       )}

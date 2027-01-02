@@ -63,6 +63,7 @@ function BringAgainBody({ data }: { data: TripData }) {
       gap={space[3]}
       footer={
         <PillButton
+          once
           label={words.pickSave(picked.length)}
           size="lg"
           wide

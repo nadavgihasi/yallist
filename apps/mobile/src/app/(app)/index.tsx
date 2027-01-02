@@ -1,5 +1,5 @@
 import type { TemplateId } from '@yallist/domain';
-import { router, useIsFocused } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import {
   ScrollView,
@@ -23,6 +23,7 @@ import { PastTripRow, TripCard } from '@/features/home/TripCard';
 import { ProfileButton } from '@/features/profile/ProfileButton';
 import { he } from '@/i18n/he';
 import { daysBetween } from '@/lib/dates';
+import { open } from '@/lib/open';
 import { useToday } from '@/lib/useToday';
 import { checkConnection } from '@/state/connection';
 import { useTrips } from '@/state/trips';
@@ -134,7 +135,7 @@ export default function Home() {
       <FloatingAction
         label={empty ? he.firstHome.cta : he.home.newTrip}
         testID="home-new-trip"
-        onPress={() => router.push('/trips/new')}
+        onPress={() => open('/trips/new')}
       />
     </View>
   );
@@ -199,7 +200,7 @@ function Starts({ title, columns }: { title: string; columns: 1 | 2 }) {
               template={t}
               row
               testID={`home-template-${t}`}
-              onPress={() => router.push({ pathname: '/trips/new', params: { template: t } })}
+              onPress={() => open({ pathname: '/trips/new', params: { template: t } })}
             />
           </View>
         ))}

@@ -1,32 +1,25 @@
-import { router } from 'expo-router';
-import { Pressable, StyleSheet, type PressableStateCallbackType } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { Tap } from '@/components/Tap';
 import { Avatar } from '@/components/Avatar';
 import { initial } from '@/features/trip/derive';
 import { he } from '@/i18n/he';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { useProfile } from '@/state/profile';
 import { useMe } from '@/state/store';
-import { colors, size } from '@/theme';
-
-/** react-native-web adds these to Pressable's state. */
-type WebState = PressableStateCallbackType & { hovered?: boolean; focused?: boolean };
+import { size } from '@/theme';
 
 /** The header avatar: the user's photo, or initial in their color; opens the profile. */
 export function ProfileButton() {
   const me = useMe();
   const profile = useProfile().data;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={he.profile.open}
+    <Tap
+      label={he.profile.open}
       {...testId('home-profile')}
-      onPress={() => router.push('/profile')}
-      style={(state: WebState) => [
-        styles.button,
-        (state.hovered || state.pressed) && styles.hover,
-        state.focused && styles.focus,
-      ]}
+      onPress={() => open('/profile')}
+      style={(state) => [styles.button, (state.hovered || state.pressed) && styles.hover]}
     >
       <Avatar
         person={{
@@ -37,12 +30,11 @@ export function ProfileButton() {
         size={size.avatar}
         ring={false}
       />
-    </Pressable>
+    </Tap>
   );
 }
 
 const styles = StyleSheet.create({
   button: { borderRadius: 999, borderWidth: 2, borderColor: 'transparent' },
   hover: { opacity: 0.8 },
-  focus: { borderColor: colors.primary },
 });

@@ -1,12 +1,6 @@
-import {
-  Pressable,
-  type PressableStateCallbackType,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { Tap } from '@/components/Tap';
 import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
 import { andMore, fitNames, he, missingCount, missingNames, peopleNames } from '@/i18n/he';
@@ -20,8 +14,6 @@ import { toAvatar, type TripView } from './derive';
 import { missingByList } from './plan';
 import { CoveredFaces } from './PlanRows';
 import { ShareMissing } from './ShareMissing';
-
-type WebState = PressableStateCallbackType & { focused?: boolean };
 type List = 'bring' | 'buy';
 
 /**
@@ -104,20 +96,14 @@ export function ReadinessHero({
         </View>
       )}
       {solo ? (
-        <Pressable
-          accessibilityRole="button"
+        <Tap
           {...testId('trip-hero-invite')}
           onPress={onInvite}
-          style={(state: WebState) => [
-            styles.tonal,
-            styles.invite,
-            state.pressed && styles.pressed,
-            state.focused && styles.focus,
-          ]}
+          style={(state) => [styles.tonal, styles.invite, state.pressed && styles.pressed]}
         >
           <Icon name="userPlus" size={18} color={colors.primaryStrong} />
           <Text style={styles.inviteText}>{he.hero.invite}</Text>
-        </Pressable>
+        </Tap>
       ) : (
         lists.length > 0 && (
           <View style={styles.tonal}>
@@ -154,20 +140,15 @@ function Half({
   onPress: () => void;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={hint}
+    <Tap
+      label={hint}
       {...testId(testID)}
       onPress={onPress}
-      style={(state: WebState) => [
-        styles.half,
-        state.pressed && styles.pressed,
-        state.focused && styles.focus,
-      ]}
+      style={(state) => [styles.half, state.pressed && styles.pressed]}
     >
       <Text style={[styles.count, { color }]}>{label}</Text>
       <Icon name="chevronEnd" size={16} color={colors.inkMuted} />
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -190,17 +171,11 @@ function NamesRow({
   const shown = fitNames(names, alone ? (narrow ? 30 : 45) : narrow ? 12 : 24);
   const more = names.length - shown.length;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={he.hero.missingIn[list](missingNames(shown, names.length))}
+    <Tap
+      label={he.hero.missingIn[list](missingNames(shown, names.length))}
       {...testId(`trip-hero-missing-${list}`)}
       onPress={onPress}
-      style={(state: WebState) => [
-        styles.names,
-        divided && styles.divided,
-        state.pressed && styles.pressed,
-        state.focused && styles.focus,
-      ]}
+      style={(state) => [styles.names, divided && styles.divided, state.pressed && styles.pressed]}
     >
       {alone ? (
         <Text style={[styles.nameText, styles.grow]}>{missingNames(shown, names.length)}</Text>
@@ -218,7 +193,7 @@ function NamesRow({
         </>
       )}
       <Icon name="chevronEnd" size={16} color={colors.primaryStrong} />
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -282,5 +257,4 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1, minWidth: 0 },
   whole: { flexShrink: 0 },
   pressed: { opacity: 0.75 },
-  focus: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: colors.primary },
 });

@@ -53,7 +53,7 @@ export function GoogleButton({ onIdToken }: { onIdToken: (idToken: string) => vo
   return (
     <PillButton
       label={he.login.google}
-      variant="card"
+      variant="pill"
       size="lg"
       wide
       style={styles.button}

@@ -1,5 +1,6 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Tap } from '@/components/Tap';
 import { Avatar } from '@/components/Avatar';
 import { fieldStyles } from '@/components/Fields';
 import { testId } from '@/lib/testId';
@@ -37,11 +38,11 @@ export function PersonPicker({
         {ids.map((id) => {
           const selected = id === value;
           return (
-            <Pressable
+            <Tap
               key={id}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
-              accessibilityLabel={view.nameOf(id)}
+              role="radio"
+              state={{ checked: selected }}
+              label={view.nameOf(id)}
               onPress={() => onChange(id)}
               style={styles.person}
               {...(testID ? testId(`${testID}-${id}`) : {})}
@@ -52,7 +53,7 @@ export function PersonPicker({
               <Text style={[styles.name, selected && styles.nameOn]} numberOfLines={2}>
                 {view.nameOf(id)}
               </Text>
-            </Pressable>
+            </Tap>
           );
         })}
       </ScrollView>

@@ -52,6 +52,7 @@ export function FeedbackForm({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <PillButton
+          once
           label={send.isPending ? he.feedback.sending : he.feedback.send}
           size="lg"
           wide

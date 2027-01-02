@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { Surface } from './Surface';
+
 import { colors, space, surface, type } from '@/theme';
 
 /** The white card: the only container. A hairline outline, no shadow, never nested. */
@@ -16,9 +18,11 @@ export function Card({
   accessibilityLabel?: string;
 }) {
   return (
-    <View style={[styles.card, { gap }, style]} accessibilityLabel={accessibilityLabel}>
-      {children}
-    </View>
+    <Surface on="white">
+      <View style={[styles.card, { gap }, style]} accessibilityLabel={accessibilityLabel}>
+        {children}
+      </View>
+    </Surface>
   );
 }
 

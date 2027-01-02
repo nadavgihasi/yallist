@@ -1,5 +1,4 @@
 import { formatShekel } from '@yallist/domain';
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
@@ -7,6 +6,7 @@ import { Icon } from '@/components/Icon';
 import { ListGroup } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { he } from '@/i18n/he';
+import { open } from '@/lib/open';
 import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
 import type { TripData } from '@/state/types';
@@ -62,7 +62,7 @@ export function BalanceList({
             accessibilityRole="button"
             accessibilityLabel={he.balances.open(view.displayNameOf(id), amount, state.label)}
             onPress={() =>
-              router.push({
+              open({
                 pathname: '/trips/[tripId]/balances/[userId]',
                 params: { tripId: data.trip.id, userId: id },
               })
@@ -113,10 +113,9 @@ export function BalanceList({
       <Text style={styles.hint}>{he.balances.hint}</Text>
       <PillButton
         label={he.balances.shareSummary}
-        variant="quiet"
-        size="sm"
+        variant="text"
         style={styles.share}
-        icon={<Icon name="share" size={16} color={colors.ink} />}
+        icon={<Icon name="share" size={16} color={colors.primaryStrong} />}
         disabled={saving}
         onPress={() => shareToWhatsApp(summaryShareText(data.trip.name, data.expenses, view))}
         {...testId('balances-share')}

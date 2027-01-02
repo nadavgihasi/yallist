@@ -55,6 +55,7 @@ function TakeFromBagBody({ data, bag }: { data: TripData; bag: readonly BagItem[
       gap={space[3]}
       footer={
         <PillButton
+          once
           label={picked.length === 0 ? he.bag.pickOne : he.bag.chooseSave(picked.length)}
           size="lg"
           wide

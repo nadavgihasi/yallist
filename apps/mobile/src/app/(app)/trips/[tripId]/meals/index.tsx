@@ -28,6 +28,7 @@ import { he } from '@/i18n/he';
 import { statusOf } from '@/lib/api';
 import { rtl } from '@/lib/bidi';
 import { countdown, formatRange } from '@/lib/dates';
+import { open } from '@/lib/open';
 import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
 import { tripInviteUrl } from '@/lib/tripInviteUrl';
@@ -106,7 +107,7 @@ function Menu({ data, meals }: { data: TripData; meals: Meal[] }) {
   const { scrollRef, reveals, onViewport } = useShowRow(tripId, data, now);
 
   const add = (spot: { day?: string; slot?: MealSlot } = {}) =>
-    router.push({ pathname: '/trips/[tripId]/meals/new', params: { tripId, ...spot } });
+    open({ pathname: '/trips/[tripId]/meals/new', params: { tripId, ...spot } });
   const row = (meal: Meal, dated = false) => (
     <RevealTarget key={meal.id} id={mealKey(meal.id)}>
       <MealRow
@@ -151,9 +152,8 @@ function Menu({ data, meals }: { data: TripData; meals: Meal[] }) {
         {message && (
           <PillButton
             label={he.meals.share}
-            variant="card"
-            size="sm"
-            icon={<Icon name="share" size={16} color={colors.ink} />}
+            variant="pill"
+            icon={<Icon name="share" size={16} color={colors.primaryStrong} />}
             style={styles.share}
             onPress={() => void shareToWhatsApp(message)}
             {...testId('meals-share')}

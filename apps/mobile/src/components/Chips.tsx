@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Tap } from './Tap';
 import { Avatar, type AvatarPerson } from './Avatar';
 import { Icon } from './Icon';
 
@@ -24,9 +25,9 @@ export function FilterChip({
 }) {
   const color = selected ? colors.onPrimary : colors.ink;
   return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+    <Tap
+      role="radio"
+      state={{ checked: selected }}
       onPress={onPress}
       style={[styles.chip, styles.filter, selected && styles.filterOn]}
       {...testId(testID)}
@@ -37,7 +38,7 @@ export function FilterChip({
           {count}
         </Text>
       )}
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -66,10 +67,10 @@ export function PersonChip({
   // Selected is a solid violet chip with a check, as selected chips are; left out, an outline.
   const color = selected ? colors.onPrimary : colors.inkMuted;
   return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected }}
-      accessibilityLabel={label}
+    <Tap
+      role="checkbox"
+      state={{ checked: selected }}
+      label={label}
       onPress={onPress}
       style={[styles.chip, styles.person, selected ? styles.personOn : styles.personOff]}
       {...testId(testID)}
@@ -81,7 +82,7 @@ export function PersonChip({
       {mark !== undefined && <Text style={[type.action, styles.mark, { color }]}>{mark}</Text>}
       {count !== undefined && <Text style={[type.action, { color }]}>({count})</Text>}
       {selected && <Icon name="check" size={16} color={colors.onPrimary} strokeWidth={3} />}
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -107,9 +108,8 @@ export function SuggestionChip({
   testID?: string;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+    <Tap
+      label={accessibilityLabel}
       onPress={onPress}
       style={[styles.chip, styles.suggestion, tail !== undefined && styles.tailed]}
       {...testId(testID)}
@@ -129,7 +129,7 @@ export function SuggestionChip({
           {tail}
         </Text>
       )}
-    </Pressable>
+    </Tap>
   );
 }
 

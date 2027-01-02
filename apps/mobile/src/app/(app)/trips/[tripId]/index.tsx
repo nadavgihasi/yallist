@@ -11,7 +11,7 @@ import {
   type ComponentRef,
   type ReactNode,
 } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   useAnimatedReaction,
   useAnimatedScrollHandler,
@@ -22,7 +22,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { ActionBar } from '@/components/ActionBar';
 import { AvatarStack } from '@/components/Avatar';
-import { SubTabs } from '@/components/Controls';
+import { Segments } from '@/components/Controls';
 import { COVERS } from '@/components/coverScenes';
 import { StateScreen } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
@@ -76,10 +76,12 @@ import { useTomorrow } from '@/features/trip/useTomorrow';
 import { TripHeader, useHeaderSize, type HeaderAction } from '@/features/trip/TripHeader';
 import { TripPanel } from '@/features/trip/TripPanel';
 import { AlbumPill, MeetupRow } from '@/features/trip/TripLinks';
+import { Tap } from '@/components/Tap';
 import { he, headcount, missingCount, peopleNames } from '@/i18n/he';
 import { countdown } from '@/lib/dates';
 import { statusOf } from '@/lib/api';
 import { pickedToSay } from '@/lib/joinPicks';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { useDismissed } from '@/lib/useDismissed';
 import { useReducedMotion } from '@/lib/useReducedMotion';
@@ -346,7 +348,7 @@ export default function TripScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantCard, focused, place]);
   // Every "invite friends" button opens the invite sheet, which shows what will be sent.
-  const invite = () => router.push({ pathname: '/trips/[tripId]/invite', params: { tripId } });
+  const invite = () => open({ pathname: '/trips/[tripId]/invite', params: { tripId } });
   // A sheet opened by URL hands its params to this screen underneath it. Clear them once this
   // screen is focused again: `router.setParams` targets the focused route, not necessarily this one.
   useFocusEffect(
@@ -362,7 +364,7 @@ export default function TripScreen() {
       if (!offer) return;
       // Cleared first, so closing the sheet or reloading doesn't bring it back.
       router.setParams({ offer: undefined });
-      router.push({ pathname: '/trips/[tripId]/invite', params: { tripId } });
+      open({ pathname: '/trips/[tripId]/invite', params: { tripId } });
     }, [offer, tripId]),
   );
 
@@ -495,7 +497,7 @@ export default function TripScreen() {
       onRide={
         plan.ride?.expands
           ? toggleRides
-          : () => router.push({ pathname: '/trips/[tripId]/car', params: { tripId } })
+          : () => open({ pathname: '/trips/[tripId]/car', params: { tripId } })
       }
       onMeetup={() => openPlace(MEETUP_KEY)}
       onStay={() => openPlace(STAY_KEY)}
@@ -540,11 +542,11 @@ export default function TripScreen() {
       <PillButton
         label={he.again.button}
         accessibilityLabel={he.again.buttonLabel(trip.name)}
-        variant="card"
+        variant="pill"
         size="lg"
         wide
         icon={<Icon name="calendar" size={20} color={colors.ink} />}
-        onPress={() => router.push({ pathname: '/trips/new', params: { from: tripId } })}
+        onPress={() => open({ pathname: '/trips/new', params: { from: tripId } })}
         {...testId('trip-again')}
       />
     </>
@@ -590,7 +592,7 @@ export default function TripScreen() {
         }
         testID="trip-add"
         onPress={() =>
-          router.push({
+          open({
             pathname: payNext ? '/trips/[tripId]/payments/new' : '/trips/[tripId]/expenses/new',
             params: { tripId },
           })
@@ -605,7 +607,7 @@ export default function TripScreen() {
         onPress={() =>
           // Not with the second tap of a double tap on a row that went as it was taken.
           !justClaimed() &&
-          router.push({
+          open({
             pathname: '/trips/[tripId]/items/new',
             // From my own list, a new item starts as "everyone brings their own".
             params: { tripId, list, ...(segment === 'mine' && { kind: 'each' }) },
@@ -698,20 +700,19 @@ export default function TripScreen() {
                     {/* The recap has the people and the album. */}
                     {!ended && (
                       <View style={styles.people} {...testId('trip-caption')}>
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={he.trip.whoComes(
+                        <Tap
+                          label={he.trip.whoComes(
                             people,
                             peopleNames(view.active.map((m) => m.displayName)),
                           )}
                           onPress={() => goTo('people')}
                           style={({ pressed }) => [styles.peopleRow, pressed && styles.pressed]}
-                          {...testId('trip-people')}
+                          testID="trip-people"
                         >
                           <AvatarStack people={view.active.map(toAvatar)} max={5} />
                           <Text style={styles.peopleText}>{people}</Text>
                           <Icon name="chevronEnd" size={16} color={colors.inkMuted} />
-                        </Pressable>
+                        </Tap>
                         <AlbumPill trip={trip} />
                       </View>
                     )}
@@ -719,7 +720,7 @@ export default function TripScreen() {
                 )}
                 {place === 'list' && (
                   <>
-                    <SubTabs
+                    <Segments
                       options={segments}
                       value={segment}
                       onChange={openSegment}

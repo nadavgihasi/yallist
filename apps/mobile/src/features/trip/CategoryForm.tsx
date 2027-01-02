@@ -1,7 +1,8 @@
 import type { ListKind } from '@yallist/domain';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type PressableStateCallbackType } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Tap } from '@/components/Tap';
 import { fieldStyles, TextField } from '@/components/Fields';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
@@ -10,8 +11,6 @@ import { he } from '@/i18n/he';
 import { newId } from '@/lib/newId';
 import { useTrip, useTripAction } from '@/state/trips';
 import { accents, colors, fonts, size, space } from '@/theme';
-
-type WebState = PressableStateCallbackType & { hovered?: boolean; focused?: boolean };
 
 /**
  * Adds a category to `list`, or, given `categoryId`, renames, recolors, moves or deletes it.
@@ -97,6 +96,7 @@ export function CategoryForm({
       footer={
         <>
           <PillButton
+            once
             label={category ? he.category.save : he.category.add}
             size="lg"
             wide
@@ -135,23 +135,22 @@ export function CategoryForm({
           {accents.map((accent, i) => {
             const selected = i === shownColor;
             return (
-              <Pressable
+              <Tap
                 key={accent}
-                accessibilityRole="radio"
-                accessibilityLabel={he.category.colorNames[i]}
-                accessibilityState={{ checked: selected }}
+                role="radio"
+                label={he.category.colorNames[i]}
+                state={{ checked: selected }}
                 onPress={() => setPicked(i)}
-                style={(state: WebState) => [
+                style={(state) => [
                   styles.swatch,
                   state.hovered && styles.swatchHover,
                   selected && { borderColor: accent },
-                  state.focused && styles.focus,
                 ]}
               >
                 <View style={[styles.swatchFill, { backgroundColor: accent }]}>
                   {selected && <Icon name="check" size={18} color={colors.card} strokeWidth={3} />}
                 </View>
-              </Pressable>
+              </Tap>
             );
           })}
         </View>
@@ -160,13 +159,13 @@ export function CategoryForm({
         <View style={styles.moves}>
           <PillButton
             label={he.category.moveUp}
-            variant="soft"
+            variant="pill"
             disabled={index <= 0}
             onPress={() => move(-1)}
           />
           <PillButton
             label={he.category.moveDown}
-            variant="soft"
+            variant="pill"
             disabled={index >= siblings.length - 1}
             onPress={() => move(1)}
           />
@@ -196,7 +195,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  focus: { outlineColor: colors.primary, outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 },
   hint: {
     fontFamily: fonts.regular,
     fontSize: 14,

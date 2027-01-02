@@ -82,7 +82,6 @@ export function Callout({
             {action && (
               <PillButton
                 label={action.label}
-                size="sm"
                 onPress={action.onPress}
                 accessibilityLabel={action.accessibilityLabel}
                 {...testId(action.testID)}
@@ -91,8 +90,7 @@ export function Callout({
             {second && (
               <PillButton
                 label={second.label}
-                variant="quiet"
-                size="sm"
+                variant="text"
                 onPress={second.onPress}
                 {...testId(second.testID)}
               />

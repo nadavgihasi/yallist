@@ -1,6 +1,7 @@
 import { TEMPLATES, type TemplateId } from '@yallist/domain';
-import { Pressable, StyleSheet, Text, View, type AccessibilityRole } from 'react-native';
+import { StyleSheet, Text, View, type AccessibilityRole } from 'react-native';
 
+import { Tap } from './Tap';
 import { TripTile } from './TripTile';
 
 import { he, itemsCount } from '@/i18n/he';
@@ -28,10 +29,10 @@ export function TemplateTile({
 }) {
   const count = TEMPLATES[template].length;
   return (
-    <Pressable
-      accessibilityRole={role}
-      accessibilityLabel={he.newTrip.templates[template]}
-      accessibilityState={selected === undefined ? undefined : { checked: selected }}
+    <Tap
+      role={role}
+      label={he.newTrip.templates[template]}
+      state={selected === undefined ? undefined : { checked: selected }}
       {...testId(testID)}
       onPress={onPress}
       style={({ pressed }) => [
@@ -46,7 +47,7 @@ export function TemplateTile({
         <Text style={styles.name}>{he.newTrip.templates[template]}</Text>
         <Text style={styles.meta}>{count ? itemsCount(count) : he.newTrip.blankHint}</Text>
       </View>
-    </Pressable>
+    </Tap>
   );
 }
 

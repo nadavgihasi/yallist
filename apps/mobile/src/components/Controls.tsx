@@ -1,18 +1,8 @@
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type PressableStateCallbackType,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { Tap } from './Tap';
 import { testId } from '@/lib/testId';
 import { colors, type } from '@/theme';
-
-/** react-native-web adds these to Pressable's state. */
-type WebState = PressableStateCallbackType & { hovered?: boolean; focused?: boolean };
 
 /** Pill segments on a white track (trip.html tabs); pass a `ground` track when it sits on a card. */
 export function SegmentedControl<T extends string>({
@@ -37,11 +27,11 @@ export function SegmentedControl<T extends string>({
       {options.map((o) => {
         const selected = o.value === value;
         return (
-          <Pressable
+          <Tap
             key={o.value}
-            accessibilityRole="tab"
-            accessibilityLabel={o.accessibilityLabel}
-            aria-selected={selected}
+            role="tab"
+            label={o.accessibilityLabel}
+            state={{ selected }}
             tabIndex={hidden ? -1 : undefined}
             {...testId(testID && `${testID}-${o.value}`)}
             onPress={() => onChange(o.value)}
@@ -53,18 +43,15 @@ export function SegmentedControl<T extends string>({
             >
               {o.label}
             </Text>
-          </Pressable>
+          </Tap>
         );
       })}
     </View>
   );
 }
 
-/**
- * The views inside a tab ("משותף" / "הרשימה שלי"): equal halves over a hairline, the selected
- * one underlined. Lighter than the tabs above it and unlike the filter chips below it.
- */
-export function SubTabs<T extends string>({
+/** Words over a 3px line, no fill: the two views of the list and of money. */
+export function Segments<T extends string>({
   options,
   value,
   onChange,
@@ -73,25 +60,25 @@ export function SubTabs<T extends string>({
   options: { value: T; label: string; accessibilityLabel?: string }[];
   value: T;
   onChange: (value: T) => void;
-  /** Each tab gets `<testID>-<value>`. */
+  /** Each segment gets `<testID>-<value>`. */
   testID?: string;
 }) {
   return (
-    <View style={styles.subTrack} accessibilityRole="tablist">
+    <View style={styles.segments} accessibilityRole="tablist">
       {options.map((o) => {
         const selected = o.value === value;
         return (
-          <Pressable
+          <Tap
             key={o.value}
-            accessibilityRole="tab"
-            accessibilityLabel={o.accessibilityLabel}
-            aria-selected={selected}
+            role="tab"
+            label={o.accessibilityLabel}
+            state={{ selected }}
             {...testId(testID && `${testID}-${o.value}`)}
             onPress={() => onChange(o.value)}
-            style={(state: WebState) => [
-              styles.subTab,
-              selected && styles.subTabOn,
-              state.hovered && !selected && styles.switchHover,
+            style={({ hovered }) => [
+              styles.words,
+              selected && styles.wordsOn,
+              hovered && !selected && styles.hover,
             ]}
           >
             <Text
@@ -100,7 +87,7 @@ export function SubTabs<T extends string>({
             >
               {o.label}
             </Text>
-          </Pressable>
+          </Tap>
         );
       })}
     </View>
@@ -120,25 +107,26 @@ export function Switch({
   testID?: string;
 }) {
   return (
-    <Pressable
-      accessibilityRole="switch"
+    <Tap
+      role="switch"
       {...testId(testID)}
-      accessibilityLabel={label}
-      accessibilityState={{ checked: value }}
+      label={label}
+      state={{ checked: value }}
       onPress={() => onChange(!value)}
-      hitSlop={6} // 32px track, 44px target
-      style={(state: WebState) => [
-        styles.switchTrack,
-        {
-          justifyContent: value ? 'flex-end' : 'flex-start',
-          backgroundColor: value ? colors.primary : colors.line,
-        },
-        state.hovered && styles.switchHover,
-        state.focused && styles.switchFocus,
-      ]}
+      style={({ hovered }) => [styles.switchTarget, hovered && styles.hover]}
     >
-      <View style={styles.knob} />
-    </Pressable>
+      <View
+        style={[
+          styles.switchTrack,
+          {
+            justifyContent: value ? 'flex-end' : 'flex-start',
+            backgroundColor: value ? colors.primary : colors.line,
+          },
+        ]}
+      >
+        <View style={styles.knob} />
+      </View>
+    </Tap>
   );
 }
 
@@ -163,18 +151,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   selected: { backgroundColor: colors.primary },
-  subTrack: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.line },
-  subTab: {
+  segments: { flexDirection: 'row' },
+  words: {
     flex: 1,
-    minHeight: 44,
     paddingHorizontal: 8,
     alignItems: 'center',
     justifyContent: 'center',
     borderBottomWidth: 3,
     borderBottomColor: 'transparent',
-    marginBottom: -1,
   },
-  subTabOn: { borderBottomColor: colors.primary },
+  wordsOn: { borderBottomColor: colors.primary },
+  // A 44px target around the 32px track, in the track's own room.
+  switchTarget: { justifyContent: 'center', marginVertical: -6 },
   switchTrack: {
     width: 52,
     height: 32,
@@ -183,13 +171,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  switchHover: { opacity: 0.85 },
-  // Keyboard focus ring on web.
-  switchFocus: {
-    outlineColor: colors.primary,
-    outlineStyle: 'solid',
-    outlineWidth: 2,
-    outlineOffset: 2,
-  },
+  hover: { opacity: 0.85 },
   knob: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.card },
 });

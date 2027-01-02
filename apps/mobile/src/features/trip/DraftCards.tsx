@@ -72,8 +72,7 @@ function DraftCard({ draft, view }: { draft: MoneyDraft; view: TripView }) {
         <View style={styles.actions}>
           <PillButton
             label={he.drafts.fix}
-            variant="soft"
-            size="sm"
+            variant="pill"
             accessibilityLabel={`${he.drafts.fix}: ${what}, ${amount}`}
             onPress={() => {
               if (opened.current) return;
@@ -84,19 +83,13 @@ function DraftCard({ draft, view }: { draft: MoneyDraft; view: TripView }) {
           />
           <PillButton
             label={asking ? he.drafts.dropYes : he.drafts.drop}
-            variant={asking ? 'danger' : 'quiet'}
-            size="sm"
+            variant={asking ? 'danger' : 'text'}
             accessibilityLabel={`${asking ? he.drafts.dropYes : he.drafts.drop}: ${what}, ${amount}`}
             onPress={() => (asking ? dropDraft(draft.id) : setAsking(true))}
             {...testId('money-draft-drop')}
           />
           {asking && (
-            <PillButton
-              label={he.drafts.dropNo}
-              variant="quiet"
-              size="sm"
-              onPress={() => setAsking(false)}
-            />
+            <PillButton label={he.drafts.dropNo} variant="text" onPress={() => setAsking(false)} />
           )}
         </View>
       </Card>

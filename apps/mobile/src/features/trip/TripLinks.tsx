@@ -1,17 +1,18 @@
 import { meetupLinks, meetupTarget, parseMapLink } from '@yallist/domain';
 import * as Linking from 'expo-linking';
-import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
+import { Surface } from '@/components/Surface';
 import { showToast } from '@/components/Toast';
 import { he } from '@/i18n/he';
 import { startsLtr } from '@/lib/bidi';
 import { calendarUrl } from '@/lib/calendarUrl';
 import { formatShort } from '@/lib/dates';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { siteUrl } from '@/lib/tripInviteUrl';
 import { useToday } from '@/lib/useToday';
@@ -32,7 +33,7 @@ export function openLink(url: string) {
 }
 
 const openMeetup = (tripId: string) =>
-  router.push({ pathname: '/trips/[tripId]/meetup', params: { tripId } });
+  open({ pathname: '/trips/[tripId]/meetup', params: { tripId } });
 
 /** A pasted link says nothing to read: it shows as "a place on the map", as a picked point does. */
 const shownPlace = (place: string | undefined) =>
@@ -70,7 +71,7 @@ function Section({
   children: ReactNode;
 }) {
   if (!set && !organizer) return null;
-  const edit = () => router.push({ pathname: `/trips/[tripId]/${sheet}`, params: { tripId } });
+  const edit = () => open({ pathname: `/trips/[tripId]/${sheet}`, params: { tripId } });
   if (!set) {
     // Unset: one compact row, so the tab stays short.
     return (
@@ -84,8 +85,7 @@ function Section({
           <PillButton
             label={he.links.add}
             accessibilityLabel={addLabel}
-            variant="soft"
-            size="sm"
+            variant="pill"
             icon={<Icon name="plus" size={16} color={colors.primaryStrong} />}
             {...testId(`${id}-add`)}
             onPress={edit}
@@ -103,9 +103,8 @@ function Section({
           <PillButton
             label={he.links.edit}
             accessibilityLabel={editLabel}
-            variant="quiet"
-            size="sm"
-            icon={<Icon name="pencil" size={16} color={colors.inkMuted} />}
+            variant="text"
+            icon={<Icon name="pencil" size={16} color={colors.primaryStrong} />}
             {...testId(`${id}-edit`)}
             onPress={edit}
           />
@@ -129,7 +128,7 @@ function PlaceButtons({
     return (
       <PillButton
         label={he.links.openLink}
-        variant="soft"
+        variant="pill"
         {...testId(`${id}-link`)}
         onPress={() => openLink(links.link)}
       />
@@ -139,14 +138,14 @@ function PlaceButtons({
     <View style={styles.row}>
       <PillButton
         label={he.links.waze}
-        variant="soft"
+        variant="pill"
         {...testId(`${id}-waze`)}
         onPress={() => openLink(links.waze)}
         style={styles.grow}
       />
       <PillButton
         label={he.links.maps}
-        variant="soft"
+        variant="pill"
         {...testId(`${id}-maps`)}
         onPress={() => openLink(links.maps)}
         style={styles.grow}
@@ -269,7 +268,7 @@ export function CalendarButton({ trip }: { trip: Trip }) {
     <PillButton
       label={he.calendar.add}
       accessibilityLabel={he.calendar.addLabel}
-      variant="soft"
+      variant="pill"
       wide
       icon={<Icon name="calendar" size={18} color={colors.primaryStrong} />}
       {...testId('trip-calendar')}
@@ -297,7 +296,7 @@ export function AlbumSection({ trip, organizer }: { trip: Trip; organizer: boole
       {albumUrl && (
         <PillButton
           label={he.links.album}
-          variant="soft"
+          variant="pill"
           icon={<Icon name="image" size={18} color={colors.primaryStrong} />}
           {...testId('trip-album-open')}
           onPress={() => openLink(albumUrl)}
@@ -334,9 +333,8 @@ export function MeetupRow({
     return (
       <PillButton
         label={he.links.addMeetup}
-        variant="card"
-        size="sm"
-        icon={<Icon name="plus" size={16} color={colors.ink} />}
+        variant="pill"
+        icon={<Icon name="plus" size={16} color={colors.primaryStrong} />}
         {...testId('trip-bar-add-meetup')}
         onPress={() => openMeetup(trip.id)}
         style={styles.addMeetup}
@@ -365,8 +363,7 @@ export function MeetupRow({
         organizer && (
           <PillButton
             label={he.links.addPlace}
-            variant="soft"
-            size="sm"
+            variant="pill"
             {...testId('trip-bar-add-place')}
             onPress={() => openMeetup(trip.id)}
           />
@@ -429,8 +426,7 @@ function MapButton({
     <PillButton
       label={waze ? he.links.wazeShort : he.links.mapShort}
       accessibilityLabel={waze ? wazeLabel : mapLabel}
-      variant="soft"
-      size="sm"
+      variant="pill"
       {...testId(waze ? `${id}-waze` : `${id}-map`)}
       onPress={() => openLink(target.url)}
     />
@@ -465,41 +461,43 @@ function PlaceRow({
   const pin = !(useWindowDimensions().width < 360 && bare);
   return (
     // Two targets side by side: one inside the other can't be reached by screen readers.
-    <View style={bare ? styles.meetupBare : styles.meetup}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        {...testId(id)}
-        onPress={onOpen}
-        style={({ pressed }) => [styles.place, pressed && styles.pressed]}
-      >
-        {pin && <Icon name="pin" size={20} color={colors.inkMuted} />}
-        <View style={styles.placeTexts}>
-          {/* The hour is above the place, so a long name can't push it off. */}
-          <Text style={styles.text}>
-            {caption}
-            {name && hour && (
-              <>
-                {before ? ` · ${before} ` : ' · '}
-                <Text style={styles.placeText} {...testId(`${id}-time`)}>
-                  {hour}
-                </Text>
-              </>
+    <Surface on="white">
+      <View style={bare ? styles.meetupBare : styles.meetup}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          {...testId(id)}
+          onPress={onOpen}
+          style={({ pressed }) => [styles.place, pressed && styles.pressed]}
+        >
+          {pin && <Icon name="pin" size={20} color={colors.inkMuted} />}
+          <View style={styles.placeTexts}>
+            {/* The hour is above the place, so a long name can't push it off. */}
+            <Text style={styles.text}>
+              {caption}
+              {name && hour && (
+                <>
+                  {before ? ` · ${before} ` : ' · '}
+                  <Text style={styles.placeText} {...testId(`${id}-time`)}>
+                    {hour}
+                  </Text>
+                </>
+              )}
+            </Text>
+            {name ? (
+              <Text style={[styles.placeText, startsLtr(name) && styles.ltr]} numberOfLines={2}>
+                {name}
+              </Text>
+            ) : (
+              <Text style={styles.placeText} {...testId(`${id}-time`)}>
+                {hour}
+              </Text>
             )}
-          </Text>
-          {name ? (
-            <Text style={[styles.placeText, startsLtr(name) && styles.ltr]} numberOfLines={2}>
-              {name}
-            </Text>
-          ) : (
-            <Text style={styles.placeText} {...testId(`${id}-time`)}>
-              {hour}
-            </Text>
-          )}
-        </View>
-      </Pressable>
-      {children}
-    </View>
+          </View>
+        </Pressable>
+        {children}
+      </View>
+    </Surface>
   );
 }
 

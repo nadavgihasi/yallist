@@ -58,9 +58,8 @@ export function RunParts({
           />
           <PillButton
             label={he.shop.finish.removePart}
-            variant="quiet"
-            size="sm"
-            icon={<Icon name="trash" size={16} color={colors.inkMuted} />}
+            variant="text"
+            icon={<Icon name="trash" size={16} color={colors.primaryStrong} />}
             onPress={() => onChange(parts.filter((_, j) => j !== i))}
           />
         </View>
@@ -69,7 +68,7 @@ export function RunParts({
         {parts.length < MAX_PARTS && (
           <PillButton
             label={he.shop.finish.addPart}
-            variant="soft"
+            variant="pill"
             wide
             icon={<Icon name="plus" size={18} color={colors.primaryStrong} />}
             onPress={() => onChange([...parts, newPart(view.activeIds)])}

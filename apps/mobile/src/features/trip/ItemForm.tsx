@@ -14,6 +14,7 @@ import {
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Tap } from '@/components/Tap';
 import { CatalogPicker } from '@/components/CatalogPicker';
 import { ChipGroup, FilterChip } from '@/components/Chips';
 import { SegmentedControl, Switch } from '@/components/Controls';
@@ -220,6 +221,7 @@ export function ItemForm({
       onClose={onClose}
       footer={
         <PillButton
+          once
           label={item ? he.editItem.save : he.addItem.cta(save.item.name, list)}
           {...testId('item-form-save')}
           size="lg"
@@ -279,16 +281,14 @@ export function ItemForm({
               {onOpen && !isPending(duplicate.id) && (
                 <PillButton
                   label={he.addItem.openExisting}
-                  size="sm"
-                  variant="quiet"
+                  variant="text"
                   onPress={() => onOpen(duplicate.id)}
                   {...testId('item-form-open-existing')}
                 />
               )}
               <PillButton
                 label={he.addItem.addAnyway}
-                size="sm"
-                variant="quiet"
+                variant="text"
                 onPress={() => submit(true)}
                 {...testId('item-form-add-anyway')}
               />
@@ -332,16 +332,16 @@ export function ItemForm({
               const selected = k === shown.kind;
               const [label, hint] = he.addItem.kinds[k];
               return (
-                <Pressable
+                <Tap
                   key={k}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: selected }}
+                  role="radio"
+                  state={{ checked: selected }}
                   onPress={() => chooseKind(k)}
                   style={[styles.kind, selected && styles.kindOn]}
                 >
                   <Text style={styles.kindLabel}>{label}</Text>
                   <Text style={styles.kindHint}>{hint}</Text>
-                </Pressable>
+                </Tap>
               );
             })}
           </View>

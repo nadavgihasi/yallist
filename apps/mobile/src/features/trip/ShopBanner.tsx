@@ -1,5 +1,4 @@
 import { runSummary } from '@yallist/domain';
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
@@ -7,6 +6,7 @@ import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { he } from '@/i18n/he';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { useFinishWaiting } from '@/state/trips';
 import type { TripData } from '@/state/types';
@@ -34,7 +34,7 @@ export function ShopBanner({ data, view, me }: { data: TripData; view: TripView;
         <Pressable
           accessibilityRole="button"
           {...testId('shop-open')}
-          onPress={() => router.push({ pathname: '/trips/[tripId]/shop', params: { tripId } })}
+          onPress={() => open({ pathname: '/trips/[tripId]/shop', params: { tripId } })}
           style={styles.mine}
         >
           <Icon name="cart" color={colors.onPrimary} />
@@ -49,12 +49,10 @@ export function ShopBanner({ data, view, me }: { data: TripData; view: TripView;
         view.runEligible.length > 0 && (
           <PillButton
             label={he.shop.start}
-            variant="soft"
+            variant="pill"
             icon={<Icon name="cart" size={18} color={colors.primaryStrong} />}
             {...testId('shop-start')}
-            onPress={() =>
-              router.push({ pathname: '/trips/[tripId]/shop/start', params: { tripId } })
-            }
+            onPress={() => open({ pathname: '/trips/[tripId]/shop/start', params: { tripId } })}
             style={styles.start}
           />
         )

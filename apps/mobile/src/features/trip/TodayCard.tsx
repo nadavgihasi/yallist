@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
@@ -6,6 +5,7 @@ import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { andMore, he, peopleNames } from '@/i18n/he';
 import { isolate, startsLtr } from '@/lib/bidi';
+import { open } from '@/lib/open';
 import { canSharePicture } from '@/lib/sharePicture';
 import { testId } from '@/lib/testId';
 import { useTripAction } from '@/state/trips';
@@ -13,7 +13,7 @@ import type { TripData } from '@/state/types';
 import { colors, space, type } from '@/theme';
 
 import type { TripView } from './derive';
-import { Check, pressedState, toggleCooking } from './MealRow';
+import { Check, toggleCooking } from './MealRow';
 import { NameLine, RideRow, rowStyles } from './PlanRows';
 import { PictureButton } from './PictureButton';
 import type { Today } from './today';
@@ -42,7 +42,7 @@ export function TodayCard({
 }) {
   const tripId = data.trip.id;
   const act = useTripAction(tripId);
-  const openMenu = () => router.push({ pathname: '/trips/[tripId]/meals', params: { tripId } });
+  const openMenu = () => open({ pathname: '/trips/[tripId]/meals', params: { tripId } });
   const title = he.today.title(today.weekday);
   const { ride, meals } = today;
 
@@ -156,9 +156,8 @@ export function TodayCard({
                 <PillButton
                   label={he.meals.cook}
                   accessibilityLabel={he.meals.cookLabel(meal.name)}
-                  {...pressedState(mine)}
-                  variant={mine ? 'solid' : 'soft'}
-                  size="sm"
+                  state={{ pressed: mine }}
+                  variant={mine ? 'solid' : 'pill'}
                   icon={mine ? <Check /> : undefined}
                   onPress={() => act(toggleCooking(meal, view.me))}
                   {...testId(`today-cook-${meal.id}`)}
@@ -173,10 +172,9 @@ export function TodayCard({
             <PillButton
               label={he.links.add}
               accessibilityLabel={he.meals.addLabel}
-              variant="soft"
-              size="sm"
+              variant="pill"
               onPress={() =>
-                router.push({
+                open({
                   pathname: '/trips/[tripId]/meals/new',
                   params: { tripId, ...today.addTo },
                 })

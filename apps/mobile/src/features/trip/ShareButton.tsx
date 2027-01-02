@@ -1,5 +1,6 @@
-import { Pressable, type PressableStateCallbackType, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { Tap } from '@/components/Tap';
 import { Icon } from '@/components/Icon';
 import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
@@ -18,20 +19,14 @@ export function ShareButton({
   onTint?: boolean;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
+    <Tap
+      label={label}
       {...testId(id)}
       onPress={() => shareToWhatsApp(message)}
-      style={(state: PressableStateCallbackType & { focused?: boolean }) => [
-        styles.share,
-        onTint && styles.onTint,
-        state.pressed && styles.pressed,
-        state.focused && styles.focus,
-      ]}
+      style={(state) => [styles.share, onTint && styles.onTint, state.pressed && styles.pressed]}
     >
       <Icon name="share" size={20} color={colors.primaryStrong} />
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -46,5 +41,4 @@ const styles = StyleSheet.create({
   },
   onTint: { backgroundColor: colors.card },
   pressed: { opacity: 0.75 },
-  focus: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: colors.primary },
 });

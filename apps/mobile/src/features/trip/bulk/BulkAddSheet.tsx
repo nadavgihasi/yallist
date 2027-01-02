@@ -85,6 +85,7 @@ export function BulkAddSheet({
             </Text>
           )}
           <PillButton
+            once
             label={he.bulk.cta(summary.add)}
             {...testId('bulk-save')}
             size="lg"

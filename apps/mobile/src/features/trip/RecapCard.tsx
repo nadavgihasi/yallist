@@ -1,5 +1,4 @@
 import { formatShekel } from '@yallist/domain';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -9,6 +8,7 @@ import { Card } from '@/components/ListGroup';
 import { PillButton } from '@/components/PillButton';
 import { andMore, fitNames, he, missingNames, openTransfers, peopleNames } from '@/i18n/he';
 import { rtl, startsLtr } from '@/lib/bidi';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { siteUrl } from '@/lib/tripInviteUrl';
 import type { TripData } from '@/state/types';
@@ -63,7 +63,7 @@ export function RecapCard({
         </View>
         <View style={styles.body}>
           {people && <People tripId={tripId} view={view} people={people} />}
-          <PictureButton tripId={tripId} id="recap-picture" variant="soft" />
+          <PictureButton tripId={tripId} id="recap-picture" variant="pill" />
           {took.length > 0 && (
             <View style={styles.block}>
               <Text style={styles.heading} accessibilityRole="header">
@@ -104,7 +104,7 @@ export function RecapCard({
           {album === 'open' && albumUrl && (
             <PillButton
               label={he.links.album}
-              variant="soft"
+              variant="pill"
               size="lg"
               icon={<Icon name="image" size={20} color={colors.primaryStrong} />}
               onPress={() => openLink(albumUrl)}
@@ -116,12 +116,9 @@ export function RecapCard({
               <Text style={styles.caption}>{he.links.albumEmpty}</Text>
               <PillButton
                 label={he.links.addAlbum}
-                variant="soft"
-                size="sm"
+                variant="pill"
                 icon={<Icon name="plus" size={16} color={colors.primaryStrong} />}
-                onPress={() =>
-                  router.push({ pathname: '/trips/[tripId]/album', params: { tripId } })
-                }
+                onPress={() => open({ pathname: '/trips/[tripId]/album', params: { tripId } })}
                 style={styles.start}
                 {...testId('trip-recap-add-album')}
               />
@@ -132,7 +129,7 @@ export function RecapCard({
               label={he.meals.open}
               id="trip-recap-menu"
               quiet
-              onPress={() => router.push({ pathname: '/trips/[tripId]/meals', params: { tripId } })}
+              onPress={() => open({ pathname: '/trips/[tripId]/meals', params: { tripId } })}
             />
           )}
         </View>

@@ -180,7 +180,7 @@ export const isRTL = true;
 /** react-native-web resolves start/end styles from the nearest `dir`, not from `<html dir>`. */
 export const webDir = (Platform.OS === 'web' ? { dir: isRTL ? 'rtl' : 'ltr' } : {}) as object;
 
-/** Only what floats has a shadow: the floating button and the toast. Cards stay flat. */
+/** Only what floats has a shadow: the toast. Cards stay flat. */
 export const shadow = {
   float: { boxShadow: '0 8px 24px rgba(69,40,196,0.28)' },
 } as const;

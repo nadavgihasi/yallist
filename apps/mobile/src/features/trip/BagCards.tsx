@@ -1,5 +1,4 @@
 import { bagSuggestions, broughtNotInBag, type BagItem, type BagSuggestion } from '@yallist/domain';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -10,6 +9,7 @@ import { showToast } from '@/components/Toast';
 import { bagLine, he, joinNames } from '@/i18n/he';
 import { rtl } from '@/lib/bidi';
 import { countdown } from '@/lib/dates';
+import { open } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { useDismissed } from '@/lib/useDismissed';
 import { useToday } from '@/lib/useToday';
@@ -110,7 +110,7 @@ function BagLine({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={he.bag.offerLabel(text, joinNames(offers.map((o) => rtl(o.item.name))))}
-        onPress={() => router.push({ pathname: '/trips/[tripId]/bag', params: { tripId } })}
+        onPress={() => open({ pathname: '/trips/[tripId]/bag', params: { tripId } })}
         style={({ pressed }) => [styles.noteBody, pressed && styles.pressed]}
         {...testId('bag-offer-choose')}
       >
@@ -120,7 +120,6 @@ function BagLine({
       </Pressable>
       <PillButton
         label={he.bag.offerAll}
-        size="sm"
         onPress={() => take(offers)}
         {...testId('bag-offer-all')}
       />
@@ -187,7 +186,7 @@ function AddBrought({
           }
           {...testId('bag-end-save')}
         />
-        <PillButton label={he.bag.endLater} variant="card" onPress={dismiss} />
+        <PillButton label={he.bag.endLater} variant="pill" onPress={dismiss} />
       </View>
     </View>
   );

@@ -357,7 +357,7 @@ export function ListTab({
       {adds && (
         <PillButton
           label={he.trip.addCategory}
-          variant="card"
+          variant="pill"
           icon={<Icon name="plus" size={18} color={colors.ink} />}
           onPress={() =>
             router.push({ pathname: '/trips/[tripId]/categories/new', params: { tripId, list } })

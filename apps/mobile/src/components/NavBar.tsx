@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -12,7 +11,8 @@ import Animated, { Easing, useAnimatedStyle, withTiming } from 'react-native-rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
-import { testId } from '@/lib/testId';
+import { Tap } from './Tap';
+
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { colors, fonts, motion } from '@/theme';
 
@@ -150,13 +150,13 @@ function PlaceTab<T extends string>({
   textStyle?: TextStyle;
 }) {
   return (
-    <Pressable
-      accessibilityRole="tab"
-      aria-selected={on}
-      accessibilityLabel={place.spoken ?? place.label}
+    <Tap
+      role="tab"
+      state={{ selected: on }}
+      label={place.spoken ?? place.label}
       onPress={onPress}
       style={({ pressed }) => [style, pressed && styles.pressed]}
-      {...testId(`trip-tab-${place.id}`)}
+      testID={`trip-tab-${place.id}`}
     >
       <Text
         maxFontSizeMultiplier={1.15}
@@ -166,7 +166,7 @@ function PlaceTab<T extends string>({
         {place.label}
         {!!place.count && <Text style={styles.count}> {place.count}</Text>}
       </Text>
-    </Pressable>
+    </Tap>
   );
 }
 

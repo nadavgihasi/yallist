@@ -1,6 +1,7 @@
 import { formatShekel, MAX_WEIGHT } from '@yallist/domain';
-import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { Tap } from '@/components/Tap';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { he } from '@/i18n/he';
@@ -120,22 +121,21 @@ function Step({
   testID: string;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+    <Tap
+      label={label}
+      state={{ disabled }}
       onPress={onPress}
-      hitSlop={4}
       style={({ pressed }) => [
-        styles.step,
+        styles.stepTarget,
         disabled && { opacity: 0.4 },
         pressed && { opacity: 0.75 },
       ]}
       {...testId(testID)}
     >
-      <Icon name={icon} size={18} color={colors.primaryStrong} />
-    </Pressable>
+      <View style={styles.step}>
+        <Icon name={icon} size={18} color={colors.primaryStrong} />
+      </View>
+    </Tap>
   );
 }
 
@@ -176,6 +176,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.primaryTint,
   },
+  // A 44px target around the 40px circle, without making the stepper any bigger.
+  stepTarget: { margin: -2, alignItems: 'center', justifyContent: 'center' },
   step: {
     width: 40,
     height: 40,

@@ -107,8 +107,7 @@ export function CatalogPicker({
       {(hidden > 0 || all) && (
         <PillButton
           label={all ? he.catalog.fewerCategories : he.catalog.moreCategories(hidden)}
-          variant="quiet"
-          size="sm"
+          variant="text"
           onPress={() => setAll(!all)}
           style={styles.toggle}
         />
@@ -126,8 +125,7 @@ export function CatalogPicker({
           {items.length > shown && (
             <PillButton
               label={he.catalog.more(items.length - shown)}
-              variant="quiet"
-              size="sm"
+              variant="text"
               onPress={() => setShown(shown + PAGE)}
             />
           )}

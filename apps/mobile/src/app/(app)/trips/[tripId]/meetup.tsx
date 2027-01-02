@@ -63,6 +63,7 @@ function Form({ trip }: { trip: TripData['trip'] }) {
       onClose={close}
       footer={
         <PillButton
+          once
           label={he.links.save}
           size="lg"
           wide
@@ -88,8 +89,7 @@ function Form({ trip }: { trip: TripData['trip'] }) {
           {time && (
             <PillButton
               label={he.links.clearMeetupTime}
-              variant="quiet"
-              size="sm"
+              variant="text"
               onPress={() => setTime(null)}
               style={styles.clear}
               {...testId('trip-meetup-time-clear')}
