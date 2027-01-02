@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: radius.input,
   },
-  mine: { ...type.itemTitle, color: colors.brandStrong },
-  mineCaption: { fontFamily: type.itemTitle.fontFamily, color: colors.brandStrong },
+  mine: { ...type.row, color: colors.brandStrong },
+  mineCaption: { fontFamily: type.row.fontFamily, color: colors.brandStrong },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[1] },
 });

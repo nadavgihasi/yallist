@@ -528,12 +528,12 @@ export function ExpenseForm({
 }
 
 const styles = StyleSheet.create({
-  left: { ...type.itemTitle, color: colors.inkMuted },
+  left: { ...type.row, color: colors.inkMuted },
   done: { color: colors.primaryStrong },
   over: { color: colors.brandStrong },
   error: { ...type.caption, color: colors.brandStrong },
   sumRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginTop: -space[2] },
-  sumTotal: { ...type.itemTitle, color: colors.primaryStrong },
+  sumTotal: { ...type.row, color: colors.primaryStrong },
   whatInput: { minHeight: 56, borderRadius: 20, paddingHorizontal: 18 },
   field: { gap: 10 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },

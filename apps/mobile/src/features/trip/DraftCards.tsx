@@ -116,7 +116,7 @@ export function DraftReason({ runOver = false }: { runOver?: boolean }) {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', gap: space[3] },
   text: { flex: 1, gap: 2 },
-  title: { ...type.itemTitle, color: colors.ink },
+  title: { ...type.row, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
   ask: { ...type.caption, color: colors.brandStrong },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },

@@ -57,6 +57,6 @@ const styles = StyleSheet.create({
   texts: { gap: space[2], flexShrink: 1 },
   on: { borderColor: colors.primary, backgroundColor: colors.primaryTint },
   pressed: { opacity: 0.75 },
-  name: { ...type.itemTitle, color: colors.ink },
+  name: { ...type.row, color: colors.ink },
   meta: { ...type.caption, color: colors.inkMuted },
 });

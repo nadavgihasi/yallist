@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
   who: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[1], maxWidth: '100%' },
   from: { maxWidth: '100%' },
   list: { flexDirection: 'row', gap: space[1], maxWidth: '100%' },
-  names: { ...type.itemTitle, color: colors.ink },
+  names: { ...type.row, color: colors.ink },
   cut: { flexShrink: 1, minWidth: 0 },
   more: { flexShrink: 0 },
   ltr: { writingDirection: 'ltr' },

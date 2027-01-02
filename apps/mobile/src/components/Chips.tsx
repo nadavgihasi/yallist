@@ -31,7 +31,7 @@ export function FilterChip({
       style={[styles.chip, styles.filter, selected && styles.filterOn]}
       {...testId(testID)}
     >
-      <Text style={[type.buttonSm, { color }]}>{label}</Text>
+      <Text style={[type.action, { color }]}>{label}</Text>
       {count !== undefined && (
         <Text style={[styles.count, { color: selected ? colors.onPrimary : colors.inkMuted }]}>
           {count}
@@ -75,11 +75,11 @@ export function PersonChip({
       {...testId(testID)}
     >
       <Avatar person={person} ring={false} dimmed={!selected} />
-      <Text style={[type.buttonSm, styles.personName, { color }]} numberOfLines={1}>
+      <Text style={[type.action, styles.personName, { color }]} numberOfLines={1}>
         {name}
       </Text>
-      {mark !== undefined && <Text style={[type.buttonSm, styles.mark, { color }]}>{mark}</Text>}
-      {count !== undefined && <Text style={[type.buttonSm, { color }]}>({count})</Text>}
+      {mark !== undefined && <Text style={[type.action, styles.mark, { color }]}>{mark}</Text>}
+      {count !== undefined && <Text style={[type.action, { color }]}>({count})</Text>}
       {selected && <Icon name="check" size={16} color={colors.onPrimary} strokeWidth={3} />}
     </Pressable>
   );
@@ -114,16 +114,16 @@ export function SuggestionChip({
       style={[styles.chip, styles.suggestion, tail !== undefined && styles.tailed]}
       {...testId(testID)}
     >
-      {icon ?? (plus && <Text style={[type.buttonSm, styles.plus]}>+</Text>)}
+      {icon ?? (plus && <Text style={[type.action, styles.plus]}>+</Text>)}
       <Text
-        style={[type.buttonSm, styles.suggestionLabel, tail !== undefined && styles.lead]}
+        style={[type.action, styles.suggestionLabel, tail !== undefined && styles.lead]}
         numberOfLines={1}
       >
         {label}
       </Text>
       {tail !== undefined && (
         <Text
-          style={[type.buttonSm, styles.suggestionLabel, startsLtr(tail) && styles.ltr]}
+          style={[type.action, styles.suggestionLabel, startsLtr(tail) && styles.ltr]}
           numberOfLines={1}
         >
           {tail}

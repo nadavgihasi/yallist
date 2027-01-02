@@ -164,9 +164,9 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   // Content-wide texts, so an English name stays on the start side.
   who: { flex: 1, minWidth: 0, gap: 2, alignItems: 'flex-start' },
-  name: { ...type.itemTitle, color: colors.ink, maxWidth: '100%' },
+  name: { ...type.row, color: colors.ink, maxWidth: '100%' },
   caption: { ...type.caption, color: colors.inkMuted },
-  amount: { ...type.itemTitle, color: colors.brandStrong },
+  amount: { ...type.row, color: colors.brandStrong },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   other: { gap: space[3] },
 });

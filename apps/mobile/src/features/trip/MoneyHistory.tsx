@@ -170,9 +170,9 @@ const styles = StyleSheet.create({
   },
   icon: { paddingTop: 1 },
   text: { flex: 1, gap: 2 },
-  title: { ...type.itemTitle, color: colors.ink, writingDirection: 'rtl' },
+  title: { ...type.row, color: colors.ink, writingDirection: 'rtl' },
   amounts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space[2] },
-  amount: { ...type.itemTitle, color: colors.ink, fontVariant: ['tabular-nums'] },
+  amount: { ...type.row, color: colors.ink, fontVariant: ['tabular-nums'] },
   gone: { fontFamily: fonts.regular, color: colors.inkMuted },
   caption: { ...type.caption, color: colors.inkMuted },
   // Kept on rows that open nothing, so the text lines up.

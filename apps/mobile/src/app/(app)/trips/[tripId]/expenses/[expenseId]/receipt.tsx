@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.screen,
     minHeight: 56,
   },
-  barTitle: { ...type.itemTitle, flex: 1, color: colors.onPrimary },
+  barTitle: { ...type.row, flex: 1, color: colors.onPrimary },
   close: {
     width: space.touch,
     height: space.touch,

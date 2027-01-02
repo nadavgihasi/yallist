@@ -148,13 +148,13 @@ export function ReceiptsCard({
 const styles = StyleSheet.create({
   // As a category card's header, with nothing beside the title.
   header: { justifyContent: 'center', minHeight: 36 },
-  title: { ...type.itemTitle, color: colors.ink },
+  title: { ...type.row, color: colors.ink },
   receipt: { gap: space[3] },
   // Indented, so where one run ends and the next starts is clear.
   items: { gap: space[3], paddingStart: space[5] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   main: { flex: 1, minWidth: 0, gap: space[1], justifyContent: 'center', minHeight: space.touch },
-  name: { ...type.itemTitle, color: colors.ink },
+  name: { ...type.row, color: colors.ink },
   sub: { ...type.caption, color: colors.inkMuted },
   toggle: {
     width: space.touch,

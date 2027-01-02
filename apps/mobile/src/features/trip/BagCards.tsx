@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
   texts: { flex: 1, gap: 2 },
-  title: { ...type.itemTitle, color: colors.ink },
+  title: { ...type.row, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
   inner: {
     borderRadius: 16,

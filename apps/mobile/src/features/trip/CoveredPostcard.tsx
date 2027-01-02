@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[2],
     backgroundColor: colors.illustration.sun,
   },
-  title: { ...type.sectionTitle, color: colors.ink, flex: 1 },
+  title: { ...type.section, color: colors.ink, flex: 1 },
   stamp: {
     width: STAMP,
     height: STAMP,

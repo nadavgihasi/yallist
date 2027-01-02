@@ -30,7 +30,7 @@ export function Sheet({
   children,
   footer,
   top = 64,
-  titleSize = type.sectionTitle.fontSize,
+  titleSize = type.section.fontSize,
   gap = 20,
   titleRef,
 }: {
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   titles: { flex: 1, gap: 4 },
-  title: { fontFamily: type.sectionTitle.fontFamily, color: colors.ink },
+  title: { fontFamily: type.section.fontFamily, color: colors.ink },
   subtitle: { ...type.caption, color: colors.inkMuted },
   close: {
     width: 44,

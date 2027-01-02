@@ -78,8 +78,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   leaving: { backgroundColor: colors.illustration.sky },
   texts: { flex: 1, minWidth: 0 },
-  title: { ...type.itemTitle, color: colors.primaryStrong },
-  leavingTitle: { ...type.itemTitle, color: colors.ink },
+  title: { ...type.row, color: colors.primaryStrong },
+  leavingTitle: { ...type.row, color: colors.ink },
   // As wide as its text, so an English place also sits at the row's start.
   place: { ...type.caption, color: colors.ink, alignSelf: 'flex-start', maxWidth: '100%' },
   ltr: { writingDirection: 'ltr' },

@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   },
   texts: { flex: 1, gap: space[1] },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  title: { ...type.buttonSm, color: colors.primaryStrong, flex: 1 },
+  title: { ...type.action, color: colors.primaryStrong, flex: 1 },
   // A 44px target that doesn't make the title's row taller, at the card's corner.
   close: {
     width: space.touch,

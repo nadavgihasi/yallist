@@ -392,7 +392,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  h1: { ...type.pageTitle, color: colors.ink },
+  h1: { ...type.headline, color: colors.ink },
   // Phone and tablet: short enough that the form starts in view, the name field right under it.
   cover: { height: 150, borderRadius: radius.card },
   coverLabel: {
@@ -407,12 +407,12 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(26,24,51,0.6)',
     gap: 2,
   },
-  coverName: { ...type.sectionTitle, color: colors.onPrimary },
+  coverName: { ...type.section, color: colors.onPrimary },
   coverDates: { ...type.caption, color: colors.onPrimary },
   section: { gap: space[3] },
   sectionHead: { gap: space[1] },
-  h2: { ...type.itemTitle, color: colors.ink },
-  h3: { ...type.itemTitle, color: colors.ink },
+  h2: { ...type.row, color: colors.ink },
+  h3: { ...type.row, color: colors.ink },
   hint: { ...type.caption, color: colors.inkMuted },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   // Strict two columns, so a lone last tile stays half width (NewTripV2 grid). Any wider and the
@@ -423,6 +423,6 @@ const styles = StyleSheet.create({
   lastMeetup: { alignSelf: 'flex-start', maxWidth: '100%' },
   dates: { flexDirection: 'row', gap: space[2] },
   previewLine: { ...type.body, color: colors.ink },
-  strong: { fontFamily: type.itemTitle.fontFamily },
+  strong: { fontFamily: type.row.fontFamily },
   ctaWrap: { position: 'absolute', start: space.screen, end: space.screen },
 });

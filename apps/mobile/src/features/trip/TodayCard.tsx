@@ -200,6 +200,6 @@ const styles = StyleSheet.create({
   picture: { paddingHorizontal: space[4] },
   meal: { flex: 1, minWidth: 0, minHeight: space.touch, justifyContent: 'center' },
   // As on the line at a glance: ink for what's missing, orange for what's mine.
-  ask: { fontFamily: type.itemTitle.fontFamily, color: colors.ink },
-  mine: { fontFamily: type.itemTitle.fontFamily, color: colors.brandStrong },
+  ask: { fontFamily: type.row.fontFamily, color: colors.ink },
+  mine: { fontFamily: type.row.fontFamily, color: colors.brandStrong },
 });

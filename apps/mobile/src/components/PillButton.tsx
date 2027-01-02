@@ -24,9 +24,9 @@ const VARIANTS: Record<Variant, { bg: string; fg: string }> = {
 
 /** sm/md = `size-button-sm` (sm is tighter, for row chips), lg = `size-button-lg`. */
 const SIZES = {
-  sm: { height: sizes.buttonSm, padding: 16, text: type.buttonSm },
-  md: { height: sizes.buttonSm, padding: 20, text: type.buttonSm },
-  lg: { height: sizes.buttonLg, padding: 26, text: type.buttonLg },
+  sm: { height: sizes.buttonSm, padding: 16, text: type.action },
+  md: { height: sizes.buttonSm, padding: 20, text: type.action },
+  lg: { height: sizes.button, padding: 26, text: type.button },
 } as const;
 
 export function PillButton({

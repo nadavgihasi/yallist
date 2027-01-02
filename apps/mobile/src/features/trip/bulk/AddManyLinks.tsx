@@ -96,5 +96,5 @@ const styles = StyleSheet.create({
     gap: space[2],
     alignSelf: 'flex-start',
   },
-  label: { ...type.buttonSm, color: colors.primaryStrong },
+  label: { ...type.action, color: colors.primaryStrong },
 });

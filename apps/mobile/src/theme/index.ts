@@ -26,6 +26,8 @@ export const colors = {
   brandStrong: '#B8370B',
   /** Money someone gets back (a balance the group owes them): teal, the category accent. */
   owed: '#0A7C76',
+  /** The drawn top of a screen: the night ground, and the sun, lit tent and water drawn on it. */
+  scene: { night: '#1F1752', sun: '#FAE4A4', tent: '#F7D15C', water: '#2F45C0' },
   /** Empty-state and cover illustrations only. */
   illustration: {
     sky: '#F4BA7E',
@@ -57,11 +59,12 @@ const accentAt = (index: number) => accents[index % accents.length]!;
 export const categoryAccent = (color: number | undefined, index: number) =>
   accentAt(color ?? index);
 
-/** Rubik at 400, 700 and 800 (`@expo-google-fonts/rubik`). */
+/** Rubik at 400, 700, 800 and 900 (`@expo-google-fonts/rubik`). */
 export const fonts = {
   regular: 'Rubik_400Regular',
   bold: 'Rubik_700Bold',
   extraBold: 'Rubik_800ExtraBold',
+  black: 'Rubik_900Black',
 } as const;
 
 /**
@@ -69,18 +72,35 @@ export const fonts = {
  * web synthesize bold and Android fall back to the system font.
  */
 export const type = {
-  pageTitle: { fontFamily: fonts.extraBold, fontSize: 34, lineHeight: 40, letterSpacing: -0.34 },
-  sectionTitle: { fontFamily: fonts.extraBold, fontSize: 24, lineHeight: 30 },
-  body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24 },
-  itemTitle: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22 },
+  headline: { fontFamily: fonts.black, fontSize: 29, lineHeight: 34, letterSpacing: -0.29 },
+  /** A trip's name over its scene, smaller the longer it is. */
+  tripTitle: {
+    lg: { fontFamily: fonts.black, fontSize: 36, lineHeight: 38, letterSpacing: -0.36 },
+    md: { fontFamily: fonts.black, fontSize: 27, lineHeight: 31, letterSpacing: -0.27 },
+    sm: { fontFamily: fonts.black, fontSize: 22, lineHeight: 26, letterSpacing: -0.22 },
+  },
+  /** The lead of the wide panel. */
+  wideLead: {
+    lg: { fontFamily: fonts.black, fontSize: 48, lineHeight: 54, letterSpacing: -1 },
+    sm: { fontFamily: fonts.black, fontSize: 36, lineHeight: 38, letterSpacing: -1 },
+  },
+  /** The item to take. */
+  nextStep: { fontFamily: fonts.extraBold, fontSize: 20, lineHeight: 25 },
+  /** A heading over rows; `sectionSm` on the lists. */
+  section: { fontFamily: fonts.extraBold, fontSize: 18, lineHeight: 24 },
+  sectionSm: { fontFamily: fonts.extraBold, fontSize: 16, lineHeight: 22 },
+  body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22 },
+  /** Names. */
+  row: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 22 },
   caption: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
   /** The small bold heading of a group of rows ("בישול ועל האש"). */
   label: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, letterSpacing: 0.2 },
   stepNumber: { fontFamily: fonts.extraBold, fontSize: 19, lineHeight: 24 },
-  buttonLg: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 24 },
-  buttonSm: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 },
+  button: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 24 },
+  /** Pills and text actions. */
+  action: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 22 },
   /** App addition: the money total. */
-  bigNumber: { fontFamily: fonts.extraBold, fontSize: 56, lineHeight: 60 },
+  bigNumber: { fontFamily: fonts.black, fontSize: 52, lineHeight: 58 },
   /** Countdowns and stats; tabular digits so counts don't shift as they change (Rubik has `tnum`). */
   stat: {
     fontFamily: fonts.extraBold,
@@ -88,7 +108,7 @@ export const type = {
     lineHeight: 32,
     fontVariant: ['tabular-nums'],
   },
-} satisfies Record<string, TextStyle>;
+} satisfies Record<string, TextStyle | Record<string, TextStyle>>;
 
 export const space = {
   1: 4,
@@ -98,7 +118,7 @@ export const space = {
   5: 20,
   6: 24,
   /** Screen side padding. */
-  screen: 16,
+  screen: 20,
   /** Minimum touch target. */
   touch: 44,
 } as const;
@@ -109,7 +129,7 @@ export const layout = {
 } as const;
 
 export const radius = {
-  card: 20,
+  card: 24,
   input: 14,
   pill: 999,
   /** The icon tile: 22.5% of its size. */
@@ -121,7 +141,7 @@ export const size = {
   /** Kept until every avatar uses `avatarSize`. */
   avatar: 44,
   buttonSm: 44,
-  buttonLg: 56,
+  button: 52,
   /** `status` is the row check (`StatusRing`). */
   ring: { status: 28 },
   /** A 4:3 crop of a scene, or a state spot. */
@@ -140,6 +160,8 @@ export const motion = {
   base: 250,
   slow: 400,
   celebrate: 1200,
+  /** The sun moving to its place over the scene. */
+  sun: 600,
   easing: { out: [0.2, 0, 0, 1] },
 } as const;
 

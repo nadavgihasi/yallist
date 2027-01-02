@@ -144,6 +144,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ground,
   },
   chipOn: { backgroundColor: colors.primary },
-  label: { ...type.buttonSm, color: colors.ink },
+  label: { ...type.action, color: colors.ink },
   labelOn: { color: colors.onPrimary },
 });

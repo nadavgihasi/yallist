@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     gap: space[2],
     flexWrap: 'wrap',
   },
-  startsTitle: { ...type.itemTitle, color: colors.ink },
+  startsTitle: { ...type.row, color: colors.ink },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   // Two equal columns at any width; a lone last tile would stretch, but there are four.
   halfTile: { flexBasis: '40%', flexGrow: 1 },
@@ -238,10 +238,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: space[4],
   },
-  h1: { ...type.pageTitle, color: colors.ink, flexShrink: 1 },
+  h1: { ...type.headline, color: colors.ink, flexShrink: 1 },
   h2: {
     ...type.caption,
-    fontFamily: type.itemTitle.fontFamily,
+    fontFamily: type.row.fontFamily,
     color: colors.inkMuted,
     marginTop: space[2],
   },
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   // Tall enough that the `slice` crop keeps the tent in view at any card width.
   illustration: { aspectRatio: 390 / 240 },
   illustratedBody: { padding: space[5], gap: space[3] },
-  cardTitle: { ...type.sectionTitle, color: colors.ink },
+  cardTitle: { ...type.section, color: colors.ink },
   step: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   stepNum: {
     width: size.step,
@@ -263,5 +263,5 @@ const styles = StyleSheet.create({
   },
   stepNumText: { ...type.stepNumber, color: colors.primary },
   stepTexts: { flex: 1, gap: space[1] },
-  stepTitle: { ...type.itemTitle, color: colors.ink },
+  stepTitle: { ...type.row, color: colors.ink },
 });

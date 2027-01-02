@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
   titles: { flex: 1, gap: space[1] },
-  title: { ...type.pageTitle, color: colors.ink },
+  title: { ...type.headline, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
   body: { ...type.body, color: colors.ink },
   round: {
@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brand },
-  cartCount: { ...type.itemTitle, color: colors.ink },
+  cartCount: { ...type.row, color: colors.ink },
   bar: { marginTop: 6, marginBottom: space[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 52 },
   check: {
@@ -345,11 +345,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkOn: { backgroundColor: colors.brand, borderColor: colors.brand },
-  name: { ...type.itemTitle, fontSize: 17, lineHeight: 24, color: colors.ink, flex: 1 },
+  name: { ...type.row, fontSize: 17, lineHeight: 24, color: colors.ink, flex: 1 },
   nameOn: { color: colors.inkMuted },
   // A name in English next to its amount still reads right to left (`buyItemText`).
   rtl: { writingDirection: 'rtl' },
-  forgotTitle: { ...type.caption, fontFamily: type.itemTitle.fontFamily, color: colors.inkMuted },
+  forgotTitle: { ...type.caption, fontFamily: type.row.fontFamily, color: colors.inkMuted },
   forgotRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   forgotInput: {
     flex: 1,

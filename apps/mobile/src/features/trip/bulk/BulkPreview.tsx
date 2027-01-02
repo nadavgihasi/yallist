@@ -58,8 +58,8 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 44 },
-  name: { ...type.itemTitle, color: colors.ink },
+  name: { ...type.row, color: colors.ink },
   skipped: { color: colors.inkFaint, textDecorationLine: 'line-through' },
   caption: { ...type.caption, color: colors.inkMuted },
-  status: { ...type.caption, fontFamily: type.itemTitle.fontFamily, color: colors.brandStrong },
+  status: { ...type.caption, fontFamily: type.row.fontFamily, color: colors.brandStrong },
 });

@@ -109,9 +109,9 @@ export function PayNumberAsk({
 }
 
 const styles = StyleSheet.create({
-  title: { ...type.itemTitle, color: colors.ink },
+  title: { ...type.row, color: colors.ink },
   text: { ...type.caption, color: colors.inkMuted },
-  error: { ...type.caption, fontFamily: type.itemTitle.fontFamily, color: colors.brandStrong },
+  error: { ...type.caption, fontFamily: type.row.fontFamily, color: colors.brandStrong },
   ltr: { writingDirection: 'ltr', textAlign: 'right' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
 });

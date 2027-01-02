@@ -50,5 +50,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
   },
-  label: { ...type.buttonSm, fontFamily: type.stat.fontFamily, fontVariant: ['tabular-nums'] },
+  label: { ...type.action, fontFamily: type.stat.fontFamily, fontVariant: ['tabular-nums'] },
 });

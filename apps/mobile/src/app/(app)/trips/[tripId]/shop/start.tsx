@@ -155,9 +155,9 @@ function StartRunBody({ data }: { data: TripData }) {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  caption: { ...type.caption, fontFamily: type.itemTitle.fontFamily, color: colors.inkMuted },
+  caption: { ...type.caption, fontFamily: type.row.fontFamily, color: colors.inkMuted },
   textButton: { minHeight: space.touch, justifyContent: 'center', paddingHorizontal: space[1] },
-  textButtonLabel: { ...type.buttonSm, color: colors.primaryStrong },
+  textButtonLabel: { ...type.action, color: colors.primaryStrong },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 48 },
   box: {
     width: 24,
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   boxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  name: { ...type.itemTitle, color: colors.ink, flex: 1 },
+  name: { ...type.row, color: colors.ink, flex: 1 },
   muted: { color: colors.inkMuted },
   regular: { fontFamily: type.body.fontFamily },
   // A name in English next to its amount still reads right to left (`buyItemText`).

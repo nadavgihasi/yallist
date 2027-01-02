@@ -48,7 +48,7 @@ export function SegmentedControl<T extends string>({
             style={[styles.segment, selected && styles.selected]}
           >
             <Text
-              style={[type.buttonSm, { color: selected ? colors.onPrimary : colors.inkMuted }]}
+              style={[type.action, { color: selected ? colors.onPrimary : colors.inkMuted }]}
               numberOfLines={1}
             >
               {o.label}
@@ -95,7 +95,7 @@ export function SubTabs<T extends string>({
             ]}
           >
             <Text
-              style={[type.buttonSm, { color: selected ? colors.primaryStrong : colors.inkMuted }]}
+              style={[type.action, { color: selected ? colors.primaryStrong : colors.inkMuted }]}
               numberOfLines={1}
             >
               {o.label}

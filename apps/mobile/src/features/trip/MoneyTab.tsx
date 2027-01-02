@@ -222,7 +222,7 @@ export function MoneyTab({
                             OWED_AVATAR +
                             space[3] +
                             fontScale *
-                              amountWidth(formatShekel(t.amountAgorot), type.itemTitle.fontSize),
+                              amountWidth(formatShekel(t.amountAgorot), type.row.fontSize),
                         },
                       ]}
                     >
@@ -675,7 +675,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: space.touch,
   },
-  toggleText: { ...type.itemTitle, color: colors.ink },
+  toggleText: { ...type.row, color: colors.ink },
   owedRows: { marginTop: space[3] },
   owedRow: {
     flexDirection: 'row',
@@ -700,7 +700,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   owedWho: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
-  owedName: { ...type.itemTitle, color: colors.ink, maxWidth: '100%' },
+  owedName: { ...type.row, color: colors.ink, maxWidth: '100%' },
   paid: { color: colors.inkMuted },
   divider: { height: 1, backgroundColor: colors.hairline, marginVertical: space[1] },
   subhead: { ...type.label, color: colors.inkMuted },
@@ -713,7 +713,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  squareTitle: { ...type.sectionTitle, color: colors.ink },
+  squareTitle: { ...type.section, color: colors.ink },
   totals: { flexDirection: 'row', alignItems: 'stretch', gap: space[3] },
   total: { flex: 1, gap: 2 },
   totalsRule: { width: 1, backgroundColor: colors.hairline },
@@ -725,7 +725,7 @@ const styles = StyleSheet.create({
     gap: space[1],
     minHeight: space.touch,
   },
-  balanceLinkText: { ...type.itemTitle },
+  balanceLinkText: { ...type.row },
   expenseEnd: { alignItems: 'flex-end', gap: 2 },
   myPart: {
     ...type.caption,
@@ -739,12 +739,12 @@ const styles = StyleSheet.create({
   transfer: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: space.touch },
   transferWho: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] },
   transferPerson: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  transferName: { ...type.itemTitle, color: colors.ink, flexShrink: 1 },
-  amount: { ...type.itemTitle, color: colors.ink },
+  transferName: { ...type.row, color: colors.ink, flexShrink: 1 },
+  amount: { ...type.row, color: colors.ink },
   expense: { flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: space.touch },
   expenseOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[3] },
   expenseHead: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   expenseBody: { flex: 1, gap: space[1] },
-  expenseWhat: { ...type.itemTitle, color: colors.ink },
+  expenseWhat: { ...type.row, color: colors.ink },
   expenseWho: { ...type.caption, color: colors.inkMuted },
 });

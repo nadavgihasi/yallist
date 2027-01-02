@@ -1144,7 +1144,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   titleText: { flex: 1 },
   // Long unbroken words wrap at the column's width instead of overflowing it.
-  title: { ...type.pageTitle, color: colors.ink },
+  title: { ...type.headline, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
   captionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 4 },
   // A full touch target that takes one line's room: web ignores `hitSlop`.
@@ -1162,7 +1162,7 @@ const styles = StyleSheet.create({
   mainDesktop: { flex: 1, minWidth: 0 },
   side: { width: 340, gap: space[4] },
   slot: { gap: space[2] },
-  sideTitle: { ...type.itemTitle, color: colors.ink },
+  sideTitle: { ...type.row, color: colors.ink },
   // Over the top of the scroll view, on the page's ground, the list scrolling under it.
   pinned: {
     position: 'absolute',
@@ -1182,5 +1182,5 @@ const styles = StyleSheet.create({
   },
   pinnedBar: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   compactBar: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  pinnedTitle: { ...type.itemTitle, color: colors.ink, flex: 1 },
+  pinnedTitle: { ...type.row, color: colors.ink, flex: 1 },
 });

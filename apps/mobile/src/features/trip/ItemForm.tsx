@@ -651,7 +651,7 @@ const styles = StyleSheet.create({
   answer: { gap: 2, paddingBottom: 4 },
   // Takes back the box's gap.
   noAnswer: { marginTop: -4 },
-  need: { ...type.itemTitle, color: colors.ink },
+  need: { ...type.row, color: colors.ink },
   rule: { ...type.caption, color: colors.inkMuted },
   qtyOff: { opacity: 0.35 },
   qtyControls: { flexDirection: 'row', alignItems: 'center', gap: 4 },

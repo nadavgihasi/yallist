@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
   days: { gap: space[2], paddingHorizontal: space[5] },
   track: { backgroundColor: colors.ground },
   confirm: { gap: space[2] },
-  confirmTitle: { ...type.itemTitle, color: colors.ink },
+  confirmTitle: { ...type.row, color: colors.ink },
   stays: { ...type.caption, color: colors.inkMuted },
   confirmButtons: { flexDirection: 'row', gap: space[2], flexWrap: 'wrap' },
 });

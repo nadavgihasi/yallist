@@ -155,6 +155,6 @@ const styles = StyleSheet.create({
   qty: { flexShrink: 2, minWidth: 0 },
   tag: { flexShrink: 0, marginStart: 'auto' },
   more: { minHeight: space.touch, justifyContent: 'center', paddingHorizontal: space[4] },
-  moreText: { ...type.buttonSm, color: colors.primaryStrong },
+  moreText: { ...type.action, color: colors.primaryStrong },
   done: { ...type.caption, color: colors.ink, paddingHorizontal: space[4], paddingTop: space[1] },
 });

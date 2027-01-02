@@ -516,7 +516,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: space.touch },
   pressed: { opacity: 0.75 },
   texts: { flex: 1, minWidth: 0 },
-  title: { ...type.itemTitle, color: colors.ink },
+  title: { ...type.row, color: colors.ink },
   status: { ...type.caption, color: colors.inkMuted },
   // Looks like a small soft PillButton; the row around it is what's pressed.
   choose: {
@@ -526,7 +526,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryTint,
     justifyContent: 'center',
   },
-  chooseText: { ...type.buttonSm, color: colors.primaryStrong },
+  chooseText: { ...type.action, color: colors.primaryStrong },
   chevron: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   chevronOpen: { transform: [{ rotate: '180deg' }] },
   tile: {

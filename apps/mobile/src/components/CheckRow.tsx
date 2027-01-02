@@ -48,6 +48,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   boxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  name: { ...type.itemTitle, color: colors.ink, flex: 1 },
+  name: { ...type.row, color: colors.ink, flex: 1 },
   detail: { ...type.caption, color: colors.inkMuted },
 });

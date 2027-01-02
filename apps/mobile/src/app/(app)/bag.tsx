@@ -227,11 +227,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  h1: { ...type.sectionTitle, color: colors.ink, flexShrink: 1 },
+  h1: { ...type.section, color: colors.ink, flexShrink: 1 },
   caption: { ...type.caption, color: colors.inkMuted },
   list: { paddingVertical: space[1] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 56 },
-  name: { ...type.itemTitle, color: colors.ink, flex: 1 },
+  name: { ...type.row, color: colors.ink, flex: 1 },
   // Plus at the start in RTL, as in the trip's stepper.
   stepper: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -6 },
   step: { width: space.touch, height: space.touch, alignItems: 'center', justifyContent: 'center' },
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
   count: {
     minWidth: 20,
     textAlign: 'center',
-    ...type.itemTitle,
+    ...type.row,
     color: colors.ink,
     fontVariant: ['tabular-nums'],
   },

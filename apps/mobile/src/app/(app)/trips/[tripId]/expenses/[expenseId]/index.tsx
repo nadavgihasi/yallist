@@ -285,10 +285,10 @@ const styles = StyleSheet.create({
     gap: space[3],
   },
   person: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  value: { ...type.itemTitle, color: colors.ink },
+  value: { ...type.row, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
   section: { gap: space[2] },
-  heading: { ...type.caption, color: colors.inkMuted, fontFamily: type.itemTitle.fontFamily },
+  heading: { ...type.caption, color: colors.inkMuted, fontFamily: type.row.fontFamily },
   line: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -300,8 +300,8 @@ const styles = StyleSheet.create({
   mineLine: { backgroundColor: colors.primaryTint },
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[1] },
   name: { ...type.body, color: colors.ink, flexShrink: 1, minWidth: 0 },
-  amount: { ...type.itemTitle, color: colors.ink },
-  mineText: { fontFamily: type.itemTitle.fontFamily, color: colors.primaryStrong },
+  amount: { ...type.row, color: colors.ink },
+  mineText: { fontFamily: type.row.fontFamily, color: colors.primaryStrong },
   // Names typed in English still line up on the start (right) side.
   partLine: { gap: 2 },
   rtl: { writingDirection: 'rtl' },
@@ -314,6 +314,6 @@ const styles = StyleSheet.create({
   receiptImage: { width: '100%', height: '100%' },
   addReceipt: { alignSelf: 'flex-start' },
   confirm: { gap: space[2] },
-  confirmTitle: { ...type.itemTitle, color: colors.ink },
+  confirmTitle: { ...type.row, color: colors.ink },
   confirmButtons: { flexDirection: 'row', gap: space[2], flexWrap: 'wrap' },
 });

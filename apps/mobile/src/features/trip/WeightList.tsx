@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 56 },
   who: { flex: 1, gap: 2 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
-  name: { ...type.itemTitle, color: colors.ink },
+  name: { ...type.row, color: colors.ink },
   shrink: { flexShrink: 1, minWidth: 0 },
   ltr: { writingDirection: 'ltr', ...(Platform.OS === 'web' && { textAlign: 'right' as const }) },
   rtl: { writingDirection: 'rtl' },
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     alignSelf: 'flex-start',
   },
-  amountMore: { fontFamily: type.itemTitle.fontFamily, color: colors.primaryStrong },
+  amountMore: { fontFamily: type.row.fontFamily, color: colors.primaryStrong },
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',

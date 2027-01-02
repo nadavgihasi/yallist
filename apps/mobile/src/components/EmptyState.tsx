@@ -72,8 +72,8 @@ export function StateScreen(props: Parameters<typeof EmptyState>[0]) {
 const styles = StyleSheet.create({
   card: { alignItems: 'center' },
   texts: { alignItems: 'center', gap: space[1] },
-  title: { ...type.itemTitle, color: colors.ink, textAlign: 'center' },
-  titleLarge: { ...type.sectionTitle, fontSize: 24, lineHeight: 30 },
+  title: { ...type.row, color: colors.ink, textAlign: 'center' },
+  titleLarge: { ...type.section, fontSize: 24, lineHeight: 30 },
   text: { ...type.caption, color: colors.inkMuted, textAlign: 'center' },
   screen: {
     flex: 1,

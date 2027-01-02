@@ -526,7 +526,7 @@ export function AlbumPill({ trip }: { trip: Trip }) {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   texts: { flex: 1, gap: 2 },
-  title: { ...type.itemTitle, color: colors.ink },
+  title: { ...type.row, color: colors.ink },
   text: { ...type.caption, color: colors.inkMuted },
   note: { ...type.body, color: colors.ink, writingDirection: 'rtl' },
   noteLink: { color: colors.primaryStrong, textDecorationLine: 'underline' },
@@ -559,7 +559,7 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   placeTexts: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
-  placeText: { ...type.itemTitle, color: colors.ink, writingDirection: 'rtl' },
+  placeText: { ...type.row, color: colors.ink, writingDirection: 'rtl' },
   // Not aligned right: the browser would then push the "…" out of the box.
   ltr: { writingDirection: 'ltr' },
   albumTarget: { minHeight: size.buttonSm, justifyContent: 'center' },
@@ -572,6 +572,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.primaryTint,
   },
-  albumText: { ...type.buttonSm, color: colors.primaryStrong },
+  albumText: { ...type.action, color: colors.primaryStrong },
   pressed: { opacity: 0.75 },
 });

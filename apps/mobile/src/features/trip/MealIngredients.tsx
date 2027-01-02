@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: space.touch },
   pressed: { opacity: 0.75 },
   texts: { flex: 1, minWidth: 0 },
-  status: { ...type.caption, fontFamily: type.itemTitle.fontFamily, color: colors.ink },
+  status: { ...type.caption, fontFamily: type.row.fontFamily, color: colors.ink },
   names: { ...type.caption, color: colors.inkMuted },
-  add: { ...type.caption, fontFamily: type.itemTitle.fontFamily, color: colors.primaryStrong },
+  add: { ...type.caption, fontFamily: type.row.fontFamily, color: colors.primaryStrong },
 });

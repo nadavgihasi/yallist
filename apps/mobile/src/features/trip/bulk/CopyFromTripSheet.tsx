@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: colors.ground,
   },
-  tripName: { ...type.itemTitle, color: colors.ink },
+  tripName: { ...type.row, color: colors.ink },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   group: { ...type.caption, fontFamily: fonts.bold, color: colors.inkMuted, marginTop: space[2] },
   textButton: {
@@ -252,9 +252,9 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: space[1],
   },
-  textButtonLabel: { ...type.buttonSm, color: colors.primaryStrong },
+  textButtonLabel: { ...type.action, color: colors.primaryStrong },
   skippedRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 48 },
-  skipped: { ...type.itemTitle, color: colors.inkFaint, textDecorationLine: 'line-through' },
+  skipped: { ...type.row, color: colors.inkFaint, textDecorationLine: 'line-through' },
   status: { ...type.caption, fontFamily: fonts.bold, color: colors.brandStrong },
   footer: { gap: space[2] },
   error: {

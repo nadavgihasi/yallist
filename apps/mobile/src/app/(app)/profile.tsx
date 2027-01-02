@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
   hover: { opacity: 0.8 },
   // A ring for keyboard focus on web; the width matches the selected swatch's border.
   focus: { outlineColor: colors.primary, outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 },
-  h1: { ...type.pageTitle, color: colors.ink, flexShrink: 1 },
+  h1: { ...type.headline, color: colors.ink, flexShrink: 1 },
   skeleton: { gap: space[4] },
   identity: { alignItems: 'center', gap: space[2] },
   photoBusy: {
@@ -513,8 +513,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rowTexts: { flex: 1, gap: space[1] },
-  rowLabel: { ...type.itemTitle, color: colors.ink },
+  rowLabel: { ...type.row, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
-  error: { ...type.caption, fontFamily: type.itemTitle.fontFamily, color: colors.brandStrong },
+  error: { ...type.caption, fontFamily: type.row.fontFamily, color: colors.brandStrong },
   actions: { flexDirection: 'row', gap: space[2] },
 });

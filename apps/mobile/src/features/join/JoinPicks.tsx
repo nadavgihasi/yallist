@@ -167,14 +167,14 @@ const styles = StyleSheet.create({
   // Down to nothing, or a word longer than the line pushes the number and the check out.
   // On the right when it wraps, in English too.
   name: {
-    ...type.buttonSm,
+    ...type.action,
     color: colors.ink,
     flexShrink: 1,
     minWidth: 0,
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  number: { ...type.buttonSm, color: colors.inkMuted, flexShrink: 0 },
+  number: { ...type.action, color: colors.inkMuted, flexShrink: 0 },
   check: { flexShrink: 0 },
   onText: { color: colors.onPrimary },
 });

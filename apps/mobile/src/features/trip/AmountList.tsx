@@ -59,7 +59,7 @@ export function AmountList({
 const styles = StyleSheet.create({
   list: { gap: space[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 56 },
-  name: { ...type.itemTitle, color: colors.ink, flex: 1 },
+  name: { ...type.row, color: colors.ink, flex: 1 },
   box: {
     width: 164,
     minHeight: 48,

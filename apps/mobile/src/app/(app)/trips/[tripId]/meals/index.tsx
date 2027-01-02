@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   titles: { flex: 1, minWidth: 0 },
-  title: { ...type.sectionTitle, color: colors.ink },
+  title: { ...type.section, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
   round: {
     width: size.avatar,
@@ -331,6 +331,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: space[2],
   },
-  dayTitle: { ...type.itemTitle, fontFamily: type.sectionTitle.fontFamily, color: colors.ink },
+  dayTitle: { ...type.row, fontFamily: type.section.fontFamily, color: colors.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
 });

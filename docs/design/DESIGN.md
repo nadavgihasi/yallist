@@ -58,7 +58,7 @@ Rubik covers Latin and Hebrew in one family. Use 900 for headlines and the count
 | `wideLead` | 48/54, 900 | On wide, before, during and after a trip. 36/38 above 16 characters |
 | `headline`  | 29/34, 900                     | The list's sentence; in money the number is 52/58        |
 | `tripTitle` | 36/38, 27/31 or 22/26, all 900 | Up to 18 characters, up to 30, longer; three lines most |
-| `nextStep`  | 22/27, 800                     | The item to take                                        |
+| `nextStep`  | 20/25, 800                     | The item to take                                        |
 | `section`   | 18/24, 800                     | A heading over rows; 16/22 on the lists                 |
 | `row`       | 17/22, 700                     | Names                                                   |
 | `action`    | 15/22, 700                     | Pills and text actions                                  |

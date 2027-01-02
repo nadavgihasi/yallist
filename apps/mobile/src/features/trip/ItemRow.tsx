@@ -303,10 +303,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: space.touch },
   main: { flex: 1, minWidth: 0, gap: space[1], justifyContent: 'center', minHeight: space.touch },
   // Right to left even when the name starts with an English word, as it was typed.
-  name: { ...type.itemTitle, color: colors.ink, writingDirection: 'rtl' },
+  name: { ...type.row, color: colors.ink, writingDirection: 'rtl' },
   qty: { ...type.caption, color: colors.inkMuted },
   status: { ...type.caption },
-  mine: { fontFamily: type.itemTitle.fontFamily },
+  mine: { fontFamily: type.row.fontFamily },
   detail: { fontFamily: type.caption.fontFamily, color: colors.inkMuted },
   note: { ...type.caption, color: colors.inkMuted },
   meal: { flexDirection: 'row', alignItems: 'center', gap: space[1] },

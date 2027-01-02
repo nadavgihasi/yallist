@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[2],
     backgroundColor: colors.illustration.sky,
   },
-  title: { ...type.sectionTitle, color: colors.ink, flex: 1 },
+  title: { ...type.section, color: colors.ink, flex: 1 },
   body: { padding: space[4], gap: space[4] },
   block: { gap: space[2] },
   heading: { ...type.label, color: colors.inkMuted },
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
   took: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
   // At the start, not stretched: an English name stays beside its face.
   tookTexts: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
-  name: { ...type.itemTitle, color: colors.ink, maxWidth: '100%' },
+  name: { ...type.row, color: colors.ink, maxWidth: '100%' },
   line: { alignSelf: 'stretch' },
   // An amount alone has no letters to say which way it runs: without this it sits at the left.
   total: { ...type.stat, color: colors.ink, writingDirection: 'rtl' },
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     columnGap: space[3],
     rowGap: space[1],
-    minHeight: size.buttonLg,
+    minHeight: size.button,
     paddingVertical: space[2],
     paddingHorizontal: space[4],
     borderRadius: radius.input,
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
     borderColor: colors.hairline,
   },
   standing: { flexDirection: 'row', alignItems: 'center', gap: space[2], flexShrink: 1 },
-  settleText: { ...type.itemTitle, flexShrink: 1 },
+  settleText: { ...type.row, flexShrink: 1 },
   cta: { flexDirection: 'row', alignItems: 'center', gap: space[1], marginStart: 'auto' },
   link: {
     flexDirection: 'row',
@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
     gap: space[1],
     minHeight: space.touch,
   },
-  linkText: { ...type.buttonSm, color: colors.primaryStrong },
+  linkText: { ...type.action, color: colors.primaryStrong },
   quiet: { color: colors.inkMuted },
   start: { alignSelf: 'flex-start' },
 });

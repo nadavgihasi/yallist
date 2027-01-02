@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   },
   result: { paddingHorizontal: space[3], paddingVertical: space[2], gap: 2 },
   pressed: { backgroundColor: colors.ground },
-  resultName: { ...type.itemTitle, color: colors.ink },
+  resultName: { ...type.row, color: colors.ink },
   resultAddress: { ...type.caption, color: colors.inkMuted },
   empty: { ...type.caption, color: colors.inkMuted },
   map: {

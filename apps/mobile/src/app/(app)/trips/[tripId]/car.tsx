@@ -238,6 +238,6 @@ const styles = StyleSheet.create({
   clear: { alignSelf: 'flex-start' },
   caption: { ...type.caption, color: colors.inkMuted },
   confirm: { gap: space[2] },
-  confirmTitle: { ...type.itemTitle, color: colors.ink },
+  confirmTitle: { ...type.row, color: colors.ink },
   confirmButtons: { flexDirection: 'row', gap: space[2], flexWrap: 'wrap' },
 });

@@ -170,10 +170,10 @@ const styles = StyleSheet.create({
     minHeight: space.touch,
   },
   pressed: { opacity: 0.75 },
-  addText: { ...type.buttonSm, color: colors.primaryStrong },
+  addText: { ...type.action, color: colors.primaryStrong },
   block: { gap: space[1] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   texts: { flex: 1, minWidth: 0 },
-  title: { ...type.itemTitle, color: colors.ink },
+  title: { ...type.row, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
 });

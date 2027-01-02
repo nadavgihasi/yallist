@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     gap: 32,
   },
   intro: { alignItems: 'center', gap: space[3] },
-  title: { ...type.sectionTitle, color: colors.ink, marginTop: space[4], textAlign: 'center' },
+  title: { ...type.section, color: colors.ink, marginTop: space[4], textAlign: 'center' },
   subtitle: { ...type.body, color: colors.inkMuted, maxWidth: 300, textAlign: 'center' },
   sampleHead: {
     flexDirection: 'row',
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     gap: space[3],
   },
   texts: { flexShrink: 1, flexGrow: 1, gap: space[1] },
-  itemTitle: { ...type.itemTitle, color: colors.ink },
+  itemTitle: { ...type.row, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: space.touch },
   claim: {
@@ -190,13 +190,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryTint,
     justifyContent: 'center',
   },
-  claimText: { ...type.buttonSm, color: colors.primaryStrong },
+  claimText: { ...type.action, color: colors.primaryStrong },
   // Pinned to the bottom of the screen when the content is short (login.html `margin-top: auto`).
   actions: { marginTop: 'auto', gap: space[3] },
   footer: { alignItems: 'center', gap: space[2] },
   footerLink: { ...type.caption, color: colors.inkMuted, textDecorationLine: 'underline' },
   input: {
-    minHeight: size.buttonLg,
+    minHeight: size.button,
     paddingHorizontal: space[5],
     borderRadius: radius.pill,
     borderWidth: 1,

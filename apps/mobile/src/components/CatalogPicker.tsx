@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[3],
     paddingVertical: space[1],
   },
-  resultName: { ...type.itemTitle, color: colors.ink, flexShrink: 1 },
+  resultName: { ...type.row, color: colors.ink, flexShrink: 1 },
   resultCategory: { ...type.caption, color: colors.inkMuted, flex: 1 },
   browse: { gap: space[3] },
   toggle: { alignSelf: 'flex-start' },

@@ -140,9 +140,9 @@ const styles = StyleSheet.create({
     gap: space[3],
   },
   person: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  value: { ...type.itemTitle, color: colors.ink },
+  value: { ...type.row, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
   confirm: { gap: space[2] },
-  confirmTitle: { ...type.itemTitle, color: colors.ink },
+  confirmTitle: { ...type.row, color: colors.ink },
   confirmButtons: { flexDirection: 'row', gap: space[2], flexWrap: 'wrap' },
 });

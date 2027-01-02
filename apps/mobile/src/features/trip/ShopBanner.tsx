@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     backgroundColor: colors.primary,
   },
-  mineText: { ...type.itemTitle, color: colors.onPrimary, flex: 1 },
+  mineText: { ...type.row, color: colors.onPrimary, flex: 1 },
   other: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3] },
-  otherText: { ...type.itemTitle, color: colors.ink, flex: 1 },
+  otherText: { ...type.row, color: colors.ink, flex: 1 },
 });

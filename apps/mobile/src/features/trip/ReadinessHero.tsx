@@ -241,9 +241,9 @@ const styles = StyleSheet.create({
     minHeight: space.touch,
     borderRadius: radius.input,
   },
-  count: type.buttonLg,
-  state: { ...type.itemTitle, color: colors.ink },
-  covered: type.buttonLg,
+  count: type.button,
+  state: { ...type.row, color: colors.ink },
+  covered: type.button,
   // Closer to the line they belong to than the card's gap.
   faces: { alignSelf: 'flex-start', marginTop: -space[2] },
   tonal: { borderRadius: radius.input, backgroundColor: colors.primaryTint },
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     minHeight: size.buttonSm,
     paddingHorizontal: space[4],
   },
-  inviteText: { ...type.buttonSm, color: colors.primaryStrong },
+  inviteText: { ...type.action, color: colors.primaryStrong },
   names: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
   },
   listLabel: {
     ...type.caption,
-    fontFamily: type.itemTitle.fontFamily,
+    fontFamily: type.row.fontFamily,
     color: colors.primaryStrong,
   },
   namesLine: { flex: 1, minWidth: 0, flexDirection: 'row', gap: space[1] },

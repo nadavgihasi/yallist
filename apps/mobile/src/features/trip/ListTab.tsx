@@ -400,9 +400,9 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 36 },
   // The category's accent, which its items' icons share.
   dot: { width: 10, height: 10, borderRadius: 5 },
-  title: { ...type.itemTitle, color: colors.ink, flex: 1 },
+  title: { ...type.row, color: colors.ink, flex: 1 },
   aside: { ...type.caption, color: colors.inkMuted },
-  progress: { ...type.itemTitle, color: colors.ink, flex: 1 },
+  progress: { ...type.row, color: colors.ink, flex: 1 },
   progressWrap: { gap: space[2], paddingHorizontal: space[1] },
   progressLine: { flexDirection: 'row', alignItems: 'baseline', gap: space[3] },
   edit: {
@@ -423,6 +423,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addText: { ...type.buttonSm, color: colors.primaryStrong },
+  addText: { ...type.action, color: colors.primaryStrong },
   addCategory: { alignSelf: 'flex-start' },
 });

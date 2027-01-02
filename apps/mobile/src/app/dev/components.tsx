@@ -1,6 +1,6 @@
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
 
 import { AVATAR_COLORS, type CoverId, type TemplateId } from '@yallist/domain';
 
@@ -48,6 +48,12 @@ const TEMPLATES: TemplateId[] = [
   'ski',
   'blank',
 ];
+/** Every text style by name; `tripTitle` and `wideLead` come in sizes. */
+const TYPE_STYLES = Object.entries(type).flatMap(([name, style]): [string, TextStyle][] =>
+  'fontFamily' in style
+    ? [[name, style]]
+    : Object.entries(style).map(([key, sized]) => [`${name}.${key}`, sized]),
+);
 
 /** Dev-only gallery of the design-system components. */
 export default function ComponentsPreview() {
@@ -64,6 +70,13 @@ export default function ComponentsPreview() {
       <ScrollView contentContainerStyle={styles.content}>
         <Logo />
         <Text style={styles.h1}>רכיבים</Text>
+
+        {TYPE_STYLES.map(([name, style]) => (
+          <View key={name}>
+            <Text style={styles.styleName}>{name}</Text>
+            <Text style={[style, styles.sample]}>קמפינג בכנרת 12:30</Text>
+          </View>
+        ))}
 
         <View style={styles.row}>
           {TEMPLATES.map((s) => (
@@ -172,7 +185,9 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  h1: { ...type.pageTitle, color: colors.ink },
+  h1: { ...type.headline, color: colors.ink },
+  styleName: { ...type.caption, color: colors.inkMuted },
+  sample: { color: colors.ink },
   cover: { height: 160, borderRadius: 24 },
   band: { height: 88, borderRadius: 24 },
   onCover: { padding: space[3] },

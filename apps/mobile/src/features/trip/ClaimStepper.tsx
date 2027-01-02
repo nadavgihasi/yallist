@@ -207,7 +207,7 @@ export const stepperStyles = StyleSheet.create({
   count: {
     minWidth: 20,
     textAlign: 'center',
-    ...type.buttonSm,
+    ...type.action,
     color: colors.primaryStrong,
   },
 });

@@ -363,17 +363,17 @@ const styles = StyleSheet.create({
     paddingTop: 64,
     gap: space[4],
   },
-  kicker: { ...type.buttonSm, color: colors.inkMuted },
+  kicker: { ...type.action, color: colors.inkMuted },
   card: { ...surface, padding: space[5], gap: space[2] },
   // The cover runs edge to edge across the card's top.
   invite: { overflow: 'hidden' },
   cover: { height: 120, margin: -space[5], marginBottom: space[2] },
-  name: { ...type.pageTitle, color: colors.ink },
+  name: { ...type.headline, color: colors.ink },
   meta: { ...type.caption, color: colors.inkMuted },
   members: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginTop: space[1] },
   // Hebrew order even when the first name is Latin (`Dana ונועה כבר בטיול`).
   names: { flex: 1, writingDirection: 'rtl' },
   missing: { gap: space[1], marginTop: space[2] },
-  missingTitle: { ...type.itemTitle, color: colors.ink },
+  missingTitle: { ...type.row, color: colors.ink },
   note: { ...type.caption, color: colors.inkMuted, textAlign: 'center' },
 });

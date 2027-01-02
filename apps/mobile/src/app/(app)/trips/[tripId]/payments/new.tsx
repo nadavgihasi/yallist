@@ -163,6 +163,6 @@ function Form({ data, draft }: { data: TripData; draft?: PaymentDraft }) {
 }
 
 const styles = StyleSheet.create({
-  sentence: { ...type.sectionTitle, fontSize: 20, lineHeight: 26, color: colors.ink },
+  sentence: { ...type.section, fontSize: 20, lineHeight: 26, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
 });

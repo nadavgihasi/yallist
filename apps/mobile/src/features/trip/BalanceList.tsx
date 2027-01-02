@@ -146,10 +146,10 @@ const styles = StyleSheet.create({
   },
   // With enlarged text, that width can be more than the row has: it shrinks to fit.
   who: { flexGrow: 1, flexShrink: 1, minWidth: 0, gap: 2 },
-  name: { ...type.itemTitle, color: colors.ink },
+  name: { ...type.row, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMuted },
   end: { alignItems: 'flex-end', marginStart: 'auto' },
-  amount: { ...type.itemTitle, fontVariant: ['tabular-nums'] },
+  amount: { ...type.row, fontVariant: ['tabular-nums'] },
   state: { ...type.caption, fontSize: 13, lineHeight: 18 },
   hint: { ...type.caption, color: colors.inkMuted },
   share: { alignSelf: 'flex-start' },

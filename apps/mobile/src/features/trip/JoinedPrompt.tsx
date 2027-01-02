@@ -139,7 +139,7 @@ function text(picked: 'none' | 'failed' | undefined, missing: number) {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
   texts: { flex: 1, gap: space[1] },
-  title: { ...type.itemTitle, color: colors.ink },
+  title: { ...type.row, color: colors.ink },
   text: { ...type.caption, color: colors.inkMuted },
   mine: { gap: space[1] },
   thing: { flexDirection: 'row', gap: space[1] },

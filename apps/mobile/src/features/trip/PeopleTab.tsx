@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
   texts: { gap: space[1] },
   grow: { flex: 1 },
   splitRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  title: { ...type.itemTitle, color: colors.ink },
+  title: { ...type.row, color: colors.ink },
   text: { ...type.caption, color: colors.inkMuted },
   member: { gap: space[2] },
   confirm: { gap: space[2], paddingStart: 44 + space[3] },
@@ -497,7 +497,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
   },
-  name: { ...type.itemTitle, color: colors.ink },
+  name: { ...type.row, color: colors.ink },
   // Without the alignment, the browser moves a wrapped English name away from its avatar. Only on
   // the web: a phone set to right-to-left may swap left and right itself.
   ltr: { writingDirection: 'ltr', ...(Platform.OS === 'web' && { textAlign: 'right' as const }) },
