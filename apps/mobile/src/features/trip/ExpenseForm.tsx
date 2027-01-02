@@ -3,7 +3,7 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { FilterChip, SuggestionChip } from '@/components/Chips';
-import { SegmentedControl } from '@/components/Controls';
+import { Segments } from '@/components/Controls';
 import { DateField } from '@/components/DateField';
 import { Icon } from '@/components/Icon';
 import { AmountField, TextField, fieldStyles } from '@/components/Fields';
@@ -432,7 +432,7 @@ export function ExpenseForm({
 
       <View style={styles.field}>
         <Text style={fieldStyles.label}>{he.addExpense.splitHow}</Text>
-        <SegmentedControl
+        <Segments
           options={SPLIT_MODES.map((value) => ({ value, label: he.addExpense.split[value] }))}
           value={mode}
           onChange={(next) => setChoice({ ...choice, mode: next })}

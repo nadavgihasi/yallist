@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from './Icon';
 
 import { testId } from '@/lib/testId';
-import { colors, fonts, shadow, space } from '@/theme';
+import { colors, radius, shadow, space, type } from '@/theme';
 
 /** How long a toast with a button stays up. */
 export const ACTION_MS = 6000;
@@ -116,17 +116,11 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 12,
     paddingHorizontal: 18,
-    borderRadius: 20,
+    borderRadius: radius.card,
     backgroundColor: colors.ink,
     ...shadow.float,
   },
-  text: {
-    flexShrink: 1,
-    color: colors.onPrimary,
-    fontFamily: fonts.bold,
-    fontSize: 15,
-    textAlign: 'center',
-  },
+  text: { ...type.action, flexShrink: 1, color: colors.onPrimary, textAlign: 'center' },
   // Whole beside a long text.
   icon: { flexShrink: 0 },
   // A finger's size, in the room the toast's own padding has.
@@ -137,5 +131,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionText: { color: colors.primaryTint, fontFamily: fonts.bold, fontSize: 15 },
+  actionText: { ...type.action, color: colors.primaryTint },
 });

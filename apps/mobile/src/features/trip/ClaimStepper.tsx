@@ -96,7 +96,8 @@ export function ClaimStepper({
         ref={take}
         label={action}
         accessibilityLabel={he.trip.take.one(action, item.name)}
-        variant={open ? 'solid' : 'pill'}
+        // In a sheet the filled button is the footer's; the numbers under it say it's open.
+        variant={open && !white ? 'solid' : 'pill'}
         aria-expanded={choices.length > 0 ? open : undefined}
         onPress={onTake}
         {...testId('item-take')}

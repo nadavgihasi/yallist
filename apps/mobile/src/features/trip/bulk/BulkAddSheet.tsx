@@ -2,7 +2,7 @@ import { BULK_MAX_ITEMS, bulkToAdd, heldCatalogNames, type ListKind } from '@yal
 import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { SegmentedControl } from '@/components/Controls';
+import { Segments } from '@/components/Controls';
 import { Input, fieldStyles } from '@/components/Fields';
 import { PillButton } from '@/components/PillButton';
 import { Sheet } from '@/components/Sheet';
@@ -96,14 +96,13 @@ export function BulkAddSheet({
         </View>
       }
     >
-      <SegmentedControl
+      <Segments
         options={[
           { value: 'bring', label: he.trip.segments.bring },
           { value: 'buy', label: he.trip.segments.buy },
         ]}
         value={list}
         onChange={setList}
-        style={{ backgroundColor: colors.ground }}
       />
 
       <View style={styles.field}>

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View, type TextInput } from 'react-native';
 
 import { FilterChip, PersonChip, SuggestionChip } from '@/components/Chips';
-import { SegmentedControl } from '@/components/Controls';
+import { Segments } from '@/components/Controls';
 import { TextField, fieldStyles } from '@/components/Fields';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
@@ -157,7 +157,7 @@ export function MealForm({
       {days.length > 1 && <DayPicker days={days} value={day} onChange={setDay} />}
       <View style={styles.field}>
         <Text style={fieldStyles.label}>{he.meals.sheet.slot}</Text>
-        <SegmentedControl
+        <Segments
           options={MEAL_SLOTS.map((s) => ({
             value: s,
             label: he.meals.slots[s],
@@ -165,7 +165,6 @@ export function MealForm({
           }))}
           value={slot}
           onChange={setSlot}
-          style={styles.track}
           testID="meal-slot"
         />
       </View>
@@ -258,7 +257,6 @@ const styles = StyleSheet.create({
   // To the sheet's edges, so a day that doesn't fit peeks in.
   dayRow: { marginHorizontal: -space[5] },
   days: { gap: space[2], paddingHorizontal: space[5] },
-  track: { backgroundColor: colors.ground },
   confirm: { gap: space[2] },
   confirmTitle: { ...type.row, color: colors.ink },
   stays: { ...type.caption, color: colors.inkMuted },

@@ -10,7 +10,7 @@ import { useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '@/components/Tap';
-import { SegmentedControl } from '@/components/Controls';
+import { Segments } from '@/components/Controls';
 import { AmountField } from '@/components/Fields';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
@@ -301,7 +301,7 @@ function FinishRunBody({
       {editShares && (
         <>
           {canWeigh && (people || weighted) && (
-            <SegmentedControl
+            <Segments
               options={SPLIT_MODES.map((value) => ({ value, label: he.addExpense.split[value] }))}
               value={mode}
               onChange={(next) => setChoice({ ...choice, mode: next })}

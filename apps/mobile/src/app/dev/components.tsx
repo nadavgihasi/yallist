@@ -6,7 +6,7 @@ import { AVATAR_COLORS, type CoverId, type TemplateId } from '@yallist/domain';
 
 import { AvatarStack, type AvatarPerson } from '@/components/Avatar';
 import { FilterChip, PersonChip, SuggestionChip } from '@/components/Chips';
-import { SegmentedControl, Segments, Switch } from '@/components/Controls';
+import { Segments, Switch } from '@/components/Controls';
 import { Countdown } from '@/components/Countdown';
 import { Cover } from '@/components/Cover';
 import { CoverPicker } from '@/components/CoverPicker';
@@ -168,7 +168,7 @@ export default function ComponentsPreview() {
             />
           ))}
         </View>
-        <SegmentedControl
+        <Segments
           options={[
             { value: 'bring', label: 'ציוד · 20' },
             { value: 'buy', label: 'קניות · 7' },

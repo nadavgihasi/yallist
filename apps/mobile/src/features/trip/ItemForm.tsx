@@ -17,7 +17,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { Tap } from '@/components/Tap';
 import { CatalogPicker } from '@/components/CatalogPicker';
 import { ChipGroup, FilterChip } from '@/components/Chips';
-import { SegmentedControl, Switch } from '@/components/Controls';
+import { Segments, Switch } from '@/components/Controls';
 import { Input, fieldStyles } from '@/components/Fields';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
@@ -231,14 +231,13 @@ export function ItemForm({
         />
       }
     >
-      <SegmentedControl
+      <Segments
         options={[
           { value: 'bring', label: he.trip.segments.bring },
           { value: 'buy', label: he.trip.segments.buy },
         ]}
         value={list}
         onChange={choose(setList)}
-        style={{ backgroundColor: colors.ground }}
       />
 
       <View style={styles.field}>

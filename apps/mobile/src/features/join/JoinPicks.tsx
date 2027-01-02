@@ -135,7 +135,7 @@ function PickChip({
       )}
       {on && (
         <View style={styles.check}>
-          <Icon name="check" size={16} color={colors.onPrimary} strokeWidth={3} />
+          <Icon name="check" size={16} color={colors.primaryStrong} strokeWidth={3} />
         </View>
       )}
     </Pressable>
@@ -156,14 +156,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
     paddingVertical: space[2],
     borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: colors.line,
     backgroundColor: colors.card,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[2],
   },
-  on: { backgroundColor: colors.primary, borderColor: colors.primary },
+  on: { backgroundColor: colors.primaryTint },
   // Down to nothing, or a word longer than the line pushes the number and the check out.
   // On the right when it wraps, in English too.
   name: {

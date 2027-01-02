@@ -10,7 +10,10 @@ import { startsLtr } from '@/lib/bidi';
 import { testId } from '@/lib/testId';
 import { colors, type } from '@/theme';
 
-/** Filter / choice chip with an optional count (`הכול 20`): solid violet when selected, an outlined card otherwise. */
+/** A chip has no outline: paper on white, white on paper. */
+const useChipGround = () => (useSurface() === 'paper' ? styles.onPaper : styles.onWhite);
+
+/** One choice of a few, with an optional count (`הכול 20`): solid violet when it's the one. */
 export function FilterChip({
   label,
   count,
@@ -25,12 +28,13 @@ export function FilterChip({
   testID?: string;
 }) {
   const color = selected ? colors.onPrimary : colors.ink;
+  const ground = useChipGround();
   return (
     <Tap
       role="radio"
       state={{ checked: selected }}
       onPress={onPress}
-      style={[styles.chip, styles.filter, selected && styles.filterOn]}
+      style={[styles.chip, ground, selected && styles.filterOn]}
       {...testId(testID)}
     >
       <Text style={[type.action, { color }]}>{label}</Text>
@@ -65,15 +69,16 @@ export function PersonChip({
   onPress: () => void;
   testID?: string;
 }) {
-  // Selected is a solid violet chip with a check, as selected chips are; left out, an outline.
-  const color = selected ? colors.onPrimary : colors.inkMuted;
+  // Several can be on, so it's tinted, not solid, with a check; left out, it's greyed.
+  const color = selected ? colors.primaryStrong : colors.inkMuted;
+  const ground = useChipGround();
   return (
     <Tap
       role="checkbox"
       state={{ checked: selected }}
       label={label}
       onPress={onPress}
-      style={[styles.chip, styles.person, selected ? styles.personOn : styles.personOff]}
+      style={[styles.chip, styles.person, ground, selected && styles.personOn]}
       {...testId(testID)}
     >
       <Avatar person={person} ring={false} dimmed={!selected} />
@@ -82,7 +87,7 @@ export function PersonChip({
       </Text>
       {mark !== undefined && <Text style={[type.action, styles.mark, { color }]}>{mark}</Text>}
       {count !== undefined && <Text style={[type.action, { color }]}>({count})</Text>}
-      {selected && <Icon name="check" size={16} color={colors.onPrimary} strokeWidth={3} />}
+      {selected && <Icon name="check" size={16} color={colors.primaryStrong} strokeWidth={3} />}
     </Tap>
   );
 }
@@ -108,17 +113,12 @@ export function SuggestionChip({
   accessibilityLabel?: string;
   testID?: string;
 }) {
-  const onPaper = useSurface() === 'paper';
+  const ground = useChipGround();
   return (
     <Tap
       label={accessibilityLabel}
       onPress={onPress}
-      style={[
-        styles.chip,
-        styles.suggestion,
-        onPaper && styles.suggestionOnPaper,
-        tail !== undefined && styles.tailed,
-      ]}
+      style={[styles.chip, styles.suggestion, ground, tail !== undefined && styles.tailed]}
       {...testId(testID)}
     >
       {icon ?? (plus && <Text style={[type.action, styles.plus]}>+</Text>)}
@@ -159,16 +159,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  filter: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
-  filterOn: { borderColor: colors.primary, backgroundColor: colors.primary },
+  onWhite: { backgroundColor: colors.ground },
+  onPaper: { backgroundColor: colors.card },
+  filterOn: { backgroundColor: colors.primary },
   count: { ...type.caption, fontVariant: ['tabular-nums'] },
-  person: { paddingStart: 6, maxWidth: '100%', borderWidth: 1.5 },
-  personOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  personOff: { backgroundColor: colors.card, borderColor: colors.line },
+  person: { paddingStart: 6, maxWidth: '100%' },
+  personOn: { backgroundColor: colors.primaryTint },
   personName: { flexShrink: 1 },
   mark: { flexShrink: 0 },
-  suggestion: { maxWidth: 220, backgroundColor: colors.ground },
-  suggestionOnPaper: { backgroundColor: colors.card },
+  suggestion: { maxWidth: 220 },
   tailed: { maxWidth: '100%', gap: 4 },
   lead: { flexShrink: 0 },
   ltr: { writingDirection: 'ltr' },

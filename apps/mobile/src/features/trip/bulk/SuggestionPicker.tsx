@@ -120,7 +120,7 @@ function ToggleChip({
       style={[styles.chip, checked && styles.chipOn]}
     >
       {checked ? (
-        <Icon name="check" size={18} color={colors.onPrimary} strokeWidth={3} />
+        <Icon name="check" size={18} color={colors.primaryStrong} strokeWidth={3} />
       ) : (
         <ItemIcon name={name} list={list} size={18} />
       )}
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: colors.ground,
   },
-  chipOn: { backgroundColor: colors.primary },
+  chipOn: { backgroundColor: colors.primaryTint },
   label: { ...type.action, color: colors.ink },
-  labelOn: { color: colors.onPrimary },
+  labelOn: { color: colors.primaryStrong },
 });

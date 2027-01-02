@@ -235,7 +235,6 @@ function ItemSheetBody({
       subtitle={[qty, isBuy ? he.item.inBuy : he.item.inBring].filter(Boolean).join(', ')}
       onClose={onClose}
       top={92}
-      titleSize={34}
       gap={22}
       footer={
         <>
@@ -289,6 +288,7 @@ function ItemSheetBody({
         {item.kind === 'single' && status.kind === 'missing' && (
           <PillButton
             label={isBuy ? he.trip.claimBuy : he.trip.claimBring}
+            variant="pill"
             onPress={() => claim(item.quantityNeeded)}
           />
         )}
@@ -296,7 +296,8 @@ function ItemSheetBody({
         {item.kind === 'each' && (
           <PillButton
             label={he.trip.have}
-            variant={mine ? 'solid' : 'pill'}
+            variant="pill"
+            icon={mine && <Icon name="check" size={16} color={colors.primaryStrong} />}
             onPress={() => claim(mine ? 0 : 1)}
           />
         )}

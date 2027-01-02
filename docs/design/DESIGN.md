@@ -40,7 +40,7 @@ Four roles, each with one job:
 
 - **Paper (`surface`, `line`, `hairline`) is for reading on.** Text and rows sit straight on warm paper. White on it means you can act here: the next step, a pill, a field. No cold grays.
 - **Night ink (`ink`, `ink-muted`) is for reading.** Headings and text.
-- **Sunset violet (`primary`, `primary-tint`, `primary-strong`) means _do something_.** The one solid button, links and text actions, the line under the selected segment, the default avatar, step numerals. It is rare: a screen has at most one solid violet button. `primary-tint` is the quiet fill for step circles and tips.
+- **Sunset violet (`primary`, `primary-tint`, `primary-strong`) means _do something_.** The one solid button, links and text actions, the line under the selected segment (a form's few choices are `Segments` too), the default avatar, step numerals. It is rare: a screen has at most one solid violet button. `primary-tint` is the quiet fill for step circles and tips.
 - **Brand orange (`brand`) means _done_ and _Yallist_.** The logo, a done check, progress. Never a button fill, and never text; `brand-strong` is the orange that can be read (“אצלך”, errors, delete).
 - **Category accents (`accent-*`)** give each category its own hue, where a category is shown with an icon or a dot (the item sheet, the category picker). On the lists themselves category titles are `ink`. A category uses the accent picked for it when it was edited, else the one at its position, cycling in order. They are decoration; the name always says which category it is.
 - **Money has a direction.** What someone owes is `brand-strong`; what someone gets back is `owed`, the teal of `accent-2`. The same two colors mark an expense's effect on me ("החלק שלך" / "הלווית"). In the money picture the direction is a place: above the water or in it. A word always says which way it goes; settled is `ink-muted`.
@@ -196,9 +196,8 @@ The rest of the kit, in `apps/mobile/src/components`. Each is drawn with the tok
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `NavBar` | `night` with a hill line, white 16px labels, a tent above the current one | The four places of a trip |
 | `Segments` | One row of words, 17px, the selected one 800 over a 3px `primary` line; no fill | חסר / להביא / לקנות / אצלי on the list |
-| `SegmentedControl` | Pill segments on a `surface` track; the selected one is a `primary` pill with an `on-primary` label | A choice of two to four inside a form |
-| `FilterChip`       | Outlined `card` with an `ink` label; selected is solid `primary`. An optional count in tabular digits                                        | Filters inside a sheet                                                                |
-| `PersonChip`       | Outlined `card` with an `ink-muted` name; selected is solid `primary` with a check                                                           | Who shares an expense                                                                                  |
+| `FilterChip`       | No outline: paper on white, white on paper; selected is solid `primary`. An optional count in tabular digits                                 | Filters inside a sheet                                                                |
+| `PersonChip`       | No outline: paper on white, with an `ink-muted` name; selected is `primary-tint` with a check                                                           | Who shares an expense                                                                                  |
 | `SuggestionChip`   | `surface` fill, a muted “+” and an `ink` label                                                                                               | Quick fills on a card                                                                                  |
 | `Switch`           | `primary` track when on, `line` when off, a white knob that moves to the end when on                                                         | Settings and “אני אביא את זה”                                                                          |
 | `CheckRow`         | A `primary` checkbox, an `item-title` and a muted detail at the end                                                                          | Picking several items (copy from a trip, take from my bag)                                             |
@@ -226,9 +225,9 @@ Every control has a `primary` focus ring on web, and chips in a group are announ
 ### Containers and overlays
 
 - **`Card` and `ListGroup`**: the card above, and rows on paper under a `section` heading. Rows are at least 58px, or 56 on the lists, spaced and never divided.
-- **`Sheet`**: modal routes render one. A white card with a `line` grabber, inset 8 from the screen edges, over `scrim`, with an optional footer pinned at the bottom. On tablet and desktop it becomes a centered dialog sized to its content. Escape closes it on web.
+- **`Sheet`**: modal routes render one. A white card with a `line` grabber, inset 8 from the screen edges, over `scrim`: the title in `section`, a plain ✕ in a 44px target, and an optional footer pinned at the bottom with at most one solid button. It is as tall as what's in it, up to a gap at the top, and rises 24px as it fades in (250ms; only the fade under reduced motion). On tablet and desktop it becomes a centered dialog. Escape closes it on web.
 - **`Toast`**: a short message at the top, on `ink` with white text and `shadow-float`. `success` adds a `brand` check, `error` an alert icon and interrupts screen readers. An action (undo) is in `primary-tint` and keeps it up longer.
-- **`Callout`**: one tip per screen on `primary-tint`, all in `primary-strong`: an info icon, a title, one line (or two, each cut rather than wrapped) and an optional button, with a `quiet` one beside it (`AgainOffer`, to undo), or an X at the end of the title row that turns it down (`AgainOffer`).
+- **`Callout`**: one tip per screen, a white card on paper and a paper box on white, with no outline: an info icon, an `ink` title, one `ink-muted` line (or two, each cut rather than wrapped) and an optional button, with a `quiet` one beside it (`AgainOffer`, to undo), or an X at the end of the title row that turns it down (`AgainOffer`).
 
 ### States
 

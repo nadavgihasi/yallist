@@ -1,57 +1,12 @@
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from './Tap';
 import { testId } from '@/lib/testId';
 import { colors, type } from '@/theme';
 
-/** Pill segments on a white track (trip.html tabs); pass a `ground` track when it sits on a card. */
-export function SegmentedControl<T extends string>({
-  options,
-  value,
-  onChange,
-  style,
-  testID,
-  hidden = false,
-}: {
-  options: { value: T; label: string; accessibilityLabel?: string }[];
-  value: T;
-  onChange: (value: T) => void;
-  style?: StyleProp<ViewStyle>;
-  /** Each segment gets `<testID>-<value>`. */
-  testID?: string;
-  /** Another copy stands in for this one: hidden from screen readers and the tab order. */
-  hidden?: boolean;
-}) {
-  return (
-    <View style={[styles.track, style]} accessibilityRole="tablist" aria-hidden={hidden}>
-      {options.map((o) => {
-        const selected = o.value === value;
-        return (
-          <Tap
-            key={o.value}
-            role="tab"
-            label={o.accessibilityLabel}
-            state={{ selected }}
-            tabIndex={hidden ? -1 : undefined}
-            {...testId(testID && `${testID}-${o.value}`)}
-            onPress={() => onChange(o.value)}
-            style={[styles.segment, selected && styles.selected]}
-          >
-            <Text
-              style={[type.action, { color: selected ? colors.onPrimary : colors.inkMuted }]}
-              numberOfLines={1}
-            >
-              {o.label}
-            </Text>
-          </Tap>
-        );
-      })}
-    </View>
-  );
-}
-
 /**
- * Words over a 3px line, no fill: the views of the list and of money. `endLast` sets the last one
+ * Words over a 3px line, no fill: the views of the list and of money, and the few choices at
+ * the head of a form. `endLast` sets the last one
  * apart, at the far end: what's mine, beside the views of everything.
  */
 export function Segments<T extends string>({
@@ -134,26 +89,6 @@ export function Switch({
 }
 
 const styles = StyleSheet.create({
-  track: {
-    flexDirection: 'row',
-    gap: 4,
-    padding: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.card,
-  },
-  // Grow from each label's own width, so a long label ("קניות • 10") isn't cut at 390px.
-  segment: {
-    flexGrow: 1,
-    flexShrink: 1,
-    minHeight: 44,
-    paddingHorizontal: 8,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  selected: { backgroundColor: colors.primary },
   segments: {
     flexDirection: 'row',
     gap: 20,

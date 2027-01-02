@@ -1,15 +1,23 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from './Icon';
 import { Surface } from './Surface';
+import { Tap } from './Tap';
 
 import { he } from '@/i18n/he';
 import { unlock } from '@/lib/open';
-import { testId } from '@/lib/testId';
-import { colors, radius, type } from '@/theme';
+import { useReducedMotion } from '@/lib/useReducedMotion';
+import { colors, motion, radius, space, type } from '@/theme';
 import { useBreakpoint } from '@/theme/breakpoint';
 
 const TITLE_ID = 'sheet-title';
@@ -22,8 +30,9 @@ const dialogProps =
 
 /**
  * Floating white sheet with a grabber, inset 8 from the screen edges. Rendered by modal routes
- * (`presentation: 'transparentModal'`) over a scrim; `footer` stays pinned at the bottom.
- * On tablet and desktop it becomes a centered dialog sized to its content.
+ * (`presentation: 'transparentModal'`) over a scrim. It is as tall as what's in it, up to `top`
+ * from the top of the screen; past that the body scrolls and `footer` stays pinned.
+ * On tablet and desktop it becomes a centered dialog.
  */
 export function Sheet({
   title,
@@ -32,7 +41,6 @@ export function Sheet({
   children,
   footer,
   top = 64,
-  titleSize = type.section.fontSize,
   gap = 20,
   titleRef,
 }: {
@@ -43,13 +51,14 @@ export function Sheet({
   children: ReactNode;
   footer?: ReactNode;
   top?: number;
-  titleSize?: number;
   gap?: number;
   /** For a sheet that moves focus to its title, as its content changes under it. */
   titleRef?: Ref<ComponentRef<typeof Text>>;
 }) {
   const insets = useSafeAreaInsets();
   const dialog = useBreakpoint() !== 'phone';
+
+  const entrance = useEntrance();
 
   // Back on the screen under it, what opened this sheet works again at once.
   useEffect(() => unlock, []);
@@ -84,7 +93,7 @@ export function Sheet({
           ]}
           pointerEvents="box-none"
         >
-          <View style={[styles.sheet, dialog ? styles.dialog : styles.fill]} {...dialogProps}>
+          <Animated.View style={[styles.sheet, entrance]} {...dialogProps}>
             {dialog ? (
               <View style={styles.dialogTop} />
             ) : (
@@ -93,80 +102,113 @@ export function Sheet({
               </View>
             )}
             {/* Pinned: only the body scrolls, so the title and X stay in reach. */}
-            <View style={[styles.header, !subtitle && { alignItems: 'center' }]}>
+            <View style={styles.header}>
               <View style={styles.titles}>
                 <Text
                   ref={titleRef}
                   {...(titleRef && Platform.OS === 'web' ? { tabIndex: -1 } : {})}
                   nativeID={TITLE_ID}
-                  style={[styles.title, { fontSize: titleSize, lineHeight: titleSize + 4 }]}
+                  style={styles.title}
                   accessibilityRole="header"
                 >
                   {title}
                 </Text>
                 {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
               </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={he.close}
-                {...testId('sheet-close')}
+              <Tap
+                label={he.close}
+                testID="sheet-close"
                 onPress={() => onClose()}
                 style={styles.close}
               >
-                <Icon name="close" />
-              </Pressable>
+                <Icon name="close" size={24} />
+              </Tap>
             </View>
             <ScrollView
-              contentContainerStyle={[styles.body, { gap, paddingTop: gap }]}
+              style={styles.scroll}
+              contentContainerStyle={[
+                styles.body,
+                !!footer && styles.bodyOverFooter,
+                { gap, paddingTop: gap },
+              ]}
               keyboardShouldPersistTaps="handled"
               automaticallyAdjustKeyboardInsets
             >
               {children}
             </ScrollView>
             {footer && <View style={styles.footer}>{footer}</View>}
-          </View>
+          </Animated.View>
         </View>
       </View>
     </Surface>
   );
 }
 
+/** Rises 24px and appears; under reduced motion it only fades. */
+function useEntrance() {
+  const reduced = useReducedMotion();
+  const shown = useSharedValue(0);
+  useEffect(() => {
+    shown.set(
+      withTiming(1, {
+        duration: motion.base,
+        easing: Easing.bezier(...motion.easing.out),
+        // The fade stays under reduced motion, which would otherwise skip it.
+        reduceMotion: ReduceMotion.Never,
+      }),
+    );
+  }, [shown]);
+  return useAnimatedStyle(() => ({
+    opacity: shown.get(),
+    transform: [{ translateY: reduced ? 0 : 24 * (1 - shown.get()) }],
+  }));
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   // Centers the sheet on wide (web) screens; absolute insets alone would pin it to one side.
-  frame: { position: 'absolute', start: 8, end: 8, alignItems: 'center' },
+  frame: {
+    position: 'absolute',
+    start: 8,
+    end: 8,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
   dialogFrame: { top: 32, bottom: 32, start: 24, end: 24, justifyContent: 'center' },
   sheet: {
     width: '100%',
+    maxHeight: '100%',
     maxWidth: 560,
     borderRadius: radius.card,
     backgroundColor: colors.card,
     overflow: 'hidden',
   },
-  // Sized to content, scrolling only past the window height.
-  fill: { flex: 1 },
-  dialog: { maxHeight: '100%' },
   dialogTop: { height: 14 },
   grabberRow: { alignItems: 'center', paddingTop: 10 },
   grabber: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.line },
-  body: { paddingHorizontal: 20, paddingBottom: 20 },
+  // As tall as what's in it, and shrinking to scroll when that is more than there's room for.
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  body: { paddingHorizontal: space.screen, paddingBottom: space[5] },
+  // The footer has room above it of its own.
+  bodyOverFooter: { paddingBottom: space[2] },
   header: {
-    paddingHorizontal: 20,
-    paddingTop: 10,
+    paddingHorizontal: space.screen,
+    paddingTop: space[3],
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: 12,
   },
   titles: { flex: 1, gap: 4 },
-  title: { fontFamily: type.section.fontFamily, color: colors.ink },
+  title: { ...type.section, color: colors.ink },
   subtitle: { ...type.caption, color: colors.inkMuted },
+  // A 44px target around the 24px ✕, which starts at the side's edge and on the title's line.
   close: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.ground,
+    width: space.touch,
+    height: space.touch,
+    marginEnd: -10,
+    marginVertical: -10,
     alignItems: 'center',
     justifyContent: 'center',
   },

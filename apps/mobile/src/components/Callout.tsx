@@ -2,9 +2,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from './Icon';
 import { PillButton } from './PillButton';
+import { Box, NextCard } from './Rows';
+import { useSurface } from './Surface';
 
 import { testId } from '@/lib/testId';
-import { colors, radius, space, type } from '@/theme';
+import { colors, space, type } from '@/theme';
 
 interface CalloutAction {
   label: string;
@@ -37,7 +39,7 @@ function Line({ line }: { line: string | CalloutLine }) {
 }
 
 /**
- * A tip on `primaryTint`, one per screen: an info icon, a title and one line, and optionally a
+ * A tip, one per screen, white on paper and a paper box on white: an info icon, a title and one line, and optionally a
  * button that acts on it, with a quiet one beside it that turns it down, or an X that does.
  */
 export function Callout({
@@ -57,9 +59,10 @@ export function Callout({
   /** An X at the end of the title; its label says what it puts away. */
   onClose?: CalloutAction;
 }) {
-  return (
+  const onPaper = useSurface() === 'paper';
+  const tip = (
     <View style={styles.callout}>
-      <Icon name="info" size={20} color={colors.primaryStrong} />
+      <Icon name="info" size={20} color={colors.inkMuted} />
       <View style={styles.texts}>
         <View style={styles.titleRow}>
           <Text style={styles.title}>{title}</Text>
@@ -71,7 +74,7 @@ export function Callout({
               style={styles.close}
               {...testId(onClose.testID)}
             >
-              <Icon name="close" size={20} color={colors.primaryStrong} />
+              <Icon name="close" size={20} color={colors.inkMuted} />
             </Pressable>
           )}
         </View>
@@ -100,19 +103,16 @@ export function Callout({
       </View>
     </View>
   );
+  return onPaper ? <NextCard>{tip}</NextCard> : <Box style={styles.box}>{tip}</Box>;
 }
 
 const styles = StyleSheet.create({
-  callout: {
-    flexDirection: 'row',
-    gap: space[3],
-    padding: space[4],
-    borderRadius: radius.card,
-    backgroundColor: colors.primaryTint,
-  },
+  // With the card's own padding, what's in it starts where the rows do.
+  callout: { flexDirection: 'row', gap: space[3], padding: space[1] },
+  box: { padding: space[3] },
   texts: { flex: 1, gap: space[1] },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  title: { ...type.action, color: colors.primaryStrong, flex: 1 },
+  title: { ...type.action, color: colors.ink, flex: 1 },
   // A 44px target that doesn't make the title's row taller, at the card's corner.
   close: {
     width: space.touch,
@@ -126,6 +126,6 @@ const styles = StyleSheet.create({
   cut: { flexShrink: 1, minWidth: 0 },
   whole: { flexShrink: 0 },
   ltr: { writingDirection: 'ltr' },
-  text: { ...type.caption, color: colors.primaryStrong },
+  text: { ...type.caption, color: colors.inkMuted },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[2] },
 });
