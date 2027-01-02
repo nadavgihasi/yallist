@@ -33,7 +33,6 @@ const styles = StyleSheet.create({
     width: size.buttonSm,
     height: size.buttonSm,
     borderRadius: size.buttonSm / 2,
-    backgroundColor: colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
   },

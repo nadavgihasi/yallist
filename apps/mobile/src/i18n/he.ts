@@ -922,6 +922,27 @@ export const he = {
     runOver: 'הקנייה כבר נסגרה. בודקים כמה כל אחד משלם ושומרים שוב.',
   },
   /** Shopping runs (PACKING_SHOPPING_SPEC §6.5–6.8). */
+  /** The trip's white card: what is open, and who could settle it. */
+  next: {
+    nobodyBrings: 'עוד אף אחד לא מביא',
+    nobodyBuys: 'עוד אף אחד לא קונה',
+    howMany: 'כמה?',
+    all: (n: number) => (n === 1 ? 'לרשימת החסרים' : `כל ${n} החסרים`),
+    /** "שישי בערב: על האש" */
+    meal: (day: string, slot: 'breakfast' | 'lunch' | 'dinner' | 'snack', name: string) =>
+      `${day} ${{ breakfast: 'בבוקר', lunch: 'בצהריים', dinner: 'בערב', snack: 'לנשנוש' }[slot]}: ${isolate(name)}`,
+    cooks: (names: string) => `על הבישול: ${names}`,
+    youCook: 'הבישול עליך',
+    nobodyCooks: 'עוד אין מי שמבשל',
+    money: {
+      owed: (amount: string) => `מגיע לך ${amount}`,
+      owe: (amount: string) => `עליך להעביר ${amount}`,
+      even: 'אצלך הכול סגור',
+      none: 'עוד אין הוצאות',
+      total: (amount: string) => `כל הטיול ${amount}`,
+      add: 'הוצאה',
+    },
+  },
   /** A trip's list: its headline says the one number, and the words under it switch the view. */
   list: {
     headline: {
@@ -1102,6 +1123,8 @@ export const he = {
     meetup: 'נקודת מפגש',
     /** A pasted map link or a point on the map stands in for the place's name. */
     mapLink: 'מיקום במפה',
+    /** Joins a day and an hour: "שישי, 8.1 ב־09:30". */
+    at: 'ב־',
     waze: 'פתיחה ב־Waze',
     maps: 'פתיחה במפות',
     openLink: 'פתיחת המיקום',

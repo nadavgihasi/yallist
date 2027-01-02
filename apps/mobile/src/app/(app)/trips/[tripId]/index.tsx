@@ -49,6 +49,7 @@ import {
 } from '@/features/trip/place';
 import { derivePlan, mineTarget, missingTarget, type ListTarget } from '@/features/trip/plan';
 import { FadeIn } from '@/features/trip/PlanRows';
+import { NextSteps } from '@/features/trip/NextSteps';
 import { PlanCard } from '@/features/trip/PlanCard';
 import { ReadinessHero } from '@/features/trip/ReadinessHero';
 import { deriveRecap } from '@/features/trip/recap';
@@ -451,21 +452,51 @@ export default function TripScreen() {
   // Before the trip the plan card says all of this, and after it there's nothing left to take.
   const hero = !before && !ended && (
     // The postcard takes the hero's place for that one visit.
-    <View ref={slotRef} collapsable={false}>
-      {postcard || (
-        <ReadinessHero
-          data={data}
-          view={view}
-          settled={settled}
-          onMissing={(l) => openList(missingTarget(l))}
-          onMine={() => openList(mineTarget(view))}
-          onInvite={invite}
-        />
-      )}
+    <View ref={slotRef} collapsable={false} style={styles.hero}>
+      {postcard ||
+        (view.glance.missing.length > 0 ? (
+          <NextSteps
+            data={data}
+            view={view}
+            missing
+            onMissing={() => openList(missingTarget('bring'))}
+          />
+        ) : (
+          <ReadinessHero
+            data={data}
+            view={view}
+            settled={settled}
+            onMissing={(l) => openList(missingTarget(l))}
+            onMine={() => openList(mineTarget(view))}
+            onInvite={invite}
+          />
+        ))}
     </View>
   );
 
   const toggleRides = () => setRidesOpen((was) => !was);
+  // Under the hero. With a ride row in a card: right under that card, once asked. After the trip only where a car's fuel may still be added, under the recap.
+  const ridesShow = ended
+    ? (rides?.myCar?.riders.length ?? 0) > 0
+    : !ridesUnder || (ridesOpen && (!plan || plan.ride?.expands));
+  const rideDetails = ridesShow && (
+    <RidesCard
+      data={data}
+      view={view}
+      rides={rides}
+      me={me.userId}
+      now={now}
+      open={ridesOpen}
+      onToggle={toggleRides}
+      control={shown.ridesControl}
+      live={spoken === 'rides-companions'}
+      onCompanions={() => setSpoken('rides-companions')}
+      brief={ridesUnder}
+      offered={before}
+    />
+  );
+  const ridesCard = ridesUnder && rideDetails ? <FadeIn>{rideDetails}</FadeIn> : rideDetails;
+
   const planCard = plan && (
     <PlanCard
       data={data}
@@ -482,6 +513,8 @@ export default function TripScreen() {
       onStay={() => openPlace(STAY_KEY)}
       onTick={(row) => tomorrow.toggle(data, view, row)}
       onOpenList={openList}
+      onOpenMoney={openMoney}
+      rides={ridesUnder && ridesCard}
     />
   );
   // Before the trip the postcard sits over the plan card, whose lists row it stands in for.
@@ -531,28 +564,6 @@ export default function TripScreen() {
       </View>
     </>
   );
-
-  // Under the hero. With a ride row in a card: right under that card, once asked. After the trip only where a car's fuel may still be added, under the recap.
-  const ridesShow = ended
-    ? (rides?.myCar?.riders.length ?? 0) > 0
-    : !ridesUnder || (ridesOpen && (!plan || plan.ride?.expands));
-  const rideDetails = ridesShow && (
-    <RidesCard
-      data={data}
-      view={view}
-      rides={rides}
-      me={me.userId}
-      now={now}
-      open={ridesOpen}
-      onToggle={toggleRides}
-      control={shown.ridesControl}
-      live={spoken === 'rides-companions'}
-      onCompanions={() => setSpoken('rides-companions')}
-      brief={ridesUnder}
-      offered={before}
-    />
-  );
-  const ridesCard = ridesUnder && rideDetails ? <FadeIn>{rideDetails}</FadeIn> : rideDetails;
 
   // Settling up with someone to settle with: the next step is recording a payment.
   const payNext =
@@ -672,7 +683,7 @@ export default function TripScreen() {
                       />
                     )}
                     {planSlot || todayCard || recapCard}
-                    {ridesUnder && ridesCard}
+                    {ridesUnder && !planCard && ridesCard}
                     {hero}
                     {!ridesUnder && ridesCard}
                     {/* The recap has the people and the album. */}
@@ -813,6 +824,7 @@ const styles = StyleSheet.create({
     minHeight: space.touch,
   },
   slot: { gap: space[2] },
+  hero: { paddingHorizontal: space[2] },
   again: { paddingHorizontal: space[2] },
   people: {
     flexDirection: 'row',

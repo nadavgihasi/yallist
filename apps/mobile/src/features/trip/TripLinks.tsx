@@ -342,6 +342,7 @@ export function MeetupRow({
   return (
     <PlaceRow
       id="trip-bar-meetup"
+      day={hour && formatShort(trip.startsOn)}
       bare={bare}
       caption={name ? he.links.meetup : he.links.meetupTime}
       hour={hour}
@@ -423,7 +424,8 @@ function MapButton({
     <PillButton
       label={waze ? he.links.wazeShort : he.links.mapShort}
       accessibilityLabel={waze ? wazeLabel : mapLabel}
-      variant="pill"
+      variant="text"
+      style={styles.mapButton}
       {...testId(waze ? `${id}-waze` : `${id}-map`)}
       onPress={() => openLink(target.url)}
     />
@@ -434,6 +436,7 @@ function MapButton({
 function PlaceRow({
   id,
   bare,
+  day,
   caption,
   before,
   hour,
@@ -444,6 +447,8 @@ function PlaceRow({
 }: {
   id: string;
   bare: boolean;
+  /** With it, when leads and where is under it: "שישי, 8.1 ב־09:30". */
+  day?: string;
   caption: string;
   /** Says what the hour is of, before it. */
   before?: string;
@@ -468,26 +473,40 @@ function PlaceRow({
       >
         {pin && <Icon name="pin" color={colors.inkMuted} />}
         <View style={styles.placeTexts}>
-          {/* The hour is above the place, so a long name can't push it off. */}
-          <Text style={styles.text}>
-            {caption}
-            {name && hour && (
-              <>
-                {before ? ` · ${before} ` : ' · '}
+          {day ? (
+            <>
+              <Text style={styles.placeText}>
+                {day} {he.links.at}
+                <Text {...testId(`${id}-time`)}>{hour}</Text>
+              </Text>
+              <Text style={[styles.text, !!name && startsLtr(name) && styles.ltr]}>
+                {name ?? caption}
+              </Text>
+            </>
+          ) : (
+            <>
+              {/* The hour is above the place, so a long name can't push it off. */}
+              <Text style={styles.text}>
+                {caption}
+                {name && hour && (
+                  <>
+                    {before ? ` · ${before} ` : ' · '}
+                    <Text style={styles.placeText} {...testId(`${id}-time`)}>
+                      {hour}
+                    </Text>
+                  </>
+                )}
+              </Text>
+              {name ? (
+                <Text style={[styles.placeText, startsLtr(name) && styles.ltr]} numberOfLines={2}>
+                  {name}
+                </Text>
+              ) : (
                 <Text style={styles.placeText} {...testId(`${id}-time`)}>
                   {hour}
                 </Text>
-              </>
-            )}
-          </Text>
-          {name ? (
-            <Text style={[styles.placeText, startsLtr(name) && styles.ltr]} numberOfLines={2}>
-              {name}
-            </Text>
-          ) : (
-            <Text style={styles.placeText} {...testId(`${id}-time`)}>
-              {hour}
-            </Text>
+              )}
+            </>
           )}
         </View>
       </Pressable>
@@ -517,6 +536,8 @@ export function AlbumPill({ trip }: { trip: Trip }) {
 }
 
 const styles = StyleSheet.create({
+  // Its word ends where the rows do.
+  mapButton: { paddingHorizontal: 0 },
   header: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   texts: { flex: 1, gap: 2 },
   title: { ...type.row, color: colors.ink },

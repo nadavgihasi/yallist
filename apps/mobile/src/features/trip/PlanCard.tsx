@@ -1,10 +1,12 @@
+import type { ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { Group } from '@/components/Rows';
+import { Group, Row } from '@/components/Rows';
 import { PillButton } from '@/components/PillButton';
 import { andMore, fitNames, he, missingCount, missingNames, peopleNames } from '@/i18n/he';
 import { rtl } from '@/lib/bidi';
+import { weekday } from '@/lib/dates';
 import { open } from '@/lib/open';
 import { shareToWhatsApp } from '@/lib/shareToWhatsApp';
 import { testId } from '@/lib/testId';
@@ -21,7 +23,12 @@ import { ShareMissing } from './ShareMissing';
 import { everyonesPart } from './split';
 import type { ThingRow } from './tomorrow';
 import { TomorrowThings } from './TomorrowThings';
+import { MoneyRow } from './MoneyRow';
+import { cooksLine } from './mealText';
+import { nextMeal } from './nextSteps';
+import type { MoneyPart } from './parts';
 import { MeetupRow, StayRow } from './TripLinks';
+import { NextSteps } from './NextSteps';
 
 /**
  * Before the trip's days: where we meet, what's missing, who I ride with and what we eat. The
@@ -38,6 +45,8 @@ export function PlanCard({
   onStay,
   onTick,
   onOpenList,
+  rides,
+  onOpenMoney,
 }: {
   data: TripData;
   view: TripView;
@@ -51,6 +60,9 @@ export function PlanCard({
   /** Ticks or unticks something of mine, the evening before. */
   onTick: (row: ThingRow) => void;
   onOpenList: (target: ListTarget) => void;
+  /** Who rides with whom, once it's opened: right under what opened it. */
+  rides?: ReactNode;
+  onOpenMoney: (part: MoneyPart) => void;
 }) {
   const narrow = useWindowDimensions().width < 360;
   const tripId = data.trip.id;
@@ -59,6 +71,17 @@ export function PlanCard({
   const group =
     Platform.OS === 'web' ? ({ role: 'group', 'aria-label': he.plan.label } as object) : {};
 
+  const first = nextMeal(data.meals, data.trip.startsOn);
+  const missing = lists?.state === 'missing';
+  // Only before the evening before: then a seat is one of the things to settle tonight.
+  const gap = !!ride?.choose;
+  const mineNames = missingNames(
+    fitNames(
+      view.glance.mine.map((i) => i.name),
+      narrow ? 20 : 30,
+    ),
+    view.glance.mine.length,
+  );
   const listsRow = lists && (
     // Side by side: a button inside another can't be reached by screen readers.
     <View style={styles.pair}>
@@ -68,7 +91,7 @@ export function PlanCard({
         narrow={narrow}
         onPress={() => onOpenList(lists.open)}
       />
-      {lists.mine && (
+      {eve && lists.mine && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={he.hero.openMine(he.status.mineQty(lists.mine.count))}
@@ -132,8 +155,32 @@ export function PlanCard({
         )}
         {stay && <StayRow {...stay} onOpen={onStay} />}
         {/* The evening before, who I ride with and what's mine come before what's missing. */}
-        {!eve && listsRow}
-        {rideRow}
+        {!eve && (gap || missing) && (
+          <NextSteps
+            data={data}
+            view={view}
+            ride={gap ? ride : undefined}
+            ridesOpen={ridesOpen}
+            onRide={onRide}
+            missing={missing}
+            share={lists?.share}
+            onMissing={() => onOpenList(lists!.open)}
+          />
+        )}
+        {!eve && gap && ridesOpen && rides}
+        {!eve && !missing && listsRow}
+        {!eve && lists?.mine && (
+          <Row
+            start={<Icon name="bag" color={colors.inkMuted} />}
+            title={he.status.mineQty(lists.mine.count)}
+            caption={mineNames}
+            link
+            onPress={() => onOpenList(lists.mine!.open)}
+            id="trip-hero-mine"
+          />
+        )}
+        {(eve || !gap) && rideRow}
+        {(eve || !gap) && ridesOpen && rides}
         {things && (
           <TomorrowThings
             tripId={tripId}
@@ -143,42 +190,54 @@ export function PlanCard({
           />
         )}
         {eve && listsRow}
-        {meals && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={[
-              he.meals.title,
-              meals.status,
-              meals.mine > 0 && `· ${he.status.mineQty(meals.mine)}`,
-            ]
-              .filter(Boolean)
-              .join(' ')}
+        {meals && first ? (
+          <Row
+            start={<Icon name="utensils" color={colors.inkMuted} />}
+            title={he.next.meal(weekday(first.day), first.slot, first.name)}
+            caption={cooksLine(first, view)}
+            link
             onPress={() => open({ pathname: '/trips/[tripId]/meals', params: { tripId } })}
-            style={({ pressed }) => [rowStyles.row, pressed && rowStyles.pressed]}
-            {...testId('meals-card')}
-          >
-            {!narrow && <Icon name="utensils" color={colors.inkMuted} />}
-            <View style={rowStyles.grow}>
-              <Text style={rowStyles.name}>{he.meals.title}</Text>
-              <View style={styles.wrap}>
-                <Text style={rowStyles.caption} {...testId('meals-status')}>
-                  {/* The dot ends this text, so it never opens a line where the count wraps. */}
-                  {meals.mine > 0 ? `${meals.status} ·` : meals.status}
-                </Text>
-                {meals.mine > 0 && (
-                  <Text style={[rowStyles.caption, styles.mineCaption]}>
-                    {he.status.mineQty(meals.mine)}
+            id="meals-card"
+          />
+        ) : (
+          meals && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={[
+                he.meals.title,
+                meals.status,
+                meals.mine > 0 && `· ${he.status.mineQty(meals.mine)}`,
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              onPress={() => open({ pathname: '/trips/[tripId]/meals', params: { tripId } })}
+              style={({ pressed }) => [rowStyles.row, pressed && rowStyles.pressed]}
+              {...testId('meals-card')}
+            >
+              {!narrow && <Icon name="utensils" color={colors.inkMuted} />}
+              <View style={rowStyles.grow}>
+                <Text style={rowStyles.name}>{he.meals.title}</Text>
+                <View style={styles.wrap}>
+                  <Text style={rowStyles.caption} {...testId('meals-status')}>
+                    {/* The dot ends this text, so it never opens a line where the count wraps. */}
+                    {meals.mine > 0 ? `${meals.status} ·` : meals.status}
                   </Text>
-                )}
+                  {meals.mine > 0 && (
+                    <Text style={[rowStyles.caption, styles.mineCaption]}>
+                      {he.status.mineQty(meals.mine)}
+                    </Text>
+                  )}
+                </View>
               </View>
-            </View>
-            {meals.empty ? (
-              <PillLook label={he.meals.plan} />
-            ) : (
-              <Icon name="chevronEnd" size={16} color={colors.inkMuted} />
-            )}
-          </Pressable>
+              {meals.empty ? (
+                <PillLook label={he.meals.plan} />
+              ) : (
+                <Icon name="chevronEnd" size={16} color={colors.inkMuted} />
+              )}
+            </Pressable>
+          )
         )}
+        <MoneyRow data={data} view={view} onOpenMoney={onOpenMoney} />
       </Group>
     </View>
   );

@@ -91,6 +91,9 @@ export function monthName(iso: string): string {
   return `${MONTH_NAMES[d.getMonth()]}${yearSuffix(d)}`;
 }
 
+/** `שישי` */
+export const weekday = (iso: string): string => WEEKDAYS[parseDate(iso).getDay()]!;
+
 export type CountdownPhase = 'before' | 'tomorrow' | 'today' | 'during' | 'after';
 
 /**
