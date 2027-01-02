@@ -60,7 +60,9 @@ export function listView(
       { key: 'bring', list: 'bring', at: 0, rows: bring, settled: [], missing: 0 },
       { key: 'buy', list: 'buy', at: 0, rows: buy, settled: [], missing: 0 },
     ];
-    return { groups: groups.filter((g) => g.rows.length > 0), receipts: [], count: mine.length };
+    // As everywhere else it's counted: without what each brings for themselves.
+    const count = view.glance.mine.length;
+    return { groups: groups.filter((g) => g.rows.length > 0), receipts: [], count };
   }
 
   const listed = view.items.filter((i) => i.list === segment);

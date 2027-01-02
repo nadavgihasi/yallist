@@ -1,5 +1,7 @@
 import { claimCap, MEAL_SLOTS, type Claim, type Item, type Meal } from '@yallist/domain';
 
+import { isPending } from '@/state/reducer';
+
 import type { TripView } from './derive';
 
 /** Something missing to take from the trip itself. */
@@ -19,7 +21,9 @@ export function missingSteps(
   me: string,
   max: number,
 ): MissingStep[] {
-  const steps = view.glance.missing.map((item): MissingStep => {
+  // One still being added has no id to take it by.
+  const known = view.glance.missing.filter((i) => !isPending(i.id));
+  const steps = known.map((item): MissingStep => {
     if (item.kind !== 'qty') return { item, take: item.quantityNeeded };
     const mine = claims.find((c) => c.itemId === item.id && c.userId === me)?.quantity ?? 0;
     const cap = claimCap(item, claims, me);

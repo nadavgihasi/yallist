@@ -1,7 +1,9 @@
 import { useId, type ComponentRef, type Ref } from 'react';
 import {
+  Platform,
   Pressable,
   type AccessibilityRole,
+  type GestureResponderEvent,
   type PressableProps,
   type PressableStateCallbackType,
   type StyleProp,
@@ -10,7 +12,7 @@ import {
 } from 'react-native';
 
 import { a11y, type A11yState } from '@/lib/a11y';
-import { once as onceOnly } from '@/lib/open';
+import { isEcho, once as onceOnly } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { space } from '@/theme';
 
@@ -36,6 +38,18 @@ export type TapProps = Omit<
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
+/** In a browser the space bar presses a button by itself, and a tab only if told to. */
+const spaceActs =
+  Platform.OS === 'web'
+    ? ({
+        onKeyDown: (e: { key: string; currentTarget: HTMLElement; preventDefault: () => void }) => {
+          if (e.key !== ' ') return;
+          e.preventDefault();
+          e.currentTarget.click();
+        },
+      } as object)
+    : undefined;
+
 /** Anything you can tap. */
 export function Tap({
   label,
@@ -52,6 +66,13 @@ export function Tap({
   const id = useId();
   const off = state?.disabled ?? disabled ?? undefined;
   const box = { minWidth: minSize, minHeight: minSize };
+  const press =
+    onPress &&
+    ((event: GestureResponderEvent) => {
+      if (isEcho(event.nativeEvent)) return;
+      if (once) onceOnly(id, () => onPress(event));
+      else onPress(event);
+    });
   return (
     <Pressable
       accessibilityRole={role}
@@ -59,8 +80,9 @@ export function Tap({
       {...a11y(state)}
       {...testId(testID)}
       disabled={off}
-      onPress={once && onPress ? (event) => onceOnly(id, () => onPress(event)) : onPress}
+      onPress={press}
       style={typeof style === 'function' ? (s: TapState) => [box, style(s)] : [box, style]}
+      {...(role === 'tab' && spaceActs)}
       {...rest}
     />
   );

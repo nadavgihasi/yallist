@@ -1,5 +1,6 @@
 import type { ListKind } from '@yallist/domain';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { Surface } from '@/components/Surface';
@@ -30,6 +31,12 @@ export function ListMenu({
   onClose: () => void;
 }) {
   const tripId = data.trip.id;
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   const message = useListsMessage(data, view);
   const canCopy = copySources(useTrips().data?.trips ?? [], tripId).length > 0;
   const rows: { icon: IconName; label: string; spoken?: string; id: string; act: () => void }[] = [

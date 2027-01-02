@@ -47,7 +47,9 @@ const tripOptions = (tripId: string) => ({
   queryFn: () => parseResponse(api.trips[':tripId'].$get({ param: { tripId } })),
 });
 
-export const useTripQuery = (tripId: string) => useQuery(tripOptions(tripId));
+/** `subscribed` as in `useTrips`. */
+export const useTripQuery = (tripId: string, { subscribed = true } = {}) =>
+  useQuery({ ...tripOptions(tripId), subscribed });
 
 /**
  * The trip this one was started from, to read what I brought then. Nothing if I'm not on it (the

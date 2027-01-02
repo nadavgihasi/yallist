@@ -1,5 +1,6 @@
 import type { Item } from '@yallist/domain';
 import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -126,6 +127,8 @@ function ShopRunBody({
 
   return (
     <View style={styles.screen}>
+      {/* The trip under it may have asked for light ones, for its night. */}
+      <StatusBar style="dark" />
       <ScrollView
         contentContainerStyle={[styles.page, { paddingTop: space[2] + insets.top }]}
         keyboardShouldPersistTaps="handled"

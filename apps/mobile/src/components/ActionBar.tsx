@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.card,
   },
-  fill: { maxWidth: undefined },
+  fill: { maxWidth: '100%' },
   solid: { backgroundColor: colors.primary },
   field: {
     justifyContent: 'flex-start',

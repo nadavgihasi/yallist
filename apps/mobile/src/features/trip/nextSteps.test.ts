@@ -37,6 +37,10 @@ describe('missingSteps', () => {
     expect(steps([coolers], [mine])).toEqual([['coolers', undefined]]);
   });
 
+  it('waits for a thing that is still being added', () => {
+    expect(steps([item('pending:meal:0'), item('grill')])).toEqual([['grill', 1]]);
+  });
+
   it('keeps to what there is room for', () => {
     expect(steps([item('a'), item('b'), item('c')], [], 2)).toHaveLength(2);
   });

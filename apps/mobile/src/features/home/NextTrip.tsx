@@ -29,16 +29,20 @@ const NO_TICKS: ReadonlySet<string> = new Set();
 export function NextTrip({
   summary,
   now,
+  focused,
   beside = false,
 }: {
   summary: TripSummary;
   now: string;
+  /** Home is in sight. */
+  focused: boolean;
   /** Beside the panel, whose own button is the filled one. */
   beside?: boolean;
 }) {
   const tripId = summary.trip.id;
   const me = useMe().userId;
-  const { data } = useTripQuery(tripId);
+  // Nothing tells home of the others' changes: it asks again each time it's back in sight.
+  const { data } = useTripQuery(tripId, { subscribed: focused });
   const step = nextStep(summary, now, me);
   const openTrip = (params: object = {}) =>
     open({ pathname: '/trips/[tripId]', params: { tripId, ...params } });

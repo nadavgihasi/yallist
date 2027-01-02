@@ -1,5 +1,6 @@
 import type { CoverId } from '@yallist/domain';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvatarStack } from '@/components/Avatar';
 import { COVERS } from '@/components/coverScenes';
@@ -53,7 +54,9 @@ export function HomeTop({
       animate
     />
   );
-  const title = next && type.tripTitle[titleStep(next.trip.name, width - 130)];
+  const step = next && titleStep(next.trip.name, width - 130);
+  // One line on the narrowest phone, where two would push what to do off the screen.
+  const title = step && type.tripTitle[step === 'lg' && width < 360 ? 'md' : step];
   return (
     <View>
       {next ? (
@@ -104,8 +107,14 @@ export function HomePanel({
   width: number;
 }) {
   const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const name = next?.trip.name ?? '';
-  const { title, ground, hz, disc } = panelScene(name, width, height, next ? 'home' : 'bare');
+  const { title, ground, hz, disc } = panelScene(
+    name,
+    width,
+    height - insets.top - insets.bottom,
+    next ? 'home' : 'bare',
+  );
   const { cover, sun } = next
     ? { cover: next.trip.cover, sun: sunOf(next.trip.startsOn, next.trip.endsOn, now) }
     : NO_TRIP;
@@ -117,17 +126,17 @@ export function HomePanel({
         sun={sun}
         width={width}
         height={height}
-        hz={hz}
-        disc={disc}
+        hz={hz + insets.top}
+        disc={{ ...disc, top: disc.top + insets.top }}
         wave={false}
         animate
       />
-      <View style={styles.panelBrand}>
+      <View style={[styles.panelBrand, { top: 18 + insets.top }]}>
         <Brand dark={COVERS[cover].dark} height={28} />
       </View>
       {next && (
         <>
-          <View style={styles.panelName}>
+          <View style={[styles.panelName, { top: PANEL_NAME_TOP + insets.top }]}>
             <Text
               style={[styles.panelTitle, { color, fontSize: title.size, lineHeight: title.line }]}
               accessibilityRole="header"
@@ -146,7 +155,7 @@ export function HomePanel({
               {...testId('home-next-trip')}
             />
           </View>
-          <NightGround width={width} height={ground}>
+          <NightGround width={width} height={ground + insets.bottom}>
             <AvatarStack people={next.members.map(toAvatar)} max={6} size={avatarSize.md} />
             <Text style={styles.coming}>{headcountOf(next.members.length, next.peopleCount)}</Text>
           </NightGround>
@@ -194,12 +203,11 @@ const styles = StyleSheet.create({
   dates: { ...type.caption, color: colors.inkMuted },
   toTrip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: space.touch },
   toTripText: { ...type.action, color: colors.primaryStrong },
-  panelBrand: { position: 'absolute', top: 18, start: space[6] },
+  panelBrand: { position: 'absolute', start: space[6] },
   panelName: {
     position: 'absolute',
-    top: PANEL_NAME_TOP,
     start: space[6],
-    end: space.screen,
+    end: space[6],
     gap: 5,
   },
   panelTitle: { fontFamily: fonts.black, letterSpacing: -0.6, writingDirection: 'rtl' },

@@ -1,5 +1,6 @@
 import type { Meal, MealSlot } from '@yallist/domain';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -125,6 +126,8 @@ function Menu({ data, meals }: { data: TripData; meals: Meal[] }) {
 
   return (
     <View style={styles.screen}>
+      {/* The trip under it may have asked for light ones, for its night. */}
+      <StatusBar style="dark" />
       <ScrollView
         ref={scrollRef}
         onLayout={(e) => onViewport(e.nativeEvent.layout.height)}

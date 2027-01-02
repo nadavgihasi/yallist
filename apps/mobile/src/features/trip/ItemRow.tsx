@@ -7,7 +7,7 @@ import {
   type Item,
   type Packing,
 } from '@yallist/domain';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '@/components/Tap';
 import { AvatarStack } from '@/components/Avatar';
@@ -205,12 +205,7 @@ export function ItemRow({
           label={folded ? he.status.bought : (line?.label ?? he.status.missing)}
         />
       )}
-      <Pressable
-        style={styles.main}
-        onPress={() => !justClaimed() && onOpen()}
-        disabled={pending}
-        accessibilityRole="button"
-      >
+      <Tap style={styles.main} onPress={() => !justClaimed() && onOpen()} disabled={pending}>
         <Text style={styles.name}>
           {item.name}
           {/* Isolated, so an English word or number ending the name doesn't pull it across, and
@@ -253,7 +248,7 @@ export function ItemRow({
             </Text>
           )
         )}
-      </Pressable>
+      </Tap>
       {action}
     </View>
   );

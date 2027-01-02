@@ -6,10 +6,19 @@ export const LOCK_MS = 700;
 const held = new Map<string, ReturnType<typeof setTimeout>>();
 let acting = false;
 
+interface Spot {
+  pageX: number;
+  pageY: number;
+}
+/** Where the last press was, and the last one that opened another view. */
+let last: Spot | undefined;
+let moved: (Spot & { at: number }) | undefined;
+
 /** Lets everything act again: a sheet calls it as it closes. */
 export function unlock() {
   held.forEach(clearTimeout);
   held.clear();
+  moved = undefined;
 }
 
 /**
@@ -32,5 +41,38 @@ export function once(key: string, act: () => void) {
   }
 }
 
+/** Longer than a double tap. */
+const ECHO_MS = 400;
+/** How far apart a finger's two taps land. */
+const ECHO_PX = 24;
+
+/** The press under way opens another view, under the same finger. */
+export function movedOn() {
+  moved = last && { ...last, at: Date.now() };
+}
+
+/**
+ * Whether this press is the second tap of a double tap whose first one opened another view: it was
+ * meant for what stood there, not for what does now. Every `Tap` asks. A keyboard's press has no
+ * place, and is never one.
+ */
+export function isEcho({ pageX, pageY }: Partial<Spot>) {
+  const spot = pageX && pageY ? { pageX, pageY } : undefined;
+  if (
+    spot &&
+    moved &&
+    Date.now() - moved.at < ECHO_MS &&
+    Math.abs(spot.pageX - moved.pageX) < ECHO_PX &&
+    Math.abs(spot.pageY - moved.pageY) < ECHO_PX
+  )
+    return true;
+  last = spot;
+  return false;
+}
+
 /** `router.push`, once for a double tap. */
-export const open = (href: Href) => once(JSON.stringify(href), () => router.push(href));
+export const open = (href: Href) =>
+  once(JSON.stringify(href), () => {
+    movedOn();
+    router.push(href);
+  });

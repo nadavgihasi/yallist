@@ -9,6 +9,7 @@ import { COVERS } from '@/components/coverScenes';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
+import { PANEL_NAME_TOP } from '@/components/scene/geometry';
 import { Skeleton } from '@/components/Skeleton';
 import { TemplateTile } from '@/components/TemplateTile';
 import { VersionLine } from '@/components/VersionLine';
@@ -80,11 +81,10 @@ export default function Home() {
           ))}
         </Section>
       )}
-      {/* A wide window has the room for them, whatever is planned. */}
-      {(later.length === 0 || panel !== undefined) && (
+      {later.length === 0 && (
         <Section
           title={next ? he.home.where.more : he.home.where.next}
-          action={later.length === 0 && past.length === 0 && create}
+          action={past.length === 0 && create}
         >
           <Starts />
         </Section>
@@ -122,13 +122,15 @@ export default function Home() {
           <Text style={[styles.heading, styles.lead]} accessibilityRole="header">
             {he.trip.beforeLeaving}
           </Text>
-          <NextTrip summary={next} now={now} beside />
+          <NextTrip summary={next} now={now} focused={focused} beside />
         </View>
         <View style={[styles.half, styles.listsWide]}>{lists}</View>
       </View>
     ) : (
       <>
-        {next && <NextTrip summary={next} now={now} beside={panel !== undefined} />}
+        {next && (
+          <NextTrip summary={next} now={now} focused={focused} beside={panel !== undefined} />
+        )}
         {lists}
       </>
     );
@@ -139,9 +141,16 @@ export default function Home() {
         <HomePanel next={next} now={now} width={panel} />
         <ScrollView
           style={styles.beside}
-          contentContainerStyle={[styles.wide, empty && styles.middle]}
+          contentContainerStyle={[
+            styles.wide,
+            {
+              paddingTop: PANEL_NAME_TOP + insets.top,
+              paddingBottom: space[6] + insets.bottom,
+            },
+            empty && styles.middle,
+          ]}
         >
-          <View style={styles.profile}>
+          <View style={[styles.profile, { top: space[2] + insets.top }]}>
             <ProfileButton />
           </View>
           {body}
@@ -232,12 +241,10 @@ const styles = StyleSheet.create({
   beside: { flex: 1 },
   wide: {
     maxWidth: 1000,
-    paddingTop: 62,
     paddingHorizontal: space.screen,
-    paddingBottom: space[6],
   },
   middle: { flexGrow: 1, justifyContent: 'center' },
-  profile: { position: 'absolute', top: space[2], end: space.screen, zIndex: 1 },
+  profile: { position: 'absolute', end: space.screen, zIndex: 1 },
   columns: { flexDirection: 'row', gap: space[6] },
   half: { flex: 1, minWidth: 0 },
   // Beside the trip's name in the panel, as the first heading of the other column is.

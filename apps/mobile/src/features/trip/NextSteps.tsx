@@ -15,7 +15,7 @@ import type { TripView } from './derive';
 import { neededText } from './labels';
 import { missingSteps } from './nextSteps';
 import type { PlanRide } from './plan';
-import { useClaim } from './useClaim';
+import { justClaimed, useClaim } from './useClaim';
 
 /**
  * The trip's one white card: what is open for me first, as only I can settle it, then what nobody
@@ -76,7 +76,9 @@ export function NextSteps({
             const buy = item.list === 'buy';
             const act = buy ? he.trip.claimBuy : he.trip.claimBring;
             const needed = neededText(item);
+            // Not the second tap of a double tap: this one came up under the finger.
             const show = () =>
+              !justClaimed() &&
               open({
                 pathname: '/trips/[tripId]/items/[itemId]',
                 params: { tripId, itemId: item.id },
@@ -112,7 +114,9 @@ export function NextSteps({
                       : he.trip.ringClaim(act, item.name)
                   }
                   variant="pill"
-                  onPress={() => (take === undefined ? show() : claim(item, take, true))}
+                  onPress={() =>
+                    take === undefined ? show() : !justClaimed() && claim(item, take, true)
+                  }
                   {...testId('next-take')}
                 />
               </View>
