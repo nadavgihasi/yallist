@@ -7,10 +7,10 @@ import {
   View,
   type TextStyle,
 } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
 import { COVERS } from '@/components/coverScenes';
 import { PANEL_NAME_TOP, panelScene } from '@/components/scene/geometry';
+import { NightGround } from '@/components/scene/NightGround';
 import { Scene } from '@/components/scene/Scene';
 import { sunOf } from '@/components/scene/sun';
 import { formatRange } from '@/lib/dates';
@@ -74,16 +74,10 @@ export function TripPanel({
           </Text>
         )}
       </View>
-      <View style={[styles.ground, { height: ground }]}>
-        <Svg width={width} height={ground} style={styles.hill} aria-hidden>
-          <Path
-            d={`M0 14 C${width * 0.2} 2 ${width * 0.4} 18 ${width * 0.6} 9 C${width * 0.8} 1 ${width * 0.9} 13 ${width} 7 V${ground} H0 Z`}
-            fill={colors.scene.night}
-          />
-        </Svg>
-        <View style={{ paddingTop: low ? 18 : 26 }}>{rail(low ? 44 : 50)}</View>
+      <NightGround width={width} height={ground} top={low ? 18 : 26}>
+        {rail(low ? 44 : 50)}
         {action && !low && <InvitePill action={action} wide />}
-      </View>
+      </NightGround>
       {/* A low window: on the arrow's line, as on a phone. */}
       {action && low && (
         <View style={styles.top}>
@@ -99,14 +93,5 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.black, letterSpacing: -0.6, writingDirection: 'rtl' },
   dates: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 },
   spoken: { position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' },
-  ground: {
-    position: 'absolute',
-    bottom: 0,
-    start: 0,
-    end: 0,
-    paddingHorizontal: space[6],
-    gap: space[3],
-  },
-  hill: { position: 'absolute', top: 0, start: 0 },
   top: { position: 'absolute', top: space[2], end: space[3] },
 });

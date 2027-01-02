@@ -15,6 +15,15 @@ export function tripScene(width: number, largeText = false) {
   return { height, hz: height - 128, disc: { r, x: r + 16, top: 58 } satisfies Disc };
 }
 
+/** Home's scene, lower where other trips follow it. Its sun is in the middle, under the logo. */
+export function homeScene(width: number, short: boolean) {
+  const small = width < 360;
+  const r = short ? 78 : small ? 88 : 104;
+  const height = short ? 300 : small ? 338 : 394;
+  const hz = height - (short ? 112 : 144);
+  return { height, hz, disc: { r, x: width / 2, top: short ? 26 : 34 } satisfies Disc };
+}
+
 /**
  * The centre of the sun, `days` before the trip, over a horizon at `hz`. Three weeks ahead it is at
  * its highest; two days ahead it touches the hills; tomorrow it is a quarter set, and today half.
@@ -75,7 +84,13 @@ export function titleStep(name: string, room: number): 'lg' | 'md' | 'sm' {
  * The full-height panel beside a wide page (docs/design/redesign/direction.md, Wide). Windows under
  * 768px high get a lower night ground, and a sun that takes what the name leaves.
  */
-export function panelScene(name: string, width: number, height: number) {
+export function panelScene(
+  name: string,
+  width: number,
+  height: number,
+  /** `home`: a button under the name and a low ground. `bare`: no name and no ground. */
+  kind: 'trip' | 'home' | 'bare' = 'trip',
+) {
   const low = height < 768;
   const title =
     name.length <= 18
@@ -85,12 +100,14 @@ export function panelScene(name: string, width: number, height: number) {
         : { size: 27, line: 31 };
   // Where the name and the dates end, from the letters' average width.
   const lines = Math.ceil((name.length * title.size * 0.55) / (width - 44));
-  const end = PANEL_NAME_TOP + title.line * lines + 5 + 22;
-  const ground = low ? 206 : 314;
-  const hz = height - ground - (low ? 92 : 104);
+  const home = kind === 'home';
+  const end = PANEL_NAME_TOP + title.line * lines + 5 + 22 + (home ? 70 : 0);
+  const ground = kind === 'bare' ? 0 : home ? (low ? 92 : 146) : low ? 206 : 314;
+  const hz = kind === 'bare' ? height - 190 : height - ground - (low ? 92 : 104);
   const r = height > 1000 ? 84 : low ? Math.min(74, (hz - end - 14) / 2.34) : 74;
   // Under the name and its glow, however many lines it takes.
-  const top = Math.max(end + 8 + r * 0.34, low ? 0 : height > 1000 ? 230 : 172);
+  const tall = height > 1000;
+  const top = Math.max(end + 8 + r * 0.34, low ? 0 : home ? (tall ? 300 : 236) : tall ? 230 : 172);
   return { low, title, ground, hz, disc: { r, x: width / 2, top } satisfies Disc };
 }
 

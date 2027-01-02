@@ -1,11 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-
-import { Icon } from '@/components/Icon';
+import { Icon, type IconName } from '@/components/Icon';
+import { Row } from '@/components/Rows';
 import { he } from '@/i18n/he';
-import { ltr, startsLtr } from '@/lib/bidi';
+import { isolate, ltr } from '@/lib/bidi';
 import { once, open } from '@/lib/open';
-import { testId } from '@/lib/testId';
-import { colors, radius, space, type } from '@/theme';
+import { colors } from '@/theme';
 
 import type { NextStep } from './nextStep';
 
@@ -19,7 +17,17 @@ function openStep(kind: NextStep['kind'], tripId: string) {
   }
 }
 
-/** The bottom of the next trip's card: the one thing to do about it, and a way there. */
+const ICON: Record<NextStep['kind'], IconName> = {
+  today: 'pin',
+  tomorrow: 'pin',
+  items: 'plus',
+  invite: 'userPlus',
+  place: 'pin',
+  hour: 'clock',
+  choose: 'bag',
+};
+
+/** Under the next trip's name: the one thing to do about it, and a way there. */
 export function NextStepRow({ tripId, step }: { tripId: string; step: NextStep }) {
   // The trip and the sheet over it are one press.
   const press = () => once('home-next-step', () => openStep(step.kind, tripId));
@@ -31,48 +39,14 @@ export function NextStepRow({ tripId, step }: { tripId: string; step: NextStep }
         ? he.home.step.today
         : he.home.step[step.kind];
   return (
-    <Pressable
+    <Row
+      role="link"
+      start={<Icon name={ICON[step.kind]} color={colors.inkMuted} />}
+      title={leaving && step.hour ? `${title} · ${ltr(step.hour)}` : title}
+      caption={leaving ? step.place && isolate(step.place) : undefined}
+      link
       onPress={press}
-      style={({ pressed }) => [styles.row, leaving && styles.leaving, pressed && styles.pressed]}
-      accessibilityRole="link"
-      {...testId('home-next-step')}
-    >
-      <View style={styles.texts}>
-        <Text style={leaving ? styles.leavingTitle : styles.title}>
-          {leaving && step.hour ? `${title} · ${ltr(step.hour)}` : title}
-        </Text>
-        {leaving && !!step.place && (
-          <Text style={[styles.place, startsLtr(step.place) && styles.ltr]} numberOfLines={1}>
-            {step.place}
-          </Text>
-        )}
-      </View>
-      <Icon name="chevronEnd" size={16} color={leaving ? colors.ink : colors.primaryStrong} />
-    </Pressable>
+      id="home-next-step"
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[2],
-    minHeight: 48,
-    paddingVertical: space[3],
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-  },
-  pressed: { opacity: 0.75 },
-  leaving: {
-    backgroundColor: colors.illustration.sky,
-    paddingHorizontal: space[3],
-    borderRadius: radius.input,
-    borderTopWidth: 0,
-  },
-  texts: { flex: 1, minWidth: 0 },
-  title: { ...type.row, color: colors.primaryStrong },
-  leavingTitle: { ...type.row, color: colors.ink },
-  // As wide as its text, so an English place also sits at the row's start.
-  place: { ...type.caption, color: colors.ink, alignSelf: 'flex-start', maxWidth: '100%' },
-  ltr: { writingDirection: 'ltr' },
-});

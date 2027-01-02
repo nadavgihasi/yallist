@@ -30,6 +30,7 @@ export function NextSteps({
   onRide,
   missing,
   share = true,
+  quiet = false,
   onMissing,
 }: {
   data: TripData;
@@ -41,6 +42,8 @@ export function NextSteps({
   /** Whether to offer what's missing. */
   missing: boolean;
   share?: boolean;
+  /** The screen's filled button is elsewhere. */
+  quiet?: boolean;
   onMissing: () => void;
 }) {
   const tripId = data.trip.id;
@@ -63,8 +66,10 @@ export function NextSteps({
             {ride.second && <Text style={styles.caption}>{ride.second}</Text>}
             <Text style={styles.lead}>{ride.line}</Text>
           </View>
-          <View style={[styles.act, ridesOpen && styles.actOpen]}>
-            <Text style={[styles.actText, ridesOpen && styles.actTextOpen]}>{he.rides.choose}</Text>
+          <View style={[styles.act, (quiet || ridesOpen) && styles.actOpen]}>
+            <Text style={[styles.actText, (quiet || ridesOpen) && styles.actTextOpen]}>
+              {he.rides.choose}
+            </Text>
           </View>
         </Tap>
       )}

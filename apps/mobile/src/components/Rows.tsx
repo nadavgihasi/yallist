@@ -165,7 +165,8 @@ const styles = StyleSheet.create({
     paddingVertical: space[2],
   },
   texts: { flex: 1, minWidth: 0, gap: 2 },
-  name: { ...type.row, color: colors.ink },
+  // An English name starts at the right too.
+  name: { ...type.row, color: colors.ink, writingDirection: 'rtl' },
   quantity: { color: colors.inkMuted },
   caption: { ...type.caption, color: colors.inkMuted },
   open: { transform: [{ rotate: '180deg' }] },
