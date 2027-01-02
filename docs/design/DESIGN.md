@@ -6,7 +6,7 @@ Yallist is a group-trip app for Israel: one shared list for who brings what and 
 
 **The look in one line.** A trip is a place: its illustrated cover fills the top of the screen, its sun counts the days, and everything below is calm warm paper with night ink, sunset violet for what you tap and orange for what's done.
 
-The app moves to this look step by step, starting with the shared components; until then a screen may still look as in the previous version of this file (see its git history). The drawings, the exact sizes and the reasons are in [redesign/direction.md](redesign/direction.md).
+Home, a trip with its list, the wide panel, sheets and the shared components look like this. Money still has its two views and no picture, and friends, shopping, meals, a new trip, joining and login have the new components in their old order, until each gets its turn. The drawings, the exact sizes and the reasons are in [redesign/direction.md](redesign/direction.md).
 
 ![Home, trip, list, money](redesign/a4.png)
 
@@ -38,7 +38,7 @@ The Check-Y is a Y whose arms form a checkmark, and it _is_ the Y of the name. T
 
 Four roles, each with one job:
 
-- **Paper (`surface`, `line`, `hairline`) is for reading on.** Text and rows sit straight on warm paper. White on it means you can act here: the next step, a pill, a field. No cold grays.
+- **Paper (`surface`, `line`) is for reading on.** Text and rows sit straight on warm paper. White on it means you can act here: the next step, a pill, a field. No cold grays.
 - **Night ink (`ink`, `ink-muted`) is for reading.** Headings and text.
 - **Sunset violet (`primary`, `primary-tint`, `primary-strong`) means _do something_.** The one solid button, links and text actions, the line under the selected segment (a form's few choices are `Segments` too), the default avatar, step numerals. It is rare: a screen has at most one solid violet button. `primary-tint` is the quiet fill for step circles and tips.
 - **Brand orange (`brand`) means _done_ and _Yallist_.** The logo, a done check, progress. Never a button fill, and never text; `brand-strong` is the orange that can be read (“אצלך”, errors, delete).
@@ -215,16 +215,18 @@ Every control has a `primary` focus ring on web, and chips in a group are announ
 ### Status and progress
 
 - **Counts have one meaning**: what's missing, always as “חסר 1” or “חסרים 4”, in `brand-strong` beside a heading. No “3/7”.
-- **`StatusRing`**: the 28px check at the start of a list row. Dashed `ink-muted` when nobody has it, a solid `ink-muted` ring when someone does, a filled `brand` circle with a white check when it's done (the states are in [HANDOFF.md](HANDOFF.md)). None once the trip is over.
+- **`StatusRing`**: the mark at the start of a list row, 28px, or 38 with the item's own icon inside it (people can turn the icons off in their profile). Dashed `ink-muted` when nobody has it, a solid `ink-muted` ring when someone does, a filled `brand` circle with a white check when it's done (the states are in [HANDOFF.md](HANDOFF.md)). None once the trip is over.
 - **The line at a glance**: “חסרים 11”, “3 אצלך”, how ready a trip is, in words. On home “3 אצלך” is the first row under the title; on the trip “כל 11 החסרים” is a link in the white card. Every state is in [glance-design.md](../specs/glance-design.md).
 - **`Progress`**: on the list the walking friends show it. The orange bar on a `line` track stays for sheets.
-- **`Pill`**: a badge, not a button: a count or a state (“חסרים 13”, “אצלך 2”, “עוד 14 ימים”) in tabular digits. `neutral` is `surface`/`ink`, `primary` is `primary-tint`/`primary-strong`, and `brand` is `brand-strong` on `card` with a `hairline`, because the orange needs white under it. `onCover` is `ink` on `card`, with a `hairline` too.
+- **`Pill`**: a badge, not a button: a count or a state (“חסרים 13”, “אצלך 2”, “עוד 14 ימים”) in tabular digits. `neutral` is `surface`/`ink`, `primary` is `primary-tint`/`primary-strong`, and `brand` is `brand-strong` on `card`, because the orange needs white under it. `onCover` is `ink` on `card`.
 - **`Stat`**: a `stat` value over its `caption` label. A row of them sits in a plain card.
 - **`Countdown`**: the sun of the scene, on home and on the trip. A row of a later trip says it in its caption (“עוד 29 ימים”).
 
 ### Containers and overlays
 
-- **`Card` and `ListGroup`**: the card above, and rows on paper under a `section` heading. Rows are at least 58px, or 56 on the lists, spaced and never divided.
+- **`Group` and `Row`** (`Rows.tsx`): rows on paper under a `section` heading, with no box. A row is at least 58px and has two targets at most: itself and what's at its end. **`NextCard`** is the screen's one white card, around what there is to do. **`Box`** is a paper box inside a sheet.
+- **`Scene`, `Strip`, `NavBar`, `TripPanel`**: the trip's place, what it folds into, the four places under it, and all of them in one on a wide window.
+- **`ActionBar`**: a screen's own action, in the layout under the page, so it covers nothing. Filled where it is the one thing to do, white where something else comes first, and shaped like a field on the list.
 - **`Sheet`**: modal routes render one. A white card with a `line` grabber, inset 8 from the screen edges, over `scrim`: the title in `section`, a plain ✕ in a 44px target, and an optional footer pinned at the bottom with at most one solid button. It is as tall as what's in it, up to a gap at the top, and rises 24px as it fades in (250ms; only the fade under reduced motion). On tablet and desktop it becomes a centered dialog. Escape closes it on web.
 - **`Toast`**: a short message at the top, on `ink` with white text and `shadow-float`. `success` adds a `brand` check, `error` an alert icon and interrupts screen readers. An action (undo) is in `primary-tint` and keeps it up longer.
 - **`Callout`**: one tip per screen, a white card on paper and a paper box on white, with no outline: an info icon, an `ink` title, one `ink-muted` line (or two, each cut rather than wrapped) and an optional button, with a `quiet` one beside it (`AgainOffer`, to undo), or an X at the end of the title row that turns it down (`AgainOffer`).
