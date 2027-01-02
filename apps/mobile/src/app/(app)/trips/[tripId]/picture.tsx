@@ -4,7 +4,7 @@ import { Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native
 import Svg from 'react-native-svg';
 
 import { crop } from '@/components/coverCrop';
-import { FOCUS, SCENES } from '@/components/coverScenes';
+import { FOCUS, WholeCover } from '@/components/coverScenes';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
 import { Sheet } from '@/components/Sheet';
@@ -120,7 +120,7 @@ function PictureSheet({ data }: { data: TripData }) {
           viewBox={crop(FOCUS[picture.cover], PICTURE_W, 1100)}
           preserveAspectRatio="xMidYMid slice"
         >
-          {SCENES[picture.cover]}
+          <WholeCover id={picture.cover} />
         </Svg>
       </View>
     </Sheet>

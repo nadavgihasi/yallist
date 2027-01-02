@@ -27,7 +27,13 @@ export const colors = {
   /** Money someone gets back (a balance the group owes them): teal, the category accent. */
   owed: '#0A7C76',
   /** The drawn top of a screen: the night ground, and the sun, lit tent and water drawn on it. */
-  scene: { night: '#1F1752', sun: '#FAE4A4', tent: '#F7D15C', water: '#2F45C0' },
+  scene: {
+    night: '#1F1752',
+    sun: '#FAE4A4',
+    tent: '#F7D15C',
+    tentDoor: '#E8590C',
+    water: '#2F45C0',
+  },
   /** Empty-state and cover illustrations only. */
   illustration: {
     sky: '#F4BA7E',

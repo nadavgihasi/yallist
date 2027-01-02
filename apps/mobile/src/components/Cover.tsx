@@ -10,7 +10,7 @@ import {
 import Svg from 'react-native-svg';
 
 import { crop, HORIZON, SCENE_H, SCENE_W } from './coverCrop';
-import { FOCUS, SCENES } from './coverScenes';
+import { FOCUS, WholeCover } from './coverScenes';
 import { STATE_SPOTS, type SpotId } from './stateSpots';
 
 import { testId } from '@/lib/testId';
@@ -49,7 +49,7 @@ export function Cover({
         }
         preserveAspectRatio="xMidYMid slice"
       >
-        {SCENES[scene]}
+        <WholeCover id={scene} />
       </Svg>
       {children}
     </View>

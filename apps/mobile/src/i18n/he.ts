@@ -96,6 +96,15 @@ export const he = {
     twoDays: 'עוד יומיים',
     days: (n: number) => `עוד ${n} ימים`,
     day: (n: number, of: number) => `יום ${n} מתוך ${of}`,
+    /** On the sun over a trip, in three lines: "עוד / 8 / ימים", "יום / 2 / מתוך 3", or one word. */
+    sun: {
+      in: 'עוד',
+      days: 'ימים',
+      tomorrow: 'מחר',
+      today: 'היום!',
+      day: 'יום',
+      outOf: (days: number) => `מתוך ${days}`,
+    },
   },
   home: {
     title: 'הטיולים שלי',
@@ -224,7 +233,12 @@ export const he = {
     back: 'חזרה לכל הטיולים',
     /** The people count under the name, read out: it opens the ניהול tab. */
     whoComes: (count: string, names: string) => `${count}: ${names}. מי בא, ומי בא איתי`,
-    tabs: { bring: 'ציוד', buy: 'קניות', money: 'כסף', people: 'ניהול' },
+    /** The bar at the bottom of a trip. */
+    places: { trip: 'הטיול', list: 'הרשימה', money: 'הכסף', people: 'החברים' },
+    /** The list's views: the group's gear, the shopping, then what's mine. */
+    segments: { bring: 'להביא', buy: 'לקנות', mine: 'אצלי' },
+    /** Looks like the field that opens from it. */
+    addField: 'מה עוד צריך?',
     filters: { all: 'הכול', missing: 'חסר', mine: 'אצלי' },
     /** The equipment tab's two views: what the group shares, then my own list. */
     parts: { shared: 'משותף', mine: 'הרשימה שלי' },
