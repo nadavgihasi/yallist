@@ -232,8 +232,8 @@ Every control has a `primary` focus ring on web, and chips in a group are announ
 ### States
 
 - **On a trip, empty and error states keep the scene** and replace only the content, with a `headline`, one line and the next action. Being offline is one `sun`-colored line under the scene.
-- **`EmptyState`**: empty, error, not-found and waiting states elsewhere. An optional spot (`size-spot`), a title, one line, and up to two actions, solid then text. Without a spot it is the small text-only card for secondary cases. `StateScreen` centers one as a whole screen.
-- **`Skeleton`**: the shape of a screen while it loads, in `surface` fills that pulse (and stay still under reduced motion).
+- **`EmptyState`**: empty, error, not-found and waiting states elsewhere, straight on what it's drawn on, with no box. An optional spot (`size-spot`), the title in `section`, one line, and up to two actions, a pill then text. `StateScreen` centers one as a whole screen.
+- **`Skeleton`**: the shape of a screen while it loads: lines and circles straight on the paper (`line`; `ground` on white) that pulse, and stay still under reduced motion.
 - **`Loader`**: full-screen waits only (app start, the join preview). Nothing for 300ms, then the Check-Y drawing itself in `brand` on a loop, and one line of copy after 2s.
 
 ### Lists

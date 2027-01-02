@@ -18,8 +18,7 @@ interface Action {
 
 /**
  * Empty, error, not-found and waiting states: an optional spot, a title, one line, up to two
- * actions (tonal, then quiet) and `children` (chips, tiles). Without a spot it's the small
- * text alone, for secondary cases.
+ * actions (a pill, then text) and `children` (chips, tiles), straight on what it's drawn on.
  */
 export function EmptyState({
   spot,
@@ -38,7 +37,7 @@ export function EmptyState({
     <View style={styles.card}>
       {spot && <Spot id={spot} />}
       <View style={styles.texts}>
-        <Text style={[styles.title, spot && styles.titleLarge]} accessibilityRole="header">
+        <Text style={styles.title} accessibilityRole="header">
           {title}
         </Text>
         <Text style={styles.text}>{text}</Text>
@@ -71,8 +70,7 @@ export function StateScreen(props: Parameters<typeof EmptyState>[0]) {
 const styles = StyleSheet.create({
   card: { alignItems: 'center', gap: space[3], paddingVertical: space[5] },
   texts: { alignItems: 'center', gap: space[1] },
-  title: { ...type.row, color: colors.ink, textAlign: 'center' },
-  titleLarge: { ...type.section, fontSize: 24, lineHeight: 30 },
+  title: { ...type.section, color: colors.ink, textAlign: 'center' },
   text: { ...type.caption, color: colors.inkMuted, textAlign: 'center' },
   screen: {
     flex: 1,
