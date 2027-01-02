@@ -398,6 +398,18 @@ export function PeopleTab({
         </Card>
       )}
 
+      {organizer && (
+        <PillButton
+          label={he.cover.change}
+          variant="quiet"
+          icon={<Icon name="image" size={18} color={colors.inkMuted} />}
+          {...testId('trip-cover-edit')}
+          onPress={() =>
+            router.push({ pathname: '/trips/[tripId]/cover', params: { tripId: data.trip.id } })
+          }
+        />
+      )}
+
       {/* The rows on the trip's cards open the tab at these two. */}
       {/* Only what shows something: an empty target would still take the gap between sections. */}
       {(organizer || hasMeetup(data.trip)) && (

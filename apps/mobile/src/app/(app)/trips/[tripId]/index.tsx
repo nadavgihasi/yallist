@@ -1,5 +1,6 @@
-import { filterItems, formatShekel, type ListFilter } from '@yallist/domain';
+import { filterItems, type ListFilter } from '@yallist/domain';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import {
   useCallback,
   useEffect,
@@ -8,27 +9,26 @@ import {
   useRef,
   useState,
   type ComponentRef,
+  type ReactNode,
 } from 'react';
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  useAnimatedReaction,
+  useAnimatedScrollHandler,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
+import { ActionBar } from '@/components/ActionBar';
 import { AvatarStack } from '@/components/Avatar';
-import { SegmentedControl } from '@/components/Controls';
-import { Countdown } from '@/components/Countdown';
-import { Cover } from '@/components/Cover';
+import { SubTabs } from '@/components/Controls';
+import { COVERS } from '@/components/coverScenes';
 import { StateScreen } from '@/components/EmptyState';
-import { FLOATING_CLEARANCE, FloatingAction } from '@/components/FloatingAction';
 import { Icon } from '@/components/Icon';
-import { Card } from '@/components/ListGroup';
+import { NavBar } from '@/components/NavBar';
 import { PillButton } from '@/components/PillButton';
+import { Strip } from '@/components/scene/Strip';
 import { Skeleton } from '@/components/Skeleton';
 import type { CompanionsPlace } from '@/features/trip/CompanionsRow';
 import { CoveredPostcard } from '@/features/trip/CoveredPostcard';
@@ -37,18 +37,18 @@ import { JoinedPrompt } from '@/features/trip/JoinedPrompt';
 import { ListTab } from '@/features/trip/ListTab';
 import { MoneyTab } from '@/features/trip/MoneyTab';
 import { missingTab } from '@/features/trip/missingTab';
-import { bringPart, moneyPart, myItems, partOf, type MoneyPart } from '@/features/trip/parts';
+import { myItems, partOf, type MoneyPart } from '@/features/trip/parts';
 import { PeopleTab } from '@/features/trip/PeopleTab';
-import { useStripOpen } from '@/features/trip/openStrips';
+import { cardInView, POSTCARD_HEIGHT } from '@/features/trip/pin';
 import {
-  addClears,
-  cardInView,
-  pinOffset,
-  POSTCARD_GROWTH,
-  POSTCARD_HEIGHT,
-  TABS as TABS_HEIGHT,
-  tabsMinHeight,
-} from '@/features/trip/pin';
+  LIST_SEGMENTS,
+  listOf,
+  listParams,
+  paramsFor,
+  placeOf,
+  type ListSegment,
+  type PlaceId,
+} from '@/features/trip/place';
 import { derivePlan, mineTarget, missingTarget, type ListTarget } from '@/features/trip/plan';
 import { FadeIn } from '@/features/trip/PlanRows';
 import { PlanCard } from '@/features/trip/PlanCard';
@@ -72,9 +72,10 @@ import { TodayCard } from '@/features/trip/TodayCard';
 import { justClaimed } from '@/features/trip/useClaim';
 import { useCovered } from '@/features/trip/useCovered';
 import { useTomorrow } from '@/features/trip/useTomorrow';
+import { TripHeader, useHeaderSize } from '@/features/trip/TripHeader';
 import { AlbumPill, MeetupRow } from '@/features/trip/TripLinks';
-import { he, headcount, peopleNames } from '@/i18n/he';
-import { countdown, formatRange } from '@/lib/dates';
+import { he, headcount, missingCount, peopleNames } from '@/i18n/he';
+import { countdown } from '@/lib/dates';
 import { statusOf } from '@/lib/api';
 import { pickedToSay } from '@/lib/joinPicks';
 import { testId } from '@/lib/testId';
@@ -84,22 +85,8 @@ import { useDayAndHour } from '@/lib/useToday';
 import { checkConnection } from '@/state/connection';
 import { useMe } from '@/state/store';
 import { useLeaveTrip, useTripQuery, useTripUpdates } from '@/state/trips';
-import { colors, radius, size, space, type } from '@/theme';
-import { contentMaxWidth, useBreakpoint } from '@/theme/breakpoint';
+import { colors, layout, size, space, type } from '@/theme';
 
-const TABS = ['bring', 'buy', 'money', 'people'] as const;
-type Tab = (typeof TABS)[number];
-
-/** Keeps the desktop side panel in view while the list scrolls (web only). */
-const sticky = (Platform.OS === 'web' ? { position: 'sticky', top: 24 } : {}) as ViewStyle;
-
-/**
- * Phone and tablet: once the tabs reach the top, a bar with the trip's name and the tabs stays
- * pinned there. From the safe area to the tabs: its top padding, the back button's row, the gap.
- */
-const BAR_ABOVE_TABS = space[2] + size.avatar + space[3];
-/** Phone and tablet: the gap between the page's blocks, a little tighter than desktop's. */
-const COLUMN_GAP = space[3];
 /** How long a row just added stays marked after the page scrolls to it. */
 const FLASH_MS = 2400;
 
@@ -119,27 +106,26 @@ export default function TripScreen() {
     /** Set after going again: the invite sheet opens over the new trip, once. */
     offer?: string;
   }>();
-  const { tripId, itemId, list, categoryId, offer } = params;
+  const { tripId, itemId, list: sheetList, categoryId, offer } = params;
   const query = useTripQuery(tripId);
   useTripUpdates(tripId, query.isSuccess);
   const data = query.data;
   const me = useMe();
   const insets = useSafeAreaInsets();
-  const bp = useBreakpoint();
-  // Desktop: who's in and the money summary in a side panel beside the list.
-  const desktop = bp === 'desktop';
-  // The tab lives in the URL (`?tab=buy`) so reload and Back keep it.
-  const tab: Tab = TABS.find((t) => t === params.tab) ?? 'bring';
-  // A tab opens on its first view unless told which.
-  const setTab = (next: Tab, part?: string) => router.setParams({ tab: next, part });
-  // The view inside the tab, also in the URL; each tab reads its own.
-  const bringView = bringPart(params.part);
-  const moneyView = moneyPart(params.part);
-  const setPart = (next: string) => {
-    router.setParams({ part: next });
+  const { width: windowWidth } = useWindowDimensions();
+  // A phone's width on every screen, in the middle of a wider one.
+  const width = Math.min(windowWidth, layout.contentMax);
+  // Where we are lives in the URL (`features/trip/place.ts`), so reload and Back keep it.
+  const { place, list: segment, money: moneyView } = placeOf(params);
+  const header = useHeaderSize(place, width, insets.top);
+  // The bar comes back to the list's last view.
+  const [lastSegment, setLastSegment] = useState(segment);
+  if (place === 'list' && lastSegment !== segment) setLastSegment(segment);
+  const openSegment = (next: ListSegment) => {
+    router.setParams(listParams(next));
     setFilter('all');
   };
-  // Lifted from ListTab, so the hero's "missing" button can open a list already filtered.
+  // Lifted from ListTab, so a "missing" row of the trip can open a list already filtered.
   const [filter, setFilter] = useState<ListFilter>('all');
   // Here, so the rides card stays open across tab switches.
   const [ridesOpen, setRidesOpen] = useState(false);
@@ -155,71 +141,46 @@ export default function TripScreen() {
   const [spoken, setSpoken] = useState<CompanionsPlace>();
   // The welcome card after joining, here so it and the rides card change together.
   const [joinedDone, dismissJoined] = useDismissed(`joined/${tripId}`);
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  // Phone and tablet: how far down the tabs are, and whether they're pinned to the top.
-  const tabsY = useRef(0);
-  const [pinned, setPinned] = useState(false);
-  const showPinned = !desktop && pinned;
-  // Phone and tablet: only the first tab has the cover and the cards. The rest start with a slim
-  // bar in the pinned bar's place, so their own rows are on the first screen.
-  const compact = !desktop && tab !== 'bring';
-  const lastTab = useRef(tab);
-  // Where the first tab was left, to come back to.
-  const bringLeft = useRef({ y: 0, pinned: false });
-  const pickTab = (next: Tab) => {
-    setTab(next);
-    setFilter('all');
-    // The open tab again: back to its start, under the pinned tabs.
-    if (next === tab && pinned) {
-      scrollRef.current?.scrollTo({
-        y: pinOffset(tabsY.current, insets.top, BAR_ABOVE_TABS),
-        animated: false,
-      });
-    }
-  };
-  // Phone and tablet: room under the tabs for a short tab, so switching to it while pinned
-  // stays pinned instead of jumping the page back down.
+  const scrollRef = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
+  const contentRef = useRef<ViewNode>(null);
+  // The header follows it without a render; React hears only when the scene is out of view, and
+  // when the covered postcard would be seen whole.
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.set(e.contentOffset.y);
+  });
+  const [collapsed, setCollapsed] = useState(false);
+  const way = header.max - header.min;
+  useAnimatedReaction(
+    () => way > 0 && scrollY.get() >= way - 1,
+    (is, was) => {
+      if (is !== was) scheduleOnRN(setCollapsed, is);
+    },
+    [way],
+  );
   const [viewport, setViewport] = useState(0);
-  // Phone and tablet: the floating button waits until the last control above the list (its filters,
-  // else the tabs) is above it, or it would cover them, or a button of the cards over them.
-  const [addFits, setAddFits] = useState(false);
-  const scrollY = useRef(0);
-  const viewportNow = useRef(0);
-  const controlsBottom = useRef(0);
-  const placeAdd = () =>
-    setAddFits(
-      addClears({
-        controlsBottom: controlsBottom.current,
-        scrollY: scrollY.current,
-        viewport: viewportNow.current,
-        insetBottom: insets.bottom,
-        pinAt: pinOffset(tabsY.current, insets.top, BAR_ABOVE_TABS),
-      }),
-    );
-  // Phone and tablet: numbers opened on a low row would be under the button, so it steps aside.
-  // It's back once the page moves well away, or a strip left open would keep it from coming back.
-  const stripOpen = useStripOpen();
-  const stripFrom = useRef(0);
-  const [leftStrip, setLeftStrip] = useState(false);
-  if (leftStrip && !stripOpen) setLeftStrip(false);
-  useEffect(() => {
-    stripFrom.current = scrollY.current;
-  }, [stripOpen]);
-  // Phone and tablet: the covered postcard starts only where all of it can be seen. The slot is
-  // where it goes, around the plan card or the hero.
   const [cardFits, setCardFits] = useState(false);
-  const [cardFitsLifted, setCardFitsLifted] = useState(false);
   const slotRef = useRef<ViewNode>(null);
-  const slotY = useRef<number>(undefined);
-  const placeCard = () => {
-    const at = {
-      top: slotY.current,
-      scrollY: scrollY.current,
-      viewport: viewportNow.current,
-      insetTop: insets.top,
-    };
-    setCardFits(cardInView({ ...at, lift: 0 }));
-    setCardFitsLifted(cardInView({ ...at, lift: POSTCARD_GROWTH }));
+  const slotY = useSharedValue<number | undefined>(undefined);
+  const coveredTop = header.min;
+  useAnimatedReaction(
+    () => cardInView({ top: slotY.get(), scrollY: scrollY.get(), viewport, coveredTop }),
+    (is, was) => {
+      if (is !== was) scheduleOnRN(setCardFits, is);
+    },
+    [viewport, coveredTop],
+  );
+  // Where each place was left, to come back to.
+  const left = useRef<Partial<Record<PlaceId, number>>>({});
+  const lastPlace = useRef(place);
+  const goTo = (next: PlaceId) => {
+    // The open place again: back to its top.
+    if (next === place) {
+      scrollRef.current?.scrollTo({ y: 0, animated: !reduced });
+      return;
+    }
+    setFilter('all');
+    router.setParams(next === 'list' ? listParams(lastSegment) : paramsFor(next));
   };
   const reduced = useReducedMotion();
   // Where each row is that a sheet may ask to show (`features/trip/reveal.ts`), and which flashes.
@@ -231,82 +192,29 @@ export default function TripScreen() {
   );
   const [flashing, setFlashing] = useState<string>();
   const reveals = useMemo(() => ({ register, flashing }), [register, flashing]);
-  const tabsRef = useRef<ViewNode>(null);
-  const controlsRef = useRef<ViewNode>(null);
-  /** Finds the tabs and the last control above the list on the page now, then places the button. */
-  const measure = () => {
-    const content = scrollRef.current?.getInnerViewNode();
-    if (!content) return;
-    const slot = slotRef.current;
-    if (slot) {
-      slot.measureLayout(content, (_x, y) => {
-        slotY.current = y;
-        placeCard();
-      });
-    } else {
-      slotY.current = undefined;
-      placeCard();
-    }
-    tabsRef.current?.measureLayout(content, (_x, y) => {
-      tabsY.current = y;
-      const controls = controlsRef.current;
-      if (!controls) {
-        controlsBottom.current = y + TABS_HEIGHT;
-        placeAdd();
-        return;
-      }
-      controls.measureLayout(content, (_cx, top, _w, height) => {
-        controlsBottom.current = top + height;
-        placeAdd();
-      });
-    });
-  };
-  // After every render: another view of the list, or a shopping run's banner, moves the filters
-  // while the page keeps its size. The state is a boolean, so this settles at once.
+  // After every render: a card that appears above it moves the slot while the page keeps its size.
   useEffect(() => {
-    if (!desktop) measure();
+    const slot = slotRef.current;
+    if (!slot || !contentRef.current) return slotY.set(undefined);
+    slot.measureLayout(contentRef.current, (_x, y) => slotY.set(y));
   });
-  // A slim tab opens at its top, and the first tab where it was left. Before paint, so the last
-  // tab's offset never shows; a button that opens a tab scrolls after this, and wins.
+  // Before paint, so the last place's offset never shows; a row to reveal scrolls after this.
   useLayoutEffect(() => {
-    const was = lastTab.current;
-    lastTab.current = tab;
-    if (desktop || was === tab) return;
-    // Measured again on the new tab's page, before the postcard may start on it.
-    slotY.current = undefined;
-    setCardFits(false);
-    setCardFitsLifted(false);
-    if (was === 'bring') bringLeft.current = { y: scrollY.current, pinned };
-    const to = tab === 'bring' ? bringLeft.current : { y: 0, pinned: false };
-    scrollRef.current?.scrollTo({ y: to.y, animated: false });
-    scrollY.current = to.y;
-    // Not only on scroll: the page may already be there, and then no scroll comes.
-    setPinned(to.pinned);
-    // `pinned` is read, not watched: only a new tab moves the page.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab]);
-  // Phone and tablet: the pinned bar's height, which covers the top of the page once it shows.
-  const pinnedHeight = useRef(0);
+    const was = lastPlace.current;
+    lastPlace.current = place;
+    if (was === place) return;
+    left.current[was] = scrollY.get();
+    const y = left.current[place] ?? 0;
+    scrollRef.current?.scrollTo({ y, animated: false });
+    scrollY.set(y);
+  }, [place, scrollY]);
   /** Scrolls to `node`, measured on the page now, so after whatever just changed above it. */
   const scrollToNode = (node: ViewNode, offset: (y: number, height: number) => number) => {
-    const content = scrollRef.current?.getInnerViewNode();
-    if (!content) return;
-    node.measureLayout(content, (_x, y, _w, height) =>
+    if (!contentRef.current) return;
+    node.measureLayout(contentRef.current, (_x, y, _w, height) =>
       scrollRef.current?.scrollTo({ y: offset(y, height), animated: !reduced }),
     );
   };
-  /**
-   * After a button above the tabs changed what they show (a tab, a filter): bring the tabs up to
-   * the top, pinned on phone and tablet, so the list it opened starts right under them.
-   */
-  const focusList = () =>
-    requestAnimationFrame(() => {
-      const node = tabsRef.current;
-      if (!node) return;
-      scrollToNode(node, (y) =>
-        desktop ? Math.max(0, y - space[6]) : pinOffset(y, insets.top, BAR_ABOVE_TABS) + 1,
-      );
-    });
   // Only on top: a sheet over this screen shows its row once it closes. Not until the effect says
   // so, as opening a sheet's URL mounts this screen already covered.
   const [focused, setFocused] = useState(false);
@@ -316,7 +224,7 @@ export default function TripScreen() {
       return () => setFocused(false);
     }, []),
   );
-  // A sheet added something: open its tab (and a filter that shows it), then scroll to it. The
+  // A sheet added something: open its place (and a filter that shows it), then scroll to it. The
   // request comes from outside React (`requestReveal`), so it's taken here, once we're on top.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
@@ -328,19 +236,18 @@ export default function TripScreen() {
     clearReveal();
     const item = data.items.find((i) => i.id === target.itemId);
     // The view it shows in: my list keeps what's on it, the rest goes where it lives.
-    const part =
+    const mine = item && myItems([item], data.claims, me.userId).length > 0;
+    const to: ListSegment =
+      target.tab === 'buy'
+        ? 'buy'
+        : item && (partOf(item) === 'mine' || (place === 'list' && segment === 'mine' && mine))
+          ? 'mine'
+          : 'bring';
+    const moved =
       target.tab === 'money'
-        ? 'expenses'
-        : target.tab === 'bring' && item
-          ? tab === 'bring' &&
-            bringView === 'mine' &&
-            myItems([item], data.claims, me.userId).length > 0
-            ? 'mine'
-            : partOf(item)
-          : undefined;
-    const current = tab === 'money' ? moneyView : tab === 'bring' ? bringView : undefined;
-    const moved = target.tab !== tab || part !== current;
-    if (moved) setTab(target.tab, part);
+        ? place !== 'money' || moneyView !== 'expenses'
+        : place !== 'list' || segment !== to;
+    if (moved) router.setParams(target.tab === 'money' ? paramsFor('money') : listParams(to));
     if (moved || (item && filter !== 'all')) {
       const ids = deriveTrip(data, me.userId).activeIds;
       const hidden =
@@ -349,11 +256,11 @@ export default function TripScreen() {
       if (moved || hidden) setFilter('all');
     }
     setFlashing(target.key);
-    // `tab` and `filter` are read, not watched: changing them shouldn't show the row again.
+    // The place and `filter` are read, not watched: changing them shouldn't show the row again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focused, data, tripId, me.userId]);
   /* eslint-enable react-hooks/set-state-in-effect */
-  // Once its row is on the page (a tab switch renders it), scroll it to the middle of the view.
+  // Once its row is on the page (another place renders it), scroll it to the middle of the view.
   useEffect(() => {
     if (!flashing) return;
     let tries = 0;
@@ -369,7 +276,7 @@ export default function TripScreen() {
           rowY: y,
           rowHeight: height,
           viewport,
-          coveredTop: desktop ? 0 : pinnedHeight.current || insets.top + BAR_ABOVE_TABS + 56,
+          coveredTop,
         }),
       );
     };
@@ -405,36 +312,15 @@ export default function TripScreen() {
     // The saved copy may be behind the API: only its answer counts.
     answered: query.isFetchedAfterMount && !query.isFetching && !query.isError,
     focused,
-    // On desktop the side panel is always there; the other tabs of a phone have no cards.
-    inView: desktop || (!compact && cardFits),
-    inViewLifted: desktop || (!compact && cardFitsLifted),
+    inView: place === 'trip' && cardFits,
     onSee: () => setWantCard(true),
   });
-  // The rows stay under the finger that took the last one, and when the postcard goes: the page
-  // scrolls by the room it takes or leaves. Before paint, so nothing is seen to jump.
-  const postcardUp = covered.state === 'postcard';
-  const wasUp = useRef(postcardUp);
-  useLayoutEffect(() => {
-    if (wasUp.current === postcardUp) return;
-    wasUp.current = postcardUp;
-    if (desktop || compact || (postcardUp && !covered.live)) return;
-    const slot = slotRef.current;
-    const tabs = tabsRef.current;
-    if (!slot || !tabs || slotY.current === undefined) return;
-    // From the top of the slot, which stays where it was measured.
-    const now = slotY.current + tabs.getBoundingClientRect().top - slot.getBoundingClientRect().top;
-    const to = Math.max(0, scrollY.current + now - tabsY.current);
-    tabsY.current = now;
-    scrollRef.current?.scrollTo({ y: to, animated: false });
-    // Only the postcard coming or going: the rest is read then.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [postcardUp]);
-  // To the top of the equipment tab, where being in view starts the postcard.
+  // To the postcard's place on the trip, where being in view starts it.
   useEffect(() => {
     if (!wantCard || !focused) return;
-    if (tab !== 'bring') {
-      bringLeft.current = { y: 0, pinned: false };
-      pickTab('bring');
+    if (place !== 'trip') {
+      left.current.trip = 0;
+      goTo('trip');
       return;
     }
     const frame = requestAnimationFrame(() => {
@@ -445,24 +331,24 @@ export default function TripScreen() {
           rowY: y,
           rowHeight: POSTCARD_HEIGHT,
           viewport,
-          coveredTop: insets.top,
+          coveredTop,
         }),
       );
     });
     return () => cancelAnimationFrame(frame);
     // Only the request and where we are: the rest is read once it's taken.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wantCard, focused, tab]);
+  }, [wantCard, focused, place]);
   // Every "invite friends" button opens the invite sheet, which shows what will be sent.
   const invite = () => router.push({ pathname: '/trips/[tripId]/invite', params: { tripId } });
   // A sheet opened by URL hands its params to this screen underneath it. Clear them once this
   // screen is focused again: `router.setParams` targets the focused route, not necessarily this one.
   useFocusEffect(
     useCallback(() => {
-      if (itemId || list || categoryId) {
+      if (itemId || sheetList || categoryId) {
         router.setParams({ itemId: undefined, list: undefined, categoryId: undefined });
       }
-    }, [itemId, list, categoryId]),
+    }, [itemId, sheetList, categoryId]),
   );
 
   useFocusEffect(
@@ -486,7 +372,7 @@ export default function TripScreen() {
   if (!data || !derived) {
     // Paused with nothing to show: no signal, not a load that is on its way.
     if (query.isPending && query.fetchStatus !== 'paused') {
-      return <TripSkeleton top={space[6] + insets.top} />;
+      return <TripSkeleton width={width} inset={insets.top} />;
     }
     // Not a member (or no such trip) is a 4xx; anything else may pass.
     return (statusOf(query.error) ?? 500) < 500 ? (
@@ -521,23 +407,30 @@ export default function TripScreen() {
   const before = now < trip.startsOn;
   const people = headcount(view.activeIds.length, rides?.extra ?? 0);
   const ridesUnder = before || today?.ride !== undefined;
-  // The tab starts with who's coming; a place is further down, so it's scrolled to.
-  const openPeopleTab = () => {
-    pickTab('people');
-    focusList();
-  };
   const openPlace = (key: PlaceKey) => {
-    pickTab('people');
+    goTo('people');
     // Cleared first, so tapping the place that was just shown scrolls to it again.
     setFlashing(undefined);
     requestAnimationFrame(() => setFlashing(key));
   };
-  const tabs = [
-    { value: 'bring' as const, ...missingTab(he.trip.tabs.bring, view, 'bring', ended) },
-    { value: 'buy' as const, ...missingTab(he.trip.tabs.buy, view, 'buy', ended) },
-    { value: 'money' as const, label: he.trip.tabs.money },
-    { value: 'people' as const, label: he.trip.tabs.people },
+  const missing = ended ? 0 : view.glance.missing.length;
+  const places = [
+    { id: 'trip' as const, label: he.trip.places.trip },
+    {
+      id: 'list' as const,
+      label: he.trip.places.list,
+      count: missing,
+      spoken: missing > 0 ? `${he.trip.places.list}, ${missingCount(missing)}` : undefined,
+    },
+    { id: 'money' as const, label: he.trip.places.money },
+    { id: 'people' as const, label: he.trip.places.people },
   ];
+  const segments = LIST_SEGMENTS.map((value) => ({
+    value,
+    ...(value === 'mine'
+      ? { label: he.trip.segments.mine }
+      : missingTab(he.trip.segments[value], view, value, ended)),
+  }));
 
   // Until it's known whether the welcome card was put away, the lists row waits too.
   const welcoming = shown.card || (joined && joinedDone === undefined);
@@ -547,15 +440,15 @@ export default function TripScreen() {
     ticks: tomorrow.ticks,
     control: shown.ridesControl,
   });
-  const openList = ({ tab: next, part, filter: nextFilter }: ListTarget) => {
-    setTab(next, part);
+  const openList = ({ tab, part, filter: nextFilter }: ListTarget) => {
+    left.current.list = 0;
+    router.setParams(listParams(tab === 'buy' ? 'buy' : part === 'mine' ? 'mine' : 'bring'));
     setFilter(nextFilter);
-    focusList();
   };
 
   const openMoney = (part: MoneyPart) => {
-    setTab('money', part);
-    focusList();
+    left.current.money = 0;
+    router.setParams({ tab: 'money', part });
   };
 
   const settled = covered.state === 'settled';
@@ -569,7 +462,6 @@ export default function TripScreen() {
   );
 
   // Before the trip the plan card says all of this, and after it there's nothing left to take.
-  // Phone and tablet: above the tabs. Desktop: in the side panel.
   const hero = !before && !ended && (
     // The postcard takes the hero's place for that one visit.
     <View ref={slotRef} collapsable={false}>
@@ -613,7 +505,7 @@ export default function TripScreen() {
     </View>
   );
 
-  // Phone and tablet: under the dates, above the hero. Desktop: at the top of the side panel.
+  // On the trip's own days.
   const todayCard = today && (
     <TodayCard
       data={data}
@@ -652,8 +544,7 @@ export default function TripScreen() {
     </>
   );
 
-  // Under the hero, in the side panel on desktop. With a ride row in a card: right under that card,
-  // once asked. After the trip only where a car's fuel may still be added, under the recap.
+  // Under the hero. With a ride row in a card: right under that card, once asked. After the trip only where a car's fuel may still be added, under the recap.
   const ridesShow = ended
     ? (rides?.myCar?.riders.length ?? 0) > 0
     : !ridesUnder || (ridesOpen && (!plan || plan.ride?.expands));
@@ -675,512 +566,243 @@ export default function TripScreen() {
   );
   const ridesCard = ridesUnder && rideDetails ? <FadeIn>{rideDetails}</FadeIn> : rideDetails;
 
-  // Settling up with someone to settle with: the floating button records a payment.
+  // Settling up with someone to settle with: the next step is recording a payment.
   const payNext =
-    tab === 'money' &&
+    place === 'money' &&
     moneyView === 'settle' &&
     (view.activeIds.length > 1 || view.transfers.length > 0);
+  const list = listOf(segment);
   // Nothing's added to the lists of a finished trip; expenses still are, as receipts turn up late.
-  const add =
-    tab === 'people' || (ended && tab !== 'money')
-      ? null
-      : tab === 'money'
-        ? payNext
-          ? // Settling up, the next step is recording a payment, not another expense.
-            () => router.push({ pathname: '/trips/[tripId]/payments/new', params: { tripId } })
-          : () => router.push({ pathname: '/trips/[tripId]/expenses/new', params: { tripId } })
-        : () =>
-            router.push({
-              pathname: '/trips/[tripId]/items/new',
-              // From my own list, a new item starts as "everyone brings their own".
-              params: {
-                tripId,
-                list: tab,
-                ...(tab === 'bring' && bringView === 'mine' && { kind: 'each' }),
-              },
-            });
+  const bar: ReactNode =
+    place === 'money' ? (
+      <ActionBar
+        label={payNext ? he.trip.fabShort.payment : he.trip.fabShort.money}
+        accessibilityLabel={payNext ? he.trip.fab.payment : he.trip.fab.money}
+        // White while my own sum waits: settling it comes first.
+        look={
+          view.transfers.some((t) => t.from === me.userId || t.to === me.userId) ? 'plain' : 'solid'
+        }
+        testID="trip-add"
+        onPress={() =>
+          router.push({
+            pathname: payNext ? '/trips/[tripId]/payments/new' : '/trips/[tripId]/expenses/new',
+            params: { tripId },
+          })
+        }
+      />
+    ) : place === 'list' && !ended ? (
+      <ActionBar
+        label={he.trip.addField}
+        accessibilityLabel={he.trip.fab[list]}
+        look="field"
+        testID="trip-add"
+        onPress={() =>
+          // Not with the second tap of a double tap on a row that went as it was taken.
+          !justClaimed() &&
+          router.push({
+            pathname: '/trips/[tripId]/items/new',
+            // From my own list, a new item starts as "everyone brings their own".
+            params: { tripId, list, ...(segment === 'mine' && { kind: 'each' }) },
+          })
+        }
+      />
+    ) : null;
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
-  // Its own id in the pinned bar, which shows while the cover's copy is still on the page.
-  const backButton = (id: string) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={he.trip.back}
-      onPress={goBack}
-      style={styles.back}
-      {...testId(id)}
-    >
-      <Icon name="back" strokeWidth={2.5} />
-    </Pressable>
-  );
-  const back = backButton('trip-back');
-  const inviteButton = (
-    <PillButton
-      label={he.trip.invite}
-      // On the cover (phone and tablet), white like the cover's other buttons.
-      variant={desktop ? 'soft' : 'card'}
-      icon={<Icon name="userPlus" size={18} color={colors.primaryStrong} />}
-      {...testId('trip-invite')}
-      onPress={invite}
-    />
-  );
-  const editCover = () => router.push({ pathname: '/trips/[tripId]/cover', params: { tripId } });
-  const coverEdit =
-    organizer &&
-    (desktop ? (
-      <PillButton
-        label={he.cover.changeShort}
-        accessibilityLabel={he.cover.change}
-        variant="card"
-        size="sm"
-        icon={<Icon name="image" size={16} color={colors.ink} />}
-        {...testId('trip-cover-edit')}
-        onPress={editCover}
-      />
-    ) : (
-      // In the cover's row with back and invite: round like back, so all three fit at 320px.
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={he.cover.change}
-        {...testId('trip-cover-edit')}
-        onPress={editCover}
-        style={styles.back}
-      >
-        <Icon name="image" size={20} color={colors.ink} />
-      </Pressable>
-    ));
-  // Phone and tablet: a short tab still scrolls up to the pinned tabs.
-  const minHeight = tabsMinHeight({
-    viewport,
-    insetTop: insets.top,
-    insetBottom: insets.bottom,
-    barAboveTabs: BAR_ABOVE_TABS,
-    gapBelow: COLUMN_GAP,
-    clearance: FLOATING_CLEARANCE,
-  });
+  const dark = COVERS[trip.cover].dark && place === 'trip' && !collapsed;
 
   return (
     <View style={styles.screen}>
-      <ScrollView
-        ref={scrollRef}
-        onLayout={(e) => {
-          viewportNow.current = e.nativeEvent.layout.height;
-          setViewport(viewportNow.current);
-          placeAdd();
-          placeCard();
-        }}
-        // On the web the tabs' `onLayout` misses a card that appears above them: they only move.
-        onContentSizeChange={measure}
-        // The hero scrolls away under a bar with the name and the tabs (phone and tablet).
-        onScroll={
-          desktop
-            ? undefined
-            : (e) => {
-                const next =
-                  tabsY.current > 0 &&
-                  // A slim tab's own bar is already in the pinned one's place.
-                  e.nativeEvent.contentOffset.y > 0 &&
-                  e.nativeEvent.contentOffset.y >=
-                    pinOffset(tabsY.current, insets.top, BAR_ABOVE_TABS);
-                if (next !== pinned) setPinned(next);
-                scrollY.current = e.nativeEvent.contentOffset.y;
-                if (stripOpen && Math.abs(scrollY.current - stripFrom.current) > FLOATING_CLEARANCE)
-                  setLeftStrip(true);
-                placeAdd();
-                placeCard();
-              }
-        }
-        scrollEventThrottle={16}
-        contentContainerStyle={[
-          styles.page,
-          !desktop && styles.column,
-          !desktop && styles.columnTight,
-          { paddingTop: (compact ? space[2] : space[6]) + insets.top },
-        ]}
-      >
-        {compact ? (
-          // Laid out as the pinned bar is, so the tabs stay where they are between the slim tabs.
-          <View style={styles.compactBar}>
-            {back}
-            <Text
-              style={styles.pinnedTitle}
-              numberOfLines={1}
-              accessibilityRole="header"
-              {...testId('trip-title')}
+      {dark && <StatusBar style="light" />}
+      <View style={[styles.column, { width }]}>
+        <View style={styles.page}>
+          <Animated.ScrollView
+            ref={scrollRef}
+            onLayout={(e) => setViewport(e.nativeEvent.layout.height)}
+            onScroll={onScroll}
+            scrollEventThrottle={16}
+          >
+            <View
+              ref={contentRef}
+              collapsable={false}
+              style={[styles.content, { paddingTop: header.max + space[2] }]}
             >
-              {trip.name}
-            </Text>
-            <Text style={styles.caption} numberOfLines={1}>
-              {countdown(trip.startsOn, trip.endsOn, now).label}
-            </Text>
-          </View>
-        ) : (
-          <>
-            {desktop && (
-              <View style={styles.topBar}>
-                {back}
-                {!ended && inviteButton}
-              </View>
-            )}
-            <Cover
-              scene={trip.cover}
-              style={[styles.cover, desktop && styles.coverDesktop]}
-              testID={`trip-hero-cover-${trip.cover}`}
-              horizon
-            >
-              {!desktop && (
-                // Phone and tablet: back and invite on the cover, not a row of their own above it.
-                <View style={styles.coverBar}>
-                  {back}
-                  <View style={styles.coverActions}>
-                    {coverEdit}
-                    {!ended && inviteButton}
-                  </View>
-                </View>
-              )}
-              <View style={[styles.coverRow, desktop && styles.coverRowDesktop]}>
-                {/* Its own box: the pill's `alignSelf` would otherwise lift it to the row's top. */}
-                <View>
-                  {!ended && (
-                    <Countdown
-                      startsOn={trip.startsOn}
-                      endsOn={trip.endsOn}
-                      now={now}
-                      testID="trip-countdown"
-                    />
-                  )}
-                </View>
-                <View style={styles.coverActions}>
-                  {!ended && <AlbumPill trip={trip} />}
-                  {desktop && coverEdit}
-                </View>
-              </View>
-            </Cover>
-            <View style={styles.titles}>
-              <View style={styles.titleRow}>
-                <Text
-                  style={[styles.title, styles.titleText]}
-                  accessibilityRole="header"
-                  {...testId('trip-title')}
-                >
-                  {trip.name}
-                </Text>
-                {/* Who's in, beside the name: not a row of its own in the hero. */}
-                {!ended && view.active.length > 1 && (
-                  // The count under the name opens the same, and says the names.
-                  <Pressable
-                    accessible={false}
-                    aria-hidden
-                    tabIndex={-1}
-                    onPress={openPeopleTab}
-                    {...testId('trip-faces')}
-                  >
-                    <AvatarStack people={view.active.map(toAvatar)} max={4} />
-                  </Pressable>
-                )}
-              </View>
-              <View style={styles.captionRow} {...testId('trip-caption')}>
-                <Text style={styles.caption}>{formatRange(trip.startsOn, trip.endsOn)}</Text>
-                {/* The recap card has the people. */}
-                {!ended && (
+              <RevealProvider value={reveals}>
+                {place === 'trip' && (
                   <>
-                    <Text style={styles.caption}>·</Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={he.trip.whoComes(
-                        people,
-                        peopleNames(view.active.map((m) => m.displayName)),
-                      )}
-                      onPress={openPeopleTab}
-                      style={({ pressed }) => [styles.people, pressed && { opacity: 0.75 }]}
-                      {...testId('trip-people')}
-                    >
-                      <Text style={[styles.caption, styles.peopleText]}>{people}</Text>
-                      <Icon name="chevronEnd" size={14} color={colors.primaryStrong} />
-                    </Pressable>
+                    {shown.card && (
+                      <JoinedPrompt
+                        tripId={tripId}
+                        view={view}
+                        rides={rides}
+                        canSet={canSet}
+                        picked={picked}
+                        live={spoken === 'joined-companions'}
+                        onCompanions={() => setSpoken('joined-companions')}
+                        onPick={(next) => openList(missingTarget(next))}
+                        onClose={() => {
+                          dismissJoined();
+                          router.setParams({ joined: undefined, picked: undefined });
+                        }}
+                      />
+                    )}
+                    {!before && !ended && !today?.meetup && (
+                      <MeetupRow
+                        showHour={now === trip.startsOn}
+                        trip={trip}
+                        organizer={organizer}
+                        onOpen={() => openPlace(MEETUP_KEY)}
+                      />
+                    )}
+                    {planSlot || todayCard || recapCard}
+                    {ridesUnder && ridesCard}
+                    {hero}
+                    {!ridesUnder && ridesCard}
+                    {/* The recap has the people and the album. */}
+                    {!ended && (
+                      <View style={styles.people} {...testId('trip-caption')}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={he.trip.whoComes(
+                            people,
+                            peopleNames(view.active.map((m) => m.displayName)),
+                          )}
+                          onPress={() => goTo('people')}
+                          style={({ pressed }) => [styles.peopleRow, pressed && styles.pressed]}
+                          {...testId('trip-people')}
+                        >
+                          <AvatarStack people={view.active.map(toAvatar)} max={5} />
+                          <Text style={styles.peopleText}>{people}</Text>
+                          <Icon name="chevronEnd" size={16} color={colors.inkMuted} />
+                        </Pressable>
+                        <AlbumPill trip={trip} />
+                      </View>
+                    )}
                   </>
                 )}
-              </View>
-              {!before && !ended && !today?.meetup && (
-                <MeetupRow
-                  showHour={now === trip.startsOn}
-                  trip={trip}
-                  organizer={organizer}
-                  onOpen={() => openPlace(MEETUP_KEY)}
-                />
-              )}
+                {place === 'list' && (
+                  <>
+                    <SubTabs
+                      options={segments}
+                      value={segment}
+                      onChange={openSegment}
+                      testID="trip-tab"
+                    />
+                    <ListTab
+                      key={segment}
+                      list={list}
+                      part={segment === 'buy' ? undefined : segment === 'mine' ? 'mine' : 'shared'}
+                      data={data}
+                      view={view}
+                      me={me.userId}
+                      filter={filter}
+                      onFilter={setFilter}
+                      onShared={() => openSegment('bring')}
+                      ended={ended}
+                      openReceipts={openReceipts}
+                      onToggleReceipt={toggleReceipt}
+                    />
+                  </>
+                )}
+                {place === 'people' && (
+                  <PeopleTab
+                    data={data}
+                    view={view}
+                    rides={rides}
+                    me={me.userId}
+                    ended={ended}
+                    live={spoken === 'people-companions'}
+                    onCompanions={() => setSpoken('people-companions')}
+                    onInvite={invite}
+                  />
+                )}
+                {place === 'money' && (
+                  <MoneyTab
+                    data={data}
+                    view={view}
+                    me={me.userId}
+                    part={moneyView}
+                    onPart={(part) => router.setParams({ tab: 'money', part })}
+                  />
+                )}
+              </RevealProvider>
             </View>
-          </>
-        )}
-
-        {shown.card && !compact && (
-          <JoinedPrompt
-            tripId={tripId}
-            view={view}
-            rides={rides}
-            canSet={canSet}
-            picked={picked}
-            live={spoken === 'joined-companions'}
-            onCompanions={() => setSpoken('joined-companions')}
-            onPick={(next) => {
-              setTab(next);
-              setFilter('missing');
-              focusList();
-            }}
-            onClose={() => {
-              dismissJoined();
-              router.setParams({ joined: undefined, picked: undefined });
-            }}
+          </Animated.ScrollView>
+          <TripHeader
+            place={place}
+            trip={trip}
+            now={now}
+            width={width}
+            inset={insets.top}
+            scrollY={scrollY}
+            collapsed={collapsed}
+            onBack={goBack}
+            action={
+              ended
+                ? undefined
+                : {
+                    label: he.trip.invite,
+                    icon: 'userPlus',
+                    onPress: invite,
+                    testID: 'trip-invite',
+                  }
+            }
           />
-        )}
-        {!desktop && !compact && (planSlot || todayCard || recapCard)}
-        {!desktop && !compact && ridesUnder && ridesCard}
-        {!desktop && !compact && hero}
-        {!desktop && !compact && !ridesUnder && ridesCard}
-        <View
-          style={desktop ? styles.columns : { minHeight }}
-          onLayout={(e) => {
-            tabsY.current = e.nativeEvent.layout.y;
-            measure();
-          }}
-        >
-          <View style={[styles.main, desktop && styles.mainDesktop]}>
-            <View ref={tabsRef} collapsable={false}>
-              {/* Pinned, the bar's copy is the tabs: this one is out of reach of screen readers
-                and the keyboard, and the test ids go with the one in view. */}
-              <SegmentedControl
-                options={tabs}
-                value={tab}
-                onChange={pickTab}
-                testID={showPinned ? undefined : 'trip-tab'}
-                hidden={showPinned}
-              />
-            </View>
-            <RevealProvider value={reveals}>
-              {(tab === 'bring' || tab === 'buy') && (
-                <ListTab
-                  key={tab}
-                  list={tab}
-                  part={tab === 'bring' ? bringView : undefined}
-                  data={data}
-                  view={view}
-                  me={me.userId}
-                  filter={filter}
-                  onFilter={setFilter}
-                  onPart={tab === 'bring' ? setPart : undefined}
-                  controlsRef={controlsRef}
-                  ended={ended}
-                  openReceipts={openReceipts}
-                  onToggleReceipt={toggleReceipt}
-                />
-              )}
-              {tab === 'people' && (
-                <PeopleTab
-                  data={data}
-                  view={view}
-                  rides={rides}
-                  me={me.userId}
-                  ended={ended}
-                  live={spoken === 'people-companions'}
-                  onCompanions={() => setSpoken('people-companions')}
-                  onInvite={invite}
-                />
-              )}
-              {tab === 'money' && (
-                <MoneyTab
-                  data={data}
-                  view={view}
-                  me={me.userId}
-                  part={moneyView}
-                  onPart={setPart}
-                />
-              )}
-            </RevealProvider>
-          </View>
-          {desktop && (
-            // Not sticky with the cars open, or with the recap: a panel taller than the window would
-            // hide its end.
-            <View style={[styles.side, !ridesOpen && !ended && sticky]}>
-              {planSlot || todayCard || recapCard}
-              {ridesUnder && ridesCard}
-              {hero}
-              {!ridesUnder && ridesCard}
-              {/* Beside the expenses too: that view has no balance of its own. */}
-              {!ended && view.totalSpent > 0 && (tab !== 'money' || moneyView === 'expenses') && (
-                <Card gap={space[1]}>
-                  <Text style={styles.sideTitle}>{he.trip.tabs.money}</Text>
-                  <Text style={styles.caption}>
-                    {he.money.share(formatShekel(view.myShare), formatShekel(view.totalSpent))}
-                  </Text>
-                </Card>
-              )}
-            </View>
-          )}
         </View>
-        <View style={{ height: FLOATING_CLEARANCE + insets.bottom }} />
-      </ScrollView>
-      {showPinned && (
-        <View
-          style={[styles.pinned, { paddingTop: space[2] + insets.top }]}
-          onLayout={(e) => (pinnedHeight.current = e.nativeEvent.layout.height)}
-        >
-          <View style={[styles.pinnedInner, styles.column]}>
-            <View style={styles.pinnedBar}>
-              {backButton('trip-pinned-back')}
-              <Text style={styles.pinnedTitle} numberOfLines={1}>
-                {trip.name}
-              </Text>
-              <Text style={styles.caption} numberOfLines={1}>
-                {countdown(trip.startsOn, trip.endsOn, now).label}
-              </Text>
-            </View>
-            <SegmentedControl options={tabs} value={tab} onChange={pickTab} testID="trip-tab" />
-          </View>
-        </View>
-      )}
-      {add && (desktop || (addFits && (!stripOpen || leftStrip))) && (
-        <FloatingAction
-          label={
-            payNext ? he.trip.fabShort.payment : he.trip.fabShort[tab as 'bring' | 'buy' | 'money']
-          }
-          accessibilityLabel={
-            payNext ? he.trip.fab.payment : he.trip.fab[tab as 'bring' | 'buy' | 'money']
-          }
-          testID="trip-add"
-          // It comes back as the numbers close, under the second tap of a double tap on one.
-          onPress={() => !justClaimed() && add()}
-        />
-      )}
+        {bar}
+        <NavBar places={places} value={place} onChange={goTo} label={trip.name} />
+      </View>
     </View>
   );
 }
 
-/** The trip while it loads: cover and title, the plan's rows, then a list. */
-function TripSkeleton({ top }: { top: number }) {
+/** The trip while it loads: its strip, then a few rows. */
+function TripSkeleton({ width, inset }: { width: number; inset: number }) {
   return (
     <View style={styles.screen}>
-      <Skeleton style={[styles.page, styles.column, { paddingTop: top }]}>
-        <Skeleton.Card cover={128}>
+      <View style={[styles.column, { width }]}>
+        <Strip width={width} inset={inset} />
+        <Skeleton style={[styles.content, styles.skeleton]}>
           <Skeleton.Line width="60%" height={28} />
-          <Skeleton.Line width="40%" />
-        </Skeleton.Card>
-        <Skeleton.Card>
-          {[55, 70, 45, 60].map((w) => (
-            <View key={w} style={[styles.skeletonRow, styles.skeletonPlan]}>
-              <Skeleton.Line width={`${w}%`} />
-            </View>
-          ))}
-        </Skeleton.Card>
-        <Skeleton.Card>
-          {[70, 50, 60].map((w) => (
-            <View key={w} style={styles.skeletonRow}>
+          {[55, 70, 45, 60, 70, 50].map((w, i) => (
+            <View key={i} style={styles.skeletonRow}>
               <Skeleton.Circle size={size.ring.status} />
               <Skeleton.Line width={`${w}%`} />
             </View>
           ))}
-        </Skeleton.Card>
-      </Skeleton>
+        </Skeleton>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.ground },
-  skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  skeletonPlan: { minHeight: space.touch },
-  page: {
-    width: '100%',
-    maxWidth: contentMaxWidth,
-    alignSelf: 'center',
-    paddingHorizontal: space.screen,
-    gap: space[4],
-  },
-  // Phone and tablet: one column, capped so rows don't stretch across a tablet.
-  column: { maxWidth: 640 },
-  // Phone and tablet: a little tighter, so the list starts higher.
-  columnTight: { gap: COLUMN_GAP },
-  topBar: {
+  screen: { flex: 1, backgroundColor: colors.ground, alignItems: 'center' },
+  column: { flex: 1 },
+  // The page and the header over its top; the bars are under them, and cover nothing.
+  page: { flex: 1, overflow: 'hidden' },
+  content: { paddingHorizontal: space[3], paddingBottom: space[6], gap: space[3] },
+  skeleton: { paddingTop: space[6], paddingHorizontal: space.screen },
+  skeletonRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space[4],
+    gap: space[3],
+    minHeight: space.touch,
   },
-  back: {
-    width: size.avatar,
-    height: size.avatar,
-    borderRadius: size.avatar / 2,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.hairline,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // Phone and tablet: back and invite at its top. Desktop: taller, under its own top bar.
-  cover: { height: 128, borderRadius: radius.card },
-  coverDesktop: { height: 220 },
-  // The countdown and the album along the cover's bottom. Lower on phone and tablet, so the 28px
-  // pills in their 44px row sit 12px from the edge.
-  coverRow: {
-    position: 'absolute',
-    bottom: space[1],
-    start: space[3],
-    end: space[3],
-    minHeight: size.buttonSm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space[2],
-  },
-  coverRowDesktop: { bottom: space[3] },
-  coverBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space[2],
-    padding: space[3],
-  },
-  coverActions: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  titles: { gap: space[1] },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  titleText: { flex: 1 },
-  // Long unbroken words wrap at the column's width instead of overflowing it.
-  title: { ...type.headline, color: colors.ink },
-  caption: { ...type.caption, color: colors.inkMuted },
-  captionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 4 },
-  // A full touch target that takes one line's room: web ignores `hitSlop`.
+  slot: { gap: space[2] },
   people: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
-    minHeight: space.touch,
-    minWidth: space.touch,
-    marginVertical: (type.caption.lineHeight - space.touch) / 2,
-  },
-  peopleText: { color: colors.primaryStrong },
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space[6] },
-  main: { gap: space[4] },
-  mainDesktop: { flex: 1, minWidth: 0 },
-  side: { width: 340, gap: space[4] },
-  slot: { gap: space[2] },
-  sideTitle: { ...type.row, color: colors.ink },
-  // Over the top of the scroll view, on the page's ground, the list scrolling under it.
-  pinned: {
-    position: 'absolute',
-    top: 0,
-    start: 0,
-    end: 0,
-    paddingBottom: space[3],
-    backgroundColor: colors.ground,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
-  },
-  pinnedInner: {
-    width: '100%',
-    alignSelf: 'center',
-    paddingHorizontal: space.screen,
     gap: space[3],
+    paddingHorizontal: space[2],
   },
-  pinnedBar: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  compactBar: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  pinnedTitle: { ...type.row, color: colors.ink, flex: 1 },
+  peopleRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    minHeight: 58,
+  },
+  peopleText: { ...type.row, color: colors.ink, flex: 1 },
+  pressed: { opacity: 0.75 },
 });

@@ -183,7 +183,7 @@ function SourceItems({
           {copyGroups(entries).map(({ list, entries: group }) => (
             <View key={list}>
               <Text style={styles.group} accessibilityRole="header">
-                {he.trip.tabs[list]}
+                {he.trip.segments[list]}
               </Text>
               {group.map((entry) => (
                 <SourceRow

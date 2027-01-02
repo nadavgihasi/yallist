@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { addItem, newTrip, signIn } from './helpers';
+import { addItem, newTrip, signIn, openList } from './helpers';
 
 // With no signal as Android has it: requests fail and no `offline` event says why.
 
@@ -31,7 +31,7 @@ test('changes made with no signal stay, and are saved once when it is back', asy
   await expect(page.locator('#expense-delete')).toHaveCount(0);
   await page.getByRole('button', { name: 'סגירה' }).click();
   await expect(page.locator('#expense-on-its-way')).toHaveCount(0);
-  await page.locator('#trip-tab-bring').click();
+  await openList(page);
   await expect(item(page)).toBeVisible();
   await expect(page.locator('#item-release')).toBeVisible();
 
@@ -87,7 +87,7 @@ test('an expense that waits is not changed from its item either, nor edited twic
   await page.locator('#expense-save').click();
   await expect(page.locator('#expense-row')).toContainText('Charcoal');
 
-  await page.locator('#trip-tab-buy').click();
+  await openList(page, 'buy');
   await item(page).click();
   const held = page.getByText('עוד לא נשלח', { exact: false }).filter({ visible: true });
   await expect(held).toBeVisible();

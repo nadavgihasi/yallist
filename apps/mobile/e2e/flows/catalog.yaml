@@ -12,6 +12,8 @@ tags: [items]
 - runFlow: ../common/sign-in.yaml
 - runFlow: ../common/new-trip.yaml
 - tapOn:
+    id: trip-tab-list
+- tapOn:
     id: trip-add
 - tapOn:
     id: item-form-name

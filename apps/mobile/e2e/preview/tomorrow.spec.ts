@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { addItem, dateIn, newTrip, signIn } from './helpers';
+import { addItem, dateIn, newTrip, openList, openTrip, signIn } from './helpers';
 
 test('the evening before: ticks off what is mine, and takes a tick back', async ({ page }) => {
   await signIn(page, 'Dana');
@@ -17,10 +17,10 @@ test('the evening before: ticks off what is mine, and takes a tick back', async 
   await expect(page.locator('#item-form-name')).toHaveCount(0);
   await expect(page.getByText('Towel').filter({ visible: true }).last()).toBeVisible();
   await expect(page.getByText(/^ארזת 0 מתוך 2/)).toBeVisible();
-  await page.locator('#trip-tab-buy').last().click();
+  await openList(page, 'buy');
   await addItem(page, 'Milk');
   await page.locator('#item-claim').filter({ visible: true }).click();
-  await page.locator('#trip-tab-bring').last().click();
+  await openTrip(page);
 
   const sent: string[] = [];
   page.on('request', (r) => {
@@ -45,8 +45,8 @@ test('the evening before: ticks off what is mine, and takes a tick back', async 
   await ticks.nth(2).click();
   await expect.poll(() => sent.at(-1)).toBe('claim 0');
   await expect(page.locator('#tomorrow-done')).toHaveCount(0);
-  await page.locator('#trip-tab-money').last().click();
-  await page.locator('#trip-tab-bring').last().click();
+  await page.locator('#trip-tab-money').click();
+  await openTrip(page);
   await expect(ticks).toHaveCount(3);
   await expect(ticks.nth(0)).toHaveAttribute('aria-pressed', 'true');
 
@@ -56,13 +56,13 @@ test('the evening before: ticks off what is mine, and takes a tick back', async 
   await expect(things).toContainText('Towel');
 
   // What I marked as already with me isn't picked for a run, and its ring takes the mark back.
-  await page.locator('#trip-tab-buy').last().click();
+  await openList(page, 'buy');
   await page.locator('#shop-start').click();
   await expect(page.getByRole('checkbox', { name: /Milk/ })).not.toBeChecked();
   await page.getByRole('button', { name: 'סגירה' }).click();
   await page.locator('#item-unpack').filter({ visible: true }).click();
   await expect.poll(() => sent.at(-1)).toBe('packed false');
-  await page.locator('#trip-tab-bring').last().click();
+  await openTrip(page);
   await expect(ticks).toHaveCount(2);
 });
 
@@ -71,10 +71,13 @@ test('the evening before: a second try after a refusal can still be taken back',
 }) => {
   await signIn(page, 'Dana');
   await newTrip(page, 'E2E trip', dateIn(1));
+  await openList(page);
   await page.locator('#trip-add').click();
   await page.locator('#item-form-name').fill('Towel');
   await page.getByRole('radio', { name: /^לכל אחד/ }).click();
   await page.locator('#item-form-save').click();
+  await expect(page.locator('#item-form-name')).toHaveCount(0);
+  await openTrip(page);
   const tick = page.locator('[id^="tomorrow-tick-"]');
   await expect(tick).toHaveCount(1);
 
@@ -112,6 +115,7 @@ test('the evening before: one tap sends the group the plan for tomorrow', async 
   await addItem(page, 'Tent');
   await page.locator('#item-claim').click();
   await addItem(page, 'Stove');
+  await openTrip(page);
   // Alone there's no group to send it to.
   await expect(page.locator('#trip-hero-share')).toBeVisible();
   await expect(page.locator('#tomorrow-share')).toHaveCount(0);

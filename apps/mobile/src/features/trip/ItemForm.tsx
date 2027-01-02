@@ -231,8 +231,8 @@ export function ItemForm({
     >
       <SegmentedControl
         options={[
-          { value: 'bring', label: he.trip.tabs.bring },
-          { value: 'buy', label: he.trip.tabs.buy },
+          { value: 'bring', label: he.trip.segments.bring },
+          { value: 'buy', label: he.trip.segments.buy },
         ]}
         value={list}
         onChange={choose(setList)}

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { addItem, newTrip, signIn } from './helpers';
+import { addItem, newTrip, openTrip, signIn } from './helpers';
 
 // #210: the trip's WhatsApp message carried `yallist:///j/<token>` instead of the invite
 // link, so no one could open it. Every link the app shares must be the invite sheet's https link,
@@ -16,6 +16,7 @@ test("the plan card's WhatsApp message and the invite sheet share the same worki
   await signIn(page, 'Dana');
   await newTrip(page);
   await addItem(page, 'Tent');
+  await openTrip(page);
 
   // The invite sheet's link.
   await page.locator('#trip-invite').click();

@@ -1,4 +1,4 @@
-# In the ניהול tab, an organizer sets the meetup place and marks it on the map, then, separately,
+# In the החברים place, an organizer sets the meetup place and marks it on the map, then, separately,
 # the photo album; each section then shows buttons to open it, and the trip's top shows both.
 appId: app.yallist
 url: ${WEB_URL}
@@ -68,7 +68,7 @@ tags: [trips]
 - assertVisible:
     id: trip-meetup-waze
 # Saved, not just shown: still there after a reload, at the top of the trip for every member
-# too; its place opens the ניהול tab.
+# too; its place opens the החברים place.
 - openLink: ${WEB_URL}
 - tapOn: E2E trip
 - assertVisible:

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { addItem, newTrip, signIn } from './helpers';
+import { addItem, newTrip, signIn, openList } from './helpers';
 
 /** The quantities my claims were set to, as the app sends them. */
 function claimsSent(page: Page) {
@@ -15,6 +15,7 @@ function claimsSent(page: Page) {
 test('takes several at once from what is missing, and takes it back', async ({ page }) => {
   await signIn(page, 'Dana');
   await newTrip(page);
+  await openList(page);
   await page.locator('#trip-add').click();
   await page.locator('#item-form-name').fill('Chairs');
   // Four, unless changed.
@@ -82,6 +83,7 @@ const undoGone = (page: Page) =>
 test('the undo goes once what was taken is packed', async ({ page }) => {
   await signIn(page, 'Dana');
   await newTrip(page);
+  await openList(page);
   await takeTwo(page);
   await page.locator('#item-pack').click();
   await undoGone(page);
@@ -90,7 +92,7 @@ test('the undo goes once what was taken is packed', async ({ page }) => {
 test('the undo goes once what was taken joins a shopping run', async ({ page }) => {
   await signIn(page, 'Dana');
   await newTrip(page);
-  await page.locator('#trip-tab-buy').click();
+  await openList(page, 'buy');
   await addItem(page, 'Milk');
   await page.getByRole('radio', { name: /^חסר/ }).click();
   await page.locator('#item-claim').click();
@@ -100,11 +102,12 @@ test('the undo goes once what was taken joins a shopping run', async ({ page }) 
   await undoGone(page);
 });
 
-test('the add button makes room for the numbers, and a double tap opens nothing', async ({
+test('the add button stays while the numbers are open, and a double tap takes one', async ({
   page,
 }) => {
   await signIn(page, 'Dana');
   await newTrip(page);
+  await openList(page);
   for (const name of ['Chairs', 'Mats']) {
     await page.locator('#trip-add').click();
     await page.locator('#item-form-name').fill(name);
@@ -115,9 +118,8 @@ test('the add button makes room for the numbers, and a double tap opens nothing'
   const take = page.locator('#item-take').first();
   await expect(page.locator('#trip-add')).toBeVisible();
   await take.click();
-  await expect(page.locator('#trip-add')).toHaveCount(0);
-  await take.click();
   await expect(page.locator('#trip-add')).toBeVisible();
+  await take.click();
 
   await take.click();
   // The strip closes on the first tap, and the next row moves up under the second.
@@ -130,6 +132,7 @@ test('the add button makes room for the numbers, and a double tap opens nothing'
 test('one tap takes the last two, and the stepper comes after it', async ({ page }) => {
   await signIn(page, 'Dana');
   await newTrip(page);
+  await openList(page);
   await page.locator('#trip-add').click();
   await page.locator('#item-form-name').fill('Tents');
   await page.getByRole('radio', { name: /^כמות/ }).click();
@@ -198,6 +201,7 @@ test('one tap takes the last two, and the stepper comes after it', async ({ page
 test('a double tap takes one item, not the next one that moves up', async ({ page }) => {
   await signIn(page, 'Dana');
   await newTrip(page);
+  await openList(page);
   await addItem(page, 'Tent');
   await addItem(page, 'Stove');
   await page.getByRole('radio', { name: /^חסר/ }).click();

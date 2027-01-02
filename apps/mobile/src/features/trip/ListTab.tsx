@@ -7,11 +7,9 @@ import {
   type ListKind,
 } from '@yallist/domain';
 import { router } from 'expo-router';
-import type { Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FilterChip, SuggestionChip } from '@/components/Chips';
-import { SubTabs } from '@/components/Controls';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ListGroup';
@@ -34,10 +32,9 @@ import { ItemRow } from './ItemRow';
 import { ReceiptsCard } from './ReceiptsCard';
 import { foldPurchases } from './receipts';
 import { itemKey } from './reveal';
-import { RevealTarget, type ViewNode } from './RevealTarget';
+import { RevealTarget } from './RevealTarget';
 import { groupSummary } from './labels';
-import { missingTab } from './missingTab';
-import { BRING_PARTS, myItems, myPackedCount, sharedItems, type BringPart } from './parts';
+import { myItems, myPackedCount, sharedItems, type BringPart } from './parts';
 import { ShopBanner } from './ShopBanner';
 import { SplitOffer } from './SplitOffer';
 import { dropUndo, useClaim } from './useClaim';
@@ -59,8 +56,7 @@ export function ListTab({
   me,
   filter: listFilter,
   onFilter,
-  onPart,
-  controlsRef,
+  onShared,
   ended = false,
   openReceipts,
   onToggleReceipt,
@@ -72,9 +68,8 @@ export function ListTab({
   me: string;
   filter: ListFilter;
   onFilter: (filter: ListFilter) => void;
-  onPart?: (part: BringPart) => void;
-  /** The last control above the list, which the floating button must not cover. */
-  controlsRef?: Ref<ViewNode>;
+  /** Opens what the group brings together. */
+  onShared: () => void;
   /** The trip is over: who took what, with nothing left to plan or add. */
   ended?: boolean;
   /** The runs showing their items, by expense id. */
@@ -161,21 +156,6 @@ export function ListTab({
 
   return (
     <View style={[styles.wrap, tight && styles.wrapTight]}>
-      {bring && onPart && (
-        <View ref={filters.length === 0 ? controlsRef : undefined} collapsable={false}>
-          <SubTabs
-            options={BRING_PARTS.map((p) => ({
-              value: p,
-              ...(p === 'mine'
-                ? { label: he.trip.parts.mine }
-                : missingTab(he.trip.parts.shared, view, 'bring', ended)),
-            }))}
-            value={part}
-            onChange={onPart}
-            testID="trip-part"
-          />
-        </View>
-      )}
       {/* After the trip, only a run I left open: the banner is how to finish or cancel it. */}
       {list === 'buy' && (!ended || view.myRun) && <ShopBanner data={data} view={view} me={me} />}
       {bring && !mineView && data.trip.startedFrom && <AgainOffer data={data} ended={ended} />}
@@ -203,7 +183,7 @@ export function ListTab({
         </View>
       )}
       {filters.length > 0 && (
-        <View ref={controlsRef} collapsable={false} style={styles.filterRow}>
+        <View style={styles.filterRow}>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -240,7 +220,7 @@ export function ListTab({
                     {
                       label: he.trip.empty.toMissing,
                       onPress: () => {
-                        onPart?.('shared');
+                        onShared();
                         onFilter('missing');
                       },
                     },

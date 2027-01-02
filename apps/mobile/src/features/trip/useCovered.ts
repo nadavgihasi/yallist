@@ -23,7 +23,6 @@ export function useCovered({
   answered,
   focused,
   inView,
-  inViewLifted,
   onSee,
 }: {
   tripId: string;
@@ -36,14 +35,12 @@ export function useCovered({
   answered: boolean;
   focused: boolean;
   inView: boolean;
-  /** Still in view after the page scrolls by the room it takes, to hold the rows in place. */
-  inViewLifted: boolean;
   onSee: () => void;
 }) {
   const queryClient = useQueryClient();
   const [seen, see] = useDismissed(`covered/${tripId}/${me}`);
   // Here, not in the card, which a tab switch takes off the page and `seen` must not.
-  const [playing, setPlaying] = useState<{ tripId: string; played: boolean; live: boolean }>();
+  const [playing, setPlaying] = useState<{ tripId: string; played: boolean }>();
   // The trip something was seen missing on, until the postcard or a tap on the toast.
   const [missed, setMissed] = useState<string>();
   // The toast is up, or was: it says it once.
@@ -65,8 +62,7 @@ export function useCovered({
     welcoming,
     ready: !pending && answered,
     focused,
-    // A change seen here comes while they may be tapping rows, which must not move.
-    inView: sawMissing ? inViewLifted : inView,
+    inView,
     sawMissing: sawMissing && !told,
   });
 
@@ -79,7 +75,7 @@ export function useCovered({
         if (queryClient.isMutating({ mutationKey: tripKey(tripId) }) > 0) return;
         if (next === 'play') {
           setMissed(undefined);
-          setPlaying({ tripId, played: false, live: sawMissing });
+          setPlaying({ tripId, played: false });
           see();
         } else {
           setTold(true);
@@ -107,5 +103,5 @@ export function useCovered({
   }, [state, tripId]);
 
   const onPlayed = useCallback(() => setPlaying((was) => was && { ...was, played: true }), []);
-  return { state, animate: playing?.played === false, live: !!playing?.live, onPlayed };
+  return { state, animate: playing?.played === false, onPlayed };
 }

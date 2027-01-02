@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { newTrip, signIn } from './helpers';
+import { newTrip, openList, openTrip, signIn } from './helpers';
 
 // A trip that has ended shows as a row under "past trips" on home. That row once passed a style
 // array to an expo-router `Link asChild`, which reached the DOM as indexed keys: Chrome threw
@@ -26,7 +26,7 @@ test('home shows a past trip without crashing', async ({ page }) => {
   );
   await page.locator('#trip-rename-save').click();
   expect((await saved).ok()).toBe(true);
-  await page.locator('#trip-tab-bring').last().click();
+  await openTrip(page);
   // Over: the recap card stands for the countdown, and nothing asks for a meetup point, a friend
   // or a new item any more.
   await expect(page.locator('#trip-recap')).toContainText('היה טיול!');
@@ -35,14 +35,13 @@ test('home shows a past trip without crashing', async ({ page }) => {
   // Alone and with no money recorded, there's nothing to settle.
   await expect(page.locator('#trip-recap-settle')).toHaveCount(0);
   await expect(page.locator('#trip-bar-add-meetup')).toHaveCount(0);
+  await openList(page);
   // The list is up, so the missing button isn't just the tab before it.
   await expect(page.getByText('לא היו פריטים ברשימה').filter({ visible: true })).toBeVisible();
   await expect(page.locator('#trip-add')).toHaveCount(0);
   // Home through the app, as a person goes back to it. Its trip list is the in-memory one the save
   // just refreshed; a reload could restore the persisted list from before the save.
-  // The last one: scrolled down to the edit button, the page has a pinned bar with its own back
-  // button on top of the page's.
-  await page.getByRole('button', { name: 'חזרה לכל הטיולים' }).last().click();
+  await page.getByRole('button', { name: 'חזרה לכל הטיולים' }).click();
   await expect(page.locator('#home-past-trip')).toBeVisible();
   await expect(page.locator('#home-past-trip')).toContainText('Past trip');
   await expect(page.locator('#error-retry')).toBeHidden();

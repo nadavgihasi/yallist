@@ -9,7 +9,6 @@ import { focusOn } from '@/lib/aloud';
 import { testId } from '@/lib/testId';
 import { colors, space, type } from '@/theme';
 
-import { useCountStrip } from './openStrips';
 import { claimChoices } from './take';
 import { DOUBLE_TAP_MS } from './useClaim';
 
@@ -131,7 +130,6 @@ export function ClaimStrip({ item, from }: { item: Item; from: Choices }) {
   useEffect(() => {
     if (open) focusOn(first.current);
   }, [open]);
-  useCountStrip(open);
   if (!open) return null;
   const action = item.list === 'buy' ? he.trip.claimBuy : he.trip.claimBring;
   return (

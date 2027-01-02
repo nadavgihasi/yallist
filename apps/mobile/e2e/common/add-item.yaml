@@ -1,7 +1,14 @@
-# On the trip screen: add ${ITEM} to the current list.
+# On the trip screen: add ${ITEM} to the list that is open, or to what we bring.
 appId: app.yallist
 url: ${WEB_URL}
 ---
+- runFlow:
+    when:
+      notVisible:
+        id: trip-add
+    commands:
+      - tapOn:
+          id: trip-tab-list
 - tapOn:
     id: trip-add
 - tapOn:

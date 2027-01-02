@@ -13,6 +13,8 @@ tags: [shopping]
 - runFlow: ../common/sign-in.yaml
 - runFlow: ../common/new-trip.yaml
 - tapOn:
+    id: trip-tab-list
+- tapOn:
     id: trip-tab-buy
 - runFlow:
     file: ../common/add-item.yaml

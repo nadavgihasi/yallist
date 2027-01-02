@@ -1,4 +1,4 @@
-# My own list ("הרשימה שלי") has every "each" item (everyone brings their own), before I mark
+# My own list ("אצלי") has every "each" item (everyone brings their own), before I mark
 # that I have it; the shared list doesn't.
 appId: app.yallist
 url: ${WEB_URL}
@@ -11,6 +11,8 @@ tags: [items]
 ---
 - runFlow: ../common/sign-in.yaml
 - runFlow: ../common/new-trip.yaml
+- tapOn:
+    id: trip-tab-list
 - tapOn:
     id: trip-add
 - tapOn:
@@ -25,10 +27,10 @@ tags: [items]
 # Added from the shared list, it shows on my list, where it lives.
 - assertVisible: Sleeping bag
 - tapOn:
-    id: trip-part-shared
+    id: trip-tab-bring
 - assertNotVisible: Sleeping bag
 - tapOn:
-    id: trip-part-mine
+    id: trip-tab-mine
 - assertVisible: Sleeping bag
 - assertNotVisible:
     id: empty-state-action

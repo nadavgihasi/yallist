@@ -31,11 +31,18 @@ tags: [trips]
     id: trip-hero-cover-desert
 - assertVisible:
     id: trip-bar-waze
-# Organizers change it from the trip.
+# Organizers change it from החברים.
+- tapOn:
+    id: trip-tab-people
+- scrollUntilVisible:
+    element:
+      id: trip-cover-edit
 - tapOn:
     id: trip-cover-edit
 - tapOn:
     id: trip-cover-winter
+- tapOn:
+    id: trip-tab-trip
 - assertVisible:
     id: trip-hero-cover-winter
 # And home's card shows it, once saved: home through the app, as a person goes back to it. The

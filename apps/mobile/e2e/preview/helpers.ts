@@ -31,8 +31,26 @@ export async function newTrip(page: Page, name = 'E2E trip', startsOn?: string) 
   await expect(page.locator('#trip-title')).toHaveText(name);
 }
 
-/** On the trip screen: adds an item to the current list. */
+/** On the trip screen: the list, on one of its views. */
+export async function openList(page: Page, segment: 'bring' | 'buy' | 'mine' = 'bring') {
+  // Going again keeps the old trip mounted under the new one.
+  await page.locator('#trip-tab-list').filter({ visible: true }).click();
+  await page.locator(`#trip-tab-${segment}`).filter({ visible: true }).click();
+}
+
+/** On the trip screen: the trip's own place, with its plan. */
+export async function openTrip(page: Page) {
+  await page.locator('#trip-tab-trip').filter({ visible: true }).click();
+  // The address too, for a reload right after it.
+  await expect(page).not.toHaveURL(/[?&]tab=/);
+}
+
+/** On the trip screen: adds an item to the list that is open, or to what we bring. */
 export async function addItem(page: Page, name: string) {
+  // The list's own button: money has one of its own.
+  const list = page.locator('#trip-tab-list');
+  await expect(list).toBeVisible();
+  if ((await list.getAttribute('aria-selected')) !== 'true') await openList(page);
   await page.locator('#trip-add').click();
   await page.locator('#item-form-name').fill(name);
   await page.locator('#item-form-save').click();

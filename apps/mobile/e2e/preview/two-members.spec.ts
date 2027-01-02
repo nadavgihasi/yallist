@@ -1,6 +1,6 @@
 import { test as base, expect, type Page } from '@playwright/test';
 
-import { addItem, newTrip, signIn } from './helpers';
+import { addItem, newTrip, openList, openTrip, signIn } from './helpers';
 
 // Two people on one trip, each in their own browser context (session), in one test: what Maestro
 // can't drive, against what the local stack doesn't run (AppSync Events).
@@ -40,7 +40,7 @@ async function claimed(page: Page, tap: () => Promise<void>, times = 1) {
 /**
  * Dana makes a trip with a Tent that needs her approval to join, and copies its invite link;
  * Noa opens it in her own session, sees Dana is in, and asks to join; Dana approves her. Ends
- * with Noa on the trip (past the "what will you bring" prompt) and Dana on its first tab.
+ * with Noa on the trip (past the "what will you bring" prompt) and Dana there too.
  * `onTrip` runs once the trip exists, before anyone joins.
  */
 async function join(dana: Page, noa: Page, onTrip?: (tripId: string) => Promise<void>) {
@@ -65,8 +65,9 @@ async function join(dana: Page, noa: Page, onTrip?: (tripId: string) => Promise<
   expect(res).toBe(200);
   await onTrip?.(tripId);
 
-  // The cover invites: the invite sheet shows the message with the link in it, and
+  // The trip's sky invites: the invite sheet shows the message with the link in it, and
   // copies the link alone too.
+  await openTrip(dana);
   await dana.locator('#trip-invite').click();
   await dana.locator('#invite-copy-link').click();
   const link = await dana.evaluate(() => navigator.clipboard.readText());
@@ -111,8 +112,7 @@ async function join(dana: Page, noa: Page, onTrip?: (tripId: string) => Promise<
   await expect(noa.locator('#rides-companions-add')).toBeVisible();
   await noa.locator('#plan-ride').click();
   await expect(noa.locator('#rides-companions-add')).toHaveCount(0);
-  // Off the manage tab: the cover and the cards are on the first one.
-  await dana.locator('#trip-tab-bring').click();
+  await openTrip(dana);
   return tripId;
 }
 
@@ -171,7 +171,8 @@ test('a claim reaches the other member over AppSync Events', async ({ page: dana
       [REALTIME_HOST!, tripId, await sessionToken(dana)] as const,
     );
   });
-  await dana.locator('#trip-tab-bring').click();
+  await openList(dana);
+  await openList(noa);
   const events = () =>
     listener.evaluate(() => (window as unknown as { realtimeEvents: string[] }).realtimeEvents);
   const before = (await events()).length;
@@ -190,7 +191,8 @@ test('a claim reaches the other member over AppSync Events', async ({ page: dana
 test('packing reaches the other member, who cannot toggle it', async ({ page: dana, noa }) => {
   test.skip(!REALTIME_HOST, 'E2E_REALTIME_HOST (the preview stage output `realtime`) not set');
   await join(dana, noa);
-  await dana.locator('#trip-tab-bring').click();
+  await openList(dana);
+  await openList(noa);
   await expect(dana.locator('#bring-packed')).toHaveText('0 ארוזים');
 
   await noa.locator('#item-claim').click();
@@ -396,8 +398,8 @@ test('a seat in a car reaches the driver, and deleting the car frees it', async 
   await expect(noa.locator('#people-companions-count')).toHaveText('1');
   await noa.locator('#people-companions-minus').click();
   await expect(noa.locator('#people-companions-count')).toHaveText('0');
-  // The head count is on the first tab only.
-  await noa.locator('#trip-tab-bring').click();
+  // The head count is on the trip.
+  await openTrip(noa);
   await expect(noa.locator('#trip-caption')).toContainText('2 משתתפים');
 });
 
@@ -442,7 +444,7 @@ test('an organizer splits the trip by how many people each one brings', async ({
 
   // Neither her number nor the setting changes what was saved.
   await noa.locator('#people-companions-plus').click();
-  await dana.locator('#trip-tab-bring').click();
+  await openTrip(dana);
   await expect(dana.locator('#trip-caption')).toContainText('4 אנשים', { timeout: 10_000 });
   await toggle();
   await expect(noa.locator('#people-split-note')).toBeHidden({ timeout: 10_000 });
@@ -524,7 +526,8 @@ test('going again offers the invite to the last group, and adds nobody by itself
 }) => {
   const tripId = await join(dana, noa);
   // What each of them brings this time: Dana the Tent, Noa a second item.
-  await dana.locator('#trip-tab-bring').click();
+  await openList(dana);
+  await openList(noa);
   await claimed(dana, () => dana.locator('#item-claim').click());
   await addItem(dana, 'Stove');
   await expect(async () => {
@@ -547,6 +550,7 @@ test('going again offers the invite to the last group, and adds nobody by itself
     [API_URL!, tripId, await sessionToken(dana)] as const,
   );
   expect(res).toBe(200);
+  await openTrip(dana);
   await dana.reload();
   await dana.locator('#trip-again').click();
   await dana.locator('#new-trip-create').click();
@@ -559,6 +563,7 @@ test('going again offers the invite to the last group, and adds nobody by itself
 
   await dana.locator('#sheet-close').click();
   // The lists came along.
+  await openList(dana);
   await expect(
     dana.getByText('Tent', { exact: true }).filter({ visible: true }).last(),
   ).toBeVisible();
@@ -580,6 +585,7 @@ test('going again offers the invite to the last group, and adds nobody by itself
   // Joined, she is offered only hers, takes it, and takes it back.
   await noa.getByRole('button', { name: 'הצטרפות לטיול' }).click();
   await noa.locator('#joined-later').click();
+  await openList(noa);
   await expect(noa.locator('#again-offer')).toContainText('Stove');
   await expect(noa.locator('#again-offer')).not.toContainText('Tent');
   await claimed(noa, () => noa.locator('#again-offer-accept').click(), 2);
@@ -595,17 +601,18 @@ test('going again offers the invite to the last group, and adds nobody by itself
   await expect(noa.locator('#again-offer-done')).toContainText('Stove');
   await noa.locator('#trip-tab-money').click();
   await claimed(noa, () => noa.context().setOffline(false));
-  await noa.locator('#trip-tab-bring').click();
+  await openList(noa);
   await expect(noa.locator('#item-release')).toBeVisible();
   await noa.locator('#trip-tab-money').click();
-  await noa.locator('#trip-tab-bring').click();
+  await openList(noa);
   await expect(noa.locator('#item-release')).toBeVisible();
   await expect(noa.locator('#again-offer, #again-offer-done')).toHaveCount(0);
 });
 
 /** Three things to bring, two of them Dana's: one claim from covered. */
 async function nearlyCovered(dana: Page, noa: Page) {
-  await dana.locator('#trip-tab-bring').click();
+  await openList(dana);
+  await openList(noa);
   for (const name of ['Stove', 'Lamp']) await addItem(dana, name);
   // The Tent and the Stove: a claimed row has no button left.
   for (let i = 0; i < 2; i++) {
@@ -615,8 +622,10 @@ async function nearlyCovered(dana: Page, noa: Page) {
     await noa.reload();
     await expect(noa.getByText('Lamp', { exact: true })).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 45_000 });
-  await expect(noa.locator('#trip-hero-missing')).toBeVisible();
 }
+
+/** The message that everything is covered, with its way to the postcard on the trip. */
+const toPostcard = (page: Page) => page.getByRole('button', { name: 'לראות' });
 
 test('the last thing taken puts the postcard up once, for each of them', async ({
   page: dana,
@@ -636,22 +645,24 @@ test('the last thing taken puts the postcard up once, for each of them', async (
     .waitForResponse((r) => r.url().endsWith('/claim'))
     .then(() => (answered = true));
   await noa.locator('#item-claim').click();
-  await expect(noa.locator('#covered-row-faces')).toBeVisible();
+  await expect(noa.locator('#item-release')).toBeVisible();
   await noa.waitForTimeout(1000);
   expect(answered).toBe(false);
-  await expect(noa.locator('#covered-postcard')).toHaveCount(0);
+  await expect(toPostcard(noa)).toHaveCount(0);
   await refused;
-  await expect(noa.locator('#trip-hero-missing')).toBeVisible();
+  await expect(noa.locator('#item-claim')).toBeVisible();
   // Past the wait that would have started it.
   await noa.waitForTimeout(1500);
-  await expect(noa.locator('#covered-postcard')).toHaveCount(0);
+  await expect(toPostcard(noa)).toHaveCount(0);
   await noa.unroute('**/claim');
 
   await claimed(noa, () => noa.locator('#item-claim').click());
-  await expect(noa.locator('#covered-postcard')).toBeVisible();
+  // Taken on the list, so a message leads to the postcard on the trip.
+  await toPostcard(noa).click();
+  await expect(noa.locator('#covered-postcard')).toBeInViewport({ ratio: 1 });
   await expect(noa.locator('#plan-lists')).toHaveCount(0);
   await noa.locator('#trip-tab-money').click();
-  await noa.locator('#trip-tab-bring').click();
+  await openTrip(noa);
   await expect(noa.locator('#covered-postcard')).toBeVisible();
   // The next visit has the row.
   await noa.reload();
@@ -672,6 +683,7 @@ test('the last thing taken puts the postcard up once, for each of them', async (
     };
     look();
   });
+  await openTrip(dana);
   await dana.reload();
   await expect(dana.locator('#covered-postcard')).toHaveCSS('opacity', '1', { timeout: 15_000 });
   const started = await dana.evaluate(() => (window as unknown as { faded?: boolean }).faded);
@@ -691,39 +703,21 @@ test('the last thing taken puts the postcard up once, for each of them', async (
   expect(text).toContain(new URL('j/', process.env.E2E_WEB_URL).href);
 });
 
-test('the postcard moves no row under a finger, and its toast goes when it stops being true', async ({
+test('the message that all is covered goes when it stops being true', async ({
   page: dana,
   noa,
 }) => {
   await join(dana, noa);
   await nearlyCovered(dana, noa);
+  // No row moves as it comes: the postcard waits on the trip.
   const lamp = noa.getByText('Lamp', { exact: true });
   const top = async () => (await lamp.boundingBox())!.y;
-
-  // Scrolled a little, with the place for the postcard still on screen.
-  await noa.mouse.move(195, 600);
-  await noa.mouse.wheel(0, 60);
-  await noa.waitForTimeout(500);
   const before = await top();
   await claimed(noa, () => noa.locator('#item-claim').click());
-  await expect(noa.locator('#covered-postcard')).toBeInViewport({ ratio: 1 });
+  await expect(toPostcard(noa)).toBeVisible();
   expect(Math.abs((await top()) - before)).toBeLessThan(3);
-  await claimed(noa, () => noa.locator('#item-release').click());
-  await expect(noa.locator('#covered-postcard')).toHaveCount(0);
-  expect(Math.abs((await top()) - before)).toBeLessThan(3);
-
-  // Dana, scrolled down past it: a toast, until what she took is free again.
-  await dana.reload();
-  await expect(dana.locator('#trip-hero-missing')).toBeVisible();
-  await dana.locator('#item-claim').scrollIntoViewIfNeeded();
-  await dana.mouse.move(195, 600);
-  await dana.mouse.wheel(0, 2000);
-  await dana.waitForTimeout(500);
-  await claimed(dana, () => dana.locator('#item-claim').click());
-  const see = dana.getByRole('button', { name: 'לראות' });
-  await expect(see).toBeVisible();
-  await dana.locator('#item-release').first().click();
-  await expect(see).toHaveCount(0, { timeout: 2_000 });
+  await noa.locator('#item-release').first().click();
+  await expect(toPostcard(noa)).toHaveCount(0, { timeout: 2_000 });
 });
 
 test('a claim that never left the phone puts no postcard up', async ({ page: dana, noa }) => {
@@ -731,10 +725,10 @@ test('a claim that never left the phone puts no postcard up', async ({ page: dan
   await nearlyCovered(dana, noa);
 
   const context = noa.context();
-  const url = noa.url();
+  const url = noa.url().split('?')[0]!;
   await context.setOffline(true);
   await noa.locator('#item-claim').click();
-  await expect(noa.locator('#covered-row-faces')).toBeVisible();
+  await expect(noa.locator('#item-release')).toBeVisible();
   // The app saves its cache within a second or so, but not the change that waits.
   await noa.waitForTimeout(2500);
   await noa.close();
@@ -753,7 +747,9 @@ test('a claim that never left the phone puts no postcard up', async ({ page: dan
     await expect(again.locator('#trip-hero-missing')).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 45_000 });
   // Their one turn is still theirs.
+  await openList(again);
   await claimed(again, () => again.locator('#item-claim').click());
+  await toPostcard(again).click();
   await expect(again.locator('#covered-postcard')).toBeVisible();
 });
 
@@ -764,11 +760,11 @@ test('covered while on the shopping list: a toast leads to the postcard', async 
   test.skip(!REALTIME_HOST, 'E2E_REALTIME_HOST (the preview stage output `realtime`) not set');
   await join(dana, noa);
   await nearlyCovered(dana, noa);
-  await dana.locator('#trip-tab-buy').click();
+  await openList(dana, 'buy');
 
   // Over AppSync Events: no reload.
   await claimed(noa, () => noa.locator('#item-claim').click());
-  await dana.getByRole('button', { name: 'לראות' }).click();
+  await toPostcard(dana).click();
   await expect(dana.locator('#covered-postcard')).toBeInViewport();
 
   // Something missing again: it goes at once.
@@ -816,7 +812,7 @@ test('a refused setting is not mine to undo once someone else turns it on', asyn
   await dana.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
-test('the count under the name opens who is coming, and a place on a card opens the place', async ({
+test('the head count on the trip opens who is coming, and a place on a card opens the place', async ({
   page: dana,
   noa,
 }) => {
@@ -838,7 +834,7 @@ test('the count under the name opens who is coming, and a place on a card opens 
   expect(await top('#people-companions-count')).toBeLessThan(await top('#people-invite'));
   expect(await top('#people-invite')).toBeLessThan(await top('#trip-meetup-text'));
 
-  await noa.locator('#trip-tab-bring').filter({ visible: true }).click();
+  await openTrip(noa);
   await noa.locator('#trip-bar-meetup').click();
   await expect(noa.locator('#trip-meetup-text')).toBeInViewport();
 });
@@ -848,9 +844,10 @@ test('the shopping is split too, from its own list, and with the equipment', asy
   noa,
 }) => {
   await join(dana, noa);
+  await openList(dana);
   await dana.locator('#item-claim').click();
   await expect(dana.locator('#split-open')).toHaveCount(0);
-  await dana.locator('#trip-tab-buy').click();
+  await openList(dana, 'buy');
   await addItem(dana, 'Coal');
   await addItem(dana, 'Ice');
   const split = async (title: string, lines: number) => {
@@ -862,7 +859,7 @@ test('the shopping is split too, from its own list, and with the equipment', asy
   await expect(dana.locator('[id^="split-buy-"]').first()).toBeVisible();
   await dana.getByRole('button', { name: 'סגירה' }).click();
 
-  await dana.locator('#trip-tab-bring').click();
+  await openList(dana);
   await addItem(dana, 'Stove');
   await split('מי מביא ומי קונה?', 3);
   const sent = dana.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/claims'));
@@ -879,7 +876,7 @@ test('the shopping is split too, from its own list, and with the equipment', asy
   await dana.reload();
   await expect(dana.locator('#trip-title')).toBeVisible();
   await expect(dana.locator('#split-open')).toHaveCount(0);
-  await dana.locator('#trip-tab-buy').click();
+  await openList(dana, 'buy');
   await expect(dana.getByText('Coal').filter({ visible: true }).first()).toBeVisible();
   await expect(dana.locator('#split-open')).toHaveCount(0);
 });
@@ -889,6 +886,8 @@ test('what is missing is split between the two, and hers is hers to release', as
   noa,
 }) => {
   await join(dana, noa);
+  await openList(dana);
+  await openList(noa);
   await addItem(dana, 'Stove');
   await dana.locator('#split-open').click();
   // One each: the Tent is Dana's, who joined first, and the Stove Noa's.
@@ -900,6 +899,8 @@ test('what is missing is split between the two, and hers is hers to release', as
   expect((await saved).ok()).toBe(true);
   await expect(dana.locator('#split-send')).toBeVisible();
   await dana.locator('#split-close').click();
+  // Closing goes back a page, which a reload would cut short.
+  await expect(dana.locator('#split-send')).toHaveCount(0);
 
   // Saved: still there after a reload, with nothing left to split.
   await dana.reload();
