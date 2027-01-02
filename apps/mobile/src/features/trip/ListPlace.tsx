@@ -45,6 +45,7 @@ export function ListPlace({
   ended,
   shownKeys,
   onToggle,
+  columns = false,
 }: {
   segment: ListSegment;
   onSegment: (segment: ListSegment) => void;
@@ -56,6 +57,8 @@ export function ListPlace({
   /** What is opened: a category's settled things, and the shops' items by expense id. */
   shownKeys: ReadonlySet<string>;
   onToggle: (key: string) => void;
+  /** Room for what to bring beside what to buy. */
+  columns?: boolean;
 }) {
   const tripId = data.trip.id;
   const act = useTripAction(tripId);
@@ -90,6 +93,7 @@ export function ListPlace({
         me={me}
         bag={item.list === 'bring' && !ended ? bag : undefined}
         ended={ended}
+        stepper={segment === 'mine'}
         onOpen={() =>
           open({ pathname: '/trips/[tripId]/items/[itemId]', params: { tripId, itemId: item.id } })
         }
@@ -111,6 +115,8 @@ export function ListPlace({
       g.settled.some((i) => data.claims.some((c) => c.itemId === i.id && c.userId === m.userId)),
     );
     const shown = shownKeys.has(g.key);
+    // A list with no categories needs no heading that says so.
+    const alone = !g.list && !g.category && groups.length === 1;
     const allSettled = g.rows.length === 0 && g.settled.length > 0;
     const edits = !ended && g.category;
     // The colour picked for the category.
@@ -118,9 +124,9 @@ export function ListPlace({
       <View style={[styles.dot, { backgroundColor: categoryAccent(g.category?.color, g.at) }]} />
     );
     return (
-      <View key={g.key}>
+      <View>
         {/* Nothing missing in it: one line says so, with its name. */}
-        {!allSettled && (
+        {!allSettled && !alone && (
           <View style={styles.heading}>
             {dot}
             {edits ? (
@@ -157,12 +163,12 @@ export function ListPlace({
               style={styles.settled}
               testID={`list-settled-${g.key}`}
             >
-              {allSettled && dot}
+              {allSettled && !alone && dot}
               {people.length > 0 && (
                 <AvatarStack people={people.map(toAvatar)} size={avatarSize.sm} />
               )}
               <Text style={styles.settledText}>
-                {allSettled ? (
+                {allSettled && !alone ? (
                   <>
                     <Text style={styles.settledName}>{name}</Text> {he.list.allSettled}
                   </>
@@ -182,6 +188,7 @@ export function ListPlace({
     );
   };
 
+  const side = columns && segment === 'missing' && groups.length === 2;
   const progress =
     segment === 'bring' && !ended
       ? listProgress(
@@ -225,13 +232,9 @@ export function ListPlace({
         <AgainOffer data={data} ended={ended} />
       )}
       {segment === 'mine' && <BagCards data={data} view={view} me={me} bag={bag} />}
-      {progress && progress.total > 0 && (
-        <Text style={styles.note}>
-          <Text {...testId('bring-progress')}>
-            {he.trip.coveredCount(progress.covered, progress.total)}
-          </Text>
-          {' · '}
-          <Text {...testId('bring-packed')}>{packedCount(progress.packed)}</Text>
+      {progress && progress.packed > 0 && (
+        <Text style={styles.note} {...testId('bring-packed')}>
+          {packedCount(progress.packed)}
         </Text>
       )}
       {!ended && mine.length > 0 && (
@@ -281,7 +284,13 @@ export function ListPlace({
           <Text style={styles.coveredText}>{he.list.covered}</Text>
         </View>
       )}
-      <View style={styles.groups}>{groups.map(group)}</View>
+      <View style={[styles.groups, side && styles.side]}>
+        {groups.map((g) => (
+          <View key={g.key} style={side && styles.half}>
+            {group(g)}
+          </View>
+        ))}
+      </View>
       {receipts.length > 0 && (
         <ReceiptsCard
           receipts={receipts}
@@ -324,6 +333,8 @@ const styles = StyleSheet.create({
   note: { ...type.caption, color: colors.inkMuted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2] },
   groups: { gap: space[3] },
+  side: { flexDirection: 'row', gap: space[6] },
+  half: { flex: 1, minWidth: 0 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: space.touch },
   dot: { width: 10, height: 10, borderRadius: 5 },
   name: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },

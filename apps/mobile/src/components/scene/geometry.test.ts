@@ -125,8 +125,8 @@ describe('the panel of a wide window', () => {
 describe('the sun at home', () => {
   it('stays on the sky and over the hills on every cover', () => {
     for (const width of widths) {
-      for (const short of [true, false]) {
-        const { hz, disc, height } = homeScene(width, short);
+      {
+        const { hz, disc, height } = homeScene(width);
         for (const [id, cover] of covers) {
           for (const days of [2, 8, 30]) {
             const y = coverSunY(cover, days, width, hz, disc);

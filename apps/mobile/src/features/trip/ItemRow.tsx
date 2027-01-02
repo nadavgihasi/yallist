@@ -12,12 +12,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tap } from '@/components/Tap';
 import { AvatarStack } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
-import { ItemIcon } from '@/components/ItemIcon';
 import { PillButton } from '@/components/PillButton';
-import { RING_WITH_ICON, StatusRing, type RingState } from '@/components/StatusRing';
+import { StatusRing, type RingState } from '@/components/StatusRing';
 import { he } from '@/i18n/he';
 import { isolate } from '@/lib/bidi';
-import { useShowItemIcons } from '@/state/profile';
 import { isPending } from '@/state/reducer';
 import { testId } from '@/lib/testId';
 import { colors, space, type } from '@/theme';
@@ -45,6 +43,7 @@ export function ItemRow({
   showMeal = true,
   ended = false,
   folded = false,
+  stepper = true,
 }: {
   item: Item;
   claims: readonly Claim[];
@@ -64,6 +63,8 @@ export function ItemRow({
   ended?: boolean;
   /** Listed under its purchase's row, which already says who bought it and for how much. */
   folded?: boolean;
+  /** Mine goes up and down in the row; else the button takes one more while some is missing. */
+  stepper?: boolean;
 }) {
   // Shown before the API made it: to read only, as there's no id to send yet.
   const pending = isPending(item.id);
@@ -82,10 +83,6 @@ export function ItemRow({
   const line =
     folded || (plain && !ended) ? undefined : ended ? endedLine(planned, status) : planned;
   const qty = ended ? quantityText(item, claims, true) : neededText(item);
-  // What the thing is, inside its ring, for those who have the icons on.
-  const icon = useShowItemIcons() ? (
-    <ItemIcon name={item.name} list={item.list} size={20} color={colors.inkMuted} />
-  ) : undefined;
   const packed = ended ? undefined : packedText(item, claims, view.activeIds);
   const mine = view.myQuantity(item.id);
   // Not the second tap of a double tap: the row it was meant for may have left the list, or its
@@ -139,7 +136,18 @@ export function ItemRow({
       />
     );
   } else if (item.kind === 'qty' && !bought) {
-    action = <ClaimStepper item={item} from={choices} full={holders()} />;
+    action =
+      !stepper && mine > 0 && choices.cap > mine ? (
+        <PillButton
+          label={he.trip.more[item.list]}
+          accessibilityLabel={he.trip.ringClaim(he.trip.more[item.list], item.name)}
+          variant="pill"
+          onPress={choices.onPlus}
+          {...testId('item-more')}
+        />
+      ) : (
+        <ClaimStepper item={item} from={choices} full={holders()} />
+      );
   } else if (status.kind === 'missing') {
     action = (
       <PillButton
@@ -165,8 +173,6 @@ export function ItemRow({
     action = holders();
   }
 
-  // A finger's size around the ring, in the ring's own place.
-  const toggle = [styles.toggle, { margin: ((icon ? RING_WITH_ICON : 28) - space.touch) / 2 }];
   const row = (
     <View style={styles.row}>
       {/* My claim on a bring item: the ring packs it. Bought items are packed from my bag; one to
@@ -180,24 +186,23 @@ export function ItemRow({
           state={{ pressed: !!myClaim.packed }}
           {...testId(myClaim.packed ? 'item-unpack' : 'item-pack')}
           onPress={() => onPack(!myClaim.packed)}
-          style={toggle}
+          style={styles.toggle}
         >
-          <StatusRing state={myClaim.packed ? 'done' : ring} label={he.status.packed} icon={icon} />
+          <StatusRing state={myClaim.packed ? 'done' : ring} label={he.status.packed} />
         </Tap>
       ) : !pending && ringQuantity !== undefined ? (
         <Tap
           label={he.trip.ringClaim(claimLabel(item), item.name)}
           {...testId('item-ring-claim')}
           onPress={() => onClaim(ringQuantity)}
-          style={toggle}
+          style={styles.toggle}
         >
-          <StatusRing state={ring} icon={icon} />
+          <StatusRing state={ring} />
         </Tap>
       ) : (
         <StatusRing
           state={ring}
           label={folded ? he.status.bought : (line?.label ?? he.status.missing)}
-          icon={icon}
         />
       )}
       <Pressable
@@ -296,9 +301,11 @@ function bagLine(
 }
 
 const styles = StyleSheet.create({
+  // A finger's size around the 28px ring, in the ring's own place.
   toggle: {
     width: space.touch,
     height: space.touch,
+    margin: (28 - space.touch) / 2,
     alignItems: 'center',
     justifyContent: 'center',
   },

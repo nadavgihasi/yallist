@@ -80,10 +80,11 @@ export default function Home() {
           ))}
         </Section>
       )}
-      {later.length === 0 && (
+      {/* A wide window has the room for them, whatever is planned. */}
+      {(later.length === 0 || panel !== undefined) && (
         <Section
           title={next ? he.home.where.more : he.home.where.next}
-          action={past.length === 0 && create}
+          action={later.length === 0 && past.length === 0 && create}
         >
           <Starts />
         </Section>
@@ -153,13 +154,7 @@ export default function Home() {
     <View style={[styles.screen, styles.center]}>
       {focused && next && COVERS[next.trip.cover].dark && <StatusBar style="light" />}
       <ScrollView style={{ width }} contentContainerStyle={{ paddingBottom: insets.bottom }}>
-        <HomeTop
-          next={next}
-          now={now}
-          width={width}
-          inset={insets.top}
-          short={later.length > 0 || !trips.data}
-        />
+        <HomeTop next={next} now={now} width={width} inset={insets.top} />
         {body}
         <VersionLine />
       </ScrollView>

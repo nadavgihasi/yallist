@@ -32,16 +32,13 @@ export function HomeTop({
   now,
   width,
   inset,
-  short,
 }: {
   next?: TripSummary;
   now: string;
   width: number;
   inset: number;
-  /** Lower, where other trips follow under it. */
-  short: boolean;
 }) {
-  const { height, hz, disc } = homeScene(width, short);
+  const { height, hz, disc } = homeScene(width);
   const { cover, sun } = next
     ? { cover: next.trip.cover, sun: sunOf(next.trip.startsOn, next.trip.endsOn, now) }
     : NO_TRIP;
@@ -189,6 +186,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: space[3],
     paddingHorizontal: space.screen,
+    paddingTop: space[2],
     paddingBottom: space[2],
   },
   titles: { flex: 1, minWidth: 0, gap: 2 },

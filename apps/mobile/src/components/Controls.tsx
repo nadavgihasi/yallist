@@ -37,14 +37,16 @@ export function Segments<T extends string>({
             onPress={() => onChange(o.value)}
             style={({ hovered }) => [
               styles.words,
+              at === 0 && styles.first,
               endLast && at === options.length - 1 && styles.last,
-              selected && styles.wordsOn,
               hovered && !selected && styles.hover,
             ]}
           >
-            <Text style={[styles.word, selected && styles.wordOn]} numberOfLines={1}>
-              {o.label}
-            </Text>
+            <View style={[styles.underline, selected && styles.underlineOn]}>
+              <Text style={[styles.word, selected && styles.wordOn]} numberOfLines={1}>
+                {o.label}
+              </Text>
+            </View>
           </Tap>
         );
       })}
@@ -95,17 +97,19 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.line,
   },
-  words: {
-    alignItems: 'center',
+  words: { alignItems: 'center', marginBottom: -1 },
+  // The word's own length, from the page's edge.
+  first: { alignItems: 'flex-start' },
+  underline: {
+    flex: 1,
     justifyContent: 'center',
     borderBottomWidth: 3,
     borderBottomColor: 'transparent',
-    marginBottom: -1,
   },
-  last: { marginStart: 'auto' },
+  underlineOn: { borderBottomColor: colors.primary },
+  last: { marginStart: 'auto', alignItems: 'flex-end' },
   word: { ...type.body, color: colors.inkMuted },
   wordOn: { fontFamily: type.section.fontFamily, color: colors.ink },
-  wordsOn: { borderBottomColor: colors.primary },
   // A 44px target around the 32px track, in the track's own room.
   switchTarget: { justifyContent: 'center', marginVertical: -6 },
   switchTrack: {

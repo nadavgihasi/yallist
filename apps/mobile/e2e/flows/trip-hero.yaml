@@ -17,7 +17,7 @@ tags: [trip]
 - tapOn:
     id: trip-tab-trip
 - assertVisible:
-    id: trip-hero-share
+    id: next-take
 - tapOn:
     id: trip-invite
 # The invite sheet, with the message it will send and its link.

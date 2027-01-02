@@ -47,6 +47,7 @@ export function PlanCard({
   onOpenList,
   rides,
   onOpenMoney,
+  aside,
 }: {
   data: TripData;
   view: TripView;
@@ -63,6 +64,8 @@ export function PlanCard({
   /** Who rides with whom, once it's opened: right under what opened it. */
   rides?: ReactNode;
   onOpenMoney: (part: MoneyPart) => void;
+  /** In two columns: what leads, and the meals and money beside it. */
+  aside?: 'lead' | 'rest';
 }) {
   const narrow = useWindowDimensions().width < 360;
   const tripId = data.trip.id;
@@ -129,6 +132,60 @@ export function PlanCard({
     </View>
   );
 
+  const rest = (
+    <>
+      {meals && first ? (
+        <Row
+          start={<Icon name="utensils" color={colors.inkMuted} />}
+          title={he.next.meal(weekday(first.day), first.slot, first.name)}
+          caption={cooksLine(first, view)}
+          link
+          onPress={() => open({ pathname: '/trips/[tripId]/meals', params: { tripId } })}
+          id="meals-card"
+        />
+      ) : (
+        meals && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={[
+              he.meals.title,
+              meals.status,
+              meals.mine > 0 && `· ${he.status.mineQty(meals.mine)}`,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            onPress={() => open({ pathname: '/trips/[tripId]/meals', params: { tripId } })}
+            style={({ pressed }) => [rowStyles.row, pressed && rowStyles.pressed]}
+            {...testId('meals-card')}
+          >
+            {!narrow && <Icon name="utensils" color={colors.inkMuted} />}
+            <View style={rowStyles.grow}>
+              <Text style={rowStyles.name}>{he.meals.title}</Text>
+              <View style={styles.wrap}>
+                <Text style={rowStyles.caption} {...testId('meals-status')}>
+                  {/* The dot ends this text, so it never opens a line where the count wraps. */}
+                  {meals.mine > 0 ? `${meals.status} ·` : meals.status}
+                </Text>
+                {meals.mine > 0 && (
+                  <Text style={[rowStyles.caption, styles.mineCaption]}>
+                    {he.status.mineQty(meals.mine)}
+                  </Text>
+                )}
+              </View>
+            </View>
+            {meals.empty ? (
+              <PillLook label={he.meals.plan} />
+            ) : (
+              <Icon name="chevronEnd" size={16} color={colors.inkMuted} />
+            )}
+          </Pressable>
+        )
+      )}
+      <MoneyRow data={data} view={view} onOpenMoney={onOpenMoney} />
+    </>
+  );
+
+  if (aside === 'rest') return <View style={styles.card}>{rest}</View>;
   return (
     <View {...group} {...testId('plan-card')}>
       <Group
@@ -163,7 +220,6 @@ export function PlanCard({
             ridesOpen={ridesOpen}
             onRide={onRide}
             missing={missing}
-            share={lists?.share}
             onMissing={() => onOpenList(lists!.open)}
           />
         )}
@@ -172,7 +228,7 @@ export function PlanCard({
         {!eve && lists?.mine && (
           <Row
             start={<Icon name="bag" color={colors.inkMuted} />}
-            title={he.status.mineQty(lists.mine.count)}
+            title={he.list.headline.mine(lists.mine.count)}
             caption={mineNames}
             link
             onPress={() => onOpenList(lists.mine!.open)}
@@ -190,54 +246,7 @@ export function PlanCard({
           />
         )}
         {eve && listsRow}
-        {meals && first ? (
-          <Row
-            start={<Icon name="utensils" color={colors.inkMuted} />}
-            title={he.next.meal(weekday(first.day), first.slot, first.name)}
-            caption={cooksLine(first, view)}
-            link
-            onPress={() => open({ pathname: '/trips/[tripId]/meals', params: { tripId } })}
-            id="meals-card"
-          />
-        ) : (
-          meals && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={[
-                he.meals.title,
-                meals.status,
-                meals.mine > 0 && `· ${he.status.mineQty(meals.mine)}`,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              onPress={() => open({ pathname: '/trips/[tripId]/meals', params: { tripId } })}
-              style={({ pressed }) => [rowStyles.row, pressed && rowStyles.pressed]}
-              {...testId('meals-card')}
-            >
-              {!narrow && <Icon name="utensils" color={colors.inkMuted} />}
-              <View style={rowStyles.grow}>
-                <Text style={rowStyles.name}>{he.meals.title}</Text>
-                <View style={styles.wrap}>
-                  <Text style={rowStyles.caption} {...testId('meals-status')}>
-                    {/* The dot ends this text, so it never opens a line where the count wraps. */}
-                    {meals.mine > 0 ? `${meals.status} ·` : meals.status}
-                  </Text>
-                  {meals.mine > 0 && (
-                    <Text style={[rowStyles.caption, styles.mineCaption]}>
-                      {he.status.mineQty(meals.mine)}
-                    </Text>
-                  )}
-                </View>
-              </View>
-              {meals.empty ? (
-                <PillLook label={he.meals.plan} />
-              ) : (
-                <Icon name="chevronEnd" size={16} color={colors.inkMuted} />
-              )}
-            </Pressable>
-          )
-        )}
-        <MoneyRow data={data} view={view} onOpenMoney={onOpenMoney} />
+        {!aside && rest}
       </Group>
     </View>
   );

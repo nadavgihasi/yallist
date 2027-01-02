@@ -22,6 +22,7 @@ export function ActionBar({
   disabled,
   once,
   safe = false,
+  fill = false,
 }: {
   label: string;
   /** When the visible label is short and the name should say more. */
@@ -34,6 +35,8 @@ export function ActionBar({
   /** Acts once for a double tap. */
   once?: boolean;
   safe?: boolean;
+  /** As wide as the page over it, where that is wider than one column. */
+  fill?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const field = look === 'field';
@@ -47,6 +50,7 @@ export function ActionBar({
         once={once}
         style={({ pressed }) => [
           styles.button,
+          fill && styles.fill,
           look === 'solid' && styles.solid,
           field && styles.field,
           pressed && styles.pressed,
@@ -86,6 +90,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.card,
   },
+  fill: { maxWidth: undefined },
   solid: { backgroundColor: colors.primary },
   field: {
     justifyContent: 'flex-start',

@@ -15,13 +15,12 @@ export function tripScene(width: number, largeText = false) {
   return { height, hz: height - 128, disc: { r, x: r + 16, top: 58 } satisfies Disc };
 }
 
-/** Home's scene, lower where other trips follow it. Its sun is in the middle, under the logo. */
-export function homeScene(width: number, short: boolean) {
+/** Home's scene: the largest sun of the app, in the middle under the logo. */
+export function homeScene(width: number) {
   const small = width < 360;
-  const r = short ? 78 : small ? 88 : 104;
-  const height = short ? 300 : small ? 338 : 394;
-  const hz = height - (short ? 112 : 144);
-  return { height, hz, disc: { r, x: width / 2, top: short ? 26 : 34 } satisfies Disc };
+  const r = small ? 88 : 104;
+  const height = small ? 338 : 394;
+  return { height, hz: height - 144, disc: { r, x: width / 2, top: 34 } satisfies Disc };
 }
 
 /**

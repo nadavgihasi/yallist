@@ -15,7 +15,6 @@ import type { TripView } from './derive';
 import { neededText } from './labels';
 import { missingSteps } from './nextSteps';
 import type { PlanRide } from './plan';
-import { ShareMissing } from './ShareMissing';
 import { useClaim } from './useClaim';
 
 /**
@@ -29,7 +28,6 @@ export function NextSteps({
   ridesOpen = false,
   onRide,
   missing,
-  share = true,
   quiet = false,
   onMissing,
 }: {
@@ -41,7 +39,6 @@ export function NextSteps({
   onRide?: () => void;
   /** Whether to offer what's missing. */
   missing: boolean;
-  share?: boolean;
   /** The screen's filled button is elsewhere. */
   quiet?: boolean;
   onMissing: () => void;
@@ -64,7 +61,7 @@ export function NextSteps({
             style={({ pressed }) => [styles.step, pressed && styles.pressed]}
           >
             <View style={styles.texts}>
-              {ride.second && <Text style={styles.caption}>{ride.second}</Text>}
+              <Text style={styles.caption}>{he.next.seats(ride.free)}</Text>
               <Text style={styles.lead}>{ride.line}</Text>
             </View>
             <View style={[styles.act, (quiet || ridesOpen) && styles.actOpen]}>
@@ -132,7 +129,6 @@ export function NextSteps({
               <Text style={styles.allText}>{he.next.all(count)}</Text>
               <Icon name="chevronEnd" size={18} strokeWidth={2.5} color={colors.primaryStrong} />
             </Tap>
-            {share && <ShareMissing data={data} view={view} />}
           </View>
         )}
       </NextCard>

@@ -60,6 +60,8 @@ export interface PlanRide extends TodayRide {
   choose: boolean;
   /** Whether there's something to show under the card. Otherwise the row offers a car. */
   expands: boolean;
+  /** Free seats in all the cars. */
+  free: number;
 }
 
 function planLists(view: TripView): PlanLists {
@@ -105,7 +107,7 @@ function planRide(rides: RidesView, view: TripView, control: boolean): PlanRide 
   // Also for someone who comes on their own: the group still needs a car.
   if (noCars) {
     const row = rideRow({ state, line: words.title }, [words.empty]);
-    return { ...row, noCars, choose: false, expands: canExpand };
+    return { ...row, noCars, choose: false, expands: canExpand, free };
   }
   const ride = rideLine(rides, view, true);
   const group = waiting > 0 ? words.missing(waiting) : words.allSorted;
@@ -116,6 +118,7 @@ function planRide(rides: RidesView, view: TripView, control: boolean): PlanRide 
     noCars,
     choose: state === 'none' && fits,
     expands: canExpand,
+    free,
   };
 }
 

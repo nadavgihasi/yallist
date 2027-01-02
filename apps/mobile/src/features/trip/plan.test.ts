@@ -196,6 +196,7 @@ describe('the ride row', () => {
       noCars: true,
       choose: false,
       expands: true,
+      free: 0,
     };
     expect(ride({})).toEqual({ state: 'none', ...row });
     expect(ride({ own: ['me'] })).toEqual({ state: 'own', ...row });
@@ -215,6 +216,7 @@ describe('the ride row', () => {
       noCars: false,
       choose: true,
       expands: true,
+      free: 3,
     });
   });
 

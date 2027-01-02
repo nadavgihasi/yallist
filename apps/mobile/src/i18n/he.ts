@@ -230,6 +230,7 @@ export const he = {
     places: { trip: 'הטיול', list: 'הרשימה', money: 'הכסף', people: 'החברים' },
     /** Over the plan, beside the panel of a wide window. */
     beforeLeaving: 'לפני שיוצאים',
+    also: 'עוד בטיול',
     /** The list's views: the group's gear, the shopping, then what's mine. */
     segments: { missing: 'חסר', bring: 'להביא', buy: 'לקנות', mine: 'אצלי' },
     /** Looks like the field that opens from it. */
@@ -253,6 +254,8 @@ export const he = {
     ringClaim: (action: string, name: string) => `${action}: ${name}`,
     coveredCount: (done: number, total: number) => `${done} מתוך ${total} מסודרים`,
     plusOne: 'אני אביא עוד אחד',
+    /** In place of the first button once I have some of it and more is missing. */
+    more: { bring: 'אביא עוד', buy: 'אקנה עוד' },
     minusOne: 'אחד פחות',
     /** Taking several of an item at once, and what a claim says when its row goes. */
     take: {
@@ -919,6 +922,7 @@ export const he = {
   next: {
     nobodyBrings: 'עוד אף אחד לא מביא',
     nobodyBuys: 'עוד אף אחד לא קונה',
+    seats: (n: number) => (n === 1 ? 'מקום פנוי אחד' : `${n} מקומות פנויים`),
     howMany: 'כמה?',
     all: (n: number) => (n === 1 ? 'לרשימת החסרים' : `כל ${n} החסרים`),
     /** "שישי בערב: על האש" */

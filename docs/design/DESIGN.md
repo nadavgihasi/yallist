@@ -53,17 +53,17 @@ Four roles, each with one job:
 
 Rubik covers Latin and Hebrew in one family. Use 900 for headlines and the countdown, 800 for sections and the next step, 700 for names, labels and actions, and 400 for reading.
 
-| Style       | Size/line and weight           | Use                                                     |
-| ----------- | ------------------------------ | ------------------------------------------------------- |
-| `wideLead` | 48/54, 900 | On wide, before, during and after a trip. 36/38 above 16 characters |
-| `headline`  | 29/34, 900                     | The list's sentence; in money the number is 52/58        |
-| `tripTitle` | 36/38, 27/31 or 22/26, all 900 | Up to 18 characters, up to 30, longer; three lines most |
-| `nextStep`  | 20/25, 800                     | The item to take                                        |
-| `section`   | 18/24, 800                     | A heading over rows; 16/22 on the lists                 |
-| `row`       | 17/22, 700                     | Names                                                   |
-| `action`    | 15/22, 700                     | Pills and text actions                                  |
-| `body`      | 16/22, 400                     | Reading                                                 |
-| `caption`   | 14/20, 400                     | The line under a name                                   |
+| Style       | Size/line and weight           | Use                                                                 |
+| ----------- | ------------------------------ | ------------------------------------------------------------------- |
+| `wideLead`  | 48/54, 900                     | On wide, before, during and after a trip. 36/38 above 16 characters |
+| `headline`  | 29/34, 900                     | The list's sentence; in money the number is 52/58                   |
+| `tripTitle` | 36/38, 27/31 or 22/26, all 900 | Up to 18 characters, up to 30, longer; three lines most             |
+| `nextStep`  | 20/25, 800                     | The item to take                                                    |
+| `section`   | 18/24, 800                     | A heading over rows; 16/22 on the lists                             |
+| `row`       | 17/22, 700                     | Names                                                               |
+| `action`    | 15/22, 700                     | Pills and text actions                                              |
+| `body`      | 16/22, 400                     | Reading                                                             |
+| `caption`   | 14/20, 400                     | The line under a name                                               |
 
 - Big titles get slightly tight tracking. Numbers that change use tabular digits.
 - Item and people names wrap and are never cut. A quantity stays on the line of the name's last word.
@@ -138,12 +138,12 @@ The scene is the header.
 
 ### Button
 
-| Variant | Height           | Fill      | Label                                    | Use                                                                                      |
-| ------- | ---------------- | --------- | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Solid   | 52, or 46 in row | `primary` | 17/700 in `on-primary`                   | The one main action                                                                      |
+| Variant | Height           | Fill      | Label                                    | Use                                                                           |
+| ------- | ---------------- | --------- | ---------------------------------------- | ----------------------------------------------------------------------------- |
+| Solid   | 52, or 46 in row | `primary` | 17/700 in `on-primary`                   | The one main action                                                           |
 | Pill    | `size-button-sm` | white     | `action` in `primary-strong`, no outline | The act a row asks for: “אני אביא”, “אביא עוד”, “אני אקנה”. One act, one look |
-| Text    | 44 target        | none      | `action` in `primary-strong`             | Everything else: Waze, “לארוז”, “+ הוצאה”                                                |
-| Danger  | 44 target        | none      | `action` in `brand-strong`               | Leave and delete                                                                         |
+| Text    | 44 target        | none      | `action` in `primary-strong`             | Everything else: Waze, “לארוז”, “+ הוצאה”                                     |
+| Danger  | 44 target        | none      | `action` in `brand-strong`               | Leave and delete                                                              |
 
 - All are `radius-pill`, with no shadow. On a white card the pill is paper-colored and 38px high in its 44px target.
 - When two actions compete, the one the person came for is solid and the other turns white. In money, while I owe, the solid button is “העתקת המספר” and then “העברתי”; while I'm owed it is “קיבלתי מרוני”; only when mine is settled is it “הוצאה חדשה”. Equal people get equal rows: a radio chooses the payer, and the one button names them. My own gap comes before the group’s.
@@ -192,15 +192,15 @@ The rest of the kit, in `apps/mobile/src/components`. Each is drawn with the tok
 
 ### Controls
 
-| Component          | Look                                                                                                                                         | Use                                                                                                    |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `NavBar` | `night` with a hill line, white 16px labels, a tent above the current one | The four places of a trip |
-| `Segments` | One row of words, 17px, the selected one 800 over a 3px `primary` line; no fill | חסר / להביא / לקנות / אצלי on the list |
-| `FilterChip`       | No outline: paper on white, white on paper; selected is solid `primary`. An optional count in tabular digits                                 | Filters inside a sheet                                                                |
-| `PersonChip`       | No outline: paper on white, with an `ink-muted` name; selected is `primary-tint` with a check                                                           | Who shares an expense                                                                                  |
-| `SuggestionChip`   | `surface` fill, a muted “+” and an `ink` label                                                                                               | Quick fills on a card                                                                                  |
-| `Switch`           | `primary` track when on, `line` when off, a white knob that moves to the end when on                                                         | Settings and “אני אביא את זה”                                                                          |
-| `CheckRow`         | A `primary` checkbox, an `item-title` and a muted detail at the end                                                                          | Picking several items (copy from a trip, take from my bag)                                             |
+| Component        | Look                                                                                                         | Use                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `NavBar`         | `night` with a hill line, white 16px labels, a tent above the current one                                    | The four places of a trip                                  |
+| `Segments`       | One row of words, 17px, the selected one 800 over a 3px `primary` line; no fill                              | חסר / להביא / לקנות / אצלי on the list                     |
+| `FilterChip`     | No outline: paper on white, white on paper; selected is solid `primary`. An optional count in tabular digits | Filters inside a sheet                                     |
+| `PersonChip`     | No outline: paper on white, with an `ink-muted` name; selected is `primary-tint` with a check                | Who shares an expense                                      |
+| `SuggestionChip` | `surface` fill, a muted “+” and an `ink` label                                                               | Quick fills on a card                                      |
+| `Switch`         | `primary` track when on, `line` when off, a white knob that moves to the end when on                         | Settings and “אני אביא את זה”                              |
+| `CheckRow`       | A `primary` checkbox, an `item-title` and a muted detail at the end                                          | Picking several items (copy from a trip, take from my bag) |
 
 Every control has a `primary` focus ring on web, and chips in a group are announced as one choice.
 
@@ -215,7 +215,7 @@ Every control has a `primary` focus ring on web, and chips in a group are announ
 ### Status and progress
 
 - **Counts have one meaning**: what's missing, always as “חסר 1” or “חסרים 4”, in `brand-strong` beside a heading. No “3/7”.
-- **`StatusRing`**: the mark at the start of a list row, 28px, or 38 with the item's own icon inside it (people can turn the icons off in their profile). Dashed `ink-muted` when nobody has it, a solid `ink-muted` ring when someone does, a filled `brand` circle with a white check when it's done (the states are in [HANDOFF.md](HANDOFF.md)). None once the trip is over.
+- **`StatusRing`**: the 28px check at the start of a list row. Dashed `ink-muted` when nobody has it, a solid `ink-muted` ring when someone does, a filled `brand` circle with a white check when it's done (the states are in [HANDOFF.md](HANDOFF.md)). None once the trip is over.
 - **The line at a glance**: “חסרים 11”, “3 אצלך”, how ready a trip is, in words. On home “3 אצלך” is the first row under the title; on the trip “כל 11 החסרים” is a link in the white card. Every state is in [glance-design.md](../specs/glance-design.md).
 - **`Progress`**: on the list the walking friends show it. The orange bar on a `line` track stays for sheets.
 - **`Pill`**: a badge, not a button: a count or a state (“חסרים 13”, “אצלך 2”, “עוד 14 ימים”) in tabular digits. `neutral` is `surface`/`ink`, `primary` is `primary-tint`/`primary-strong`, and `brand` is `brand-strong` on `card`, because the orange needs white under it. `onCover` is `ink` on `card`.
@@ -260,7 +260,6 @@ Every control has a `primary` focus ring on web, and chips in a group are announ
 ### Trips and items
 
 `PlanCard`, `TodayCard` and `RecapCard` below describe today's app; they become the rows in [a4-days.png](redesign/a4-days.png) with the trip's own redesign.
-
 
 - **Meal ingredients**: the meal row ends in one 44px line, “+ מצרכים” or a count with how far the shopping is over the names, opening a sheet where the field comes first and keeps focus after each add, over one line of feedback and the items as `ItemRow`s, newest first. On the lists, the meal's name starts the item's note line after a utensils icon ([specs/meals/ingredients.md](../specs/meals/ingredients.md)).
 - **The bought card (`ReceiptsCard`)**: on the shopping list, after the categories, `נקנה` titled like a category. A row per shopping run: a done ring, `8 פריטים · ₪640` over who paid (and a description someone wrote), which opens the expense, and a 44px chevron that shows its items as `ItemRow`s with no action or status line. The amount is text, never a price pill, and no item of a run shows one anywhere ([specs/shop-one-receipt.md](../specs/shop-one-receipt.md)).

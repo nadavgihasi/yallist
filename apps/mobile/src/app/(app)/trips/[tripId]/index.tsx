@@ -120,6 +120,7 @@ export default function TripScreen() {
   const width = Math.min(windowWidth, layout.contentMax);
   // A wide window has the trip's picture and its places in a panel beside the page.
   const panel = usePanelWidth();
+  const columns = panel !== undefined && windowWidth >= 1024;
   // Where we are lives in the URL (`features/trip/place.ts`), so reload and Back keep it.
   const { place, list: segment, money: moneyView } = placeOf(params);
   const phoneHeader = useHeaderSize(place, width, insets.top);
@@ -497,26 +498,29 @@ export default function TripScreen() {
   );
   const ridesCard = ridesUnder && rideDetails ? <FadeIn>{rideDetails}</FadeIn> : rideDetails;
 
-  const planCard = plan && (
-    <PlanCard
-      data={data}
-      view={view}
-      plan={plan}
-      settled={settled}
-      ridesOpen={ridesOpen}
-      onRide={
-        plan.ride?.expands
-          ? toggleRides
-          : () => open({ pathname: '/trips/[tripId]/car', params: { tripId } })
-      }
-      onMeetup={() => openPlace(MEETUP_KEY)}
-      onStay={() => openPlace(STAY_KEY)}
-      onTick={(row) => tomorrow.toggle(data, view, row)}
-      onOpenList={openList}
-      onOpenMoney={openMoney}
-      rides={ridesUnder && ridesCard}
-    />
-  );
+  const planPart = (aside?: 'lead' | 'rest') =>
+    plan && (
+      <PlanCard
+        aside={aside}
+        data={data}
+        view={view}
+        plan={plan}
+        settled={settled}
+        ridesOpen={ridesOpen}
+        onRide={
+          plan.ride?.expands
+            ? toggleRides
+            : () => open({ pathname: '/trips/[tripId]/car', params: { tripId } })
+        }
+        onMeetup={() => openPlace(MEETUP_KEY)}
+        onStay={() => openPlace(STAY_KEY)}
+        onTick={(row) => tomorrow.toggle(data, view, row)}
+        onOpenList={openList}
+        onOpenMoney={openMoney}
+        rides={ridesUnder && ridesCard}
+      />
+    );
+  const planCard = planPart(columns ? 'lead' : undefined);
   // Before the trip the postcard sits over the plan card, whose lists row it stands in for.
   const planSlot = before && (postcard || planCard) && (
     <View ref={slotRef} collapsable={false} style={styles.slot}>
@@ -594,6 +598,7 @@ export default function TripScreen() {
         label={he.trip.addField}
         accessibilityLabel={he.trip.fab[list]}
         look="field"
+        fill={columns}
         testID="trip-add"
         onPress={() =>
           open({
@@ -647,65 +652,77 @@ export default function TripScreen() {
               style={[
                 styles.content,
                 panel !== undefined && styles.contentWide,
+                columns && (place === 'trip' || place === 'list') && styles.contentTwo,
                 { paddingTop: header.max + (panel ? 0 : space[2]) },
               ]}
             >
-              {panel !== undefined && (
+              {/* The list has a headline of its own. */}
+              {panel !== undefined && place !== 'list' && (
                 <Text style={styles.headline} accessibilityRole="header">
                   {place === 'trip' && before ? he.trip.beforeLeaving : he.trip.places[place]}
                 </Text>
               )}
               <RevealProvider value={reveals}>
                 {place === 'trip' && (
-                  <>
-                    {shown.card && (
-                      <JoinedPrompt
-                        tripId={tripId}
-                        view={view}
-                        rides={rides}
-                        canSet={canSet}
-                        picked={picked}
-                        live={spoken === 'joined-companions'}
-                        onCompanions={() => setSpoken('joined-companions')}
-                        onPick={(next) => openList(missingTarget(next))}
-                        onClose={() => {
-                          dismissJoined();
-                          router.setParams({ joined: undefined, picked: undefined });
-                        }}
-                      />
-                    )}
-                    {!before && !ended && !today?.meetup && (
-                      <MeetupRow
-                        showHour={now === trip.startsOn}
-                        trip={trip}
-                        organizer={organizer}
-                        onOpen={() => openPlace(MEETUP_KEY)}
-                      />
-                    )}
-                    {planSlot || todayCard || recapCard}
-                    {ridesUnder && !planCard && ridesCard}
-                    {hero}
-                    {!ridesUnder && ridesCard}
-                    {/* The recap has the people and the album. */}
-                    {!ended && (
-                      <View style={styles.people} {...testId('trip-caption')}>
-                        <Tap
-                          label={he.trip.whoComes(
-                            people,
-                            peopleNames(view.active.map((m) => m.displayName)),
-                          )}
-                          onPress={() => goTo('people')}
-                          style={({ pressed }) => [styles.peopleRow, pressed && styles.pressed]}
-                          testID="trip-people"
-                        >
-                          <AvatarStack people={view.active.map(toAvatar)} max={5} />
-                          <Text style={styles.peopleText}>{people}</Text>
-                          <Icon name="chevronEnd" size={16} color={colors.inkMuted} />
-                        </Tap>
-                        <AlbumPill trip={trip} />
-                      </View>
-                    )}
-                  </>
+                  <View style={columns && styles.columns}>
+                    <View style={[styles.stack, columns && styles.half]}>
+                      {shown.card && (
+                        <JoinedPrompt
+                          tripId={tripId}
+                          view={view}
+                          rides={rides}
+                          canSet={canSet}
+                          picked={picked}
+                          live={spoken === 'joined-companions'}
+                          onCompanions={() => setSpoken('joined-companions')}
+                          onPick={(next) => openList(missingTarget(next))}
+                          onClose={() => {
+                            dismissJoined();
+                            router.setParams({ joined: undefined, picked: undefined });
+                          }}
+                        />
+                      )}
+                      {!before && !ended && !today?.meetup && (
+                        <MeetupRow
+                          showHour={now === trip.startsOn}
+                          trip={trip}
+                          organizer={organizer}
+                          onOpen={() => openPlace(MEETUP_KEY)}
+                        />
+                      )}
+                      {planSlot || todayCard || recapCard}
+                      {ridesUnder && !planCard && ridesCard}
+                      {hero}
+                      {!ridesUnder && ridesCard}
+                    </View>
+                    <View style={[styles.stack, columns && styles.half]}>
+                      {columns && (plan || !ended) && (
+                        <Text style={styles.section} accessibilityRole="header">
+                          {he.trip.also}
+                        </Text>
+                      )}
+                      {columns && planPart('rest')}
+                      {/* The recap has the people and the album. */}
+                      {!ended && (
+                        <View style={styles.people} {...testId('trip-caption')}>
+                          <Tap
+                            label={he.trip.whoComes(
+                              people,
+                              peopleNames(view.active.map((m) => m.displayName)),
+                            )}
+                            onPress={() => goTo('people')}
+                            style={({ pressed }) => [styles.peopleRow, pressed && styles.pressed]}
+                            testID="trip-people"
+                          >
+                            <AvatarStack people={view.active.map(toAvatar)} max={5} />
+                            <Text style={styles.peopleText}>{people}</Text>
+                            <Icon name="chevronEnd" size={16} color={colors.inkMuted} />
+                          </Tap>
+                          <AlbumPill trip={trip} />
+                        </View>
+                      )}
+                    </View>
+                  </View>
                 )}
                 {place === 'list' && (
                   <ListPlace
@@ -716,6 +733,7 @@ export default function TripScreen() {
                     me={me.userId}
                     ended={ended}
                     shownKeys={shownKeys}
+                    columns={columns}
                     onToggle={toggleKey}
                   />
                 )}
@@ -767,7 +785,16 @@ export default function TripScreen() {
             />
           )}
         </View>
-        {bar && <View style={panel !== undefined && styles.barWide}>{bar}</View>}
+        {bar && (
+          <View
+            style={[
+              panel !== undefined && styles.barWide,
+              columns && place === 'list' && styles.barTwo,
+            ]}
+          >
+            {bar}
+          </View>
+        )}
         {!panel && <NavBar places={places} value={place} onChange={goTo} label={trip.name} />}
       </View>
     </View>
@@ -811,7 +838,10 @@ const styles = StyleSheet.create({
   panelLoading: { backgroundColor: colors.illustration.sky },
   // Its text starts 40 from the panel; a long line is hard to read across.
   contentWide: { maxWidth: 680, paddingHorizontal: space.screen },
-  barWide: { maxWidth: 680, paddingBottom: space[4] },
+  contentTwo: { maxWidth: 1000 },
+  // As wide as the page over it.
+  barWide: { maxWidth: 680, paddingHorizontal: space[3], paddingBottom: space[4] },
+  barTwo: { maxWidth: 1000 },
   headline: { ...type.headline, color: colors.ink, paddingHorizontal: space[2] },
   // The page and the header over its top; the bars are under them, and cover nothing.
   page: { flex: 1, overflow: 'hidden' },
@@ -824,6 +854,11 @@ const styles = StyleSheet.create({
     minHeight: space.touch,
   },
   slot: { gap: space[2] },
+  stack: { gap: space[3] },
+  columns: { flexDirection: 'row', gap: space[6] },
+  half: { flex: 1, minWidth: 0 },
+  // On the line of the first row beside it.
+  section: { ...type.section, color: colors.ink, paddingHorizontal: space[2], marginTop: space[3] },
   hero: { paddingHorizontal: space[2] },
   again: { paddingHorizontal: space[2] },
   people: {

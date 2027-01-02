@@ -194,7 +194,7 @@ test('packing reaches the other member, who cannot toggle it', async ({ page: da
   await join(dana, noa);
   await openList(dana);
   await openList(noa);
-  await expect(dana.locator('#bring-packed')).toHaveText('0 ארוזים');
+  await expect(dana.locator('#bring-packed')).toHaveCount(0);
 
   await noa.locator('#item-claim').click();
   await openList(noa, 'mine');

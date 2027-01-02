@@ -3,9 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { Row } from '@/components/Rows';
 import { deriveTrip } from '@/features/trip/derive';
-import { MoneyRow } from '@/features/trip/MoneyRow';
 import { NextSteps } from '@/features/trip/NextSteps';
-import type { MoneyPart } from '@/features/trip/parts';
 import { listParams, type ListSegment } from '@/features/trip/place';
 import { derivePlan } from '@/features/trip/plan';
 import { deriveRides } from '@/features/trip/rides';
@@ -86,7 +84,7 @@ export function NextTrip({
       {mine.length > 0 && (
         <Row
           start={<Icon name="bag" color={colors.inkMuted} />}
-          title={he.status.mineQty(mine.length)}
+          title={he.list.headline.mine(mine.length)}
           caption={missingNames(
             fitNames(
               mine.map((i) => i.name),
@@ -115,17 +113,9 @@ export function NextTrip({
         ride={plan?.ride?.choose ? plan.ride : undefined}
         onRide={() => openTrip()}
         missing={view.glance.missing.length > 0}
-        share={false}
         quiet={beside}
         onMissing={() => openList('missing')}
       />
-      {view.totalSpent > 0 && (
-        <MoneyRow
-          data={data}
-          view={view}
-          onOpenMoney={(part: MoneyPart) => openTrip({ tab: 'money', part })}
-        />
-      )}
     </View>
   );
 }
