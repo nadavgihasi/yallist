@@ -55,7 +55,11 @@ export function Toast() {
     if (!message) return;
     // iOS has no live regions.
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message.text);
-    const timer = setTimeout(() => setMessage(undefined), message.action ? ACTION_MS : 3500);
+    // Only this one: the next may have been shown in the same moment, before this timer is cleared.
+    const timer = setTimeout(
+      () => setMessage((now) => (now === message ? undefined : now)),
+      message.action ? ACTION_MS : 3500,
+    );
     return () => clearTimeout(timer);
   }, [message]);
 

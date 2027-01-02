@@ -1,0 +1,339 @@
+import { isDone, listProgress, QUICK_SUGGESTIONS, type Item } from '@yallist/domain';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { AvatarStack } from '@/components/Avatar';
+import { SuggestionChip } from '@/components/Chips';
+import { Segments } from '@/components/Controls';
+import { EmptyState } from '@/components/EmptyState';
+import { Icon } from '@/components/Icon';
+import { Tap } from '@/components/Tap';
+import { he, missingCount, packedCount } from '@/i18n/he';
+import { newId } from '@/lib/newId';
+import { open } from '@/lib/open';
+import { testId } from '@/lib/testId';
+import { useBag } from '@/state/bag';
+import { useTripAction } from '@/state/trips';
+import type { TripData } from '@/state/types';
+import { avatarSize, colors, space, type } from '@/theme';
+
+import { AgainOffer } from './AgainOffer';
+import { BagCards } from './BagCards';
+import { CopyFromTripButton } from './bulk/AddManyLinks';
+import { toAvatar, type TripView } from './derive';
+import { ItemRow } from './ItemRow';
+import { ListMenu } from './ListMenu';
+import { listView, type ListGroup } from './listView';
+import { myItems, myPackedCount, sharedItems } from './parts';
+import { LIST_SEGMENTS, listOf, type ListSegment } from './place';
+import { ReceiptsCard } from './ReceiptsCard';
+import { itemKey } from './reveal';
+import { RevealTarget } from './RevealTarget';
+import { ShopBanner } from './ShopBanner';
+import { dropUndo, useClaim } from './useClaim';
+
+/**
+ * The list: everything missing from both lists, each list by category with what's settled behind a
+ * line, and what's mine. One headline and one row of words over it.
+ */
+export function ListPlace({
+  segment,
+  onSegment,
+  data,
+  view,
+  me,
+  ended,
+  shownKeys,
+  onToggle,
+}: {
+  segment: ListSegment;
+  onSegment: (segment: ListSegment) => void;
+  data: TripData;
+  view: TripView;
+  me: string;
+  /** The trip is over: who took what, with nothing left to plan or add. */
+  ended: boolean;
+  /** What is opened: a category's settled things, and the shops' items by expense id. */
+  shownKeys: ReadonlySet<string>;
+  onToggle: (key: string) => void;
+}) {
+  const tripId = data.trip.id;
+  const act = useTripAction(tripId);
+  // Only what we bring: there's nothing to buy of what's already at home.
+  const bag = useBag().data ?? [];
+  const [menu, setMenu] = useState(false);
+  const list = listOf(segment);
+  const { groups, receipts, count } = listView(segment, data, view, ended);
+  const claim = useClaim(tripId, data, (item, after) =>
+    segment === 'mine'
+      ? myItems([item], after.claims, me).length > 0
+      : !isDone(item, after.claims, after.expenses, view.activeIds),
+  );
+  const segments = LIST_SEGMENTS.filter((s) => !ended || s !== 'missing').map((value) => ({
+    value,
+    label:
+      value === 'mine' && view.glance.mine.length > 0
+        ? he.list.mineCount(view.glance.mine.length)
+        : he.trip.segments[value],
+  }));
+  const bare =
+    segment === 'missing'
+      ? view.glance.shared.length === 0
+      : groups.every((g) => g.rows.length + g.settled.length === 0) && receipts.length === 0;
+
+  const row = (item: Item) => (
+    <RevealTarget key={item.id} id={itemKey(item.list, item.name)}>
+      <ItemRow
+        item={item}
+        claims={data.claims}
+        view={view}
+        me={me}
+        bag={item.list === 'bring' && !ended ? bag : undefined}
+        ended={ended}
+        onOpen={() =>
+          open({ pathname: '/trips/[tripId]/items/[itemId]', params: { tripId, itemId: item.id } })
+        }
+        onOpenExpense={(expenseId) =>
+          open({ pathname: '/trips/[tripId]/expenses/[expenseId]', params: { tripId, expenseId } })
+        }
+        onClaim={(quantity, picked) => claim(item, quantity, picked)}
+        onPack={(packed) => {
+          dropUndo();
+          act({ type: 'setPacked', itemId: item.id, packed });
+        }}
+      />
+    </RevealTarget>
+  );
+
+  const group = (g: ListGroup) => {
+    const name = g.list ? he.trip.segments[g.list] : (g.category?.name ?? he.trip.uncategorized);
+    const people = view.active.filter((m) =>
+      g.settled.some((i) => data.claims.some((c) => c.itemId === i.id && c.userId === m.userId)),
+    );
+    const shown = shownKeys.has(g.key);
+    const allSettled = g.rows.length === 0 && g.settled.length > 0;
+    const edits = !ended && g.category;
+    return (
+      <View key={g.key}>
+        {/* Nothing missing in it: one line says so, with its name. */}
+        {!allSettled && (
+          <View style={styles.heading}>
+            {edits ? (
+              <Tap
+                label={he.trip.editCategory(name)}
+                onPress={() =>
+                  open({
+                    pathname: '/trips/[tripId]/categories/[categoryId]',
+                    params: { tripId, categoryId: g.category!.id },
+                  })
+                }
+                style={styles.name}
+              >
+                <Text style={styles.headingText} accessibilityRole="header">
+                  {name}
+                </Text>
+                <Icon name="pencil" size={14} color={colors.inkFaint} />
+              </Tap>
+            ) : (
+              <Text style={[styles.headingText, styles.grow]} accessibilityRole="header">
+                {name}
+              </Text>
+            )}
+            {g.missing > 0 && <Text style={styles.count}>{missingCount(g.missing)}</Text>}
+            {edits && <AddTo tripId={tripId} category={g.category!} />}
+          </View>
+        )}
+        {g.rows.map(row)}
+        {g.settled.length > 0 && (
+          <View style={styles.settledRow}>
+            <Tap
+              state={{ expanded: shown }}
+              onPress={() => onToggle(g.key)}
+              style={styles.settled}
+              testID={`list-settled-${g.key}`}
+            >
+              {people.length > 0 && (
+                <AvatarStack people={people.map(toAvatar)} size={avatarSize.sm} />
+              )}
+              <Text style={styles.settledText}>
+                {allSettled ? (
+                  <>
+                    <Text style={styles.settledName}>{name}</Text> {he.list.allSettled}
+                  </>
+                ) : (
+                  he.list.settled(g.settled.length)
+                )}
+              </Text>
+              <View style={shown && styles.turned}>
+                <Icon name="chevronDown" size={20} color={colors.inkMuted} />
+              </View>
+            </Tap>
+            {allSettled && edits && <AddTo tripId={tripId} category={g.category!} />}
+          </View>
+        )}
+        {shown && g.settled.map(row)}
+      </View>
+    );
+  };
+
+  const progress =
+    segment === 'bring' && !ended
+      ? listProgress(
+          sharedItems(view.items.filter((i) => i.list === 'bring')),
+          data.claims,
+          view.activeIds,
+        )
+      : undefined;
+  const mine = segment === 'mine' ? groups.flatMap((g) => g.rows) : [];
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.top}>
+        <Text style={styles.headline} accessibilityRole="header" {...testId('list-headline')}>
+          {ended
+            ? he.list.headline.ended
+            : bare
+              ? he.list.headline.empty
+              : segment === 'mine'
+                ? he.list.headline.mine(count)
+                : he.list.headline[segment](count)}
+        </Text>
+        {!ended && (
+          <Tap
+            label={he.list.menu}
+            state={{ expanded: menu }}
+            onPress={() => setMenu(!menu)}
+            style={styles.more}
+            testID="list-menu"
+          >
+            <Icon name="dots" strokeWidth={3} />
+          </Tap>
+        )}
+      </View>
+      {menu && <ListMenu data={data} view={view} list={list} onClose={() => setMenu(false)} />}
+      <Segments options={segments} value={segment} onChange={onSegment} testID="trip-tab" />
+      {/* After the trip, only a run I left open: the row is how to finish or cancel it. */}
+      {segment === 'buy' && (!ended || view.myRun) && <ShopBanner data={data} view={view} me={me} />}
+      {(segment === 'bring' || segment === 'missing') && data.trip.startedFrom && (
+        <AgainOffer data={data} ended={ended} />
+      )}
+      {segment === 'mine' && <BagCards data={data} view={view} me={me} bag={bag} />}
+      {progress && progress.total > 0 && (
+        <Text style={styles.note}>
+          <Text {...testId('bring-progress')}>
+            {he.trip.coveredCount(progress.covered, progress.total)}
+          </Text>
+          {' · '}
+          <Text {...testId('bring-packed')}>{packedCount(progress.packed)}</Text>
+        </Text>
+      )}
+      {!ended && mine.length > 0 && (
+        <Text style={styles.note} {...testId('mine-packed')}>
+          {he.trip.minePacked(myPackedCount(mine, data.claims, me), mine.length)}
+        </Text>
+      )}
+      {bare &&
+        (ended ? (
+          <Text style={styles.note}>{he.recap.noItems}</Text>
+        ) : segment === 'mine' ? (
+          <EmptyState
+            spot={data.trip.cover}
+            {...he.trip.empty.mineList}
+            actions={
+              view.glance.missing.length > 0
+                ? [{ label: he.trip.empty.toMissing, onPress: () => onSegment('missing') }]
+                : undefined
+            }
+          />
+        ) : (
+          // A new blank list: one tap adds a common item.
+          <EmptyState {...he.trip.empty.all}>
+            <View style={styles.chips}>
+              {QUICK_SUGGESTIONS[list].map((name) => (
+                <SuggestionChip
+                  key={name}
+                  label={name}
+                  onPress={() =>
+                    act({
+                      type: 'addItem',
+                      id: newId(),
+                      item: { list, name, kind: 'single', quantityNeeded: 1, categoryId: null },
+                      claim: 0,
+                      at: new Date().toISOString(),
+                    })
+                  }
+                />
+              ))}
+            </View>
+            <CopyFromTripButton tripId={tripId} />
+          </EmptyState>
+        ))}
+      {segment === 'missing' && !bare && groups.length === 0 && (
+        <View style={styles.covered} {...testId('list-covered')}>
+          <AvatarStack people={view.active.map(toAvatar)} max={6} size={avatarSize.lg} />
+          <Text style={styles.coveredText}>{he.list.covered}</Text>
+        </View>
+      )}
+      <View style={styles.groups}>{groups.map(group)}</View>
+      {receipts.length > 0 && (
+        <ReceiptsCard
+          receipts={receipts}
+          categories={data.categories.filter((c) => c.list === 'buy')}
+          data={data}
+          view={view}
+          me={me}
+          ended={ended}
+          open={shownKeys}
+          onToggle={onToggle}
+        />
+      )}
+    </View>
+  );
+}
+
+/** Adds an item straight into a category. */
+function AddTo({
+  tripId,
+  category,
+}: {
+  tripId: string;
+  category: TripData['categories'][number];
+}) {
+  return (
+    <Tap
+      label={he.trip.addToCategoryLabel(category.name)}
+      onPress={() =>
+        open({
+          pathname: '/trips/[tripId]/items/new',
+          params: { tripId, list: category.list, categoryId: category.id },
+        })
+      }
+      style={styles.add}
+    >
+      <Icon name="plus" size={20} color={colors.primaryStrong} />
+    </Tap>
+  );
+}
+
+const styles = StyleSheet.create({
+  // The page's own 12, and 8 more: text and rings start 20 from the side.
+  wrap: { gap: space[2], paddingHorizontal: space[2] },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  headline: { ...type.headline, color: colors.ink, flex: 1 },
+  more: { alignItems: 'center', justifyContent: 'center', marginEnd: -10 },
+  note: { ...type.caption, color: colors.inkMuted },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2] },
+  groups: { gap: space[3] },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: space.touch },
+  name: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
+  headingText: { ...type.sectionSm, color: colors.ink, flexShrink: 1 },
+  grow: { flex: 1 },
+  count: { ...type.caption, fontFamily: type.row.fontFamily, color: colors.brandStrong },
+  add: { alignItems: 'center', justifyContent: 'center', marginEnd: -12 },
+  settledRow: { flexDirection: 'row', alignItems: 'center' },
+  settled: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 48 },
+  settledText: { ...type.body, color: colors.inkMuted, flex: 1 },
+  settledName: { ...type.sectionSm, color: colors.ink },
+  turned: { transform: [{ rotate: '180deg' }] },
+  covered: { alignItems: 'center', gap: space[3], paddingVertical: space[6] },
+  coveredText: { ...type.body, color: colors.inkMuted, textAlign: 'center' },
+});
