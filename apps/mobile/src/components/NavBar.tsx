@@ -80,6 +80,8 @@ export function NavBar<T extends string>({
               on={p.id === value}
               onPress={() => onChange(p.id)}
               style={styles.place}
+              // Four words and a count of two digits side by side on the narrowest phones.
+              textStyle={width < 360 ? styles.narrow : undefined}
             />
           ))}
         </View>
@@ -182,6 +184,7 @@ const styles = StyleSheet.create({
   railLabel: { fontSize: 18, lineHeight: 24 },
   pressed: { opacity: 0.7 },
   label: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: colors.onPrimary },
+  narrow: { fontSize: 14 },
   on: { fontFamily: fonts.extraBold },
   count: { fontFamily: fonts.bold, fontSize: 15, color: colors.scene.tent },
 });

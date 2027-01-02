@@ -14,9 +14,10 @@ import { AvatarStack } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { ItemIcon } from '@/components/ItemIcon';
 import { PillButton } from '@/components/PillButton';
-import { StatusRing, type RingState } from '@/components/StatusRing';
+import { RING_WITH_ICON, StatusRing, type RingState } from '@/components/StatusRing';
 import { he } from '@/i18n/he';
 import { isolate } from '@/lib/bidi';
+import { useShowItemIcons } from '@/state/profile';
 import { isPending } from '@/state/reducer';
 import { testId } from '@/lib/testId';
 import { colors, space, type } from '@/theme';
@@ -24,7 +25,7 @@ import { colors, space, type } from '@/theme';
 import type { TripView } from './derive';
 import { ClaimStepper, ClaimStrip, useChoices } from './ClaimStepper';
 import { isRunPurchase } from './receipts';
-import { TONE_COLOR, endedLine, packedText, quantityText, statusLine } from './labels';
+import { TONE_COLOR, endedLine, neededText, packedText, quantityText, statusLine } from './labels';
 import { noteLine, ringClaim } from './rowActions';
 import { justClaimed } from './useClaim';
 
@@ -41,7 +42,6 @@ export function ItemRow({
   onOpenExpense,
   onClaim: claim,
   onPack,
-  accent,
   showMeal = true,
   ended = false,
   folded = false,
@@ -58,8 +58,6 @@ export function ItemRow({
   /** `picked`: taken with the button of a qty item, which says so and offers to undo. */
   onClaim: (quantity: number, picked?: boolean) => void;
   onPack: (packed: boolean) => void;
-  /** Its category card's accent, for the item's icon. */
-  accent?: string;
   /** Says which meal it's an ingredient of: not on the meal's own sheet. */
   showMeal?: boolean;
   /** The trip is over: who took it or what it cost, with nothing to claim or pack. */
@@ -79,8 +77,15 @@ export function ItemRow({
     me,
     claims,
   );
-  const line = folded ? undefined : ended ? endedLine(planned, status) : planned;
-  const qty = quantityText(item, claims, ended);
+  // The dashed ring and the button already say that it's missing.
+  const plain = status.kind === 'missing' && !planned.detail;
+  const line =
+    folded || (plain && !ended) ? undefined : ended ? endedLine(planned, status) : planned;
+  const qty = ended ? quantityText(item, claims, true) : neededText(item);
+  // What the thing is, inside its ring, for those who have the icons on.
+  const icon = useShowItemIcons() ? (
+    <ItemIcon name={item.name} list={item.list} size={20} color={colors.inkMuted} />
+  ) : undefined;
   const packed = ended ? undefined : packedText(item, claims, view.activeIds);
   const mine = view.myQuantity(item.id);
   // Not the second tap of a double tap: the row it was meant for may have left the list, or its
@@ -139,6 +144,7 @@ export function ItemRow({
     action = (
       <PillButton
         label={item.list === 'buy' ? he.trip.claimBuy : he.trip.claimBring}
+        accessibilityLabel={he.trip.ringClaim(claimLabel(item), item.name)}
         variant="pill"
         {...testId('item-claim')}
         onPress={() => onClaim(item.quantityNeeded)}
@@ -159,6 +165,8 @@ export function ItemRow({
     action = holders();
   }
 
+  // A finger's size around the ring, in the ring's own place.
+  const toggle = [styles.toggle, { margin: ((icon ? RING_WITH_ICON : 28) - space.touch) / 2 }];
   const row = (
     <View style={styles.row}>
       {/* My claim on a bring item: the ring packs it. Bought items are packed from my bag; one to
@@ -172,23 +180,26 @@ export function ItemRow({
           state={{ pressed: !!myClaim.packed }}
           {...testId(myClaim.packed ? 'item-unpack' : 'item-pack')}
           onPress={() => onPack(!myClaim.packed)}
-          style={styles.toggle}
+          style={toggle}
         >
-          <StatusRing state={myClaim.packed ? 'done' : ring} label={he.status.packed} />
+          <StatusRing state={myClaim.packed ? 'done' : ring} label={he.status.packed} icon={icon} />
         </Tap>
       ) : !pending && ringQuantity !== undefined ? (
         <Tap
           label={he.trip.ringClaim(claimLabel(item), item.name)}
           {...testId('item-ring-claim')}
           onPress={() => onClaim(ringQuantity)}
-          style={styles.toggle}
+          style={toggle}
         >
-          <StatusRing state={ring} />
+          <StatusRing state={ring} icon={icon} />
         </Tap>
       ) : (
-        <StatusRing state={ring} label={folded ? he.status.bought : line?.label} />
+        <StatusRing
+          state={ring}
+          label={folded ? he.status.bought : (line?.label ?? he.status.missing)}
+          icon={icon}
+        />
       )}
-      <ItemIcon name={item.name} list={item.list} color={accent} />
       <Pressable
         style={styles.main}
         onPress={() => !justClaimed() && onOpen()}
@@ -199,7 +210,9 @@ export function ItemRow({
           {item.name}
           {/* Isolated, so an English word or number ending the name doesn't pull it across, and
               in one piece: `500 גרם` doesn't wrap between the number and its unit. */}
-          {!!qty && <Text style={styles.qty}> {isolate(qty.replaceAll(' ', '\u00a0'))}</Text>}
+          {!!qty && (
+            <Text style={styles.qty}>{`\u00a0${isolate(qty.replaceAll(' ', '\u00a0'))}`}</Text>
+          )}
         </Text>
         {line && (
           <Text
@@ -283,19 +296,17 @@ function bagLine(
 }
 
 const styles = StyleSheet.create({
-  // A 44px target around the 28px ring, in the ring's place in the row.
   toggle: {
     width: space.touch,
     height: space.touch,
-    margin: (28 - space.touch) / 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: space.touch },
-  main: { flex: 1, minWidth: 0, gap: space[1], justifyContent: 'center', minHeight: space.touch },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 58 },
+  main: { flex: 1, minWidth: 0, gap: 1, justifyContent: 'center', minHeight: space.touch },
   // Right to left even when the name starts with an English word, as it was typed.
   name: { ...type.row, color: colors.ink, writingDirection: 'rtl' },
-  qty: { ...type.caption, color: colors.inkMuted },
+  qty: { ...type.body, color: colors.inkMuted },
   status: { ...type.caption },
   mine: { fontFamily: type.row.fontFamily },
   detail: { fontFamily: type.caption.fontFamily, color: colors.inkMuted },

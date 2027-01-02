@@ -36,7 +36,7 @@ export function ListMenu({
     ...(canSplit(data, false)
       ? [
           {
-            icon: 'users' as const,
+            icon: 'userPlus' as const,
             label: he.list.split,
             spoken: he.split.offerLabel,
             id: 'split-open',

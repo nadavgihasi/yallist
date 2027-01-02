@@ -50,22 +50,27 @@ export function SegmentedControl<T extends string>({
   );
 }
 
-/** Words over a 3px line, no fill: the two views of the list and of money. */
+/**
+ * Words over a 3px line, no fill: the views of the list and of money. `endLast` sets the last one
+ * apart, at the far end: what's mine, beside the views of everything.
+ */
 export function Segments<T extends string>({
   options,
   value,
   onChange,
   testID,
+  endLast = false,
 }: {
   options: { value: T; label: string; accessibilityLabel?: string }[];
   value: T;
   onChange: (value: T) => void;
   /** Each segment gets `<testID>-<value>`. */
   testID?: string;
+  endLast?: boolean;
 }) {
   return (
     <View style={styles.segments} accessibilityRole="tablist">
-      {options.map((o) => {
+      {options.map((o, at) => {
         const selected = o.value === value;
         return (
           <Tap
@@ -77,14 +82,12 @@ export function Segments<T extends string>({
             onPress={() => onChange(o.value)}
             style={({ hovered }) => [
               styles.words,
+              endLast && at === options.length - 1 && styles.last,
               selected && styles.wordsOn,
               hovered && !selected && styles.hover,
             ]}
           >
-            <Text
-              style={[type.action, { color: selected ? colors.primaryStrong : colors.inkMuted }]}
-              numberOfLines={1}
-            >
+            <Text style={[styles.word, selected && styles.wordOn]} numberOfLines={1}>
               {o.label}
             </Text>
           </Tap>
@@ -151,15 +154,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   selected: { backgroundColor: colors.primary },
-  segments: { flexDirection: 'row' },
+  segments: {
+    flexDirection: 'row',
+    gap: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
   words: {
-    flex: 1,
-    paddingHorizontal: 8,
     alignItems: 'center',
     justifyContent: 'center',
     borderBottomWidth: 3,
     borderBottomColor: 'transparent',
+    marginBottom: -1,
   },
+  last: { marginStart: 'auto' },
+  word: { ...type.body, color: colors.inkMuted },
+  wordOn: { fontFamily: type.section.fontFamily, color: colors.ink },
   wordsOn: { borderBottomColor: colors.primary },
   // A 44px target around the 32px track, in the track's own room.
   switchTarget: { justifyContent: 'center', marginVertical: -6 },

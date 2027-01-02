@@ -9,7 +9,7 @@ import {
   type ItemStatus,
 } from '@yallist/domain';
 
-import { groupMissing, he, missingCount } from '@/i18n/he';
+import { he, missingCount } from '@/i18n/he';
 import { isolate, rtl } from '@/lib/bidi';
 import { colors } from '@/theme';
 
@@ -150,6 +150,14 @@ export function quantityText(item: Item, claims: readonly Claim[], ended = false
   return item.displayQty ?? '';
 }
 
+/** How much of it the trip needs, beside its name: `8`, `2 שקים`, or its free text. */
+export function neededText(item: Item): string {
+  if (item.kind === 'each') return he.status.forEach;
+  if (item.kind === 'qty')
+    return item.unit ? `${item.quantityNeeded} ${item.unit}` : `${item.quantityNeeded}`;
+  return item.displayQty ?? '';
+}
+
 /** A buy item's amount in the shopping screens: its free text, or `×40` for a quantity. */
 export function buyQuantity(item: Item): string {
   return item.displayQty ?? (item.kind === 'qty' ? `×${item.quantityNeeded}` : '');
@@ -180,8 +188,4 @@ export function perPersonText(
   return smallest === largest
     ? formatShekel(largest)
     : he.money.oneOf(formatShekel(smallest), formatShekel(largest));
-}
-
-export function groupSummary(missing: number): string {
-  return missing === 0 ? he.trip.allCovered : groupMissing(missing);
 }

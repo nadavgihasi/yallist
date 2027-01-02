@@ -9,7 +9,7 @@ export const STRIP_H = 100;
 const { sky, hill, hillDeep, tent } = colors.illustration;
 
 /** How high the ridge stands at `x`, from the top of the strip. */
-const ridge = (x: number, width: number) => 76 + 4 * Math.sin((x / width) * 6.2 + 0.6);
+export const ridge = (x: number, width: number) => 76 + 4 * Math.sin((x / width) * 6.2 + 0.6);
 
 function hills(width: number, height: number, at: (x: number) => number): string {
   let d = `M0 ${height}`;

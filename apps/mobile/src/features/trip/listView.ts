@@ -2,7 +2,7 @@ import type { Category, Item, ListKind } from '@yallist/domain';
 
 import type { TripData } from '@/state/types';
 
-import type { TripView } from './derive';
+import { deriveTrip, type TripView } from './derive';
 import type { ListSegment } from './place';
 import { foldPurchases, type Receipt } from './receipts';
 
@@ -112,4 +112,25 @@ export function listView(
 export function coveredShare(view: Pick<TripView, 'glance'>): number {
   const { shared, missing } = view.glance;
   return shared.length === 0 ? 0 : 1 - missing.length / shared.length;
+}
+
+/**
+ * The view that shows `item`: the one that's open, if it does; else what's mine, or its own list,
+ * where it may be `behind` the line of its category (that group's key).
+ */
+export function whereIs(
+  item: Item,
+  openNow: ListSegment | undefined,
+  data: TripData,
+  me: string,
+): { segment: ListSegment; behind?: string } {
+  const view = deriveTrip(data, me);
+  const has = (segment: ListSegment) =>
+    listView(segment, data, view).groups.some((g) => g.rows.some((i) => i.id === item.id));
+  if (openNow && has(openNow)) return { segment: openNow };
+  if (has('mine')) return { segment: 'mine' };
+  const behind = listView(item.list, data, view).groups.find((g) =>
+    g.settled.some((i) => i.id === item.id),
+  );
+  return { segment: item.list, behind: behind?.key };
 }

@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
+import { useSurface } from '@/components/Surface';
 import { he } from '@/i18n/he';
 import { focusOn } from '@/lib/aloud';
 import { testId } from '@/lib/testId';
@@ -86,6 +87,7 @@ export function ClaimStepper({
   full?: ReactNode;
 }) {
   const { mine, cap, choices, open, minus, take, onTake, onPlus, onMinus } = from;
+  const white = useSurface() === 'white';
   if (mine === 0) {
     if (cap <= 0) return full;
     const action = item.list === 'buy' ? he.trip.claimBuy : he.trip.claimBring;
@@ -102,7 +104,7 @@ export function ClaimStepper({
     );
   }
   return (
-    <View style={stepperStyles.stepper}>
+    <View style={[stepperStyles.stepper, { backgroundColor: white ? colors.ground : colors.card }]}>
       <StepButton
         icon="plus"
         label={he.trip.plusOne}

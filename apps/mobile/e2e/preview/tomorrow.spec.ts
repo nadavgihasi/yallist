@@ -60,7 +60,9 @@ test('the evening before: ticks off what is mine, and takes a tick back', async 
   await page.locator('#shop-start').click();
   await expect(page.getByRole('checkbox', { name: /Milk/ })).not.toBeChecked();
   await page.getByRole('button', { name: 'סגירה' }).click();
-  await page.locator('#item-unpack').filter({ visible: true }).click();
+  await openList(page, 'mine');
+  // The Milk's: what is to buy comes after what is to bring.
+  await page.locator('#item-unpack').filter({ visible: true }).last().click();
   await expect.poll(() => sent.at(-1)).toBe('packed false');
   await openTrip(page);
   await expect(ticks).toHaveCount(2);

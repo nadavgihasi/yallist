@@ -15,7 +15,7 @@ import { testId } from '@/lib/testId';
 import { useBag } from '@/state/bag';
 import { useTripAction } from '@/state/trips';
 import type { TripData } from '@/state/types';
-import { avatarSize, colors, space, type } from '@/theme';
+import { avatarSize, categoryAccent, colors, space, type } from '@/theme';
 
 import { AgainOffer } from './AgainOffer';
 import { BagCards } from './BagCards';
@@ -113,11 +113,16 @@ export function ListPlace({
     const shown = shownKeys.has(g.key);
     const allSettled = g.rows.length === 0 && g.settled.length > 0;
     const edits = !ended && g.category;
+    // The colour picked for the category.
+    const dot = !g.list && (
+      <View style={[styles.dot, { backgroundColor: categoryAccent(g.category?.color, g.at) }]} />
+    );
     return (
       <View key={g.key}>
         {/* Nothing missing in it: one line says so, with its name. */}
         {!allSettled && (
           <View style={styles.heading}>
+            {dot}
             {edits ? (
               <Tap
                 label={he.trip.editCategory(name)}
@@ -152,6 +157,7 @@ export function ListPlace({
               style={styles.settled}
               testID={`list-settled-${g.key}`}
             >
+              {allSettled && dot}
               {people.length > 0 && (
                 <AvatarStack people={people.map(toAvatar)} size={avatarSize.sm} />
               )}
@@ -210,9 +216,11 @@ export function ListPlace({
         )}
       </View>
       {menu && <ListMenu data={data} view={view} list={list} onClose={() => setMenu(false)} />}
-      <Segments options={segments} value={segment} onChange={onSegment} testID="trip-tab" />
+      <Segments options={segments} value={segment} onChange={onSegment} testID="trip-tab" endLast />
       {/* After the trip, only a run I left open: the row is how to finish or cancel it. */}
-      {segment === 'buy' && (!ended || view.myRun) && <ShopBanner data={data} view={view} me={me} />}
+      {segment === 'buy' && (!ended || view.myRun) && (
+        <ShopBanner data={data} view={view} me={me} />
+      )}
       {(segment === 'bring' || segment === 'missing') && data.trip.startedFrom && (
         <AgainOffer data={data} ended={ended} />
       )}
@@ -277,7 +285,6 @@ export function ListPlace({
       {receipts.length > 0 && (
         <ReceiptsCard
           receipts={receipts}
-          categories={data.categories.filter((c) => c.list === 'buy')}
           data={data}
           view={view}
           me={me}
@@ -291,13 +298,7 @@ export function ListPlace({
 }
 
 /** Adds an item straight into a category. */
-function AddTo({
-  tripId,
-  category,
-}: {
-  tripId: string;
-  category: TripData['categories'][number];
-}) {
+function AddTo({ tripId, category }: { tripId: string; category: TripData['categories'][number] }) {
   return (
     <Tap
       label={he.trip.addToCategoryLabel(category.name)}
@@ -324,6 +325,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2] },
   groups: { gap: space[3] },
   heading: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: space.touch },
+  dot: { width: 10, height: 10, borderRadius: 5 },
   name: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
   headingText: { ...type.sectionSm, color: colors.ink, flexShrink: 1 },
   grow: { flex: 1 },

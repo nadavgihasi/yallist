@@ -1,9 +1,8 @@
-import { formatShekel, type Category } from '@yallist/domain';
+import { formatShekel } from '@yallist/domain';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '@/components/Tap';
 import { Icon } from '@/components/Icon';
-import { Card } from '@/components/ListGroup';
 import { StatusRing } from '@/components/StatusRing';
 import { he } from '@/i18n/he';
 import { isolate, startsLtr } from '@/lib/bidi';
@@ -11,7 +10,7 @@ import { open as openRoute } from '@/lib/open';
 import { testId } from '@/lib/testId';
 import { useTripAction } from '@/state/trips';
 import type { TripData } from '@/state/types';
-import { categoryAccent, colors, space, type } from '@/theme';
+import { colors, space, type } from '@/theme';
 
 import type { TripView } from './derive';
 import { ItemRow } from './ItemRow';
@@ -21,7 +20,6 @@ import type { Receipt } from './receipts';
 /** The buy list's runs: a row each, which opens the expense and can show what was bought. */
 export function ReceiptsCard({
   receipts,
-  categories,
   data,
   view,
   me,
@@ -30,8 +28,6 @@ export function ReceiptsCard({
   onToggle,
 }: {
   receipts: readonly Receipt[];
-  /** The list's, in order: an item keeps its category's accent here. */
-  categories: readonly Category[];
   data: TripData;
   view: TripView;
   me: string;
@@ -42,7 +38,7 @@ export function ReceiptsCard({
   const tripId = data.trip.id;
   const act = useTripAction(tripId);
   return (
-    <Card gap={space[3]}>
+    <View>
       <View style={styles.header}>
         <Text style={styles.title} accessibilityRole="header">
           {he.status.bought}
@@ -104,33 +100,25 @@ export function ReceiptsCard({
             {shown && (
               <FadeIn>
                 <View style={styles.items}>
-                  {items.map((item) => {
-                    // As on a meal's sheet: by its place among all the list's categories.
-                    const at = categories.findIndex((c) => c.id === item.categoryId);
-                    return (
-                      <ItemRow
-                        key={item.id}
-                        item={item}
-                        claims={data.claims}
-                        view={view}
-                        me={me}
-                        ended={ended}
-                        folded
-                        accent={categoryAccent(
-                          categories[at]?.color,
-                          at < 0 ? categories.length : at,
-                        )}
-                        onOpen={() =>
-                          openRoute({
-                            pathname: '/trips/[tripId]/items/[itemId]',
-                            params: { tripId, itemId: item.id },
-                          })
-                        }
-                        onClaim={(quantity) => act({ type: 'setClaim', itemId: item.id, quantity })}
-                        onPack={(packed) => act({ type: 'setPacked', itemId: item.id, packed })}
-                      />
-                    );
-                  })}
+                  {items.map((item) => (
+                    <ItemRow
+                      key={item.id}
+                      item={item}
+                      claims={data.claims}
+                      view={view}
+                      me={me}
+                      ended={ended}
+                      folded
+                      onOpen={() =>
+                        openRoute({
+                          pathname: '/trips/[tripId]/items/[itemId]',
+                          params: { tripId, itemId: item.id },
+                        })
+                      }
+                      onClaim={(quantity) => act({ type: 'setClaim', itemId: item.id, quantity })}
+                      onPack={(packed) => act({ type: 'setPacked', itemId: item.id, packed })}
+                    />
+                  ))}
                   {deleted > 0 && (
                     <Text style={styles.deleted}>{he.expense.deletedItems(deleted)}</Text>
                   )}
@@ -140,18 +128,18 @@ export function ReceiptsCard({
           </View>
         );
       })}
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   // As a category card's header, with nothing beside the title.
-  header: { justifyContent: 'center', minHeight: 36 },
-  title: { ...type.row, color: colors.ink },
+  header: { justifyContent: 'center', minHeight: space.touch },
+  title: { ...type.sectionSm, color: colors.ink },
   receipt: { gap: space[3] },
   // Indented, so where one run ends and the next starts is clear.
   items: { gap: space[3], paddingStart: space[5] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 58 },
   main: { flex: 1, minWidth: 0, gap: space[1], justifyContent: 'center', minHeight: space.touch },
   name: { ...type.row, color: colors.ink },
   sub: { ...type.caption, color: colors.inkMuted },

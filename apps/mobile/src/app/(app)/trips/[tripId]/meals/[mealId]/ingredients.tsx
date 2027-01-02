@@ -39,7 +39,7 @@ import { useBag } from '@/state/bag';
 import { useMe } from '@/state/store';
 import { useTripAction, useTripQuery } from '@/state/trips';
 import type { TripData } from '@/state/types';
-import { categoryAccent, colors, fonts, motion, size, space, type } from '@/theme';
+import { colors, fonts, motion, size, space, type } from '@/theme';
 
 /** How long the row just added stays marked. */
 const FLASH_MS = 2400;
@@ -195,47 +195,37 @@ function Ingredients({ data, meal, close }: { data: TripData; meal: Meal; close:
         </View>
       )}
       <RevealProvider value={{ register, flashing: flashed?.key }}>
-        {[...rows].reverse().map(({ item, key }) => {
-          const categories = data.categories
-            .filter((c) => c.list === item.list)
-            .sort((a, b) => a.position - b.position);
-          const index = categories.findIndex((c) => c.id === item.categoryId);
-          return (
-            <FadeIn key={key} fresh={!atOpen.has(key)}>
-              <RevealTarget id={key}>
-                <ItemRow
-                  item={item}
-                  claims={data.claims}
-                  view={view}
-                  me={me}
-                  showMeal={false}
-                  bag={item.list === 'bring' ? bag : undefined}
-                  accent={categoryAccent(
-                    categories[index]?.color,
-                    index < 0 ? categories.length : index,
-                  )}
-                  onOpen={() =>
-                    open({
-                      pathname: '/trips/[tripId]/items/[itemId]',
-                      params: { tripId, itemId: item.id, fromMeal: meal.id },
-                    })
-                  }
-                  onOpenExpense={(expenseId) =>
-                    open({
-                      pathname: '/trips/[tripId]/expenses/[expenseId]',
-                      params: { tripId, expenseId },
-                    })
-                  }
-                  onClaim={(quantity, picked) => claim(item, quantity, picked)}
-                  onPack={(packed) => {
-                    dropUndo();
-                    act({ type: 'setPacked', itemId: item.id, packed });
-                  }}
-                />
-              </RevealTarget>
-            </FadeIn>
-          );
-        })}
+        {[...rows].reverse().map(({ item, key }) => (
+          <FadeIn key={key} fresh={!atOpen.has(key)}>
+            <RevealTarget id={key}>
+              <ItemRow
+                item={item}
+                claims={data.claims}
+                view={view}
+                me={me}
+                showMeal={false}
+                bag={item.list === 'bring' ? bag : undefined}
+                onOpen={() =>
+                  open({
+                    pathname: '/trips/[tripId]/items/[itemId]',
+                    params: { tripId, itemId: item.id, fromMeal: meal.id },
+                  })
+                }
+                onOpenExpense={(expenseId) =>
+                  open({
+                    pathname: '/trips/[tripId]/expenses/[expenseId]',
+                    params: { tripId, expenseId },
+                  })
+                }
+                onClaim={(quantity, picked) => claim(item, quantity, picked)}
+                onPack={(packed) => {
+                  dropUndo();
+                  act({ type: 'setPacked', itemId: item.id, packed });
+                }}
+              />
+            </RevealTarget>
+          </FadeIn>
+        ))}
       </RevealProvider>
     </Sheet>
   );

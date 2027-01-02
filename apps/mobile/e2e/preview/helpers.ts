@@ -32,10 +32,34 @@ export async function newTrip(page: Page, name = 'E2E trip', startsOn?: string) 
 }
 
 /** On the trip screen: the list, on one of its views. */
-export async function openList(page: Page, segment: 'bring' | 'buy' | 'mine' = 'bring') {
+export async function openList(
+  page: Page,
+  segment: 'missing' | 'bring' | 'buy' | 'mine' = 'bring',
+) {
   // Going again keeps the old trip mounted under the new one.
   await page.locator('#trip-tab-list').filter({ visible: true }).click();
   await page.locator(`#trip-tab-${segment}`).filter({ visible: true }).click();
+  // The address too, for a reload right after it.
+  await expect(page).toHaveURL(
+    segment === 'buy'
+      ? /tab=buy/
+      : segment === 'bring'
+        ? /tab=bring(?!.*part=)/
+        : new RegExp(`part=${segment}`),
+  );
+}
+
+/** On the list: what is behind its three dots. */
+export const openMenu = (page: Page) =>
+  page.locator('#list-menu').filter({ visible: true }).click();
+
+/** On the list: whether its menu offers to split what's missing. Leaves the menu closed. */
+export async function offersSplit(page: Page) {
+  await openMenu(page);
+  await expect(page.locator('#category-new')).toBeVisible();
+  const offered = (await page.locator('#split-open').count()) > 0;
+  await openMenu(page);
+  return offered;
 }
 
 /** On the trip screen: the trip's own place, with its plan. */

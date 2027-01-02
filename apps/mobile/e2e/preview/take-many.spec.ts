@@ -22,7 +22,7 @@ test('takes several at once from what is missing, and takes it back', async ({ p
   await page.getByRole('radio', { name: /^כמות/ }).click();
   await page.locator('#item-form-save').click();
   await addItem(page, 'Tent');
-  await page.getByRole('radio', { name: /^חסר/ }).click();
+  await openList(page, 'missing');
   const sent = claimsSent(page);
   const said = page.getByRole('status').filter({ hasText: 'אצלך' });
 
@@ -94,9 +94,10 @@ test('the undo goes once what was taken joins a shopping run', async ({ page }) 
   await newTrip(page);
   await openList(page, 'buy');
   await addItem(page, 'Milk');
-  await page.getByRole('radio', { name: /^חסר/ }).click();
+  await openList(page, 'missing');
   await page.locator('#item-claim').click();
   await expect(page.locator('#toast-action')).toBeVisible();
+  await openList(page, 'buy');
   await page.locator('#shop-start').click();
   await page.locator('#shop-start-save').click();
   await undoGone(page);
@@ -114,7 +115,7 @@ test('the add button stays while the numbers are open, and a double tap takes on
     await page.getByRole('radio', { name: /^כמות/ }).click();
     await page.locator('#item-form-save').click();
   }
-  await page.getByRole('radio', { name: /^חסר/ }).click();
+  await openList(page, 'missing');
   const take = page.locator('#item-take').first();
   await expect(page.locator('#trip-add')).toBeVisible();
   await take.click();
@@ -150,24 +151,14 @@ test('one tap takes the last two, and the stepper comes after it', async ({ page
   await expect(page.locator('#take-1')).toHaveCount(0);
   await expect(page.getByRole('status').filter({ hasText: 'אצלך' })).toContainText('Tents');
   await expect(take).toHaveCount(0);
-  await expect(minus).toBeFocused();
-  // Past the moment in which the control ignores the rest of a double tap.
-  await page.waitForTimeout(500);
-  await minus.click();
-  await minus.click();
-  // Down to none, the button is back and has the keyboard.
-  await expect(take).toBeFocused();
-  await expect(minus).toHaveCount(0);
-  await expect.poll(() => sent).toEqual([2, 1, 0]);
+  await expect.poll(() => sent).toEqual([2]);
 
-  // A double tap where minus comes up under the finger takes them and leaves it at that.
+  // Nothing of it is missing, so its row is under what's mine, with a way to take less.
+  await openList(page, 'mine');
   await page.waitForTimeout(500);
-  const box = (await take.boundingBox())!;
-  await page.mouse.dblclick(box.x + 22, box.y + box.height / 2, { delay: 50 });
-  await expect(page.locator('#toast-action')).toBeVisible();
-  await page.waitForTimeout(500);
-  expect(sent).toEqual([2, 1, 0, 2]);
-  // By the keyboard, on its sheet too, which swaps them a moment later.
+  await minus.click();
+  await expect.poll(() => sent).toEqual([2, 1]);
+  // By the keyboard on its sheet, where the button and the stepper take each other's place.
   await page.getByRole('button', { name: /^Tents/ }).click();
   const sheet = page.getByRole('dialog');
   const inSheet = sheet.getByRole('button', { name: 'אחד פחות' });
@@ -176,14 +167,11 @@ test('one tap takes the last two, and the stepper comes after it', async ({ page
   await page.waitForTimeout(500);
   await inSheet.focus();
   await page.keyboard.press('Enter');
-  // No hand is quicker than the screen, but this is.
-  await expect(sheet.getByText('אצלך 1', { exact: true })).toBeVisible();
-  await page.keyboard.press('Enter');
   await expect(sheet.locator('#item-take')).toBeFocused();
   await page.waitForTimeout(500);
   await page.keyboard.press('Enter');
   await expect(inSheet).toBeFocused();
-  expect(sent.splice(4)).toEqual([1, 0, 2]);
+  await expect.poll(() => sent).toEqual([2, 1, 0, 2]);
   await page.getByRole('button', { name: 'סגירה' }).click();
   await expect(page).not.toHaveURL(/items/);
   await page.waitForTimeout(500);
@@ -196,6 +184,7 @@ test('one tap takes the last two, and the stepper comes after it', async ({ page
   }
   await page.waitForTimeout(500);
   expect(sent).toEqual([2, 1, 0, 2, 1, 0]);
+  await expect(minus).toHaveCount(0);
 });
 
 test('a double tap takes one item, not the next one that moves up', async ({ page }) => {
@@ -204,7 +193,7 @@ test('a double tap takes one item, not the next one that moves up', async ({ pag
   await openList(page);
   await addItem(page, 'Tent');
   await addItem(page, 'Stove');
-  await page.getByRole('radio', { name: /^חסר/ }).click();
+  await openList(page, 'missing');
   const claims = page.locator('#item-claim');
   await expect(claims).toHaveCount(2);
   const sent = claimsSent(page);

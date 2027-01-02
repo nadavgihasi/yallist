@@ -4,7 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 import type { TripData } from '@/state/types';
 
 import { deriveTrip, type TripView } from './derive';
-import { buyItemText, endedLine, perPersonText, quantityText, statusLine } from './labels';
+import {
+  buyItemText,
+  endedLine,
+  neededText,
+  perPersonText,
+  quantityText,
+  statusLine,
+} from './labels';
 
 // The theme pulls in react-native, which these unit tests don't run.
 vi.mock('@/theme', () => ({ colors: {} }));
@@ -151,6 +158,13 @@ describe('quantityText', () => {
     expect(quantityText(item, claims)).toBe('2/6');
     expect(quantityText(item, claims, true)).toBe('×6');
     expect(quantityText({ ...item, unit: 'ליטר' }, claims, true)).toBe('6 ליטר');
+  });
+
+  it('says only how much is needed on a row, whose line says the rest', () => {
+    expect(neededText(item)).toBe('6');
+    expect(neededText({ ...item, unit: 'ליטר' })).toBe('6 ליטר');
+    expect(neededText({ ...item, kind: 'single', displayQty: 'חצי קילו' })).toBe('חצי קילו');
+    expect(neededText({ ...item, kind: 'each' })).toBe('לכל אחד');
   });
 });
 

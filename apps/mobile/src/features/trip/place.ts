@@ -10,8 +10,8 @@ import { moneyPart, type MoneyPart } from './parts';
 export const PLACES = ['trip', 'list', 'money', 'people'] as const;
 export type PlaceId = (typeof PLACES)[number];
 
-/** The list's views: what to bring, what to buy, and everything that's mine to bring. */
-export const LIST_SEGMENTS = ['bring', 'buy', 'mine'] as const;
+/** The list's views: everything missing, what to bring, what to buy, and everything that's mine. */
+export const LIST_SEGMENTS = ['missing', 'bring', 'buy', 'mine'] as const;
 export type ListSegment = (typeof LIST_SEGMENTS)[number];
 
 /** A type, not an interface: the router takes only those as params. */
@@ -32,7 +32,12 @@ export function placeOf({ tab, part }: Params): {
         : tab === 'money' || tab === 'people'
           ? tab
           : 'trip',
-    list: tab === 'buy' ? 'buy' : tab === 'bring' && part === 'mine' ? 'mine' : 'bring',
+    list:
+      tab === 'buy'
+        ? 'buy'
+        : tab === 'bring' && (part === 'mine' || part === 'missing')
+          ? part
+          : 'bring',
     money: moneyPart(tab === 'money' ? part : undefined),
   };
 }
@@ -43,7 +48,10 @@ export function paramsFor(place: Exclude<PlaceId, 'list'>): Params {
 }
 
 export function listParams(segment: ListSegment): Params {
-  return segment === 'mine' ? { tab: 'bring', part: 'mine' } : { tab: segment, part: undefined };
+  // An older build reads a part it doesn't know as the whole list.
+  return segment === 'mine' || segment === 'missing'
+    ? { tab: 'bring', part: segment }
+    : { tab: segment, part: undefined };
 }
 
 /** The list a segment shows. */

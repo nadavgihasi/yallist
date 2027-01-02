@@ -117,6 +117,8 @@ const ICONS = {
   utensils: ['M7 3v18', 'M4 3v5a3 3 0 0 0 6 0V3', 'M17 21v-7', 'M17 14h-3V8c0-3 1.5-5 3-5z'],
   /** "More options" (three dots). */
   more: ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'],
+  /** The same, lying down: what can be done with a whole list. */
+  dots: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'],
   trash: [
     'M3 6h18',
     'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6',

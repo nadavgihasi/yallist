@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { TripData } from '@/state/types';
 
 import { deriveTrip } from './derive';
-import { coveredShare, listView } from './listView';
+import { coveredShare, listView, whereIs } from './listView';
 
 const item = (id: string, over: object = {}) => ({
   id,
@@ -108,5 +108,32 @@ describe('coveredShare', () => {
     expect(share({})).toBe(0);
     expect(share({ grill: 'me', bag: 'me' })).toBeCloseTo(0.2);
     expect(share({ grill: 'me', coal: 'me', tent: 'me', cola: 'me', ice: 'me' })).toBe(1);
+  });
+});
+
+describe('whereIs', () => {
+  const where = (id: string, openNow?: Parameters<typeof listView>[0], claimed = {}) => {
+    const trip = data(claimed, items);
+    return whereIs(
+      trip.items.find((i) => i.id === id)!,
+      openNow,
+      trip,
+      'me',
+    );
+  };
+
+  it('stays where the item shows', () => {
+    expect(where('grill', 'missing')).toEqual({ segment: 'missing' });
+    expect(where('tent', 'bring')).toEqual({ segment: 'bring' });
+  });
+
+  it('goes to what is mine, or to its list, opening its line there', () => {
+    expect(where('bag', 'bring')).toEqual({ segment: 'mine' });
+    expect(where('tent', 'missing', { tent: 'me' })).toEqual({ segment: 'mine' });
+    expect(where('tent', 'missing', { tent: 'yoav' })).toEqual({
+      segment: 'bring',
+      behind: 'sleep',
+    });
+    expect(where('cola', 'mine')).toEqual({ segment: 'buy', behind: undefined });
   });
 });

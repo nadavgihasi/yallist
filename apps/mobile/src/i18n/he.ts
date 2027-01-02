@@ -238,7 +238,7 @@ export const he = {
     /** Over the plan, beside the panel of a wide window. */
     beforeLeaving: 'לפני שיוצאים',
     /** The list's views: the group's gear, the shopping, then what's mine. */
-    segments: { bring: 'להביא', buy: 'לקנות', mine: 'אצלי' },
+    segments: { missing: 'חסר', bring: 'להביא', buy: 'לקנות', mine: 'אצלי' },
     /** Looks like the field that opens from it. */
     addField: 'מה עוד צריך?',
     filters: { all: 'הכול', missing: 'חסר', mine: 'אצלי' },
@@ -922,6 +922,28 @@ export const he = {
     runOver: 'הקנייה כבר נסגרה. בודקים כמה כל אחד משלם ושומרים שוב.',
   },
   /** Shopping runs (PACKING_SHOPPING_SPEC §6.5–6.8). */
+  /** A trip's list: its headline says the one number, and the words under it switch the view. */
+  list: {
+    headline: {
+      missing: (n: number) =>
+        n === 0 ? 'הכול מכוסה' : n === 1 ? 'חסר דבר אחד' : `חסרים ${n} דברים`,
+      bring: (n: number) =>
+        n === 0 ? 'אין מה להביא' : n === 1 ? 'חסר אחד להביא' : `חסרים ${n} להביא`,
+      buy: (n: number) =>
+        n === 0 ? 'אין מה לקנות' : n === 1 ? 'חסר אחד לקנות' : `חסרים ${n} לקנות`,
+      mine: (n: number) => (n === 0 ? 'עוד אין כלום אצלך' : n === 1 ? 'דבר אחד אצלך' : `${n} אצלך`),
+      empty: 'מה צריך?',
+      ended: 'מה היה איתנו',
+    },
+    mineCount: (n: number) => `אצלי ${n}`,
+    menu: 'מה עושים עם הרשימה',
+    split: 'חלוקה בין כולם',
+    share: 'שליחה לקבוצה',
+    settled: (n: number) => (n === 1 ? 'אחד כבר מסודר' : `${n} כבר מסודרים`),
+    /** After the category's name: "כללי הכול מסודר". */
+    allSettled: 'הכול מסודר',
+    covered: 'לכל דבר יש מי שמביא או קונה אותו.',
+  },
   shop: {
     start: 'יוצאים לקנות',
     startCaption: 'מסמנים מה לוקחים, וכולם רואים שזה עליך.',
@@ -1756,11 +1778,6 @@ export function missingCount(n: number): string {
 /** The bring list's progress card: `ארוז 1` / `9 ארוזים` */
 export function packedCount(n: number): string {
   return n === 1 ? 'ארוז 1' : `${n} ארוזים`;
-}
-
-/** Category header summary, mockup word order: `חסר 1` / `3 חסרים` */
-export function groupMissing(n: number): string {
-  return n === 1 ? 'חסר 1' : `${n} חסרים`;
 }
 
 /** `פריט אחד` / `3 פריטים` */

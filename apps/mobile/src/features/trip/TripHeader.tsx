@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   Platform,
   StyleSheet,
@@ -56,6 +57,7 @@ export function TripHeader({
   collapsed,
   onBack,
   action,
+  walk,
 }: {
   place: PlaceId;
   trip: TripData['trip'];
@@ -67,6 +69,8 @@ export function TripHeader({
   collapsed: boolean;
   onBack: () => void;
   action?: HeaderAction;
+  /** What stands on the strip, where a place has something there. */
+  walk?: ReactNode;
 }) {
   const { scene, min } = useHeaderSize('trip', width, inset);
   const way = scene.height + inset - min;
@@ -161,6 +165,7 @@ export function TripHeader({
         style={[styles.strip, { height: min }, stripShown]}
       >
         <Strip width={width} inset={inset} />
+        {walk}
       </Animated.View>
       {/* Beside the arrow as soon as the large one fades, over the sky and then over the strip. */}
       <Animated.View

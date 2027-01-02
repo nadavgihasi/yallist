@@ -1,6 +1,6 @@
 import { test as base, expect, type Page } from '@playwright/test';
 
-import { addItem, newTrip, openList, openTrip, signIn } from './helpers';
+import { addItem, newTrip, offersSplit, openList, openMenu, openTrip, signIn } from './helpers';
 
 // Two people on one trip, each in their own browser context (session), in one test: what Maestro
 // can't drive, against what the local stack doesn't run (AppSync Events).
@@ -178,6 +178,7 @@ test('a claim reaches the other member over AppSync Events', async ({ page: dana
   const before = (await events()).length;
 
   await noa.locator('#item-claim').click();
+  await openList(noa, 'mine');
   await expect(noa.locator('#item-release')).toBeVisible();
   // Marked with Noa's app session (her client skips its own echo), and nothing about her.
   await expect
@@ -196,6 +197,7 @@ test('packing reaches the other member, who cannot toggle it', async ({ page: da
   await expect(dana.locator('#bring-packed')).toHaveText('0 ארוזים');
 
   await noa.locator('#item-claim').click();
+  await openList(noa, 'mine');
   await noa.locator('#item-pack').click();
   await expect(noa.locator('#item-unpack')).toBeVisible();
 
@@ -535,6 +537,8 @@ test('going again offers the invite to the last group, and adds nobody by itself
     await expect(noa.getByText('Stove', { exact: true })).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 45_000 });
   await claimed(noa, () => noa.locator('#item-claim').click());
+  // Past the moment in which the next row ignores the second tap of a double tap.
+  await noa.waitForTimeout(500);
   await addItem(noa, 'Lamp');
   await claimed(noa, () => noa.locator('#item-claim').click());
   // Over: through the API, as a new trip's form takes no past dates.
@@ -573,6 +577,7 @@ test('going again offers the invite to the last group, and adds nobody by itself
   await expect(dana.locator('#again-offer')).not.toContainText('Stove');
   await claimed(dana, () => dana.locator('#again-offer-accept').click());
   await expect(dana.locator('#again-offer-done')).toContainText('Tent');
+  await openList(dana, 'mine');
   await dana.reload();
   await expect(dana.locator('#item-release')).toBeVisible();
   await expect(dana.locator('#again-offer, #again-offer-done')).toHaveCount(0);
@@ -601,11 +606,12 @@ test('going again offers the invite to the last group, and adds nobody by itself
   await expect(noa.locator('#again-offer-done')).toContainText('Stove');
   await noa.locator('#trip-tab-money').click();
   await claimed(noa, () => noa.context().setOffline(false));
-  await openList(noa);
+  await openList(noa, 'mine');
   await expect(noa.locator('#item-release')).toBeVisible();
   await noa.locator('#trip-tab-money').click();
-  await openList(noa);
+  await openList(noa, 'mine');
   await expect(noa.locator('#item-release')).toBeVisible();
+  await openList(noa);
   await expect(noa.locator('#again-offer, #again-offer-done')).toHaveCount(0);
 });
 
@@ -617,14 +623,16 @@ async function nearlyCovered(dana: Page, noa: Page) {
   // The Tent and the Stove: a claimed row has no button left.
   for (let i = 0; i < 2; i++) {
     await claimed(dana, () => dana.locator('#item-claim').first().click());
+    // Past the moment in which the next row ignores the second tap of a double tap.
+    await dana.waitForTimeout(500);
   }
   await expect(async () => {
     await noa.reload();
-    await expect(noa.getByText('Lamp', { exact: true })).toBeVisible({ timeout: 5_000 });
+    await expect(noa.locator('#item-claim')).toHaveCount(1, { timeout: 5_000 });
   }).toPass({ timeout: 45_000 });
 }
 
-/** The message that everything is covered, with its way to the postcard on the trip. */
+/** After the claim's own message, which stays six seconds: the message that everything is covered, with its way to the postcard on the trip. */
 const toPostcard = (page: Page) => page.getByRole('button', { name: 'לראות' });
 
 test('the last thing taken puts the postcard up once, for each of them', async ({
@@ -645,7 +653,7 @@ test('the last thing taken puts the postcard up once, for each of them', async (
     .waitForResponse((r) => r.url().endsWith('/claim'))
     .then(() => (answered = true));
   await noa.locator('#item-claim').click();
-  await expect(noa.locator('#item-release')).toBeVisible();
+  await expect(noa.locator('#item-claim')).toHaveCount(0);
   await noa.waitForTimeout(1000);
   expect(answered).toBe(false);
   await expect(toPostcard(noa)).toHaveCount(0);
@@ -658,7 +666,7 @@ test('the last thing taken puts the postcard up once, for each of them', async (
 
   await claimed(noa, () => noa.locator('#item-claim').click());
   // Taken on the list, so a message leads to the postcard on the trip.
-  await toPostcard(noa).click();
+  await toPostcard(noa).click({ timeout: 15_000 });
   await expect(noa.locator('#covered-postcard')).toBeInViewport({ ratio: 1 });
   await expect(noa.locator('#plan-lists')).toHaveCount(0);
   await noa.locator('#trip-tab-money').click();
@@ -709,13 +717,14 @@ test('the message that all is covered goes when it stops being true', async ({
 }) => {
   await join(dana, noa);
   await nearlyCovered(dana, noa);
-  // No row moves as it comes: the postcard waits on the trip.
-  const lamp = noa.getByText('Lamp', { exact: true });
-  const top = async () => (await lamp.boundingBox())!.y;
+  // Nothing moves as it comes: the postcard waits on the trip.
+  const bar = noa.locator('#trip-tab-bring');
+  const top = async () => (await bar.boundingBox())!.y;
   const before = await top();
   await claimed(noa, () => noa.locator('#item-claim').click());
-  await expect(toPostcard(noa)).toBeVisible();
+  await expect(toPostcard(noa)).toBeVisible({ timeout: 15_000 });
   expect(Math.abs((await top()) - before)).toBeLessThan(3);
+  await openList(noa, 'mine');
   await noa.locator('#item-release').first().click();
   await expect(toPostcard(noa)).toHaveCount(0, { timeout: 2_000 });
 });
@@ -728,7 +737,7 @@ test('a claim that never left the phone puts no postcard up', async ({ page: dan
   const url = noa.url().split('?')[0]!;
   await context.setOffline(true);
   await noa.locator('#item-claim').click();
-  await expect(noa.locator('#item-release')).toBeVisible();
+  await expect(noa.locator('#item-claim')).toHaveCount(0);
   // The app saves its cache within a second or so, but not the change that waits.
   await noa.waitForTimeout(2500);
   await noa.close();
@@ -749,7 +758,7 @@ test('a claim that never left the phone puts no postcard up', async ({ page: dan
   // Their one turn is still theirs.
   await openList(again);
   await claimed(again, () => again.locator('#item-claim').click());
-  await toPostcard(again).click();
+  await toPostcard(again).click({ timeout: 15_000 });
   await expect(again.locator('#covered-postcard')).toBeVisible();
 });
 
@@ -768,6 +777,7 @@ test('covered while on the shopping list: a toast leads to the postcard', async 
   await expect(dana.locator('#covered-postcard')).toBeInViewport();
 
   // Something missing again: it goes at once.
+  await openList(noa, 'mine');
   await noa.locator('#item-release').click();
   await expect(dana.locator('#trip-hero-missing')).toBeVisible({ timeout: 10_000 });
   await expect(dana.locator('#covered-postcard')).toHaveCount(0);
@@ -846,12 +856,13 @@ test('the shopping is split too, from its own list, and with the equipment', asy
   await join(dana, noa);
   await openList(dana);
   await dana.locator('#item-claim').click();
-  await expect(dana.locator('#split-open')).toHaveCount(0);
+  expect(await offersSplit(dana)).toBe(false);
   await openList(dana, 'buy');
   await addItem(dana, 'Coal');
   await addItem(dana, 'Ice');
   const split = async (title: string, lines: number) => {
-    await dana.locator('#split-open').filter({ visible: true }).click();
+    await openMenu(dana);
+    await dana.locator('#split-open').click();
     await expect(dana.getByRole('heading', { name: title })).toBeVisible();
     await expect(dana.locator('[id^="split-line-"]')).toHaveCount(lines);
   };
@@ -875,10 +886,11 @@ test('the shopping is split too, from its own list, and with the equipment', asy
   // Saved on both lists: nothing is left to split on either.
   await dana.reload();
   await expect(dana.locator('#trip-title')).toBeVisible();
-  await expect(dana.locator('#split-open')).toHaveCount(0);
+  expect(await offersSplit(dana)).toBe(false);
   await openList(dana, 'buy');
+  await dana.locator('#list-settled-none').click();
   await expect(dana.getByText('Coal').filter({ visible: true }).first()).toBeVisible();
-  await expect(dana.locator('#split-open')).toHaveCount(0);
+  expect(await offersSplit(dana)).toBe(false);
 });
 
 test('what is missing is split between the two, and hers is hers to release', async ({
@@ -889,6 +901,7 @@ test('what is missing is split between the two, and hers is hers to release', as
   await openList(dana);
   await openList(noa);
   await addItem(dana, 'Stove');
+  await openMenu(dana);
   await dana.locator('#split-open').click();
   // One each: the Tent is Dana's, who joined first, and the Stove Noa's.
   await expect(dana.locator('[id^="split-line-"]')).toHaveCount(2);
@@ -903,20 +916,23 @@ test('what is missing is split between the two, and hers is hers to release', as
   await expect(dana.locator('#split-send')).toHaveCount(0);
 
   // Saved: still there after a reload, with nothing left to split.
+  await openList(dana, 'mine');
   await dana.reload();
   await expect(dana.locator('#item-release')).toHaveCount(1);
-  await expect(dana.locator('#split-open')).toHaveCount(0);
+  expect(await offersSplit(dana)).toBe(false);
 
   // Noa has hers as any claim, once her trip refetches: on a reload, after its 10 s staleTime.
   await expect(async () => {
     await noa.reload();
+    await openList(noa, 'mine');
     await expect(noa.locator('#item-release')).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 45_000 });
   await claimed(noa, () => noa.locator('#item-release').click());
 
   await expect(async () => {
     await dana.reload();
-    await expect(dana.locator('#split-open')).toBeVisible({ timeout: 5_000 });
+    await expect(dana.locator('#trip-title')).toBeVisible();
+    expect(await offersSplit(dana)).toBe(true);
   }).toPass({ timeout: 45_000 });
 });
 

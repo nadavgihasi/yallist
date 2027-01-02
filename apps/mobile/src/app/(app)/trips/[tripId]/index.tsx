@@ -1,4 +1,3 @@
-import { filterItems, type ListFilter } from '@yallist/domain';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -22,7 +21,6 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { ActionBar } from '@/components/ActionBar';
 import { AvatarStack } from '@/components/Avatar';
-import { Segments } from '@/components/Controls';
 import { COVERS } from '@/components/coverScenes';
 import { StateScreen } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
@@ -35,14 +33,13 @@ import type { CompanionsPlace } from '@/features/trip/CompanionsRow';
 import { CoveredPostcard } from '@/features/trip/CoveredPostcard';
 import { deriveTrip, toAvatar } from '@/features/trip/derive';
 import { JoinedPrompt } from '@/features/trip/JoinedPrompt';
-import { ListTab } from '@/features/trip/ListTab';
+import { ListPlace } from '@/features/trip/ListPlace';
+import { coveredShare, whereIs } from '@/features/trip/listView';
 import { MoneyTab } from '@/features/trip/MoneyTab';
-import { missingTab } from '@/features/trip/missingTab';
-import { myItems, partOf, type MoneyPart } from '@/features/trip/parts';
+import type { MoneyPart } from '@/features/trip/parts';
 import { PeopleTab } from '@/features/trip/PeopleTab';
 import { cardInView, POSTCARD_HEIGHT } from '@/features/trip/pin';
 import {
-  LIST_SEGMENTS,
   listOf,
   listParams,
   paramsFor,
@@ -70,7 +67,7 @@ import { canSetCompanions, deriveRides, welcome } from '@/features/trip/rides';
 import { RidesCard } from '@/features/trip/RidesCard';
 import { deriveToday } from '@/features/trip/today';
 import { TodayCard } from '@/features/trip/TodayCard';
-import { justClaimed } from '@/features/trip/useClaim';
+import { Walk } from '@/features/trip/Walk';
 import { useCovered } from '@/features/trip/useCovered';
 import { useTomorrow } from '@/features/trip/useTomorrow';
 import { TripHeader, useHeaderSize, type HeaderAction } from '@/features/trip/TripHeader';
@@ -127,22 +124,19 @@ export default function TripScreen() {
   const phoneHeader = useHeaderSize(place, width, insets.top);
   const header = panel ? { min: 0, max: PANEL_NAME_TOP } : phoneHeader;
   // The bar comes back to the list's last view.
-  const [lastSegment, setLastSegment] = useState(segment);
+  const [lastSegment, setLastSegment] = useState<ListSegment>(
+    place === 'list' ? segment : 'missing',
+  );
   if (place === 'list' && lastSegment !== segment) setLastSegment(segment);
-  const openSegment = (next: ListSegment) => {
-    router.setParams(listParams(next));
-    setFilter('all');
-  };
-  // Lifted from ListTab, so a "missing" row of the trip can open a list already filtered.
-  const [filter, setFilter] = useState<ListFilter>('all');
+  const openSegment = (next: ListSegment) => router.setParams(listParams(next));
   // Here, so the rides card stays open across tab switches.
   const [ridesOpen, setRidesOpen] = useState(false);
-  // Which shops show their items on the buy list, here for the same reason.
-  const [openReceipts, setOpenReceipts] = useState<ReadonlySet<string>>(new Set());
-  const toggleReceipt = (expenseId: string) =>
-    setOpenReceipts((was) => {
+  // Which shops and categories show what is behind their line, here for the same reason.
+  const [shownKeys, setShownKeys] = useState<ReadonlySet<string>>(new Set());
+  const toggleKey = (key: string) =>
+    setShownKeys((was) => {
       const next = new Set(was);
-      if (!next.delete(expenseId)) next.add(expenseId);
+      if (!next.delete(key)) next.add(key);
       return next;
     });
   // The same count may show in two places: only the last one pressed reads its change out.
@@ -187,7 +181,6 @@ export default function TripScreen() {
       scrollRef.current?.scrollTo({ y: 0, animated: !reduced });
       return;
     }
-    setFilter('all');
     router.setParams(next === 'list' ? listParams(lastSegment) : paramsFor(next));
   };
   const reduced = useReducedMotion();
@@ -232,7 +225,7 @@ export default function TripScreen() {
       return () => setFocused(false);
     }, []),
   );
-  // A sheet added something: open its place (and a filter that shows it), then scroll to it. The
+  // A sheet added something: open its place (on a view that shows it), then scroll to it. The
   // request comes from outside React (`requestReveal`), so it's taken here, once we're on top.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
@@ -243,28 +236,20 @@ export default function TripScreen() {
     if (!target || target.tab === 'meals') return;
     clearReveal();
     const item = data.items.find((i) => i.id === target.itemId);
-    // The view it shows in: my list keeps what's on it, the rest goes where it lives.
-    const mine = item && myItems([item], data.claims, me.userId).length > 0;
-    const to: ListSegment =
-      target.tab === 'buy'
-        ? 'buy'
-        : item && (partOf(item) === 'mine' || (place === 'list' && segment === 'mine' && mine))
-          ? 'mine'
-          : 'bring';
-    const moved =
-      target.tab === 'money'
-        ? place !== 'money' || moneyView !== 'expenses'
-        : place !== 'list' || segment !== to;
-    if (moved) router.setParams(target.tab === 'money' ? paramsFor('money') : listParams(to));
-    if (moved || (item && filter !== 'all')) {
-      const ids = deriveTrip(data, me.userId).activeIds;
-      const hidden =
-        item &&
-        filterItems([item], filter, data.claims, data.expenses, ids, me.userId).length === 0;
-      if (moved || hidden) setFilter('all');
+    if (target.tab === 'money') {
+      if (place !== 'money' || moneyView !== 'expenses') router.setParams(paramsFor('money'));
+    } else if (item) {
+      const { segment: to, behind } = whereIs(
+        item,
+        place === 'list' ? segment : undefined,
+        data,
+        me.userId,
+      );
+      if (place !== 'list' || segment !== to) router.setParams(listParams(to));
+      if (behind) setShownKeys((was) => new Set(was).add(behind));
     }
     setFlashing(target.key);
-    // The place and `filter` are read, not watched: changing them shouldn't show the row again.
+    // The place is read, not watched: changing them shouldn't show the row again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focused, data, tripId, me.userId]);
   /* eslint-enable react-hooks/set-state-in-effect */
@@ -433,13 +418,6 @@ export default function TripScreen() {
     { id: 'money' as const, label: he.trip.places.money },
     { id: 'people' as const, label: he.trip.places.people },
   ];
-  const segments = LIST_SEGMENTS.map((value) => ({
-    value,
-    ...(value === 'mine'
-      ? { label: he.trip.segments.mine }
-      : missingTab(he.trip.segments[value], view, value, ended)),
-  }));
-
   // Until it's known whether the welcome card was put away, the lists row waits too.
   const welcoming = shown.card || (joined && joinedDone === undefined);
   const plan = derivePlan(data, view, rides, now, {
@@ -448,10 +426,11 @@ export default function TripScreen() {
     ticks: tomorrow.ticks,
     control: shown.ridesControl,
   });
-  const openList = ({ tab, part, filter: nextFilter }: ListTarget) => {
+  const openList = ({ tab, part, filter }: ListTarget) => {
     left.current.list = 0;
-    router.setParams(listParams(tab === 'buy' ? 'buy' : part === 'mine' ? 'mine' : 'bring'));
-    setFilter(nextFilter);
+    openSegment(
+      filter === 'missing' ? 'missing' : filter === 'mine' || part === 'mine' ? 'mine' : tab,
+    );
   };
 
   const openMoney = (part: MoneyPart) => {
@@ -605,8 +584,6 @@ export default function TripScreen() {
         look="field"
         testID="trip-add"
         onPress={() =>
-          // Not with the second tap of a double tap on a row that went as it was taken.
-          !justClaimed() &&
           open({
             pathname: '/trips/[tripId]/items/new',
             // From my own list, a new item starts as "everyone brings their own".
@@ -719,28 +696,16 @@ export default function TripScreen() {
                   </>
                 )}
                 {place === 'list' && (
-                  <>
-                    <Segments
-                      options={segments}
-                      value={segment}
-                      onChange={openSegment}
-                      testID="trip-tab"
-                    />
-                    <ListTab
-                      key={segment}
-                      list={list}
-                      part={segment === 'buy' ? undefined : segment === 'mine' ? 'mine' : 'shared'}
-                      data={data}
-                      view={view}
-                      me={me.userId}
-                      filter={filter}
-                      onFilter={setFilter}
-                      onShared={() => openSegment('bring')}
-                      ended={ended}
-                      openReceipts={openReceipts}
-                      onToggleReceipt={toggleReceipt}
-                    />
-                  </>
+                  <ListPlace
+                    segment={ended && segment === 'missing' ? 'bring' : segment}
+                    onSegment={openSegment}
+                    data={data}
+                    view={view}
+                    me={me.userId}
+                    ended={ended}
+                    shownKeys={shownKeys}
+                    onToggle={toggleKey}
+                  />
                 )}
                 {place === 'people' && (
                   <PeopleTab
@@ -777,6 +742,16 @@ export default function TripScreen() {
               collapsed={collapsed}
               onBack={goBack}
               action={action}
+              walk={
+                place === 'list' && (
+                  <Walk
+                    people={view.active.map(toAvatar)}
+                    share={coveredShare(view)}
+                    width={width}
+                    inset={insets.top}
+                  />
+                )
+              }
             />
           )}
         </View>

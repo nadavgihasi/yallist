@@ -9,7 +9,11 @@ const TENT = 76;
  * Where the friends stand on the path from home (the right) to the tent (the left): the centre of
  * each, from the left, the leader first. They walk in a row, and close up at both ends.
  */
-export function walkers(count: number, share: number, width: number): { spots: number[]; more: number } {
+export function walkers(
+  count: number,
+  share: number,
+  width: number,
+): { spots: number[]; more: number } {
   const shown = Math.min(count, MAX);
   const start = width - HOME;
   // The leader, never so near home that the last one is off the strip.

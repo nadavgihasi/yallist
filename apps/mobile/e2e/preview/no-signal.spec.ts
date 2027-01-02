@@ -16,6 +16,7 @@ test('changes made with no signal stay, and are saved once when it is back', asy
 
   await addItem(page, 'Charcoal');
   await page.locator('#item-claim').click();
+  await openList(page, 'mine');
   await expect(page.locator('#item-release')).toBeVisible();
   await page.locator('#trip-tab-money').click();
   await page.locator('#trip-add').click();
@@ -31,7 +32,7 @@ test('changes made with no signal stay, and are saved once when it is back', asy
   await expect(page.locator('#expense-delete')).toHaveCount(0);
   await page.getByRole('button', { name: 'סגירה' }).click();
   await expect(page.locator('#expense-on-its-way')).toHaveCount(0);
-  await openList(page);
+  await openList(page, 'mine');
   await expect(item(page)).toBeVisible();
   await expect(page.locator('#item-release')).toBeVisible();
 
@@ -88,6 +89,8 @@ test('an expense that waits is not changed from its item either, nor edited twic
   await expect(page.locator('#expense-row')).toContainText('Charcoal');
 
   await openList(page, 'buy');
+  // Bought: behind the line of what is settled.
+  await page.locator('#list-settled-none').click();
   await item(page).click();
   const held = page.getByText('עוד לא נשלח', { exact: false }).filter({ visible: true });
   await expect(held).toBeVisible();
